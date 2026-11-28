@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 
 namespace Jornada.Tests.Unit;
 
@@ -58,6 +59,12 @@ public sealed class IngestionDeliveryDisclosureHttpTests
                     }));
                 builder.ConfigureTestServices(services =>
                 {
+                    // This TestServer exercises request handling only. The real cleanup worker
+                    // starts a SQL heartbeat; remove only that hosted worker in the test container.
+                    var cleanup = services.Where(d => d.ServiceType == typeof(IHostedService)
+                        && d.ImplementationType == typeof(IngestionStagingCleanupWorker)).ToArray();
+                    Assert.That(cleanup, Has.Length.EqualTo(1), "Expected the real cleanup worker registration.");
+                    foreach (var registration in cleanup) services.Remove(registration);
                     services.RemoveAll<IJornadaAccessVerifier>();
                     services.AddSingleton<IJornadaAccessVerifier>(new SyntheticVerifier(context));
                     services.RemoveAll<IIngestionService>();
@@ -74,7 +81,10 @@ public sealed class IngestionDeliveryDisclosureHttpTests
             using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/ingestao/entregas")
             { Content = new ByteArrayContent(payload) };
             request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/zip");
-            request.Headers.TryAddWithoutValidation("Content-Disposition", $"attachment; filename={fileName}");
+            // Content-Disposition is a content header; HttpRequestHeaders rejects it.
+            request.Content.Headers.ContentDisposition = new ContentDispositionHeaderValue("attachment")
+                { FileName = fileName };
+            Assert.That(request.Content.Headers.ContentDisposition.FileName, Is.EqualTo(fileName));
             request.Headers.TryAddWithoutValidation("Idempotency-Key", "m1-http-" + Guid.NewGuid().ToString("N"));
             request.Headers.TryAddWithoutValidation("X-Jornada-Access-Key", "synthetic-in-memory-only");
             request.Headers.TryAddWithoutValidation(type switch
