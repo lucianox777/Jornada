@@ -37,3 +37,21 @@ O ambiente do chat não contém .NET ou Docker; a obtenção do SDK fixado não 
 - V9/escala/campanha: não alterados nem considerados pré-condição desta conferência de contratos.
 - M1a/M1b/M1c: nenhum novo aceite final. Não somar os 69 casos previstos a testes executados antes de conferir TRX, SHA e resultados.
 - Documentação em branch/PR não equivale a integração na master. A #1946 e os requisitos gerais continuam rastreados separadamente.
+
+## Conferência da execução real — 28/11/2026
+
+Esta atualização substitui somente a pendência de medição C# do incremento acima. A run [46126868024/1](https://github.com/lucianox777/Jornada/actions/runs/46126868024), no SHA `94b42515562c4d66f6e371faf6f5a36c6270c797`, concluiu SUCCESS. O artefato [15255644135](https://github.com/lucianox777/Jornada/actions/runs/46126868024/artifacts/15255644135) foi baixado e conferido: ZIP SHA-256 `40b6d0505f41fafbdb3fd98f19a2280efdeafb1208d17600d535040491dea948`, CRC íntegro, `summary.json`, contadores TRX e 2.431 resultados individuais reconciliados, todos Passed, sem skips/falhas.
+
+Os IDs de teste foram cruzados com a classe `M1Aa01Cra1RuntimeContractTests`: 69 resultados presentes e Passed. São 65 casos factuais, dois negativos de hash e duas capturas diagnósticas, não 69 demonstrações de conformidade. O runtime aceitou tanto `date_only` (`2026-11-22`) quanto `missing_offset` (`2026-11-22T08:15:00`); ambos emitiram `actualAccepted=true`, `expectedByReference=false`, `conforms=false`. Logo, a divergência que era hipótese está MEDIDA nesse validador, sem prova de aceitação HTTP/Processor/SQL. O parser e o schema não foram alterados; não ocultar a divergência por causa da CI verde.
+
+Inventário consultado para esse SHA: dois workflows, ambos concluídos com sucesso, sem execução ativa naquele SHA. Esse recorte não é inventário global. A conferência do artefato é leitura de uma execução existente, não reexecução local .NET ou novo disparo.
+
+## Incremento de pertencimento da Entrega — candidato isolado
+
+Continuidade da #1194 no mesmo trabalho M1, sem habilitar permissões. Do patch candidato entregue no chat foram incorporados **somente** `IngestionDeliveryOwnership.cs` e os **30 casos NUnit** de `IngestionDeliveryOwnershipTests.cs`. Os arquivos são preservados como no candidato: verifica domínio Gestor/natureza/Tipo e vínculo do código com o contexto autenticado, inclusive rejeições e preservação do domínio GESTOR. Testes escalares não cadastram contratos nem demonstram isolamento HTTP entre recursos.
+
+O predicado está **sem call sites no processamento** nesta etapa. `SqlApiServices.cs` e `IngestionApi.cs` não foram alterados: a conexão do predicado a status/replay, e os testes SQL de concorrência e idempotência, permanecem pendentes. Portanto não afirmar proteção operacional instalada, implementação completa da #1194 ou M1 PASS. Não se aplicou automaticamente o patch completo de quatro arquivos, cuja verificação anterior utilizou trechos reconstruídos; sua incorporação exige base integral conferida e regressões próprias.
+
+Os 30 testes são submetidos à CI existente com este incremento; o resultado anterior dos 69 testes não vale como execução deles. O componente não substitui autenticação, scopes, catálogo, contrato/versão, sistema de origem, autorização de recepção ou o isolamento de Resultado.Api. `AllowType=false`, `enviar=false`, GESTOR, schemas, modelos, dependências e workflows permanecem inalterados. Nenhuma alteração da #1940, nenhum ambiente do PO acessado e nenhuma ativação.
+
+Estado: componente candidato IMPLEMENTADO EM BRANCH, ainda sem medição de CI neste registro; medição do validador anterior conferida; HTTP/SQL/Gold/Apoio e integração protegida continuam pendentes. Registro técnico da implementação, não nova decisão de política. Os apontadores decisórios da #1946 continuam pertinentes e não são substituídos por este relatório.
