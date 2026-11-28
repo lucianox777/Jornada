@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """PO-authorized independent DEV scale experiment. No truth is given to the runner."""
-import argparse, hashlib, importlib.util, json, math, os, shutil, uuid
+import argparse, hashlib, importlib.util, json, math, os, shutil, subprocess, uuid
 from collections import Counter, defaultdict
 from decimal import Decimal, InvalidOperation, localcontext
 from pathlib import Path
@@ -17,7 +17,8 @@ require=I.require
 PROFILES={"diagnostic1k":(1000,355,"clean"),
           "diagnostic2k":(2000,355,"clean"),"diagnostic4k":(4000,355,"clean"),"optimized1k":(1000,355,"clean"),
           "optimized2k":(2000,355,"clean"),"optimized4k":(4000,355,"clean"),
-          "optimized10k":(10000,355,"clean")}
+          "optimized10k":(10000,355,"clean"),
+          "diagnostic51835-10k":(10000,85229684,"clean")}
 CAP=8
 def profile():
     label=os.environ["JORNADA_V9_PHASE4_SCALE"]
@@ -78,7 +79,8 @@ def truth_frame(root,n):
                         (x["BasePersonId"], x["Partition"], x["SyntheticGestor"])
                         and W.ROUTES[x["SyntheticGestor"]] == x["GestorCodigo"], "SCALE_TRACE_SOURCE_JOIN")
             require(k not in keys,"SCALE_TRUTH_DUPLICATE");keys[k]=(x["BasePersonId"],i)
-    identity=I.compare(waves,census,read(root/"runner-receipt.json"),required_identities=n)
+    identity=I.compare(waves,census,read(root/"runner-receipt.json"),required_identities=n,
+                       include_fdr_groups=n == 10000)
     truth={}
     for x in census:
         t,i=keys[I.version_key(x["manager"],x["package"],x["opaque"])]
@@ -87,6 +89,24 @@ def truth_frame(root,n):
             and max(Counter(v["base"] for v in truth.values()).values())<=CAP
             and max(Counter((v["base"],v["manager"],v["wave"]) for v in truth.values()).values())==1,"SCALE_TRUTH_CAP")
     return census,identity,truth
+
+def phase_a_identity_fdr(root, identity):
+    groups = identity.pop("_fdrGroups")
+    input_path = root / "identity-fdr-groups-private.json"
+    output_path = root / "identity-fdr-receipt.json"
+    write(input_path, dict(Schema="V9_PHASE_A_IDENTITY_FDR_GROUPS_PRIVATE_V1", Groups=groups))
+    execution = subprocess.run([
+        "dotnet", "run", "--no-build", "-c", "Release", "--no-launch-profile",
+        "--project", "src/Jornada.Linkage.Parameters.Worker", "--",
+        "--v9-phase-a-identity-fdr", str(input_path), str(output_path)
+    ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    require(execution.returncode == 0, "PHASE_A_FDR_COMMAND")
+    receipt = read(output_path)
+    require(receipt["schema"] == "V9_PHASE_A_IDENTITY_FDR_V1"
+            and receipt["populationEligibleBaseIdentities"] == 10000
+            and receipt["predeclaredMaximumAcceptedPerBaseIdentity"] == CAP
+            and receipt["comparedCohorts"] == 2, "PHASE_A_FDR_RECEIPT")
+    return receipt
 def decision_field_digests(graph_rows,rank_rows):
     # Aggregate hashes only, keyed by the same stable version keys as the
     # strict combined digest. Never export individual rows or identifiers.
@@ -843,9 +863,11 @@ def pre_full_cpf_pairs(root, census, truth, before):
 
 
 def diagnostic_receipt(root):
-    label,(n,_,_)=profile()
+    label,(n,seed,_)=profile()
     I.MAX_BYTES=128*1024*1024
     census,identity,truth=truth_frame(root,n)
+    identity_fdr = (phase_a_identity_fdr(root, identity)
+                    if label in {"optimized10k", "diagnostic51835-10k"} else None)
     member=read(root/"membership-receipt.json");runner=read(root/"runner-receipt.json")
     full=read(root/"matrix-full-physical-resource.json")
     instrumentation = read(root / "full-sql-probe-receipt.json")
@@ -918,7 +940,7 @@ def diagnostic_receipt(root):
             sort_keys=True,separators=(",",":"),allow_nan=False).encode()).hexdigest()
 
     trace = {}
-    if label in {"optimized4k", "optimized10k"}:
+    if label in {"optimized4k", "optimized10k", "diagnostic51835-10k"}:
         frame = read(root / "matrix-frame-private.json")
         require(frame["Attempt"] == os.environ["JORNADA_V9_DEV_ATTEMPT"], "SCALE_TRACE_ATTEMPT")
         trace["qualityTrace"] = quality_trace(census, truth, frame["Rows"], ranks, graphs,
@@ -933,7 +955,7 @@ def diagnostic_receipt(root):
                         G=quality["preFullReferencesWithResolvedVersions"])
         observer = module("candidate_passes", "v9-candidate-pass-evidence.py")
         trace["candidatePassEvidence"] = observer.pass_evidence(evidence, frame["Rows"], graphs, truth, expected)
-        if label == "optimized10k":
+        if label == "optimized10k" and os.environ.get("JORNADA_V9_ABSTENTION_RESEARCH_AUTH") == "true":
             experiment = module("abstention", "v9-phase4-abstention.py")
             audit_inputs = ("runner-receipt.json", "sql-census.json", "matrix-frame-private.json",
                             "scale-rank-private.json", "fn-private.json", "scale-gold-scores-private.json",
@@ -952,9 +974,11 @@ def diagnostic_receipt(root):
         if trace["qualityTrace"]["preFullMixedReferences"]:
             trace["qualityTrace"]["preFullCrossBasePairs"] = pre_full_cpf_pairs(root, census, truth, frame["Rows"])
     write(root/"diagnostic-receipt.json",dict(schema="V9_DEV_FULL_SCALE_DIAGNOSTIC_V1",
-        profile=label,population=n,versions=len(census),eligible=runner["eligible"],
+        profile=label,population=n,seed=seed,versions=len(census),eligible=runner["eligible"],
         commit=os.environ["JORNADA_E2E_EXACT_SHA"],winnerSha256=P.WINNER,
-        fullCompleted=True,independentMembershipVerified=True,identityCensusStatus=identity["status"],
+        fullCompleted=True,independentMembershipVerified=True,
+        identityCensusStatus=(identity_fdr["status"] if identity_fdr else identity["status"]),
+        legacyIdentityCensusStatus=identity["status"],identityFdr=identity_fdr,
         pairMetrics=identity["pairMetrics"],physicalFull=full,normalizedPublicationSha256=parity_digest,normalizedDecisionGraphSha256=graph_digest(rank_rows),
         normalizedIndependentDecisionGraphSha256=graph_digest(independent_rows),
         independentDecisionFieldSha256=decision_field_digests(graph_rows,independent_rows),

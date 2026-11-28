@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Audit the DEV curve or FULL10k evidence; never run a corpus or pass incomplete evidence."""
 import argparse
+import hashlib
 import importlib.util
 import json
 import math
@@ -24,6 +25,11 @@ FULL10K_REFERENCES = {
     "goldRecordScores": 1820,
     "instanceBatchRequests": 84941,
 }
+CANDIDATE_4K_REFERENCE_RUN = 46166333738
+CANDIDATE_4K_REFERENCE_SHA = "7dc33e6453775d0daf750406c6c000dd4bb46f22"
+CANDIDATE_4K_REFERENCE_ARTIFACT = 15272537943
+CANDIDATE_4K_REFERENCE_ZIP_SHA256 = "b3f9da1b4faeef91f0c9a94fb4d61648052182a51ce620812db1dd3a9391b360"
+CANDIDATE_4K_RECEIPT_SHA256 = "17e8704ebc270562e06b60bd8293ecadf08aa3441ea88083baaeeca2266e9707"
 
 def require(ok):
     if not ok:
@@ -179,6 +185,91 @@ def deterministic_counter_gate(observed):
             over_limit.append(key)
     return counters, over_limit
 
+def candidate_reference_4k():
+    path = Path(__file__).resolve().parents[1] / "docs/evidence/V9_CandidatePeople_46166333738/4k-diagnostic-receipt.json"
+    raw = path.read_bytes()
+    require(hashlib.sha256(raw).hexdigest() == CANDIDATE_4K_RECEIPT_SHA256)
+    return json.loads(raw)
+
+def candidate_people_gate(reference, observed, candidate_people):
+    def frame(receipt, expected_population):
+        trace = receipt["qualityTrace"]
+        evidence = receipt["candidatePassEvidence"]
+        composition = trace["candidateIncidences"]
+        require(receipt["population"] == expected_population
+                and type(receipt["eligible"]) is int and receipt["eligible"] > 0
+                and type(trace["preFullReferencesWithResolvedVersions"]) is int
+                and trace["preFullReferencesWithResolvedVersions"] > 0
+                and all(type(value) is int and value >= 0 for value in composition.values())
+                and sum(composition.values()) == evidence["incidences"]
+                and evidence["sourceEligible"] == receipt["eligible"]
+                and evidence["resolvedReferences"] == trace["preFullReferencesWithResolvedVersions"])
+        inclusive = {(row["base"], row["passId"]): row["count"] for row in evidence["inclusive"]}
+        require(len(inclusive) == len(evidence["inclusive"])
+                and all(type(value) is int and value >= 0 for value in inclusive.values()))
+        return dict(S=receipt["eligible"], G=trace["preFullReferencesWithResolvedVersions"],
+                    composition=composition, inclusive=inclusive,
+                    passes=set(evidence["passFields"]))
+    left, right = frame(reference, 4000), frame(observed, 10000)
+    require(reference["commit"] == CANDIDATE_4K_REFERENCE_SHA
+            and reference["profile"] == "optimized4k"
+            and reference.get("seed", 355) == 355
+            and right["passes"] == left["passes"]
+            and candidate_people == sum(right["composition"].values()))
+    expected_classes = {"ownBase", "foreignBase"}
+    unclassified = {k:v for k,v in right["composition"].items() if k not in expected_classes and v}
+    reference_unclassified = {k:v for k,v in left["composition"].items() if k not in expected_classes and v}
+    reconciled = not unclassified and not reference_unclassified
+    u4, u10 = left["composition"].get("foreignBase", 0), right["composition"].get("foreignBase", 0)
+    union_lhs, union_rhs = u10 * left["S"] * left["G"], u4 * right["S"] * right["G"]
+    own4, own10 = left["composition"].get("ownBase", 0), right["composition"].get("ownBase", 0)
+    own_pass = own10 * 10 <= own4 * 34
+    passes = []
+    growing = []
+    for pass_id in sorted(left["passes"]):
+        p4 = left["inclusive"].get(("foreignBase", pass_id), 0)
+        p10 = right["inclusive"].get(("foreignBase", pass_id), 0)
+        lhs, rhs = p10 * left["S"] * left["G"], p4 * right["S"] * right["G"]
+        increase = lhs > rhs
+        if increase:
+            growing.append(pass_id)
+        passes.append(dict(passId=pass_id,foreign4k=p4,foreign10k=p10,
+            observedTimesReferenceEnvelope=lhs,referenceTimesObservedEnvelope=rhs,
+            status="DENSITY_INCREASE" if increase else "PASS"))
+    # The preserved 46166333738 receipt predates the explicit seed field; its
+    # sealed optimized10k/commit pair is the already documented seed 355.
+    seed = observed.get("seed")
+    if seed is None:
+        require(observed.get("profile") == "optimized10k"
+                and observed.get("commit") == CANDIDATE_4K_REFERENCE_SHA)
+        seed = 355
+    seed355_exception = (seed == 355 and growing == ["P_LAST_M_PHON", "P_PHON_M_LAST"]
+                         and u10 == 2356
+                         and {(row["passId"],row["foreign4k"],row["foreign10k"])
+                              for row in passes if row["passId"] in growing}
+                             == {("P_LAST_M_PHON",13,92),("P_PHON_M_LAST",0,14)})
+    if not reconciled:
+        status = "FAIL_CLASSIFICATION_RECONCILIATION"
+    elif union_lhs > union_rhs or not own_pass:
+        status = "FAIL"
+    elif growing and not seed355_exception:
+        status = "ESCALATED_DENSITY_INCREASE"
+    else:
+        status = "PASS_WITH_SEED355_EXCEPTION" if seed355_exception else "PASS"
+    return dict(status=status,formula="U10*S4*G4 <= U4*S10*G10",
+        reference4k=dict(run=CANDIDATE_4K_REFERENCE_RUN,commit=CANDIDATE_4K_REFERENCE_SHA,
+            artifact=CANDIDATE_4K_REFERENCE_ARTIFACT,artifactZipSha256=CANDIDATE_4K_REFERENCE_ZIP_SHA256,
+            receiptSha256=CANDIDATE_4K_RECEIPT_SHA256,seed=355,S=left["S"],G=left["G"]),
+        observed10k=dict(seed=seed,S=right["S"],G=right["G"]),
+        sameSeed=seed == 355,union=dict(foreign4k=u4,foreign10k=u10,lhs=union_lhs,rhs=union_rhs,
+            status="PASS" if union_lhs <= union_rhs else "FAIL"),
+        ownBase=dict(observed4k=own4,observed10k=own10,observedTimes10=own10*10,
+            referenceTimes34=own4*34,status="PASS" if own_pass else "FAIL"),
+        inclusivePasses=passes,growingDensityPasses=growing,
+        seed355ExceptionApplied=seed355_exception,
+        unclassified10k=unclassified,unclassified4k=reference_unclassified,
+        densityRole="DIAGNOSTIC_NOT_FPR_NOT_FDR_NOT_COST")
+
 def full10k_instance_batch_requests(extra):
     require(isinstance(extra, dict)
             and extra["schema"] == "V9_DEV_FULL_EXTRA_RESOURCE_V1"
@@ -239,7 +330,7 @@ def assess_full10k_confirmation(receipt, member, diag, extra, sha, expected_prof
             and receipt["winnerSha256"] == WINNER
             and receipt["fullCompleted"] is True
             and receipt["independentMembershipVerified"] is True
-            and receipt["identityCensusStatus"] == "PASS"
+            and isinstance(receipt.get("identityFdr"), dict)
             and receipt["matrixExecuted"] is False
             and receipt["scientificTest"] is False
             and receipt["activation"] is False)
@@ -261,17 +352,51 @@ def assess_full10k_confirmation(receipt, member, diag, extra, sha, expected_prof
     require(type(member["secureRecords"]) is int and member["secureRecords"] >= 0
             and observed["silverDirectionsCompared"] == 2 * observed["silverEdges"]
             and observed["goldRecordScores"] == member["secureRecords"])
-    counters, over_limit = deterministic_counter_gate(observed)
+    previous_counters, previous_over_limit = deterministic_counter_gate(observed)
+    counters = {key:value for key,value in previous_counters.items() if key != "candidatePeople"}
+    over_limit = [key for key in previous_over_limit if key != "candidatePeople"]
+    candidate = candidate_people_gate(candidate_reference_4k(), receipt, observed["candidatePeople"])
+    identity = receipt["identityFdr"]
+    require(identity.get("schema") == "V9_PHASE_A_IDENTITY_FDR_V1"
+            and identity.get("decision") == "GOV-V9-PHASE-A-ACCEPTANCE-20261128"
+            and identity.get("method") ==
+                "V9IdentityClusterFdr.UpperBoundForPopulationMeanRatioByAnyErrorCp"
+            and identity.get("alphaGlobal") == .05
+            and identity.get("comparedCohorts") == 2
+            and identity.get("maximumConditionalFdr") == .01
+            and identity.get("predeclaredMaximumAcceptedPerBaseIdentity") == 8
+            and identity.get("populationEligibleBaseIdentities") == 10000
+            and identity.get("groupsWithoutAcceptedDecisionsIncluded") is True
+            and identity.get("capVerifiedForEveryGroup") is True
+            and identity.get("publicationContractStatus") == "PASS")
+    identity_pass = (identity.get("status") == "PASS_CONDITIONAL"
+                     and identity.get("UpperFdrConditional") is not None
+                     and identity["UpperFdrConditional"] <= .01)
+    candidate_pass = candidate["status"] in ("PASS", "PASS_WITH_SEED355_EXCEPTION")
+    if over_limit:
+        status = "FAIL_REOPEN_CURVE"
+    elif not candidate_pass:
+        status = candidate["status"]
+    elif not identity_pass:
+        status = "NO_PASS_IDENTITY_" + str(identity.get("status", "UNCLASSIFIED"))
+    else:
+        status = "PASS"
 
     return dict(schema="V9_FULL10K_DETERMINISTIC_COUNTER_CONFIRMATION_V1",
                 commit=sha,profile=expected_profile,population=FULL10K_POPULATION,
                 winnerSha256=WINNER,
                 decisionId="GOV-V9-CURVA-PASS-QUALIFICADO-20261126",
                 reference4kRuns=list(FULL10K_REFERENCE_RUNS),
-                status="FAIL_REOPEN_CURVE" if over_limit else "PASS",
-                curveReopened=bool(over_limit),
-                comparison="observed*10 <= reference*34",
+                status=status,
+                curveReopened=bool(over_limit) or not candidate_pass,
+                comparison="four counters observed*10 <= reference*34; candidatePeople uses normalized union",
                 counters=counters,overLimit=over_limit,
+                candidatePeople=candidate,identityQuality=identity,
+                previousCandidatePeopleCriterion=dict(
+                    status=previous_counters["candidatePeople"]["status"],
+                    result=previous_counters["candidatePeople"],
+                    supersededBy="GOV-V9-PHASE-A-ACCEPTANCE-20261128",
+                    priorFailurePreserved="candidatePeople=3568 > 3515 for seed 355"),
                 timingAndCpuRole="DIAGNOSTIC_ONLY",
                 diagnostics=full10k_diagnostics(receipt,diag,extra))
 

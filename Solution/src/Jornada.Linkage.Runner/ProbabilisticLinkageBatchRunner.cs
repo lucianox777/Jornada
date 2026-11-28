@@ -1169,6 +1169,7 @@ public sealed class ProbabilisticLinkageBatchRunner(
         await using var connection = await operationalSql.OpenAsync(ct);
         await using var transaction = (SqlTransaction)await connection.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var commandTimeoutSeconds = Math.Max(1, configuration.GetValue("ProbabilisticLinkage:CommandTimeoutSeconds", 900));
+        var publicationStage = "coverage";
         try
         {
             if (maintenance is not null)
@@ -1228,6 +1229,7 @@ public sealed class ProbabilisticLinkageBatchRunner(
             prepare.Parameters.Add("@avaliados", SqlDbType.BigInt).Value = evaluated;
             prepare.Parameters.Add("@elegiveis", SqlDbType.BigInt).Value = eligible;
             prepare.Parameters.Add("@fim", SqlDbType.DateTimeOffset).Value = finished;
+            publicationStage = "progressive-ledger";
             if (maintenance is not null) DevPhaseObserver?.Invoke("publish-progressive-ledger");
             await prepare.ExecuteNonQueryAsync(ct);
 
@@ -1243,6 +1245,7 @@ public sealed class ProbabilisticLinkageBatchRunner(
             };
             recompose.Parameters.Add("@run_id", SqlDbType.UniqueIdentifier).Value = runId;
             if (maintenance is not null) DevPhaseObserver?.Invoke("publish-recompose-gold");
+            publicationStage = "recompose-gold";
             await recompose.ExecuteNonQueryAsync(ct);
 
             logger.LogInformation(
@@ -1257,6 +1260,7 @@ public sealed class ProbabilisticLinkageBatchRunner(
             };
             serving.Parameters.Add("@run_id", SqlDbType.UniqueIdentifier).Value = runId;
             if (maintenance is not null) DevPhaseObserver?.Invoke("publish-serving");
+            publicationStage = "serving";
             await serving.ExecuteNonQueryAsync(ct);
 
             var newReferences = new List<Guid>();
@@ -1281,6 +1285,7 @@ public sealed class ProbabilisticLinkageBatchRunner(
                 "Publicação linkage {RunId}: fase 4/4 - atualizando blocking em lote para {ReferenceCount} novas referências.",
                 runId, newReferences.Count);
             if (maintenance is not null) DevPhaseObserver?.Invoke("publish-blocking");
+            publicationStage = "blocking";
             await BlockingProjectionPersistence.RefreshSqlServerBatchAsync(
                 connection, transaction, newReferences, ct);
             if (maintenance is not null)
@@ -1290,15 +1295,27 @@ public sealed class ProbabilisticLinkageBatchRunner(
                 DevPhaseObserver?.Invoke("publish-commit");
             }
 
+            publicationStage = "commit";
             await transaction.CommitAsync(ct);
             logger.LogInformation(
                 "Publicação linkage {RunId}: commit concluído.",
                 runId);
             return LinkageRunStatus.PUBLICADO;
         }
-        catch
+        catch (Exception error)
         {
-            await transaction.RollbackAsync(ct);
+            try
+            {
+                await transaction.RollbackAsync(ct);
+            }
+            catch
+            {
+                // Preserve the original behavior: a rollback failure remains
+                // the propagated failure and is never converted to evidence.
+                throw;
+            }
+            error.Data["V9PublicationStage"] = publicationStage;
+            error.Data["V9PublicationTransactionCondition"] = "SERIALIZABLE_ROLLBACK_COMPLETED";
             throw;
         }
     }

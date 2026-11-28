@@ -28,6 +28,7 @@ public static partial class V9DevE2EFullCommand
             ("optimized2k", "2000") => 2000,
             ("optimized4k", "4000") => 4000,
             ("optimized10k", "10000") => 10000,
+            ("diagnostic51835-10k", "10000") => 10000,
             ("diagnostic2k", "2000") => 2000,
             ("diagnostic4k", "4000") => 4000,
             _ => 0
@@ -411,7 +412,7 @@ public static partial class V9DevE2EFullCommand
             new Dt05HistoricalBlockingProjectionVerifier(storeRoot),
             NullLogger<ProbabilisticLinkageBatchRunner>.Instance);
 
-    public static void ReportFailure(Exception error)
+    public static async Task ReportFailureAsync(Exception error)
     {
         // Only fixed stage/type and numeric SQL diagnostic. The exception's
         // arbitrary message/stack may contain synthetic attributes or connection data.
@@ -423,6 +424,104 @@ public static partial class V9DevE2EFullCommand
             System.Text.RegularExpressions.RegexOptions.CultureInvariant,
             TimeSpan.FromMilliseconds(100));
         Console.Error.WriteLine($"V9_DEV_E2E_FAILURE stage={stage} type={code} code={(prefix.Success ? prefix.Value : "UNCLASSIFIED")}");
+        if (Environment.GetEnvironmentVariable("JORNADA_V9_51835_DIAGNOSTIC") !=
+                "GOV-V9-51835-DIAGNOSTIC-20261128"
+            || Environment.GetEnvironmentVariable("JORNADA_V9_PHASE4_SCALE") != "diagnostic51835-10k"
+            || Environment.GetEnvironmentVariable("JORNADA_E2E_HTTP_VOLUME_COUNT") != "10000"
+            || Environment.GetEnvironmentVariable("SCALE_SEED") != "85229684"
+            || Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != "true"
+            || Environment.GetEnvironmentVariable("GITHUB_REPOSITORY") != "lucianox777/Jornada"
+            || Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME") != "pull_request")
+            return;
+
+        var runnerTemp = Environment.GetEnvironmentVariable("RUNNER_TEMP");
+        if (string.IsNullOrWhiteSpace(runnerTemp) || !Path.IsPathFullyQualified(runnerTemp))
+            return;
+        var sqlError = error as SqlException;
+        object aggregate;
+        try
+        {
+            var config = Host.CreateApplicationBuilder(Array.Empty<string>()).Configuration;
+            await using var connection = new SqlConnection(config.GetConnectionString("Jornada")
+                ?? throw new InvalidOperationException("RUNNER_V9_51835_SQL_CONNECTION_MISSING"));
+            await connection.OpenAsync();
+            await using var command = new SqlCommand("""
+                DECLARE @run uniqueidentifier;
+                IF (SELECT COUNT(*) FROM identidade.linkage_run
+                    WHERE solicitado_por=N'V9_DEV_E2E_FULL_DIAGNOSTIC')<>1
+                    THROW 51997, 'Universo diagnóstico de run não é unitário.', 1;
+                SELECT @run=linkage_run_id FROM identidade.linkage_run
+                 WHERE solicitado_por=N'V9_DEV_E2E_FULL_DIAGNOSTIC';
+                ;WITH versions AS (
+                  SELECT po.pessoa_observacao_id,po.pessoa_origem_id,
+                         ROW_NUMBER() OVER(PARTITION BY po.pessoa_origem_id
+                           ORDER BY po.source_as_of DESC,po.pessoa_observacao_id DESC) AS ordinal
+                    FROM silver.pessoa_observacao po
+                    JOIN identidade.linkage_run_item li
+                      ON li.pessoa_observacao_id=po.pessoa_observacao_id
+                   WHERE li.linkage_run_id=@run AND po.cpf IS NULL
+                ), flags AS (
+                  SELECT v.pessoa_origem_id,v.ordinal,
+                         CASE WHEN r.melhor_candidato_uuid IS NOT NULL OR
+                                   r.segundo_candidato_uuid IS NOT NULL THEN 1 ELSE 0 END candidate,
+                         CASE WHEN r.pessoa_uuid_resolvido IS NOT NULL THEN 1 ELSE 0 END resolved,
+                         CASE WHEN r.status=N'NAO_RESOLVIDO' AND
+                                   r.motivo LIKE N'SEM[_]CANDIDATO[_]%' THEN 1 ELSE 0 END no_candidate
+                    FROM versions v JOIN identidade.linkage_resultado r
+                      ON r.linkage_run_id=@run AND r.pessoa_observacao_id=v.pessoa_observacao_id
+                ), origin_flags AS (
+                  SELECT pessoa_origem_id,
+                         MAX(CASE WHEN ordinal=1 THEN no_candidate ELSE 0 END) leader_no_candidate,
+                         MAX(CASE WHEN ordinal>1 THEN candidate ELSE 0 END) other_candidate
+                    FROM flags GROUP BY pessoa_origem_id
+                )
+                SELECT lr.status,lr.registros_elegiveis,lr.avaliados,
+                       (SELECT COUNT_BIG(*) FROM identidade.linkage_resultado WHERE linkage_run_id=@run),
+                       (SELECT COUNT_BIG(*) FROM flags WHERE ordinal=1 AND candidate=1),
+                       (SELECT COUNT_BIG(*) FROM flags WHERE ordinal=1 AND resolved=1),
+                       (SELECT COUNT_BIG(*) FROM flags WHERE ordinal=1 AND no_candidate=1),
+                       (SELECT COUNT_BIG(*) FROM flags WHERE ordinal>1 AND candidate=1),
+                       (SELECT COUNT_BIG(*) FROM flags WHERE ordinal>1 AND resolved=1),
+                       (SELECT COUNT_BIG(*) FROM flags WHERE ordinal>1 AND no_candidate=1),
+                       (SELECT COUNT_BIG(*) FROM origin_flags WHERE leader_no_candidate=1 AND other_candidate=1),
+                       (SELECT COUNT_BIG(*) FROM identidade.pessoa_origem_progressiva_evento WHERE linkage_run_id=@run),
+                       (SELECT COUNT_BIG(*) FROM identidade.linkage_resultado
+                         WHERE linkage_run_id=@run AND publicado_em IS NOT NULL),
+                       XACT_STATE(),@@TRANCOUNT
+                  FROM identidade.linkage_run lr WHERE lr.linkage_run_id=@run;
+                """, connection) { CommandTimeout = 120 };
+            await using var reader = await command.ExecuteReaderAsync();
+            if (!await reader.ReadAsync())
+                throw new InvalidDataException("RUNNER_V9_51835_AGGREGATE_MISSING");
+            aggregate = new {
+                available = true, runStatus = reader.GetString(0), eligible = reader.GetInt64(1),
+                evaluated = reader.GetInt64(2), resultRows = reader.GetInt64(3),
+                leader = new { withCandidate = reader.GetInt64(4), resolved = reader.GetInt64(5), noCandidate = reader.GetInt64(6) },
+                otherVersions = new { withCandidate = reader.GetInt64(7), resolved = reader.GetInt64(8), noCandidate = reader.GetInt64(9) },
+                originsLeaderNoCandidateOtherVersionHasCandidate = reader.GetInt64(10),
+                publicationEvents = reader.GetInt64(11), publishedResultRows = reader.GetInt64(12),
+                diagnosticConnectionXactState = reader.GetInt32(13), diagnosticConnectionTranCount = reader.GetInt32(14)
+            };
+        }
+        catch (Exception diagnosticError)
+        {
+            aggregate = new { available = false, failureType = diagnosticError.GetType().Name };
+        }
+        var receipt = new {
+            schema = "V9_51835_DIAGNOSTIC_V1", decision = "GOV-V9-51835-DIAGNOSTIC-20261128",
+            outcome = sqlError?.Number == 51835 ? "SQL_51835_REPRODUCED" : "OTHER_FAILURE",
+            profile = "diagnostic51835-10k", population = 10000, seed = 85229684,
+            freshPseudonymization = true, byteForByteCorpusReuse = false,
+            globalStage = stage,
+            publicationStage = error.Data["V9PublicationStage"] as string ?? "UNAVAILABLE",
+            transactionCondition = error.Data["V9PublicationTransactionCondition"] as string ?? "UNAVAILABLE",
+            sql = sqlError is null ? null : new { procedure = string.IsNullOrWhiteSpace(sqlError.Procedure) ? "AD_HOC_BATCH" : sqlError.Procedure,
+                line = sqlError.LineNumber, number = sqlError.Number, state = sqlError.State },
+            aggregate, rawIdentifiersExported = false, rawAttributesExported = false
+        };
+        var output = Path.Combine(runnerTemp, "v9-51835-diagnostic.json");
+        await using var stream = new FileStream(output, FileMode.CreateNew, FileAccess.Write);
+        await JsonSerializer.SerializeAsync(stream, receipt);
     }
 
     private static async Task<string> ReadPrivateAsync(string root, string name)

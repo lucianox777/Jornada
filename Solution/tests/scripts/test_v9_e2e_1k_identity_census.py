@@ -122,6 +122,20 @@ class IdentityCensusTests(unittest.TestCase):
         self.assertEqual(x["falseFusedGoldIdentities"], 1)
         self.assertEqual(x["pairMetrics"]["fp"], 3)
 
+    def test_private_fdr_groups_use_accepted_source_versions_and_destination_purity(self):
+        w, s, r = fixture()
+        x = CENSUS.compare(w, s, r, 2, include_fdr_groups=True)
+        self.assertEqual(x["_fdrGroups"], [
+            {"BaseIdentityFingerprint": "BASE1", "TrueAccepted": 1, "FalseAccepted": 0},
+            {"BaseIdentityFingerprint": "BASE2", "TrueAccepted": 0, "FalseAccepted": 0},
+        ])
+        s[2].update(currentUuid=U1, currentStatus="RESOLVIDO", goldState="REFERENCIA",
+                    publishedUuid=U1, runResult="ASSOCIACAO_EXISTENTE",
+                    publicationReason="ASSOCIACAO_EXISTENTE_LINKAGE")
+        fused = CENSUS.compare(w, s, r, 2, include_fdr_groups=True)
+        self.assertEqual(fused["_fdrGroups"][1],
+            {"BaseIdentityFingerprint": "BASE2", "TrueAccepted": 0, "FalseAccepted": 1})
+
     def test_truth_tamper_and_published_uuid_divergence(self):
         w, s, r = fixture()
         with self.assertRaisesRegex(ValueError, "TRUTH_SEAL"):

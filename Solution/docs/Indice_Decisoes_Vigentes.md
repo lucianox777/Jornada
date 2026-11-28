@@ -1,3 +1,5 @@
+> **GOV-V9-FASE-A-CRITERIOS-51835-20261128 — DECIDIDO pelo PO; tentativa física pendente:** [revisão explícita da Fase A](Decisao_GOV_V9_Fase_A_Criterios_51835_20261128.md). Autoriza uma tentativa diagnóstica 10k seed 85229684 com pseudonimização fresca; substitui `fused==0` pelo limite condicional FDR do método #38 e o teto linear de `candidatePeople` pela união normalizada, preservando os FAIL históricos. Seis braços e abstenção ficam congelados; 100k proibido; Fase A aberta. #1851/#1940. GOV-DOC-01.
+
 > **Situação em 28/11/2026.** [Medição única dos seis braços utilizada, 0/24 estados finais](Relatorio_V9_Ensaio_10k_20261125.md#medição-única-iniciada-e-interrompida-no-primeiro-full-físico). A run 46120818188/1 interrompeu o primeiro FULL com SQL 51835. Escala reprovada e comparativo inconclusivo.
 
 > **PO, 28/11/2026.** [Medição única 10k dos seis braços e estado do veto direto](Relatorio_V9_Ensaio_10k_20261125.md#autorização-da-medição-única-e-estado-do-veto-direto). Prevalece para a entrada no comparativo. A escala permanece oficialmente reprovada. O veto direto é diagnóstico, com estado oficial integral entre rodadas.

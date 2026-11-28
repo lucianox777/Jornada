@@ -64,7 +64,19 @@ class CurveTests(unittest.TestCase):
     def full10k_evidence(self):
         receipt,member,diag,_=self.frame(FULL10K_TEST_PROFILE,C.FULL10K_POPULATION,1)
         maxima={key:reference*34//10 for key,reference in C.FULL10K_REFERENCES.items()}
-        member.update(candidatePeople=maxima["candidatePeople"],silverEdges=maxima["silverEdges"],
+        preserved=json.loads((SCRIPT.parents[1]/"docs/evidence/V9_CandidatePeople_46166333738/10k-diagnostic-receipt.json").read_text())
+        receipt.update(seed=355,qualityTrace=preserved["qualityTrace"],
+            candidatePassEvidence=preserved["candidatePassEvidence"],
+            identityFdr=dict(schema="V9_PHASE_A_IDENTITY_FDR_V1",
+                decision="GOV-V9-PHASE-A-ACCEPTANCE-20261128",status="PASS_CONDITIONAL",
+                method="V9IdentityClusterFdr.UpperBoundForPopulationMeanRatioByAnyErrorCp",
+                alphaGlobal=.05,comparedCohorts=2,maximumConditionalFdr=.01,
+                predeclaredMaximumAcceptedPerBaseIdentity=8,populationEligibleBaseIdentities=10000,
+                groupsWithoutAcceptedDecisionsIncluded=True,capVerifiedForEveryGroup=True,
+                publicationContractStatus="PASS",UpperFdrConditional=.009))
+        receipt["eligible"]=preserved["eligible"]
+        member["observations"]=preserved["eligible"]
+        member.update(candidatePeople=3568,silverEdges=maxima["silverEdges"],
             silverDirectionsCompared=2*maxima["silverEdges"],
             goldRecordScores=maxima["goldRecordScores"],secureRecords=maxima["goldRecordScores"])
         extra=self.measured_extra()
@@ -128,11 +140,11 @@ class CurveTests(unittest.TestCase):
         self.assertEqual(result["status"],"PASS")
         self.assertFalse(result["curveReopened"])
         self.assertEqual(result["overLimit"],[])
-        self.assertEqual(result["comparison"],"observed*10 <= reference*34")
+        self.assertIn("candidatePeople uses normalized union",result["comparison"])
         self.assertEqual(result["reference4kRuns"],[45910892664,45913982837,45916702378])
         self.assertEqual(result["timingAndCpuRole"],"DIAGNOSTIC_ONLY")
         self.assertEqual(result["diagnostics"]["runnerAndHostCpu"]["runnerCpuMs"],10**30)
-        expected_maxima=dict(candidatePeople=3515,silverEdges=28981,
+        expected_maxima=dict(silverEdges=28981,
             silverDirectionsCompared=57963,goldRecordScores=6188,
             instanceBatchRequests=288799)
         self.assertEqual({key:value["maximumObserved10k"]
@@ -140,6 +152,31 @@ class CurveTests(unittest.TestCase):
         for key,row in result["counters"].items():
             self.assertEqual(row["status"],"PASS")
             self.assertLessEqual(row["observedTimes10"],row["referenceTimes34"])
+        self.assertEqual(result["candidatePeople"]["status"],"PASS_WITH_SEED355_EXCEPTION")
+        self.assertEqual(result["candidatePeople"]["union"]["lhs"],12662350272)
+        self.assertEqual(result["candidatePeople"]["union"]["rhs"],14894209935)
+        self.assertEqual(result["previousCandidatePeopleCriterion"]["status"],"FAIL")
+
+    def test_candidate_density_increase_escalates_for_new_seed_and_unclassified_fails(self):
+        reference=C.candidate_reference_4k()
+        observed=json.loads((SCRIPT.parents[1]/"docs/evidence/V9_CandidatePeople_46166333738/10k-diagnostic-receipt.json").read_text())
+        observed["seed"]=85229684
+        actual=C.candidate_people_gate(reference,observed,3568)
+        self.assertEqual(actual["status"],"ESCALATED_DENSITY_INCREASE")
+        observed["qualityTrace"]["candidateIncidences"]["unclassified"]=1
+        observed["candidatePassEvidence"]["incidences"]+=1
+        self.assertEqual(C.candidate_people_gate(reference,observed,3569)["status"],
+            "FAIL_CLASSIFICATION_RECONCILIATION")
+
+    def test_identity_insufficient_precision_is_distinct_from_quality_failure(self):
+        receipt,member,diag,extra=self.full10k_evidence()
+        receipt["identityFdr"]["status"]="INSUFFICIENT_STATISTICAL_PRECISION"
+        receipt["identityFdr"]["UpperFdrConditional"]=.011
+        actual=C.assess_full10k_confirmation(
+            receipt,member,diag,extra,"a"*40,FULL10K_TEST_PROFILE)
+        self.assertEqual(actual["status"],
+            "NO_PASS_IDENTITY_INSUFFICIENT_STATISTICAL_PRECISION")
+        self.assertFalse(actual["curveReopened"])
 
     def test_full10k_clock_and_cpu_availability_never_changes_counter_pass(self):
         receipt,member,diag,extra=self.full10k_evidence()
@@ -171,11 +208,12 @@ class CurveTests(unittest.TestCase):
                 self.assertEqual(counters[key]["observedTimes10"],observed[key]*10)
                 self.assertEqual(counters[key]["referenceTimes34"],reference*34)
         receipt,member,diag,extra=self.full10k_evidence()
-        member["candidatePeople"]=3516
+        member["silverEdges"]=28982
+        member["silverDirectionsCompared"]=57964
         result=C.assess_full10k_confirmation(receipt,member,diag,extra,"a"*40,FULL10K_TEST_PROFILE)
         self.assertEqual(result["status"],"FAIL_REOPEN_CURVE")
         self.assertTrue(result["curveReopened"])
-        self.assertEqual(result["overLimit"],["candidatePeople"])
+        self.assertEqual(result["overLimit"],["silverEdges","silverDirectionsCompared"])
 
     def test_full10k_gate_fails_closed_on_provenance_or_counter_type(self):
         receipt,member,diag,extra=self.full10k_evidence()
@@ -260,7 +298,8 @@ class CurveTests(unittest.TestCase):
             missing=subprocess.run(actual_command,capture_output=True,text=True,check=False)
             self.assertNotEqual(missing.returncode,0)
             (folder/"v9-full-extra-resource.json").write_text(json.dumps(extra),encoding="utf-8")
-            member["candidatePeople"]=3516
+            member["silverEdges"]=28982
+            member["silverDirectionsCompared"]=57964
             (folder/"membership-receipt.json").write_text(json.dumps(member),encoding="utf-8")
             failed=subprocess.run(actual_command,capture_output=True,text=True,check=False)
             self.assertNotEqual(failed.returncode,0)

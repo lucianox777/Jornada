@@ -132,6 +132,36 @@ public sealed class V9IdentityClusterFdrTests
     }
 
     [Test]
+    public void Phase_a_seed355_analytic_feasibility_is_insufficient_even_at_zero_error()
+    {
+        var remainingTrue = 4261L;
+        var groups = Enumerable.Range(0, 10_000).Select(i =>
+        {
+            var falseAccepted = i < 2 ? 2L : 0L;
+            var trueAccepted = Math.Min(8L - falseAccepted, remainingTrue);
+            remainingTrue -= trueAccepted;
+            return new V9IdentityClusterFdr.IdentityGroup("phase-a-" + i, trueAccepted, falseAccepted);
+        }).ToArray();
+        Assert.That(remainingTrue, Is.Zero);
+        var observed = V9IdentityClusterFdr.UpperBoundForPopulationMeanRatioByAnyErrorCp(
+            groups, 8, comparedConfigurations: 2, alpha: .05);
+        var zeroError = V9IdentityClusterFdr.UpperBoundForPopulationMeanRatioByAnyErrorCp(
+            groups.Select(x => x with {
+                TrueAccepted = x.TrueAccepted + x.FalseAccepted, FalseAccepted = 0 }),
+            8, comparedConfigurations: 2, alpha: .05);
+        Assert.Multiple((Action)(() =>
+        {
+            Assert.That(observed.TotalAccepted, Is.EqualTo(4265));
+            Assert.That(observed.FalseAccepted, Is.EqualTo(4));
+            Assert.That(observed.GroupsWithAnyFalseAccepted, Is.EqualTo(2));
+            Assert.That(observed.GroupsWithAnyFalseAccepted, Is.EqualTo(2));
+            Assert.That(observed.UpperFdrConditional, Is.EqualTo(.021084611126203637d).Within(1e-14));
+            Assert.That(zeroError.UpperFdrConditional, Is.EqualTo(.011376312547294903d).Within(1e-14));
+            Assert.That(zeroError.UpperFdrConditional, Is.GreaterThan(.01d));
+        }));
+    }
+
+    [Test]
     public void Cp_cluster_any_error_refuses_zero_denominator_invalid_cap_and_alpha()
     {
         var empty = Enumerable.Range(0, 100).Select(i =>

@@ -14,7 +14,7 @@ if (args.FirstOrDefault() is V9DevE2EFullCommand.Flag or V9DevE2EFullCommand.Sca
     }
     catch (Exception error)
     {
-        V9DevE2EFullCommand.ReportFailure(error);
+        await V9DevE2EFullCommand.ReportFailureAsync(error);
         Environment.ExitCode = 1;
     }
     return;
