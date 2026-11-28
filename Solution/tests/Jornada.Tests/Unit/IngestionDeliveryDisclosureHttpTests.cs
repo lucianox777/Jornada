@@ -23,14 +23,16 @@ namespace Jornada.Tests.Unit;
 public sealed class IngestionDeliveryDisclosureHttpTests
 {
     // Real HTTP pipeline and policies, synthetic verifier/business-service doubles. No SQL.
-    [TestCase("AA01_v2", "SEHAB", "AA01", AccessCredentialType.GESTOR, false, 202, 1)]
-    [TestCase("CRA1_v2", "SMADS", "CRA1", AccessCredentialType.GESTOR, false, 202, 1)]
-    [TestCase("AA01_v2", "SEHAB", "AA01", AccessCredentialType.GESTOR, true, 403, 1)]
-    [TestCase("CRA1_v2", "SMADS", "CRA1", AccessCredentialType.GESTOR, true, 403, 1)]
-    [TestCase("AA01_v2", "SEHAB", "AA01", AccessCredentialType.BENEFICIO, false, 403, 0)]
-    [TestCase("CRA1_v2", "SMADS", "CRA1", AccessCredentialType.SERVICO, false, 403, 0)]
+    [TestCase("Development", "AA01_v2", "SEHAB", "AA01", AccessCredentialType.GESTOR, false, 202, 1)]
+    [TestCase("Development", "CRA1_v2", "SMADS", "CRA1", AccessCredentialType.GESTOR, false, 202, 1)]
+    [TestCase("Development", "AA01_v2", "SEHAB", "AA01", AccessCredentialType.GESTOR, true, 403, 1)]
+    [TestCase("Development", "CRA1_v2", "SMADS", "CRA1", AccessCredentialType.GESTOR, true, 403, 1)]
+    [TestCase("Development", "AA01_v2", "SEHAB", "AA01", AccessCredentialType.BENEFICIO, false, 403, 0)]
+    [TestCase("Development", "CRA1_v2", "SMADS", "CRA1", AccessCredentialType.SERVICO, false, 403, 0)]
+    [TestCase("Production", "AA01_v2", "SEHAB", "AA01", AccessCredentialType.GESTOR, false, 403, 0)]
+    [TestCase("Production", "CRA1_v2", "SMADS", "CRA1", AccessCredentialType.GESTOR, false, 403, 0)]
     public async Task Receipt_denial_is_sanitized_and_type_permissions_remain_closed(
-        string fixture, string gestor, string code, AccessCredentialType type,
+        string environment, string fixture, string gestor, string code, AccessCredentialType type,
         bool serviceDenies, int expectedStatus, int expectedCalls)
     {
         var root = Path.Combine(Path.GetTempPath(), "jornada-m1-disclosure-" + Guid.NewGuid().ToString("N"));
@@ -50,7 +52,8 @@ public sealed class IngestionDeliveryDisclosureHttpTests
         {
             await using var factory = new WebApplicationFactory<ApiEntryPointMarker>().WithWebHostBuilder(builder =>
             {
-                builder.UseEnvironment("Production");
+                // Keep the real environment-specific policy registration.
+                builder.UseEnvironment(environment);
                 builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
                     new Dictionary<string, string?>
                     {
@@ -78,6 +81,10 @@ public sealed class IngestionDeliveryDisclosureHttpTests
                 });
             });
             using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+            var policy = factory.Services.GetRequiredService<IPolicyEngine>();
+            Assert.That(await policy.IsAllowedAsync(context, "jornada.ingestao.write", code,
+                null, CancellationToken.None), Is.EqualTo(environment == "Development"),
+                "DEV uses the real municipal policy; Production must remain deny-by-default.");
             using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/ingestao/entregas")
             { Content = new ByteArrayContent(payload) };
             request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/zip");
