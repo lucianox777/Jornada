@@ -1,0 +1,33 @@
+# GOV-V9-51835-INVESTIGACAO-CAUSAL-20261128 — decisão do PO
+
+**Data:** 28/11/2026. **Status:** DECIDIDO; investigação/medição local ainda NÃO COMPROVADA; causa e correção NÃO DECIDIDAS. **Autoridade:** Product Owner. Referências: issue #1851, PR #1940, run 46197027514, SHA físico `44380b6f03f49eb075844adcc8193afc677e2c1a`, telemetria corrigida no commit `7eeddf663f451f9e9dcf074ce476c4b7cbc56e50`. Esta decisão complementa [a decisão Fase A anterior](Decisao_GOV_V9_Fase_A_Criterios_51835_20261128.md), preserva todos os resultados e recibos anteriores e não muda os critérios de aceite da seed 355. GOV-DOC-01.
+
+## Contexto e evidência anterior
+
+A run 46197027514 alcançou efetivamente o Runner FULL da coorte `seed=85229684`, com pseudonimização nova, e reproduziu `SQL_51835_1` durante `full-run/progressive-ledger`, em `identidade.sp_publicar_resolucao_progressiva_linkage_lote`, linha informada 357. O Runner registrou `SERIALIZABLE_ROLLBACK_COMPLETED`. O artefato sanitizado 15286590382 registra `aggregate.available=false` e `failureType=InvalidCastException`: a telemetria tratou `XACT_STATE()` (smallint) como Int32. O commit `7eeddf663` corrige apenas essa leitura para Int16; não reconstitui o banco da run consumida nem seus agregados. A coorte 85229684 não foi aprovada; a run não tem autorização de rerun por este mandato. O FULL automático separado da seed 355 permanece evidência distinta.
+
+O erro SQL é **defeito bloqueante do fluxo oficial até classificação**, mesmo que o guard tenha impedido escrita indevida. O erro e a linha não demonstram, isoladamente, qual definição SQL estava instalada, quantas origens foram afetadas ou se uma versão anterior tinha candidato verdadeiro. O relatório histórico inferiu uma divergência entre versões; a presente decisão reabre sua comprovação factual, sem apagar a inferência ou o recibo.
+
+## Mandato aprovado pelo PO
+
+**1. Definição da procedure.** Obter, no banco usado para a reprodução legítima, `OBJECT_DEFINITION` e hash criptográfico da definição efetivamente instalada de `identidade.sp_publicar_resolucao_progressiva_linkage_lote`; confrontar o predicado real `51835` e a cadeia efetiva de instalação com as migrações `20261026_DT10_V9_Lower_Governed_Off.sql` e `20261029_Linkage_NoCandidate_Literal_Guards.sql`. A primeira contém guarda de todas as versões da origem; a segunda, uma guarda da observação líder. Não atribuir à run histórica um hash de objeto coletado somente em reprodução posterior; evidência histórica ausente deve ser marcada como não comprovada.
+
+**2. Coletor privado e somente de leitura.** Preparar, antes de qualquer reprodução, coleta após rollback e antes do descarte da instância SQL. Enumerar todas as origens que possam satisfazer o predicado instalado, com cada versão, onda, ordem da líder, status/motivo bruto, candidato apresentado, candidato selecionado, destino resolvido e decisão de publicação quando observável, diferenças de atributos por categoria e correspondência ao verdadeiro indivíduo no gabarito independente. Confirmar se a versão anterior da mesma origem tinha candidato **no mesmo run**, não apenas em outra onda/run. Somente contagens, classificações e ordinais sintéticos sanitizados podem ir para GitHub; sem atributos, UUIDs ou identificadores privados.
+
+**3. Reprodução.** Demonstrar caminho local legítimo com SQL e Bronze descartáveis, configuração versionada e gabarito independente, sem simular `GITHUB_ACTIONS`, forjar contexto de PR nem relaxar guardas. Se esse caminho não existir, **apenas propor** ao PO uma única execução CI adicional dotada do coletor; não disparar. Um microteste SQL isolado pode demonstrar o comportamento do predicado, mas não prova sozinho a causa física da coorte 85229684.
+
+**4. Classificação.** Distinguir: (a) semântica multiversão legítima não contemplada; (b) inconsistência do Runner; (c) divergência de contrato/instalação SQL. Caso não se reproduza ou as evidências não permitam classificar, registrar inconclusão. Apresentar evidências e efeito em identidades, sem promover hipótese a fato.
+
+**5. Congelamento.** Não alterar produto, procedure, guarda, Runner, modelo ou parâmetros antes da classificação. Se a causa for a semântica multiversão, apresentar alternativas de comportamento e seus impactos em identidades ao PO para decisão posterior. Pushes documentais seguem a CI automática vigente, incluindo FULL seed 355 quando disparado pelo workflow; isso NÃO autoriza nova tentativa da coorte 85229684. Sem 100k, seis braços, mudanças no TEST científico, promoção ou ativação.
+
+## Observações técnicas de execução — não são política nova
+
+- A seleção real da líder na migração `20261029` usa `ROW_NUMBER() ... ORDER BY versao_interna DESC, pessoa_observacao_id DESC` sobre `#dt10_rows`, com exclusão de origens protegidas. A consulta agregada do Runner no SHA `7eeddf663` usa `source_as_of DESC, pessoa_observacao_id DESC` e exclui CPF; isso não prova identidade de ordenação ou elegibilidade. O coletor deve obter a ordenação e o universo **da definição SQL efetivamente instalada** e reconciliar divergências; não presumir equivalência.
+- O Runner calcula `resultado_publicacao` dentro da transação SERIALIZABLE cuja falha provoca rollback. Depois do rollback, decisões publicadas provisoriamente e as tabelas temporárias `#dt10_leaders/#dt10_rows` não devem ser presumidas persistidas. O coletor precisa separar (i) evidências brutas efetivamente persistidas e (ii) reconstrução **somente leitura** de líder, decisão provisória e predicado, com demonstração de equivalência. Sem tal demonstração, classificar `PREDICADO_EXATO_NAO_COMPROVADO` em vez de afirmar quantidade exata de origens.
+- A definição do objeto instalada na run histórica não pode ser inferida exclusivamente do arquivo de migração, do número 51835 nem da nova definição de um banco reconstruído. Confrontar logs/proveniência disponível, marcar a lacuna se não houver captura histórica.
+
+## Precedência, impactos e aceite documental
+
+Esta decisão **substitui a inferência causal definitiva** que constava no relato da run 46197027514: a hipótese de que o erro decorreu necessariamente de candidatos de outras versões permanece para prova. Não revoga a guarda vigente, a falha física, a proibição de nova tentativa sem autorização, os recibos e julgamentos da seed 355, o orçamento de FDR, o limite de recursos ou o congelamento experimental. A classificação e eventual correção funcional dependem de evidências adicionais e decisão posterior do PO.
+
+**Estado ao registrar:** documento e índice versionados; coletor, reprodução local, classificação e teste de CI final não executados por este registro. Não converter publicação documental ou CI automática da seed 355 em prova da seed 85229684.
