@@ -1,0 +1,11 @@
+# M1 — recusa antecipada de credencial Tipo incompatível
+
+**28/11/2026.** Incremento técnico autorizado de continuidade M1a/M1b/M1c, PR #1948, requisito #1194. Não é uma nova decisão do PO nem modifica a decisão de escopo AA01/CRA1 ou os índices na #1946. GOV-DOC-01.
+
+O serviço `SqlIngestionService.ReceivePackageAsync` agora recusa, antes de abrir conexão SQL, adquirir `applock` ou gravar Bronze, requisição BENEFICIO/SERVICO cuja natureza ou código do manifesto não correspondam ao recurso vinculado e autorizado no contexto autenticado. O erro utiliza `IngestionAccessDeniedException`, com tratamento HTTP 403 preexistente. A credencial GESTOR conserva seu caminho anterior.
+
+A checagem é de defesa em profundidade e NÃO substitui autenticação, scopes, catálogo ativo, versão contratual, sistema de origem ou políticas de borda. Esses controles seguem necessários; os controles de catálogo e origem ainda são consultados depois da gravação content-addressed de Bronze. Portanto não declarar ausência de objeto órfão para toda rejeição. Nenhuma permissão foi aberta: `AllowType=false`, `enviar=false`, sem fallback GESTOR.
+
+Oito testes NUnit sem SQL verificam rejeição por natureza, código, conjunto autorizado e manifesto cadastral em contexto Tipo. Dependências SQL e Bronze deliberadamente nulas permitem comprovar a ordem da rejeição quando executados, mas não provam recebimento positivo nem persistência física.
+
+**Estado:** mudança funcional e teste submetidos na branch #1948, ainda requerem CI do SHA exato. Testes SQL de pertencimento e concorrência, prova HTTP→Gold/Serving, catálogo, Resultado.Api e Apoio permanecem pendentes. Não considerar M1a/M1b/M1c concluídos, não mesclar nem ativar ambiente. Divergências de formato CRA1 continuam registradas nos relatórios anteriores.
