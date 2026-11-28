@@ -4,9 +4,11 @@ umask 077
 root="$JORNADA_V9_E2E_PRIVATE_ROOT"
 run_cli() {
   dotnet run --no-build -c Release --no-launch-profile --project src/Jornada.Linkage.Runner -- --v9-dev-full-10k "$1" >"$root/runner-$1.log" 2>&1 || {
+    grep -Fx 'V9_E2E_RUNNER_FULL_ENTRY' "$root/runner-$1.log" || true
     grep -E '^V9_DEV_E2E_FAILURE stage=[a-z-]+ type=[A-Za-z0-9_-]+ code=[A-Z0-9_]+$' "$root/runner-$1.log" || true
     echo "V9_E2E_RUNNER_STAGE_FAILED_$1"; exit 1;
   }
+  [[ "$1" != full ]] || grep -Fx 'V9_E2E_RUNNER_FULL_ENTRY' "$root/runner-$1.log" || true
 }
 run_full() {
   local profile="$JORNADA_V9_PHASE4_SCALE"

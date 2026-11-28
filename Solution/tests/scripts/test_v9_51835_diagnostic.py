@@ -51,6 +51,17 @@ class Diagnostic51835Tests(unittest.TestCase):
             self.assertEqual(self.execute(root,output,False).returncode,0)
             self.assertEqual(output.read_bytes(),before)
 
+    def test_existing_receipt_rejects_unauthorized_profile_or_seed(self):
+        for change in ({"profile":"diagnostic10k"},{"population":4000},{"seed":355}):
+            with self.subTest(change=change), tempfile.TemporaryDirectory() as name:
+                root=Path(name); output=root/"v9-51835-diagnostic.json"
+                receipt=dict(schema="V9_51835_DIAGNOSTIC_V1",outcome="SQL_51835_REPRODUCED",
+                    profile="diagnostic51835-10k",population=10000,seed=85229684,
+                    rawIdentifiersExported=False,rawAttributesExported=False)
+                receipt.update(change)
+                output.write_text(json.dumps(receipt))
+                self.assertNotEqual(self.execute(root,output,False).returncode,0)
+
 
 if __name__=="__main__":
     unittest.main()

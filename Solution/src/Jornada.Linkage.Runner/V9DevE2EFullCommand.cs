@@ -60,6 +60,9 @@ public static partial class V9DevE2EFullCommand
                 "D", out var attempt) || attempt == Guid.Empty)
             throw new InvalidOperationException("RUNNER_V9_DEV_E2E_FULL_1K_EXPLICIT_ADMISSION_REQUIRED");
 
+        if (scale && args[1] == "full")
+            Console.WriteLine("V9_E2E_RUNNER_FULL_ENTRY");
+
         stage = "configuration";
         var config = Host.CreateApplicationBuilder(Array.Empty<string>()).Configuration;
         var connectionString = config.GetConnectionString("Jornada")

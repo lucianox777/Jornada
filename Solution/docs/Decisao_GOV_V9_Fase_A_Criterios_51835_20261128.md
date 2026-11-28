@@ -1,6 +1,6 @@
 # Decisão GOV-V9-FASE-A-CRITERIOS-51835-20261128
 
-Status em 28/11/2026: **DECIDIDO pelo PO; complemento implementado; FULL 10k seed 355 validado no alcance dos critérios; tentativa diagnóstica seed 85229684 novamente censurada, agora pela allowlist do probe SQL; autorização de uso único consumida sem classificação do 51835**. Este registro foi preparado antes da tentativa autorizada e recebeu depois os resultados físicos e substituições abaixo. A revisão dos critérios ocorreu depois de conhecidos os resultados anteriores da seed 355 e não constitui validação independente. Nenhum recibo anterior é sobrescrito. O FULL 10k, isoladamente, não encerra a Fase A enquanto o SQL 51835 continuar sem classificação válida.
+Status em 28/11/2026: **DECIDIDO pelo PO; complemento implementado; FULL 10k seed 355 validado no alcance dos critérios; duas tentativas diagnósticas seed 85229684 censuradas antes do Runner e preservadas; nova tentativa condicionada ao inventário e aos testes de todas as admissões**. Este registro foi preparado antes da tentativa autorizada e recebeu depois os resultados físicos e substituições abaixo. A revisão dos critérios ocorreu depois de conhecidos os resultados anteriores da seed 355 e não constitui validação independente. Nenhum recibo anterior é sobrescrito. O FULL 10k, isoladamente, não encerra a Fase A enquanto o SQL 51835 continuar sem classificação válida.
 
 ## Escopo e precedência
 
@@ -92,6 +92,14 @@ O defeito do harness foi reproduzido por teste dirigido: antes da correção, a 
 
 Os recibos sanitizados foram preservados em `Solution/docs/evidence/V9_Fase_A_46186440240/`. O JSON do FULL tem SHA-256 `d87b6e3a88115f84161affde3c3c98af8ee88674250985de62a3edb70f7d78de`; o artefato 15281183783 tem digest de upload `sha256:378567b6d282c33489b3ae11afe5daabfa09706af67ab269bb7e59cbfa0f42ca`. O recibo censurado extraído do artefato 15281607399 tem SHA-256 `ec014904030c6973f43b429000f2bc4c5ac3e4c7b5eb7dffcd7ae0103317b77c` e o ZIP de upload, `sha256:4006d651afcb65d300b65fcf0f2db4272fcbe6639c4279d497851b0b853b1330`. A cópia versionada do recibo censurado acrescenta apenas a quebra de linha final canônica e tem SHA-256 `855402b86b905c11a7a104ad0006ddc95c9a8085c1ac7006ba361cd2a4aad631`.
 
+## Nova tentativa condicionada — inventário completo e fronteira verificável
+
+O PO autorizou uma nova tentativa somente depois de versionar: (a) todas as admissões por perfil; (b) teste integrado do perfil `diagnostic51835-10k` até a fronteira de invocação do Runner, sem iniciar o FULL; (c) teste separado das admissões posteriores, inclusive `full_sql_probe Start` e `Finish`, com negativos; e (d) correção apenas das allowlists encontradas. O [inventário versionado](Inventario_V9_Admissoes_Perfil_51835_20261128.md) cobre workflow, perfil Python, HTTP, executor/probe, Runner e finalizadores. Não foi encontrada terceira allowlist faltante além das duas já demonstradas nas runs 46181061241 e 46186440240.
+
+O evento autorizado é um único `synchronize` da PR #1940 com `github.event.before=89b4e59e1ab022cf05b8c310085bdcd753534a95`, o HEAD remoto imediatamente anterior ao push, e `run_attempt=1`. Rerun, disparo manual e novo push não renovam a autorização. Um marcador sanitizado na entrada do Runner torna a fronteira verificável sem alterar guarda ou resultado. Se o Runner entrar, ou se a entrada não puder ser determinada, a autorização está consumida. Somente censura positivamente demonstrada antes dessa entrada admite no máximo uma readmissão adicional após correção análoga; não há terceira readmissão neste mandato.
+
+A validação local antes do push executou 65 testes Python relevantes e 10 testes .NET dirigidos, todos PASS; o positivo integrado terminou por sentinela exatamente antes de `dotnet ... full`, sem HTTP, SQL ou FULL físico. O timeout de 120 s, as duas fusões, os comparadores estritos, os cinco contadores, referências, critérios e toda evidência histórica permanecem inalterados.
+
 ## Proposta de impacto de CI — não implementada
 
 Propõe-se distinguir: (a) mudança executável, que pode invalidar uma medição; (b) mudança de critério, que pode reavaliar o mesmo recibo se todas as entradas exigidas estiverem presentes; e (c) mudança editorial, sem reexecução. Reuso exige assinatura verificável de todos os insumos e vínculo com run, SHA e artefato anteriores; preserva inclusive FAIL e nunca declara execução física no SHA documental. Evidência insuficiente é lacuna, não autorização de coleta. `paths-ignore` não prova ausência de impacto e checks obrigatórios/rulesets prevalecem. Essa classificação é somente proposta: não foi incorporada ao workflow e não concede execução.
@@ -100,5 +108,5 @@ Propõe-se distinguir: (a) mudança executável, que pode invalidar uma mediçã
 
 - Decisão: mensagem do PO de 28/11/2026 nesta missão; checkpoint canônico operacional na issue #1851.
 - Evidência histórica: runs 46091915561, 46120818188 e 46166333738; relatório `Relatorio_V9_Ensaio_10k_20261125.md`.
-- Implementação e medição: complemento de FDR/censo e gate aritmético repetidos com PASS no FULL automático seed 355 da run 46186440240; captura 51835 novamente não exercitada, agora por defeito demonstrado da allowlist de `full_sql_probe`; correção mínima implementada e autorização da tentativa única consumida sem classificação científica.
+- Implementação e medição: complemento de FDR/censo e gate aritmético repetidos com PASS no FULL automático seed 355 da run 46186440240; captura 51835 novamente não exercitada, agora por defeito demonstrado da allowlist de `full_sql_probe`; correção mínima, inventário e testes de fronteira implementados. Nova tentativa física condicionada e ainda não medida neste registro.
 - Não decidido/ativado: seis braços, política de abstenção, 100k, mudança de produto, promoção ou encerramento da Fase A.

@@ -3,6 +3,8 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 import os
+import subprocess
+import tempfile
 spec=importlib.util.spec_from_file_location("scale",Path(__file__).resolve().parents[2]/"scripts/v9-phase4-scale.py")
 S=importlib.util.module_from_spec(spec);spec.loader.exec_module(S)
 class ScaleTests(unittest.TestCase):
@@ -952,6 +954,79 @@ env() {
         self.assertIn("Finish:optimized10k",executor)
         self.assertIn("Start:diagnostic51835-10k",executor)
         self.assertIn("Finish:diagnostic51835-10k",executor)
+
+    def test_diagnostic51835_integrated_admissions_reach_runner_boundary_without_full(self):
+        env=dict(GITHUB_ACTIONS="true",GITHUB_REPOSITORY="lucianox777/Jornada",
+                 GITHUB_EVENT_NAME="pull_request",JORNADA_RUNTIME_MODE="DEV",
+                 JORNADA_V9_FULL_DIAGNOSTIC="true",JORNADA_V9_PHASE4_MATRIX="true",
+                 JORNADA_V9_PHASE4_SCALE="diagnostic51835-10k",
+                 JORNADA_E2E_HTTP_VOLUME_COUNT="10000")
+        with patch.dict(os.environ,env,clear=True):
+            self.assertEqual(S.profile(),("diagnostic51835-10k",(10000,85229684,"clean")))
+            with patch.object(S.H,"get_json",side_effect=RuntimeError("fixture boundary")) as read:
+                with self.assertRaisesRegex(RuntimeError,"fixture boundary"):
+                    S.H.ingest(Path("."),None,population=10000)
+                read.assert_called_once()
+
+        solution=Path(__file__).resolve().parents[2]
+        with tempfile.TemporaryDirectory() as name:
+            shell=r'''set -euo pipefail
+root="$1/private"
+mkdir -p "$root"
+export JORNADA_V9_E2E_PRIVATE_ROOT="$root"
+export JORNADA_V9_PHASE4_SCALE=diagnostic51835-10k
+source scripts/v9-phase4-scale-execute.sh
+sql_name=test-only-sql
+verify_pair_database() { :; }
+docker() { printf '%s\n' "$*"; }
+run_cli() {
+  [[ "$1" == full ]]
+  printf 'TEST_RUNNER_FULL_INVOCATION_BOUNDARY\n'
+  exit 73
+}
+run_full
+'''
+            actual=subprocess.run(["bash","-c",shell,"bash",name],cwd=solution,
+                                  capture_output=True,text=True,check=False)
+            self.assertEqual(actual.returncode,73,actual.stderr)
+            self.assertIn("TEST_RUNNER_FULL_INVOCATION_BOUNDARY",actual.stdout)
+            start=(Path(name)/"private"/"sql-probe-start.log").read_text()
+            self.assertIn("20261126_V9_Full_Sql_Probe_Start.sql",start)
+            self.assertFalse((Path(name)/"private"/"sql-probe-finish.json").exists())
+
+        workflow=(Path(__file__).resolve().parents[3]/
+                  ".github/workflows/jornada-v9-phase4-scale.yml").read_text(encoding="utf-8")
+        job=workflow.split("  diagnostic-51835-once:",1)[1].split("  six-arm-verification:",1)[0]
+        self.assertIn("github.event.action == 'synchronize'",job)
+        self.assertIn("github.event.before == '89b4e59e1ab022cf05b8c310085bdcd753534a95'",job)
+        self.assertIn("github.run_attempt == '1'",job)
+        self.assertIn("JORNADA_V9_PHASE4_SCALE: diagnostic51835-10k",job)
+        self.assertIn("SCALE_SEED: '85229684'",job)
+
+    def test_diagnostic51835_sql_probe_start_finish_and_negative_admissions(self):
+        solution=Path(__file__).resolve().parents[2]
+        with tempfile.TemporaryDirectory() as name:
+            shell=r'''set -euo pipefail
+root="$1/private"
+mkdir -p "$root"
+export JORNADA_V9_E2E_PRIVATE_ROOT="$root"
+source scripts/v9-phase4-scale-execute.sh
+sql_name=test-only-sql
+docker() { printf '%s\n' "$*"; }
+full_sql_probe Start diagnostic51835-10k >"$root/start"
+full_sql_probe Finish diagnostic51835-10k >"$root/finish"
+for profile in diagnostic10k comparable challenge diagnostic51835-4k; do
+  if full_sql_probe Start "$profile" >/dev/null 2>&1; then exit 81; fi
+  if full_sql_probe Finish "$profile" >/dev/null 2>&1; then exit 82; fi
+done
+if full_sql_probe Middle diagnostic51835-10k >/dev/null 2>&1; then exit 83; fi
+'''
+            actual=subprocess.run(["bash","-c",shell,"bash",name],cwd=solution,
+                                  capture_output=True,text=True,check=False)
+            self.assertEqual(actual.returncode,0,actual.stderr)
+            private=Path(name)/"private"
+            self.assertIn("20261126_V9_Full_Sql_Probe_Start.sql",(private/"start").read_text())
+            self.assertIn("20261126_V9_Full_Sql_Probe_Finish.sql",(private/"finish").read_text())
 
     def test_http_ingest_admits_exact_optimized_volumes_and_preserves_negative_scope(self):
         env=dict(GITHUB_ACTIONS="true",GITHUB_REPOSITORY="lucianox777/Jornada",
