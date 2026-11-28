@@ -6,6 +6,31 @@ import os
 spec=importlib.util.spec_from_file_location("scale",Path(__file__).resolve().parents[2]/"scripts/v9-phase4-scale.py")
 S=importlib.util.module_from_spec(spec);spec.loader.exec_module(S)
 class ScaleTests(unittest.TestCase):
+    def test_pass_provenance_deduplicates_and_checks_exact_physical_set(self):
+        audit = S.module("candidate_passes", "v9-candidate-pass-evidence.py")
+        passes = [dict(PassId=p, Fields=fields) for p, fields in
+                  [("P1", ["a", "b"]), ("P2", ["c"]), ("P3", ["d"])]]
+        rows = [dict(Id=i, HasCpf=i < 4, Current=dest, Status="RESOLVIDO" if dest else "NAO_RESOLVIDO")
+                for i, dest in enumerate(("one", "one", "two", None, None), 1)]
+        projected = [dict(a=[1]), dict(b=[2]), dict(c=[3]), dict(a=[1], b=[2], c=[3]), {}]
+        data = dict(passes=passes, aliases=["a", "b"], rows=[dict(Id=i, keys=k)
+                    for i, k in enumerate(projected, 1)], summaries=[
+                        dict(Person="one", keys=dict(c=[3])), dict(Person="two", keys=dict(c=[3]))])
+        truth = {i: dict(base="own" if i in (3, 4) else "foreign") for i in range(1, 6)}
+        graphs = [dict(observationId=4, candidates=["two", "one"]), dict(observationId=5, candidates=[])]
+        expected = dict(total=2, composition=dict(ownBase=1, foreignBase=1), withCandidate=1, extra=1, G=2)
+        result = audit.pass_evidence(data, rows, graphs, truth, expected)
+        self.assertEqual(result["degreeHistogram"], {0: 1, 2: 1})
+        self.assertEqual(result["additionalBySourcePassUnion"], {"P1+P2": 1})
+        self.assertEqual(result["distinctMasks"], [dict(base="foreignBase", passes="P1+P2", count=1),
+                                                   dict(base="ownBase", passes="P2", count=1)])
+        self.assertIn(dict(base="foreignBase", passId="P1", summarySufficient=False,
+                           oneVersionSufficient=False, count=1), result["support"])
+        self.assertEqual(result["missingSource"]["d"], 2)
+        graphs[0]["candidates"] = ["two", "other"]
+        with self.assertRaisesRegex(ValueError, "MEMBERSHIP"):
+            audit.pass_evidence(data, rows, graphs, truth, expected)
+
     def test_fusion_profiles_count_anonymous_cases_and_check_exact_margin(self):
         import json
         from decimal import Decimal

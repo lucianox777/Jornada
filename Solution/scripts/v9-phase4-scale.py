@@ -924,6 +924,15 @@ def diagnostic_receipt(root):
         trace["qualityTrace"] = quality_trace(census, truth, frame["Rows"], ranks, graphs,
                                               identity, member["candidatePeople"], scores,
                                               fusion_root=root if label == "optimized10k" else None)
+        evidence = read(root / "candidate-passes-private.json")
+        require(evidence["attempt"] == frame["Attempt"] and evidence["runId"] == runner["runId"]
+                and runner["runId"] == actual_graph["runId"], "SCALE_PASS_EVIDENCE_PROVENANCE")
+        quality = trace["qualityTrace"]
+        expected = dict(total=member["candidatePeople"], composition=quality["candidateIncidences"],
+                        withCandidate=quality["observationsWithCandidates"], extra=quality["additionalCandidateIncidences"],
+                        G=quality["preFullReferencesWithResolvedVersions"])
+        observer = module("candidate_passes", "v9-candidate-pass-evidence.py")
+        trace["candidatePassEvidence"] = observer.pass_evidence(evidence, frame["Rows"], graphs, truth, expected)
         if label == "optimized10k":
             experiment = module("abstention", "v9-phase4-abstention.py")
             audit_inputs = ("runner-receipt.json", "sql-census.json", "matrix-frame-private.json",
