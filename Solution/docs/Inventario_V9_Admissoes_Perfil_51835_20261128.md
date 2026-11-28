@@ -1,6 +1,6 @@
 # Inventário V9 — admissões do perfil `diagnostic51835-10k`
 
-Data: 28/11/2026. Status: **INVENTARIADO E TESTADO LOCALMENTE; tentativa física ainda não consumida**. Este documento registra a busca exigida pelo PO depois da censura da run 46186440240. Não autoriza outro perfil, seed, volume, rerun, disparo manual ou execução 100k.
+Data: 28/11/2026. Status: **INVENTARIADO, TESTADO E EXERCITADO; tentativa física consumida na run 46197027514**. Este documento registra a busca exigida pelo PO depois da censura da run 46186440240. Não autoriza outro perfil, seed, volume, rerun, disparo manual ou execução 100k.
 
 ## Escopo da busca
 
@@ -31,4 +31,8 @@ Validação local antes da publicação autorizada: 65 testes Python relevantes 
 
 ## Autorização consumível
 
-A nova tentativa fica vinculada a um único evento `synchronize` da PR #1940 cujo `github.event.before` é `89b4e59e1ab022cf05b8c310085bdcd753534a95`, SHA remoto imediatamente anterior ao push autorizado, e `run_attempt=1`. Rerun, disparo manual ou push posterior não renovam a autorização. A ocorrência pública do marcador `V9_E2E_RUNNER_FULL_ENTRY` prova que o Runner entrou; sua ausência, combinada com um ponto de parada anterior positivo, pode provar censura pré-Runner. Se a entrada ocorreu ou não puder ser determinada, a autorização é consumida. Há no máximo uma readmissão adicional nas condições definidas pelo PO e nenhuma terceira por este mandato.
+A tentativa ficou vinculada a um único evento `synchronize` da PR #1940 cujo `github.event.before` era `89b4e59e1ab022cf05b8c310085bdcd753534a95`, SHA remoto imediatamente anterior ao push autorizado, e `run_attempt=1`. Rerun, disparo manual ou push posterior não renovam a autorização. A ocorrência pública do marcador `V9_E2E_RUNNER_FULL_ENTRY` prova que o Runner entrou; sua ausência, combinada com um ponto de parada anterior positivo, poderia provar censura pré-Runner. Como a entrada ocorreu, a autorização está consumida. A readmissão adicional condicionada a censura não se aplica e não há terceira por este mandato.
+
+## Consumo e resultado
+
+A run 46197027514, HEAD `44380b6f03f49eb075844adcc8193afc677e2c1a`, satisfez o único evento autorizado e `run_attempt=1`. O marcador `V9_E2E_RUNNER_FULL_ENTRY` foi emitido; o Runner executou até a procedure de publicação e reproduziu SQL 51835. Portanto a autorização foi consumida e a hipótese de censura pré-Runner foi excluída. A readmissão adicional não se aplica. O recibo e o diagnóstico estão no documento [GOV-V9-FASE-A-CRITERIOS-51835-20261128](Decisao_GOV_V9_Fase_A_Criterios_51835_20261128.md#resultado-físico--run-46197027514-sha-44380b6f0).

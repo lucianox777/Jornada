@@ -50,6 +50,27 @@ public sealed class V9DevE2EFullAdmissionTests
         Assert.That(V9DevE2EFullCommand.ScaleAdmitted, Is.False);
     }
 
+    [Test]
+    public void Diagnostic51835ReadsSqlTransactionStateWithItsExactSmallintType()
+    {
+        var dir = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
+        while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "Solution")))
+            dir = dir.Parent;
+        if (dir is null) throw new DirectoryNotFoundException("Solution");
+        var source = File.ReadAllText(Path.Combine(dir.FullName, "Solution", "src",
+            "Jornada.Linkage.Runner", "V9DevE2EFullCommand.cs"));
+
+        Assert.Multiple((Action)(() =>
+        {
+            Assert.That(source, Does.Contain(
+                "diagnosticConnectionXactState = reader.GetInt16(13)"));
+            Assert.That(source, Does.Not.Contain(
+                "diagnosticConnectionXactState = reader.GetInt32(13)"));
+            Assert.That(source, Does.Contain(
+                "diagnosticConnectionTranCount = reader.GetInt32(14)"));
+        }));
+    }
+
     private static void AdmitDiagnostic()
     {
         Environment.SetEnvironmentVariable("GITHUB_ACTIONS", "true");

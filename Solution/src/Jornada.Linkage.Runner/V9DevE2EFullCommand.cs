@@ -503,7 +503,7 @@ public static partial class V9DevE2EFullCommand
                 otherVersions = new { withCandidate = reader.GetInt64(7), resolved = reader.GetInt64(8), noCandidate = reader.GetInt64(9) },
                 originsLeaderNoCandidateOtherVersionHasCandidate = reader.GetInt64(10),
                 publicationEvents = reader.GetInt64(11), publishedResultRows = reader.GetInt64(12),
-                diagnosticConnectionXactState = reader.GetInt32(13), diagnosticConnectionTranCount = reader.GetInt32(14)
+                diagnosticConnectionXactState = reader.GetInt16(13), diagnosticConnectionTranCount = reader.GetInt32(14)
             };
         }
         catch (Exception diagnosticError)
