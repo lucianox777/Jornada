@@ -83,7 +83,7 @@ def ingest(root, attempt, population=1000, *, after_wave=None, receipt_dir=None)
     scale_profile = os.environ.get('JORNADA_V9_PHASE4_SCALE')
     allowed_scale_profiles = ({f'diagnostic{population//1000}k', f'optimized{population//1000}k'}
                               if population in (2000, 4000) else
-                              {'optimized10k'} if population == 10000 else set())
+                              {'optimized10k', 'diagnostic51835-10k'} if population == 10000 else set())
     require(population == 1000 or (population in (2000,4000,10000) and os.environ.get('GITHUB_ACTIONS') == 'true'
             and os.environ.get('GITHUB_REPOSITORY') == 'lucianox777/Jornada'
             and os.environ.get('GITHUB_EVENT_NAME') == 'pull_request'

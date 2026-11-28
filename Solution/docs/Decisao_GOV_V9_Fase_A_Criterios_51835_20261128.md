@@ -1,6 +1,6 @@
 # Decisão GOV-V9-FASE-A-CRITERIOS-51835-20261128
 
-Status em 28/11/2026: **DECIDIDO pelo PO; complemento de aceite decidido; implementação e tentativa física pendentes de validação**. Este registro foi preparado antes da tentativa autorizada. A revisão dos critérios ocorreu depois de conhecidos os resultados da seed 355 e não constitui validação independente. Nenhum recibo anterior é sobrescrito.
+Status em 28/11/2026: **DECIDIDO pelo PO; complemento implementado; FULL 10k seed 355 validado no alcance dos critérios; tentativa diagnóstica seed 85229684 censurada por defeito de admissão do harness**. Este registro foi preparado antes da tentativa autorizada e recebeu depois o resultado físico abaixo. A revisão dos critérios ocorreu depois de conhecidos os resultados anteriores da seed 355 e não constitui validação independente. Nenhum recibo anterior é sobrescrito. O FULL 10k, isoladamente, não encerra a Fase A enquanto o SQL 51835 continuar sem classificação válida.
 
 ## Escopo e precedência
 
@@ -64,6 +64,16 @@ Para arestas/direções e escores, o teto linear puro foi substituído antes de 
 
 Proveniência dos quatro pontos: run 46063709894, SHA `3bd3658bf34fe71d242f9bf02188d6bc2ad899d0`; artefatos 1k 15230538109 (`sha256:f5e1a991e7725247719c0ad7dc5e9005b96dc16f48bbb8afe3c73afecd2a593b`), 2k 15230084958 (`sha256:a26aec15a08975443defedb8239b58e339ff83ed8e8487f60c4a5c37c083b303`), 4k 15231126962 (`sha256:e825b257d0bfe6b4b39a7b974fbbcfe4c19b5506478912d90ef023ca9b1efd91`) e 10k 15230949437 (`sha256:200a7bc2188f74b066852ee438607ea96adb7ba9481cbba9f28a8f4d7fed9a38`). Esse pré-registro define unidades e fórmulas, mas não autoriza 100k. A supervisão revisa e o PO decide.
 
+## Resultado físico — run 46181061241, SHA 80a17f1be
+
+O push substituto executou a run `46181061241` no SHA exato `80a17f1be7d38788841105ae5b38553385569599`. `diagnostic1k`, `optimized1k`, `optimized2k`, `optimized4k`, paridade 1k e auditor da curva passaram. O job `full10k-confirmation`, seed 355, também passou integralmente. O FULL mediu 86.290,5939 ms; relógio e CPU permanecem diagnósticos. Os cinco contadores formais passaram: `candidatePeople` pela união normalizada e própria base, 26.984 arestas Silver, 53.968 direções, 5.951 escores Gold e 193.179 lotes SQL. A curva não foi reaberta.
+
+O censo da Fase A passou no critério complementado: zero erro de contrato de publicação/propagação, duas identidades Gold fundidas integralmente classificadas e FDR observado `6/4265 = 0,001406799531066823` (0,14068%), abaixo de 1%. O limite condicional foi `0,025281328940494324` e permanece `INSUFFICIENT_STATISTICAL_PRECISION`, sem certificação; cap 8 e multiplicidade 2 não mudaram. O artefato 15278983510 preserva o recibo; o arquivo `v9-full10k-confirmation.json` tem SHA-256 `5c101ec1a972068d5f42c783a34f5e99c5630fc90b18071f398f8352a2d5aa7b`.
+
+A tentativa única seed 85229684 não alcançou ingestão, Runner ou publicação. O job `diagnostic-51835-once` foi rejeitado em seis segundos com `V9_PHASE4_SCALE_REJECTED_VOLUME_ADMISSION`, antes do primeiro fixture HTTP. Seu recibo registra `EXECUTION_INCOMPLETE_WITHOUT_FAILURE_RECEIPT` e `passAggregateParity=NOT_PROVEN`; não é reprodução nem não reprodução do SQL 51835. O artefato 15279645301 tem digest de upload `99e16459dc1cc702e6940747db1b8cd918d8ed158be57e72c419ee5b164c3a69`; o JSON extraído tem SHA-256 `ec014904030c6973f43b429000f2bc4c5ac3e4c7b5eb7dffcd7ae0103317b77c`.
+
+A causa demonstrada é interna ao harness: workflow, `v9-phase4-scale.py` e Runner admitem `diagnostic51835-10k`, mas `v9-e2e-1k-http.py` aceitava em 10k somente `optimized10k`. A correção mínima acrescenta apenas o perfil diagnóstico exato à allowlist 10k e um teste dirigido que alcança a primeira leitura do fixture, preservando negativos de perfil/volume. Não altera produto, SQL, modelo, política, comparador, seed, timeout ou guardas externas. A tentativa autorizada foi consumida pelo defeito de admissão; a correção pode ser publicada e validada por CI não física, mas nova execução 10k exige autorização expressa do PO.
+
 ## Proposta de impacto de CI — não implementada
 
 Propõe-se distinguir: (a) mudança executável, que pode invalidar uma medição; (b) mudança de critério, que pode reavaliar o mesmo recibo se todas as entradas exigidas estiverem presentes; e (c) mudança editorial, sem reexecução. Reuso exige assinatura verificável de todos os insumos e vínculo com run, SHA e artefato anteriores; preserva inclusive FAIL e nunca declara execução física no SHA documental. Evidência insuficiente é lacuna, não autorização de coleta. `paths-ignore` não prova ausência de impacto e checks obrigatórios/rulesets prevalecem. Essa classificação é somente proposta: não foi incorporada ao workflow e não concede execução.
@@ -72,5 +82,5 @@ Propõe-se distinguir: (a) mudança executável, que pode invalidar uma mediçã
 
 - Decisão: mensagem do PO de 28/11/2026 nesta missão; checkpoint canônico operacional na issue #1851.
 - Evidência histórica: runs 46091915561, 46120818188 e 46166333738; relatório `Relatorio_V9_Ensaio_10k_20261125.md`.
-- Implementação preparada: comando FDR de Fase A, grupos privados do censo, gate aritmético, captura 51835 e job de uso único; a validação física será registrada separadamente.
+- Implementação e medição: complemento de FDR/censo e gate aritmético validados na run 46181061241; captura 51835 não exercitada por defeito demonstrado de admissão, com correção mínima preparada e nova execução não autorizada.
 - Não decidido/ativado: seis braços, política de abstenção, 100k, mudança de produto, promoção ou encerramento da Fase A.

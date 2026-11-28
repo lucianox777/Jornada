@@ -956,12 +956,12 @@ env() {
                  GITHUB_EVENT_NAME="pull_request",JORNADA_RUNTIME_MODE="DEV",
                  JORNADA_V9_FULL_DIAGNOSTIC="true")
         # Stop at the first fixture read: no HTTP, SQL or real data access.
-        for n,prefixes in ((2000,("diagnostic","optimized")),
-                           (4000,("diagnostic","optimized")),
-                           (10000,("optimized",))):
-            for prefix in prefixes:
-                with self.subTest(population=n,prefix=prefix):
-                    with patch.dict(os.environ,dict(env,JORNADA_V9_PHASE4_SCALE=f"{prefix}{n//1000}k",
+        for n,profiles in ((2000,("diagnostic2k","optimized2k")),
+                           (4000,("diagnostic4k","optimized4k")),
+                           (10000,("optimized10k","diagnostic51835-10k"))):
+            for profile in profiles:
+                with self.subTest(population=n,profile=profile):
+                    with patch.dict(os.environ,dict(env,JORNADA_V9_PHASE4_SCALE=profile,
                                      JORNADA_E2E_HTTP_VOLUME_COUNT=str(n)),clear=True):
                         with patch.object(S.H,"get_json",side_effect=RuntimeError("fixture read reached")) as read:
                             with self.assertRaisesRegex(RuntimeError,"fixture read reached"):
@@ -972,6 +972,7 @@ env() {
                           ({"GITHUB_EVENT_NAME":"push"},2000),({"JORNADA_V9_FULL_DIAGNOSTIC":"false"},2000),
                           ({"JORNADA_RUNTIME_MODE":"PROD"},2000),({"JORNADA_RUNTIME_MODE":"HML"},2000),
                           ({"JORNADA_V9_PHASE4_SCALE":"optimized4k"},2000),
+                          ({"JORNADA_V9_PHASE4_SCALE":"diagnostic51835-10k"},2000),
                           ({"JORNADA_E2E_HTTP_VOLUME_COUNT":"4000"},2000),
                           ({"JORNADA_V9_PHASE4_SCALE":"diagnostic10k","JORNADA_E2E_HTTP_VOLUME_COUNT":"10000"},10000),
                           ({"JORNADA_V9_PHASE4_SCALE":"comparable","JORNADA_E2E_HTTP_VOLUME_COUNT":"10000"},10000),
