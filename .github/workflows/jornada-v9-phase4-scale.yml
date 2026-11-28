@@ -597,7 +597,7 @@ jobs:
       ${{ !cancelled() && needs.audit-curve.result == 'success' &&
       (needs.full10k-confirmation.result == 'success' || needs.full10k-confirmation.result == 'failure') &&
       github.event.number == 1940 && github.event.action == 'synchronize' &&
-      github.event.before == 'a69ed677068b256a3a2a5338fdf7f2376d608ff1' && github.run_attempt == '1' }}
+      github.event.before == 'f3bca2889828fa2b3377681b429740a7e56d1a32' && github.run_attempt == '1' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     env:

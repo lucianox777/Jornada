@@ -68,12 +68,20 @@ class CurveTests(unittest.TestCase):
         receipt.update(seed=355,qualityTrace=preserved["qualityTrace"],
             candidatePassEvidence=preserved["candidatePassEvidence"],
             identityFdr=dict(schema="V9_PHASE_A_IDENTITY_FDR_V1",
-                decision="GOV-V9-PHASE-A-ACCEPTANCE-20261128",status="PASS_CONDITIONAL",
+                decision="GOV-V9-PHASE-A-ACCEPTANCE-20261128",status="INSUFFICIENT_STATISTICAL_PRECISION",
                 method="V9IdentityClusterFdr.UpperBoundForPopulationMeanRatioByAnyErrorCp",
                 alphaGlobal=.05,comparedCohorts=2,maximumConditionalFdr=.01,
                 predeclaredMaximumAcceptedPerBaseIdentity=8,populationEligibleBaseIdentities=10000,
                 groupsWithoutAcceptedDecisionsIncluded=True,capVerifiedForEveryGroup=True,
-                publicationContractStatus="PASS",UpperFdrConditional=.009))
+                publicationContractStatus="PASS",statisticalCertification=False,
+                UpperFdrConditional=.021),
+            phaseAIdentityAcceptance=dict(schema="V9_PHASE_A_IDENTITY_ACCEPTANCE_V2",
+                decision="GOV-V9-PHASE-A-ACCEPTANCE-COMPLEMENT-20261128",status="PASS",
+                publicationPropagationErrors=0,allFusionsClassified=True,
+                observedFdr=.001,maximumObservedFdr=.01,
+                conditionalBoundStatus="INSUFFICIENT_STATISTICAL_PRECISION",
+                conditionalBoundRole="REPORTED_NOT_CERTIFICATION",statisticalCertification=False,
+                statisticalCertificationLocation="SEALED_CALIBRATOR_TEST"))
         receipt["eligible"]=preserved["eligible"]
         member["observations"]=preserved["eligible"]
         member.update(candidatePeople=3568,silverEdges=maxima["silverEdges"],
@@ -168,15 +176,25 @@ class CurveTests(unittest.TestCase):
         self.assertEqual(C.candidate_people_gate(reference,observed,3569)["status"],
             "FAIL_CLASSIFICATION_RECONCILIATION")
 
-    def test_identity_insufficient_precision_is_distinct_from_quality_failure(self):
+    def test_identity_conditional_insufficiency_is_reported_but_not_a_phase_a_failure(self):
         receipt,member,diag,extra=self.full10k_evidence()
-        receipt["identityFdr"]["status"]="INSUFFICIENT_STATISTICAL_PRECISION"
-        receipt["identityFdr"]["UpperFdrConditional"]=.011
         actual=C.assess_full10k_confirmation(
             receipt,member,diag,extra,"a"*40,FULL10K_TEST_PROFILE)
-        self.assertEqual(actual["status"],
-            "NO_PASS_IDENTITY_INSUFFICIENT_STATISTICAL_PRECISION")
+        self.assertEqual(actual["status"],"PASS")
+        self.assertEqual(actual["identityQuality"]["status"],
+            "INSUFFICIENT_STATISTICAL_PRECISION")
+        self.assertFalse(actual["identityAcceptance"]["statisticalCertification"])
         self.assertFalse(actual["curveReopened"])
+
+    def test_identity_acceptance_requires_zero_contract_errors_classification_and_observed_fdr(self):
+        for change in (dict(publicationPropagationErrors=1),
+                       dict(allFusionsClassified=False),dict(observedFdr=.0100001)):
+            with self.subTest(change=change):
+                receipt,member,diag,extra=self.full10k_evidence()
+                receipt["phaseAIdentityAcceptance"].update(change,status="FAIL")
+                actual=C.assess_full10k_confirmation(
+                    receipt,member,diag,extra,"a"*40,FULL10K_TEST_PROFILE)
+                self.assertEqual(actual["status"],"FAIL_IDENTITY_ACCEPTANCE")
 
     def test_full10k_clock_and_cpu_availability_never_changes_counter_pass(self):
         receipt,member,diag,extra=self.full10k_evidence()

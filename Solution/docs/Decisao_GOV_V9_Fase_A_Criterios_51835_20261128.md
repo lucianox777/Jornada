@@ -1,6 +1,6 @@
 # Decisão GOV-V9-FASE-A-CRITERIOS-51835-20261128
 
-Status em 28/11/2026: **DECIDIDO pelo PO; implementação e tentativa física pendentes de validação**. Este registro foi preparado antes da tentativa autorizada. A revisão dos critérios ocorreu depois de conhecidos os resultados da seed 355 e não constitui validação independente. Nenhum recibo anterior é sobrescrito.
+Status em 28/11/2026: **DECIDIDO pelo PO; complemento de aceite decidido; implementação e tentativa física pendentes de validação**. Este registro foi preparado antes da tentativa autorizada. A revisão dos critérios ocorreu depois de conhecidos os resultados da seed 355 e não constitui validação independente. Nenhum recibo anterior é sobrescrito.
 
 ## Escopo e precedência
 
@@ -10,7 +10,9 @@ A Fase A permanece aberta até a classificação do 51835 e a avaliação válid
 
 ## Tentativa diagnóstica única do SQL 51835
 
-O job `diagnostic-51835-once` no workflow vigente só é elegível no primeiro `synchronize` da PR #1940 cujo `before` seja `a69ed677068b256a3a2a5338fdf7f2376d608ff1`, `run_attempt=1`, após os gates precedentes. Ele executa um único FULL, seed 85229684, perfil clean e pseudonimização fresca. A admissão não se renova em push posterior.
+No commit `f3bca2889`, o job `diagnostic-51835-once` era elegível somente no primeiro `synchronize` da PR #1940 cujo `before` fosse `a69ed677068b256a3a2a5338fdf7f2376d608ff1`, `run_attempt=1`, após os gates precedentes. Ele executaria um único FULL, seed 85229684, perfil clean e pseudonimização fresca; a admissão não se renovaria em push posterior.
+
+**Substituição autorizada em 28/11.** O push `f3bca2889828fa2b3377681b429740a7e56d1a32` iniciou a run 46179697700, interrompida pelo PO antes da conclusão da tentativa. O PO autorizou expressamente “rode novamente”. A admissão consumível foi transferida, uma única vez, para o próximo `synchronize` cujo `before` seja exatamente `f3bca2889828fa2b3377681b429740a7e56d1a32`, mantendo `run_attempt=1`. A condição anterior não readmite. Essa substituição não autoriza terceira tentativa nem repetição seletiva.
 
 A captura sanitizada deve existir também na falha e conter procedure, linha, número e estado SQL; estágio global e subestágio da publicação; condição do rollback SERIALIZABLE; contagens de run/resultados; e agregados de candidato, resolução e ausência de candidato para a líder e as demais versões de cada origem. Deve informar origens cuja líder ficou sem candidato enquanto outra versão teve candidato, além das contagens de eventos e resultados publicados depois do rollback. É proibido exportar UUID, observação, origem, atributo ou texto SQL privado. O timeout de consulta continua em 120 segundos.
 
@@ -30,7 +32,9 @@ O contrato do gerador admite no máximo quatro observações por pessoa-base. As
 
 Com 10.000 grupos, cap 8, multiplicidade 2 e alfa global 0,05, o raio de Hoeffding do denominador é `0,11841657498406387`. Para os 4.265 aceites já medidos na seed 355, mesmo impondo artificialmente zero erro, o limite condicional seria `0,011376312547294903`, acima de 1%. Os quatro aceites falsos pertencem a duas identidades-base fonte — uma por padrão de fusão — e produzem limite `0,021084611126203637` (CP de grupo com erro `0,0008119774013612022`; limite inferior da média de aceites `0,3080834250159361`). Portanto a seed 355 não obtém PASS sob o novo critério por **precisão estatística insuficiente**, separada da qualidade observada. Com zero erro, seriam necessários pelo menos 4.690 aceites; com 1, 2, 3 e 4 grupos errados, respectivamente 6.288, 7.680, 8.973 e 10.205.
 
-Cap excedido, reconciliação impossível, denominador não suportado, limite nulo, precisão insuficiente ou violação demonstrada de hipótese não produzem PASS. O número é condicional às hipóteses do método e não é garantia de risco operacional. A decomposição nominal dos dois padrões de fusão — nascimento coincidente e evidência conjunta de mãe, inclusive o estado calibrado de mãe ausente — permanece insumo do próximo ciclo do calibrador. O teste de retirar a pessoa verdadeira da Gold e medir `RESOLVIDO` tem estado **execução não comprovada** e é apenas proposta para o próximo ciclo.
+Esse foi o julgamento do pré-registro inicial. **Complemento posterior do PO, também anterior à nova tentativa válida:** demonstrada a inviabilidade de certificar ε=1% em 10k, o aceite da Fase A não usa o limite condicional como certificação. Exige conjuntamente: zero erro de contrato atribuído à publicação/propagação, todas as identidades Gold fundidas classificadas e FDR observado na unidade pré-registrada ≤1%. O limite condicional, cap 8 e multiplicidade 2 continuam calculados e publicados; insuficiência estatística é registrada, sem certificar FDR. A certificação estatística permanece no TEST lacrado do calibrador. Cap excedido, reconciliação impossível, fusão não classificada, erro de publicação/propagação ou FDR observado acima de 1% não produzem PASS.
+
+Sob o complemento, a seed 355 tem FDR observado `4/4265 = 0,0009378663540445487`, as duas fusões classificadas nos dois padrões documentados e zero divergência do contrato estrito de publicação/propagação; portanto obtém PASS no novo julgamento da Fase A, embora conserve o FAIL histórico `fused==0` e a insuficiência do limite condicional. O número condicional não é garantia de risco operacional. A decomposição nominal dos dois padrões de fusão — nascimento coincidente e evidência conjunta de mãe, inclusive o estado calibrado de mãe ausente — permanece insumo do próximo ciclo do calibrador. O teste de retirar a pessoa verdadeira da Gold e medir `RESOLVIDO` tem estado **execução não comprovada** e é apenas proposta para o próximo ciclo.
 
 ## `candidatePeople`: referências, fórmula e julgamento histórico
 
@@ -47,16 +51,18 @@ Arestas Silver, comparações direcionais, escores Gold e lotes SQL conservam as
 | Contador | Universo/unidade e sobreposição | Referência e fórmula |
 |---|---|---|
 | `candidatePeople` união | Versões-fonte elegíveis × destinos Gold candidatos distintos; uma versão pode ter vários destinos, união deduplicada por versão/destino; separar própria base, entre bases, mistos e não classificados | recibo 4k acima; `U100×S4×G4 ≤ U4×S100×G100` |
-| `candidatePeople` própria base | Mesma unidade; subconjunto cuja referência pertence à base da fonte | 569 no 4k; `O10×10 ≤ O4×34` na Fase A; projeção linear 100k `O100×4 ≤ O4×100`, sem converter a projeção em autorização |
+| `candidatePeople` própria base | Mesma unidade; subconjunto cuja referência pertence à base da fonte | 569 no 4k; `O10×10 ≤ O4×34` na Fase A; teto linear 100k `O100×4 ≤ O4×100` (máximo 14.225), sem converter o pré-registro em autorização |
 | Passes A/B/C | Totais inclusivos: uma incidência pode aparecer em mais de um passe; mesmo `S×G` da união; nunca somar passes para obter a união | referência por passe do recibo 4k; densidade comparável, B/C seed355 apenas exceção histórica |
-| Arestas Silver | Pares não direcionais distintos efetivamente consumidos; sem sobreposição duplicada | 8.524 no 4k; `E10×10 ≤ E4×34` na Fase A; projeção linear 100k `E100×4 ≤ E4×100`, sem `S×G` |
-| Direções Silver | Comparações orientadas consumidas, exatamente duas por aresta no contrato atual | 17.048 no 4k; mesmas fórmulas lineares de escala, sem `S×G` e com `D=2E` |
-| Escores Gold | Escores registro→Gold efetivamente produzidos e consumidos | 1.820 no 4k; `R10×10 ≤ R4×34`; projeção 100k `R100×4 ≤ R4×100`, sem `S×G` |
-| Lotes SQL | `instanceBatchRequests` da instância descartável, incluindo observadores na janela FULL | 84.941 no 4k; `Q10×10 ≤ Q4×34`; teto linear 100k `Q100×4 ≤ Q4×100` |
-| Censo | 10.000 grupos por identidade-base, aceites RESOLVIDO conforme unidade acima, zeros incluídos, cap 8, multiplicidade 2 | método CP de qualquer erro + Hoeffding, alfa 0,05, limite condicional ≤0,01 |
+| Arestas Silver | Pares não direcionais distintos efetivamente consumidos; sem sobreposição duplicada | pontos 1k–10k `1.702/3.748/8.524/26.984`; expoente protegido abaixo; máximo 100k 547.949, sem `S×G` |
+| Direções Silver | Comparações orientadas consumidas, exatamente duas por aresta no contrato atual | `3.404/7.496/17.048/53.968`; mesmo expoente das arestas e máximo 1.095.898, com `D=2E`, sem `S×G` |
+| Escores Gold | Escores registro→Gold efetivamente produzidos e consumidos | `297/722/1.820/5.951`; expoente protegido abaixo; máximo 100k 144.031, sem `S×G` |
+| Lotes SQL | `instanceBatchRequests` da instância descartável, incluindo observadores na janela FULL | 84.941 no 4k; `Q10×10 ≤ Q4×34`; teto linear 100k `Q100×4 ≤ Q4×100` (máximo 2.123.525) |
+| Censo | 10.000 grupos por identidade-base, aceites RESOLVIDO conforme unidade acima, zeros incluídos, cap 8, multiplicidade 2 | zero erro de contrato, todas as fusões classificadas e FDR observado ≤1%; limite condicional reportado sem certificar |
 | Tempo/CPU | Relógio, CPU do processo e host | diagnóstico; timeout, watchdog, memória e disco continuam obrigatórios |
 
-Esse pré-registro define unidades e fórmulas, mas não autoriza 100k. A supervisão revisa e o PO decide.
+Para arestas/direções e escores, o teto linear puro foi substituído antes de qualquer 100k porque a própria série 4k→10k já é superlinear. Ajustar `ln(C)=a+b ln(N)` nos quatro pontos 1k/2k/4k/10k e calcular também os três expoentes de segmentos adjacentes. O expoente protegido é `b* = max(b_OLS, max(b_segmento)) + 0,05`, margem absoluta pré-declarada. O teto ancora no 10k: `C100 ≤ floor(C10 × 10^b*)`. Arestas/direções: `b_OLS=1,2007553026`, máximo segmentar `1,2576340057`, `b*=1,3076340057`. Escores: `b_OLS=1,3045978054`, máximo segmentar `1,3338677082`, `b*=1,3838677082`. A margem 0,05 fica acima de todos os segmentos medidos e não será ajustada após resultado.
+
+Proveniência dos quatro pontos: run 46063709894, SHA `3bd3658bf34fe71d242f9bf02188d6bc2ad899d0`; artefatos 1k 15230538109 (`sha256:f5e1a991e7725247719c0ad7dc5e9005b96dc16f48bbb8afe3c73afecd2a593b`), 2k 15230084958 (`sha256:a26aec15a08975443defedb8239b58e339ff83ed8e8487f60c4a5c37c083b303`), 4k 15231126962 (`sha256:e825b257d0bfe6b4b39a7b974fbbcfe4c19b5506478912d90ef023ca9b1efd91`) e 10k 15230949437 (`sha256:200a7bc2188f74b066852ee438607ea96adb7ba9481cbba9f28a8f4d7fed9a38`). Esse pré-registro define unidades e fórmulas, mas não autoriza 100k. A supervisão revisa e o PO decide.
 
 ## Proposta de impacto de CI — não implementada
 

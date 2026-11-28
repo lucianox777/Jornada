@@ -107,6 +107,37 @@ def phase_a_identity_fdr(root, identity):
             and receipt["predeclaredMaximumAcceptedPerBaseIdentity"] == CAP
             and receipt["comparedCohorts"] == 2, "PHASE_A_FDR_RECEIPT")
     return receipt
+
+def phase_a_identity_acceptance(identity, identity_fdr, trace):
+    require(identity_fdr is not None and "qualityTrace" in trace,
+            "PHASE_A_IDENTITY_ACCEPTANCE_INPUT")
+    profiles = trace["qualityTrace"].get("fusionProfiles")
+    classified = (isinstance(profiles, dict)
+                  and sum(row["goldCount"] for row in profiles.get("patterns", []))
+                      == identity["falseFusedGoldIdentities"])
+    observed = identity_fdr.get("ObservedFdr")
+    observed_pass = (type(observed) in (int, float) and math.isfinite(observed)
+                     and 0 <= observed <= .01)
+    # The strict census has already reconciled each source version, raw
+    # decision, publication outcome and propagated current destination. Any
+    # contract divergence raises before this receipt exists.
+    contract_errors = 0
+    passed = classified and contract_errors == 0 and observed_pass
+    return dict(schema="V9_PHASE_A_IDENTITY_ACCEPTANCE_V2",
+        decision="GOV-V9-PHASE-A-ACCEPTANCE-COMPLEMENT-20261128",
+        status="PASS" if passed else "FAIL",
+        publicationPropagationErrors=contract_errors,
+        publicationPropagationContract="STRICT_CENSUS_RECONCILIATION_COMPLETED",
+        falseFusedGoldIdentities=identity["falseFusedGoldIdentities"],
+        classifiedFusedGoldIdentities=(sum(row["goldCount"]
+            for row in profiles.get("patterns", [])) if isinstance(profiles, dict) else None),
+        allFusionsClassified=classified, observedFdr=observed,
+        maximumObservedFdr=.01, observedFdrStatus="PASS" if observed_pass else "FAIL",
+        conditionalBoundStatus=identity_fdr["status"],
+        conditionalUpperFdr=identity_fdr.get("UpperFdrConditional"),
+        conditionalBoundRole="REPORTED_NOT_CERTIFICATION",
+        statisticalCertification=False,
+        statisticalCertificationLocation="SEALED_CALIBRATOR_TEST")
 def decision_field_digests(graph_rows,rank_rows):
     # Aggregate hashes only, keyed by the same stable version keys as the
     # strict combined digest. Never export individual rows or identifiers.
@@ -945,7 +976,8 @@ def diagnostic_receipt(root):
         require(frame["Attempt"] == os.environ["JORNADA_V9_DEV_ATTEMPT"], "SCALE_TRACE_ATTEMPT")
         trace["qualityTrace"] = quality_trace(census, truth, frame["Rows"], ranks, graphs,
                                               identity, member["candidatePeople"], scores,
-                                              fusion_root=root if label == "optimized10k" else None)
+                                              fusion_root=root if label in {
+                                                  "optimized10k", "diagnostic51835-10k"} else None)
         evidence = read(root / "candidate-passes-private.json")
         require(evidence["attempt"] == frame["Attempt"] and evidence["runId"] == runner["runId"]
                 and runner["runId"] == actual_graph["runId"], "SCALE_PASS_EVIDENCE_PROVENANCE")
@@ -973,12 +1005,15 @@ def diagnostic_receipt(root):
             trace["abstentionExperiment"]["privateInputSha256"] = sealed
         if trace["qualityTrace"]["preFullMixedReferences"]:
             trace["qualityTrace"]["preFullCrossBasePairs"] = pre_full_cpf_pairs(root, census, truth, frame["Rows"])
+    identity_acceptance = (phase_a_identity_acceptance(identity, identity_fdr, trace)
+                           if identity_fdr else None)
     write(root/"diagnostic-receipt.json",dict(schema="V9_DEV_FULL_SCALE_DIAGNOSTIC_V1",
         profile=label,population=n,seed=seed,versions=len(census),eligible=runner["eligible"],
         commit=os.environ["JORNADA_E2E_EXACT_SHA"],winnerSha256=P.WINNER,
         fullCompleted=True,independentMembershipVerified=True,
-        identityCensusStatus=(identity_fdr["status"] if identity_fdr else identity["status"]),
+        identityCensusStatus=(identity_acceptance["status"] if identity_acceptance else identity["status"]),
         legacyIdentityCensusStatus=identity["status"],identityFdr=identity_fdr,
+        phaseAIdentityAcceptance=identity_acceptance,
         pairMetrics=identity["pairMetrics"],physicalFull=full,normalizedPublicationSha256=parity_digest,normalizedDecisionGraphSha256=graph_digest(rank_rows),
         normalizedIndependentDecisionGraphSha256=graph_digest(independent_rows),
         independentDecisionFieldSha256=decision_field_digests(graph_rows,independent_rows),

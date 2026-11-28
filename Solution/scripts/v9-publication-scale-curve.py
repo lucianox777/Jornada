@@ -331,6 +331,7 @@ def assess_full10k_confirmation(receipt, member, diag, extra, sha, expected_prof
             and receipt["fullCompleted"] is True
             and receipt["independentMembershipVerified"] is True
             and isinstance(receipt.get("identityFdr"), dict)
+            and isinstance(receipt.get("phaseAIdentityAcceptance"), dict)
             and receipt["matrixExecuted"] is False
             and receipt["scientificTest"] is False
             and receipt["activation"] is False)
@@ -368,17 +369,32 @@ def assess_full10k_confirmation(receipt, member, diag, extra, sha, expected_prof
             and identity.get("populationEligibleBaseIdentities") == 10000
             and identity.get("groupsWithoutAcceptedDecisionsIncluded") is True
             and identity.get("capVerifiedForEveryGroup") is True
-            and identity.get("publicationContractStatus") == "PASS")
-    identity_pass = (identity.get("status") == "PASS_CONDITIONAL"
-                     and identity.get("UpperFdrConditional") is not None
-                     and identity["UpperFdrConditional"] <= .01)
+            and identity.get("publicationContractStatus") == "PASS"
+            and identity.get("statisticalCertification") is False)
+    acceptance = receipt["phaseAIdentityAcceptance"]
+    require(acceptance.get("schema") == "V9_PHASE_A_IDENTITY_ACCEPTANCE_V2"
+            and acceptance.get("decision") ==
+                "GOV-V9-PHASE-A-ACCEPTANCE-COMPLEMENT-20261128"
+            and type(acceptance.get("publicationPropagationErrors")) is int
+            and acceptance["publicationPropagationErrors"] >= 0
+            and type(acceptance.get("allFusionsClassified")) is bool
+            and number(acceptance.get("observedFdr"))
+            and acceptance.get("maximumObservedFdr") == .01
+            and acceptance.get("conditionalBoundStatus") == identity.get("status")
+            and acceptance.get("conditionalBoundRole") == "REPORTED_NOT_CERTIFICATION"
+            and acceptance.get("statisticalCertification") is False
+            and acceptance.get("statisticalCertificationLocation") == "SEALED_CALIBRATOR_TEST")
+    identity_pass = (acceptance["publicationPropagationErrors"] == 0
+                     and acceptance["allFusionsClassified"] is True
+                     and acceptance["observedFdr"] <= .01)
+    require(acceptance.get("status") == ("PASS" if identity_pass else "FAIL"))
     candidate_pass = candidate["status"] in ("PASS", "PASS_WITH_SEED355_EXCEPTION")
     if over_limit:
         status = "FAIL_REOPEN_CURVE"
     elif not candidate_pass:
         status = candidate["status"]
     elif not identity_pass:
-        status = "NO_PASS_IDENTITY_" + str(identity.get("status", "UNCLASSIFIED"))
+        status = "FAIL_IDENTITY_ACCEPTANCE"
     else:
         status = "PASS"
 
@@ -392,6 +408,7 @@ def assess_full10k_confirmation(receipt, member, diag, extra, sha, expected_prof
                 comparison="four counters observed*10 <= reference*34; candidatePeople uses normalized union",
                 counters=counters,overLimit=over_limit,
                 candidatePeople=candidate,identityQuality=identity,
+                identityAcceptance=acceptance,
                 previousCandidatePeopleCriterion=dict(
                     status=previous_counters["candidatePeople"]["status"],
                     result=previous_counters["candidatePeople"],

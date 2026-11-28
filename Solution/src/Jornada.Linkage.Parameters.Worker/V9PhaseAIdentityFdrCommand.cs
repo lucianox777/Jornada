@@ -87,6 +87,8 @@ internal static class V9PhaseAIdentityFdrCommand
             publicationContractStatus = "PASS",
             iidClusterAssumptionIndependentlyValidated = false,
             conditionalOnMethodAssumptions = true,
+            statisticalCertification = false,
+            statisticalCertificationLocation = "SEALED_CALIBRATOR_TEST",
             legacyFusedEqualsZeroCriterionSuperseded = true,
             operationalRiskGuaranteed = false
         };

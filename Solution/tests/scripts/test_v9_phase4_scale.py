@@ -6,6 +6,22 @@ import os
 spec=importlib.util.spec_from_file_location("scale",Path(__file__).resolve().parents[2]/"scripts/v9-phase4-scale.py")
 S=importlib.util.module_from_spec(spec);spec.loader.exec_module(S)
 class ScaleTests(unittest.TestCase):
+    def test_phase_a_identity_acceptance_uses_observed_fdr_and_contract_not_conditional_certification(self):
+        identity=dict(falseFusedGoldIdentities=2)
+        bound=dict(status="INSUFFICIENT_STATISTICAL_PRECISION",
+                   ObservedFdr=4/4265,UpperFdrConditional=.021084611126203637)
+        trace=dict(qualityTrace=dict(fusionProfiles=dict(patterns=[
+            dict(goldCount=1),dict(goldCount=1)])))
+        actual=S.phase_a_identity_acceptance(identity,bound,trace)
+        self.assertEqual(actual["status"],"PASS")
+        self.assertFalse(actual["statisticalCertification"])
+        self.assertEqual(actual["conditionalBoundStatus"],"INSUFFICIENT_STATISTICAL_PRECISION")
+        bound["ObservedFdr"]=.010001
+        self.assertEqual(S.phase_a_identity_acceptance(identity,bound,trace)["status"],"FAIL")
+        bound["ObservedFdr"]=.001
+        trace["qualityTrace"]["fusionProfiles"]["patterns"].pop()
+        self.assertEqual(S.phase_a_identity_acceptance(identity,bound,trace)["status"],"FAIL")
+
     def test_pass_provenance_deduplicates_and_checks_exact_physical_set(self):
         audit = S.module("candidate_passes", "v9-candidate-pass-evidence.py")
         passes = [dict(PassId=p, Fields=fields) for p, fields in
