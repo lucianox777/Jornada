@@ -103,6 +103,14 @@ internal sealed class SqlIngestionService(IOperationalSqlAdapter connections, IB
 
         if (!packageStream.CanRead || !packageStream.CanSeek)
             throw new IngestionContractException("Stream do pacote deve ser legível e seekable.");
+        // Defense in depth: reject a Type credential that does not own the
+        // manifest resource before SQL session, applock, or Bronze object write.
+        // Route scope and database catalog/contract checks remain mandatory.
+        if (context.CredentialType != AccessCredentialType.GESTOR
+            && !IngestionDeliveryOwnership.Allows(context, context.GestorCodigo,
+                manifest.Natureza?.ToString(), manifest.CodigoTipo))
+            throw new IngestionAccessDeniedException();
+
         var sha256 = payloadSha256;
         var now = DateTimeOffset.UtcNow;
 
