@@ -950,6 +950,8 @@ env() {
                   "scripts/v9-phase4-scale-execute.sh").read_text(encoding="utf-8")
         self.assertIn("Start:optimized10k",executor)
         self.assertIn("Finish:optimized10k",executor)
+        self.assertIn("Start:diagnostic51835-10k",executor)
+        self.assertIn("Finish:diagnostic51835-10k",executor)
 
     def test_http_ingest_admits_exact_optimized_volumes_and_preserves_negative_scope(self):
         env=dict(GITHUB_ACTIONS="true",GITHUB_REPOSITORY="lucianox777/Jornada",
