@@ -1,3 +1,5 @@
+> **PO 29/11/2026 — [vigência cadastral, 51835 e idempotência](Decisao_GOV_V9_Vigencia_Cadastral_51835_20261129.md).** Registro GOV-DOC-01 de D1–D10 e parecer A1–A7, com contraprova temporal, alcance do FULL, texto proposto, evidências e dependência submetida ao PO.
+
 > **29/11 — [51835 classificado na reprodução](Decisao_GOV_V9_51835_Investigacao_Causal_20261128.md#resultado-causal-medido-em-2911).** Run 46215909925/1, autorização consumida. Uma origem, duas versões, candidato falso anterior rejeitado, líder sem candidato. Decisão funcional pendente do PO.
 
 > **28/11 — [proveniência do schema de 44380b6f0 e execução causal autorizada](Decisao_GOV_V9_51835_Investigacao_Causal_20261128.md#autorização-causal-de-uso-único-do-po-em-2811).** Adendo da #1940, recibo sanitizado e classificação por origem.

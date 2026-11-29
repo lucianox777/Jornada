@@ -1,5 +1,7 @@
 # GOV-V9-51835-INVESTIGACAO-CAUSAL-20261128 — decisão do PO
 
+> **PO 29/11/2026 — [vigência cadastral, 51835 e idempotência](Decisao_GOV_V9_Vigencia_Cadastral_51835_20261129.md).** A opção D foi escolhida como direção. B depende de decisão específica do PO. C, contradição efetiva e decisão por faixa foram descartadas. Preservam-se as medições históricas e o contrato executável #1199.
+
 **Data:** 28/11/2026. **Status:** DECIDIDO; reconstrução local e coletor IMPLEMENTADOS/TESTADOS, mas reprodução causal da coorte ainda NÃO MEDIDA; causa e correção NÃO DECIDIDAS. **Autoridade:** Product Owner. Referências: issue #1851, PR #1940, run 46197027514, SHA físico `44380b6f03f49eb075844adcc8193afc677e2c1a`, telemetria corrigida no commit `7eeddf663f451f9e9dcf074ce476c4b7cbc56e50`. Esta decisão complementa [a decisão Fase A anterior](Decisao_GOV_V9_Fase_A_Criterios_51835_20261128.md), preserva todos os resultados e recibos anteriores e não muda os critérios de aceite da seed 355. GOV-DOC-01.
 
 ## Contexto e evidência anterior

@@ -1,3 +1,5 @@
+> **PO 29/11/2026 — [vigência cadastral, 51835 e idempotência](Decisao_GOV_V9_Vigencia_Cadastral_51835_20261129.md).** D1–D10. Direção D decidida; substituição da #1199 depende de aprovação, implementação e validação. D8 e Frente 2 após a Fase A. A1 demonstra insuficiência de MAX(source_as_of).
+
 > **29/11 — [51835 classificado na reprodução](Decisao_GOV_V9_51835_Investigacao_Causal_20261128.md#resultado-causal-medido-em-2911).** Run 46215909925/1, autorização consumida. Uma origem, duas versões, candidato falso anterior rejeitado, líder sem candidato. Decisão funcional pendente do PO.
 
 > **28/11 — [autorização causal 51835 de uso único](Decisao_GOV_V9_51835_Investigacao_Causal_20261128.md#autorização-causal-de-uso-único-do-po-em-2811).** Precede a proposta anterior de CI e conserva o adendo 617d966e9. #1940, synchronize sobre 617d966e9, attempt 1. #1948 congelada com CS0618.

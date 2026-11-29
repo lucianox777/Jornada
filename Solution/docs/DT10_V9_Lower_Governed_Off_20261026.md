@@ -1,5 +1,7 @@
 # DT-10 — contrato canônico de publicação V9 inferior (DESLIGADO)
 
+> **PO 29/11/2026 — [vigência cadastral, 51835 e idempotência](Decisao_GOV_V9_Vigencia_Cadastral_51835_20261129.md).** A #1199 continua executável. A substituição proposta da disposição multiobservação exige aprovação expressa, implementação e validação. D6 preserva referência estabelecida e a guarda literal na própria observação.
+
 **Estado: implementação de guarda SQL em PR, sem certificação nem ativação.**
 O candidato Gold KNEE `0,05` é um parâmetro do snapshot de bootstrap e **não** foi codificado como limiar universal. O experimento #1192, seed 20261025001, já foi observado e não é TEST novo. A regressão de #1197 não autoriza novos ajustes de limiar ou blocking.
 
