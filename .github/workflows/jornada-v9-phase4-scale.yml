@@ -804,7 +804,7 @@ jobs:
     if: >-
       ${{ !cancelled() && needs.audit-curve.result == 'success' && needs.full10k-confirmation.result == 'success' &&
       github.event.number == 1940 && github.event.action == 'synchronize' && github.run_attempt == '1' &&
-      github.event.before == 'UNARMED_UNTIL_OPERATIONAL_GATES_PASS' }}
+      github.event.before == 'fe839cf8aba7a98bab0620c3ec061b2298dffd47' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     env: *diagnostic_51835_env
