@@ -22,6 +22,27 @@
 
 **Pré-condição da execução.** Antes da admissão, a CI compara a consulta D com o recibo da seed 355, após encerrar as medições dessa seed. O job da coorte utiliza o SHA operacional já testado, confere os workflows e jobs do próprio SHA e requer sucesso da curva e do FULL automático no evento de admissão. Somente após os gates pode ser vinculado o `before` de um único evento synchronize da #1940, tentativa 1. O recibo informa o SHA operacional e o identificador da run. Na medição, o avaliador existente confere as referências, a identidade e os cinco contadores com a seed real. [Admissão](../scripts/v9-vigencia-d-admission.py) · [Regressões](../tests/scripts/test_v9_vigencia_d_collector.py)
 
+### Resultado da execução única sob D
+
+**MEDIDO — PUBLICADO no banco descartável, identidade PASS, escala FAIL_REOPEN_CURVE.** Run 46301008353, tentativa 1, evento synchronize da #1940. A autorização de 85229684 foi consumida. O SHA operacional foi `fe839cf8aba7a98bab0620c3ec061b2298dffd47`; `e4d326e4f07878647e4568f42367407ff815b63b` vinculou o evento por uma linha. Os 14 workflows obrigatórios do SHA operacional passaram. O verificador conferiu os jobs novamente antes do Runner. O FULL físico terminou com sucesso e a consulta ao ledger sob D observou PUBLICADO. O job reprovou na conferência de escala. A contagem provém da publicação observada; nenhuma linha foi reconstruída. [Run única](https://github.com/lucianox777/Jornada/actions/runs/46301008353/job/141479612725) · [Recibo integral sanitizado](evidence/V9_Fase_A_46301008353/v9-vigencia-d-public.json)
+
+| Medida no mesmo SHA operacional | Seed 355 | Seed 85229684 | Conferência da 85229684 |
+|---|---:|---:|---|
+| Origens persistentes | 17.092 | 16.993 | 15.481 vigentes e 1.512 pendências por candidato sem associação |
+| Falsos aceites / decisões aceitas | 6 / 4.265 | 0 / 4.471 | FDR observado 0%; limite condicional 1,0663%, insuficiente para certificar 1% |
+| Identidades Gold fundidas | 2 | 0 | Todas classificadas; zero erros de publicação ou propagação |
+| Pessoas candidatas, incidências | 3.568 | 4.006 | União entre bases e própria base PASS; densidade de um passe escalada |
+| Arestas Silver | 26.984 | 27.237 | PASS, teto 28.981 |
+| Direções Silver comparadas | 53.968 | 54.474 | PASS, teto 57.963 |
+| Escores de registros Gold | 5.951 | 7.174 | **FAIL**, teto 6.188, excesso 986 |
+| Lotes SQL na instância | 194.035 | 200.203 | PASS, teto 288.799 |
+
+Na 85229684, os demais motivos tiveram zero origens: evidência incompleta, empate contraditório, vigente fora do run, decisões divergentes, precedência protegida, sem corte e sem decisão. Na 355 houve 1.400 pendências pelo mesmo motivo. O gabarito só participou da conferência. O FULL da 85229684 levou 90,46 s, valor diagnóstico. [Seed 355 no SHA operacional](https://github.com/lucianox777/Jornada/actions/runs/46295559049) · [Critérios e unidades](Decisao_GOV_V9_Fase_A_Criterios_51835_20261128.md)
+
+A diferença de 438 incidências de candidatos se decompõe em 251 entre bases (2.607 − 2.356) e 187 da própria base (1.399 − 1.212). Na seed 85229684, o espaço fonte × referência foi 20.501 × 1.690, ante 20.493 × 1.563 na 355. A união normalizada passa com 14.011.352.784 ≤ 16.110.710.850; a própria base passa com 13.990 ≤ 19.346. Apenas o passe inclusivo `P_PHON_M_LAST` cresce em densidade (0 no 4k, 4 na coorte). A exceção da 355 é exclusiva daquela seed. Os quatro acertos do passe são incidências inclusivas e não demonstram quatro falsos aceites. O excesso de escores Gold é independente da escalada de densidade: 7.174 × 10 = 71.740 > 1.820 × 34 = 61.880. Os agregados não permitem atribuir os 986 escores acima do teto a esse passe ou à política D.
+
+**ESCALADO AO PO, Fase A aberta.** A próxima decisão é o encaminhamento do excesso de escores Gold e do aumento de densidade de `P_PHON_M_LAST` com os critérios vigentes. A tentativa única encerrou-se com o resultado acima. Não há readmissão automática, autorização 100k ou ativação. Artefato GitHub 15328246467, digest ZIP `45f6ce82843129ee9fe60d77f2493fefa0b73193e59c5cbb8f0270a6a600931`; SHA-256 do JSON preservado `5f91baf28e534111376e7ae45206b2653e3b58904bd8b7ed3e2a861ad5720115`.
+
 ## Complemento vinculante de 29/11 — Frente 1 conservadora
 
 **DECIDIDO pelo PO, com precedência sobre o parecer de `294e7d2ef`.** Todos os pacotes seguem a mesma regra. A vigente da origem persistente corresponde ao conteúdo trazido na maior `dataReferencia` válida do pacote que o confirmou, inclusive por `RETRANSMITIDO` sem nova observação. A decisão positiva exige prova de cobertura das entregas, lotes, versões, datas e confirmações no corte efetivamente usado pelo run. A3 está aprovada para implementação. A #1199 segue executável até implementação e validação da substituição.
