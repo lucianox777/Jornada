@@ -27,6 +27,7 @@ run_full() {
   if [[ "$profile" == diagnostic* || "$profile" == optimized* ]]; then
     full_sql_probe Finish "$profile" >"$root/sql-probe-finish.json"
     python3 scripts/v9-phase4-scale.py sql-probe --root "$root"
+    collect_vigencia_counts
   fi
   python3 scripts/v9-e2e-1k-membership-oracle.py --root "$root"
   if [[ "$JORNADA_V9_PHASE4_SCALE" == diagnostic1k || "$JORNADA_V9_PHASE4_SCALE" == optimized1k ]]; then
@@ -123,6 +124,17 @@ PY
     ALTER DATABASE [$db] SET MULTI_USER;"
   docker exec "$sql_name" rm -f -- "$v8_backup"
   echo V8_OPERATIONAL_REAL_RUNASYNC_PUBLICATION_CAPTURED
+}
+
+collect_vigencia_counts() {
+  local run_id
+  run_id="$(python3 -c 'import json,sys,uuid; print(uuid.UUID(json.load(open(sys.argv[1]))["runId"]))' "$root/runner-receipt.json")"
+  docker exec "$sql_name" sh -c \
+    'cd /work/Solution && SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -I -S localhost -U sa -C -b -r 1 -d "$1" -h -1 -W -w 4096 -i database/tests/20261129_DT10_Vigencia_Contagens.sql -v "RunId=$2"' \
+    sh "$db" "$run_id" >"$root/vigencia-origens.json" 2>"$root/vigencia-query.log" || {
+    echo V9_VIGENCIA_ORIGIN_RECEIPT_FAILED
+    return 1
+  }
 }
 
 full_sql_probe() {

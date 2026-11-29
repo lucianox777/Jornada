@@ -1,6 +1,6 @@
 # DT-10 — contrato canônico de publicação V9 inferior (DESLIGADO)
 
-> **PO 29/11/2026 — [vigência cadastral, 51835 e idempotência](Decisao_GOV_V9_Vigencia_Cadastral_51835_20261129.md).** A3 aprovada para implementação conservadora. A #1199 continua executável até a substituição implementada e validada. A regra exige cobertura de confirmações no corte do run e preserva precedências e a guarda literal na própria observação.
+> **PO 29/11/2026 — [vigência cadastral, 51835 e idempotência](Decisao_GOV_V9_Vigencia_Cadastral_51835_20261129.md).** A3 aprovada para implementação conservadora. A #1199 continua executável até a substituição implementada e validada. A regra exige cobertura de confirmações no corte do run e preserva precedências e a guarda literal na própria observação. O PO decidiu que, sob D, candidato rejeitado mantém a origem pendente inclusive com autorização DT-15 selada. A prova positiva da #1199 continua no schema histórico. Em empate no menor hash após consenso, a menor chave ordinal da confirmação indica a representante.
 
 **Estado: implementação de guarda SQL em PR, sem certificação nem ativação.**
 O candidato Gold KNEE `0,05` é um parâmetro do snapshot de bootstrap e **não** foi codificado como limiar universal. O experimento #1192, seed 20261025001, já foi observado e não é TEST novo. A regressão de #1197 não autoriza novos ajustes de limiar ou blocking.

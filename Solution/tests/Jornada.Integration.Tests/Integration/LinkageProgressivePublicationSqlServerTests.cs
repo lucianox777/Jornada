@@ -20,7 +20,7 @@ public sealed class LinkageProgressivePublicationSqlServerTests
         await SqlBatchRunner.ExecuteCanonicalSchemaAsync(connection, databaseDir);
         await SqlBatchRunner.ExecuteFileAsync(connection, Path.Combine(databaseDir, "Jornada_Seed_Dev.sql"));
 
-        var source = await ReadProvisionalSourceAsync(connection);
+        var source = await ProcessProvisionalSourceAsync(connection, cs);
         var model = await ReadModelAsync(connection);
         var runId = Guid.NewGuid();
 
@@ -147,7 +147,7 @@ public sealed class LinkageProgressivePublicationSqlServerTests
         await SqlBatchRunner.ExecuteCanonicalSchemaAsync(connection, databaseDir);
         await SqlBatchRunner.ExecuteFileAsync(connection, Path.Combine(databaseDir, "Jornada_Seed_Dev.sql"));
 
-        var source = await ReadProvisionalSourceAsync(connection);
+        var source = await ProcessProvisionalSourceAsync(connection, cs);
         var model = await ReadModelAsync(connection);
         var runId = Guid.NewGuid();
 
@@ -633,7 +633,7 @@ public sealed class LinkageProgressivePublicationSqlServerTests
         await SqlBatchRunner.ExecuteCanonicalSchemaAsync(connection, databaseDir);
         await SqlBatchRunner.ExecuteFileAsync(connection, Path.Combine(databaseDir, "Jornada_Seed_Dev.sql"));
 
-        var source = await ReadProvisionalSourceAsync(connection);
+        var source = await ProcessProvisionalSourceAsync(connection, cs);
         var model = await ReadModelAsync(connection);
         Guid target;
         await using (var anchor = connection.CreateCommand())
@@ -743,6 +743,10 @@ public sealed class LinkageProgressivePublicationSqlServerTests
                 @obs,0,0,0,0,0,0,
                 N'CI',N'progressive publication integration',NEWID(),SYSUTCDATETIME());
 
+            INSERT identidade.linkage_run_item(linkage_run_id,pessoa_observacao_id)
+            VALUES(@run,@obs);
+            EXEC identidade.sp_capturar_vigencia_cadastral_linkage @run=@run;
+
             UPDATE identidade.linkage_run
                SET status=N'EXECUTANDO',
                    registros_elegiveis=1,
@@ -753,8 +757,7 @@ public sealed class LinkageProgressivePublicationSqlServerTests
                    sem_candidato_no_bloco=@no_candidate
              WHERE linkage_run_id=@run;
 
-            INSERT identidade.linkage_run_item(linkage_run_id,pessoa_observacao_id)
-            VALUES(@run,@obs);
+
             """;
         command.Parameters.AddWithValue("@run", runId);
         command.Parameters.AddWithValue("@model", modelId);
@@ -765,6 +768,33 @@ public sealed class LinkageProgressivePublicationSqlServerTests
         command.Parameters.AddWithValue("@conflicts", rawConflict ? 1 : 0);
         command.Parameters.AddWithValue("@no_candidate", noCandidate ? 1 : 0);
         await command.ExecuteNonQueryAsync();
+    }
+
+    internal static async Task<SourceFixture> ProcessProvisionalSourceAsync(SqlConnection connection, string cs)
+    {
+        var key = "PUBLICACAO-" + Guid.NewGuid().ToString("N");
+        var deliveryId = await ProcessorRepositoryTests.CreatePendingFactualBatchCloneAsync(cs, key, isolatedSystem: true);
+        var repository = ProcessorRepositoryTests.CreateRepository(cs);
+        var batch = await repository.ReserveNextAsync(key, TimeSpan.FromMinutes(2), deliveryId, CancellationToken.None)
+            ?? throw new InvalidOperationException("Lote de Pessoa ausente.");
+        var person = new Jornada.Processor.Worker.ParsedPerson(
+            key, key, new string('a', 64), null, null, "SEM_CPF", "Pessoa Teste",
+            new DateOnly(1980, 1, 1), "Mae Teste", [], []);
+        var manifest = new Jornada.Contracts.IngestionPackageManifest(2, batch.PessoaSchemaVersao,
+            batch.CodigoSistemaOrigem, batch.Natureza, batch.CodigoTipo, batch.TipoVersao, batch.DataReferencia);
+        await repository.PersistValidatedAsync(batch, new Jornada.Processor.Worker.ParsedPackage(manifest, [person], []), CancellationToken.None);
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT o.pessoa_observacao_id,o.pessoa_origem_id,p.initial_uuid
+            FROM silver.pessoa_observacao o
+            JOIN identidade.pessoa_origem_progressiva p ON p.pessoa_origem_id=o.pessoa_origem_id
+            WHERE o.lote_id=@batch AND o.id_pessoa_entrega=@key AND p.estado=N'PROVISORIA';
+            """;
+        command.Parameters.AddWithValue("@batch", batch.LoteId);
+        command.Parameters.AddWithValue("@key", key);
+        await using var read = await command.ExecuteReaderAsync();
+        if (!await read.ReadAsync()) throw new InvalidOperationException("Pessoa processada sem origem provisória.");
+        return new SourceFixture(read.GetInt64(0), read.GetInt64(1), read.GetGuid(2));
     }
 
     private static async Task<SourceFixture> ReadProvisionalSourceAsync(SqlConnection connection)
@@ -810,6 +840,6 @@ public sealed class LinkageProgressivePublicationSqlServerTests
         return connectionString!;
     }
 
-    private sealed record SourceFixture(long ObservationId,long SourceId,Guid InitialUuid);
+    internal sealed record SourceFixture(long ObservationId,long SourceId,Guid InitialUuid);
     private sealed record ModelFixture(Guid ModelId,int Version);
 }

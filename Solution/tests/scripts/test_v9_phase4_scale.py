@@ -8,6 +8,17 @@ import tempfile
 spec=importlib.util.spec_from_file_location("scale",Path(__file__).resolve().parents[2]/"scripts/v9-phase4-scale.py")
 S=importlib.util.module_from_spec(spec);spec.loader.exec_module(S)
 class ScaleTests(unittest.TestCase):
+    def test_origin_receipt_exports_only_disjoint_aggregate_counts(self):
+        row = {"estado": "VIGENTE_FORA_DO_RUN", "origens": 2}
+        counts = S.origin_counts([row, {"estado": "SEM_DECISAO", "origens": 1}])
+        self.assertEqual(counts["EVIDENCIA_INCOMPLETA"], 0)
+        self.assertEqual(counts["VIGENTE_FORA_DO_RUN"], 2)
+        self.assertEqual(sum(counts.values()), 3)
+        for rows in ([row, row], [dict(row, pessoa=1)], [dict(row, origens=True)],
+                     [dict(row, estado="estado privado")]):
+            with self.assertRaisesRegex(ValueError, "SCALE_VIGENCIA_RECEIPT"):
+                S.origin_counts(rows)
+
     def test_phase_a_identity_acceptance_uses_observed_fdr_and_contract_not_conditional_certification(self):
         identity=dict(falseFusedGoldIdentities=2)
         bound=dict(status="INSUFFICIENT_STATISTICAL_PRECISION",

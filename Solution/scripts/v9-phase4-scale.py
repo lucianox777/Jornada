@@ -893,6 +893,21 @@ def pre_full_cpf_pairs(root, census, truth, before):
     return dict(equalDeliveredCpf=equal, differentDeliveredCpf=all_pairs-equal)
 
 
+def origin_counts(rows):
+    states = ("VIGENTE_NO_RUN", "EVIDENCIA_INCOMPLETA", "EMPATE_CONTRADITORIO",
+              "VIGENTE_FORA_DO_RUN", "DECISOES_DIVERGENTES", "CANDIDATO_SEM_ASSOCIACAO",
+              "PRECEDENCIA_PROTEGIDA", "SEM_CORTE", "SEM_DECISAO")
+    require(isinstance(rows, list), "SCALE_VIGENCIA_RECEIPT")
+    counts = dict.fromkeys(states, 0)
+    for row in rows:
+        require(isinstance(row, dict) and set(row) == {"estado", "origens"}
+                and isinstance(row["estado"], str) and row["estado"] in counts
+                and counts[row["estado"]] == 0 and type(row["origens"]) is int
+                and row["origens"] > 0, "SCALE_VIGENCIA_RECEIPT")
+        counts[row["estado"]] = row["origens"]
+    return counts
+
+
 def diagnostic_receipt(root):
     label,(n,seed,_)=profile()
     I.MAX_BYTES=128*1024*1024
@@ -1011,6 +1026,7 @@ def diagnostic_receipt(root):
         profile=label,population=n,seed=seed,versions=len(census),eligible=runner["eligible"],
         commit=os.environ["JORNADA_E2E_EXACT_SHA"],winnerSha256=P.WINNER,
         fullCompleted=True,independentMembershipVerified=True,
+        vigenciaOrigins=origin_counts(read(root/"vigencia-origens.json")),
         identityCensusStatus=(identity_acceptance["status"] if identity_acceptance else identity["status"]),
         legacyIdentityCensusStatus=identity["status"],identityFdr=identity_fdr,
         phaseAIdentityAcceptance=identity_acceptance,

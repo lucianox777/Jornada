@@ -58,6 +58,16 @@ BEGIN
 
     IF @replay_de IS NOT NULL
     BEGIN
+        IF @replay_de=@run
+           OR NOT EXISTS(SELECT 1 FROM identidade.linkage_run src WITH(HOLDLOCK)
+               JOIN identidade.linkage_run dst ON dst.linkage_run_id=@run
+                   AND dst.modelo_id=src.modelo_id AND dst.modelo_versao=src.modelo_versao
+               WHERE src.linkage_run_id=@replay_de)
+           OR EXISTS(SELECT pessoa_observacao_id FROM identidade.linkage_run_item WHERE linkage_run_id=@run
+                     EXCEPT SELECT pessoa_observacao_id FROM identidade.linkage_run_item WHERE linkage_run_id=@replay_de)
+           OR EXISTS(SELECT pessoa_observacao_id FROM identidade.linkage_run_item WHERE linkage_run_id=@replay_de
+                     EXCEPT SELECT pessoa_observacao_id FROM identidade.linkage_run_item WHERE linkage_run_id=@run)
+            THROW 52987,'DT-10: replay de vigencia requer modelo e universo identicos ao run fonte.',1;
         -- Origem de run legado sem corte persistido nunca é reconstruída do presente.
         INSERT identidade.linkage_run_vigencia_origem
         SELECT @run,o.pessoa_origem_id,COALESCE(v.estado,'EVIDENCIA_INCOMPLETA'),
@@ -123,7 +133,7 @@ BEGIN
     FROM #versoes v WHERE NOT EXISTS(
         SELECT 1 FROM #itens ip WHERE ip.pessoa_origem_id=v.pessoa_origem_id
             AND ip.pessoa_observacao_id=v.pessoa_observacao_id AND ip.coerente=1
-            AND ip.lote_id=v.lote_id AND ip.codigo_origem=v.id_pessoa_entrega AND ip.data_referencia=v.source_as_of);
+            AND ip.resultado IN ('INCLUIDO','VERSIONADO') AND ip.lote_id=v.lote_id AND ip.codigo_origem=v.id_pessoa_entrega AND ip.data_referencia=v.source_as_of);
 
     -- Todos os conteúdos na data máxima, mesmo os excluídos pelo filtro do Runner.
     ;WITH confirmacoes AS (
@@ -178,4 +188,49 @@ BEGIN
     INSERT identidade.linkage_run_vigencia_versao
     SELECT @run,pessoa_origem_id,pessoa_observacao_id,conteudo_hash,item_processado_id,ordem_confirmacao FROM #maximas;
 END;
+GO
+
+-- Avaliar a concordância depois do score e antes de propagar decisões. A
+-- equivalência cadastral já foi avaliada no corte materializado. A igualdade
+-- de destino aqui inclui a ausência de destino.
+CREATE OR ALTER FUNCTION identidade.fn_vigencia_publicacao_linkage(@run uniqueidentifier)
+RETURNS TABLE AS RETURN
+(
+    WITH resultados AS (
+        SELECT v.pessoa_origem_id,v.pessoa_observacao_id,v.conteudo_hash,v.ordem_confirmacao,
+               r.linkage_resultado_id,r.status,r.pessoa_uuid_resolvido,r.resultado_publicacao,
+               r.status_publicacao,r.pessoa_uuid_publicado,
+               ROW_NUMBER() OVER(PARTITION BY v.pessoa_origem_id ORDER BY v.conteudo_hash,v.ordem_confirmacao) AS ordem
+        FROM identidade.linkage_run_vigencia_versao v
+        LEFT JOIN identidade.linkage_resultado r ON r.linkage_run_id=v.linkage_run_id
+            AND r.pessoa_observacao_id=v.pessoa_observacao_id
+        WHERE v.linkage_run_id=@run
+    ), consenso AS (
+        SELECT pessoa_origem_id,
+               MAX(CASE WHEN ordem=1 THEN pessoa_observacao_id END) AS representante,
+               COUNT_BIG(*) AS versoes,
+               COUNT_BIG(CASE WHEN resultado_publicacao IS NOT NULL AND status_publicacao IS NOT NULL THEN 1 END) AS avaliadas,
+               CASE WHEN COUNT_BIG(DISTINCT status)>1 OR COUNT_BIG(DISTINCT resultado_publicacao)>1
+                          OR COUNT_BIG(DISTINCT status_publicacao)>1
+                          OR COUNT_BIG(DISTINCT pessoa_uuid_resolvido)>1
+                          OR COUNT_BIG(pessoa_uuid_resolvido) NOT IN (0,COUNT_BIG(*))
+                          OR COUNT_BIG(DISTINCT pessoa_uuid_publicado)>1
+                          OR COUNT_BIG(pessoa_uuid_publicado) NOT IN (0,COUNT_BIG(*))
+                    THEN 1 ELSE 0 END AS diverge
+        FROM resultados GROUP BY pessoa_origem_id
+    ), avaliacao AS (
+        SELECT o.pessoa_origem_id,c.representante,
+               CASE WHEN o.estado<>'VIGENTE_NO_RUN' THEN o.estado
+                    WHEN c.versoes IS NULL OR c.versoes<>o.quantidade_versoes_maxima OR c.avaliadas<>c.versoes
+                         THEN 'EVIDENCIA_INCOMPLETA'
+                    WHEN c.diverge=1 THEN 'DECISOES_DIVERGENTES'
+                    ELSE 'VIGENTE_NO_RUN' END AS estado
+        FROM identidade.linkage_run_vigencia_origem o
+        LEFT JOIN consenso c ON c.pessoa_origem_id=o.pessoa_origem_id
+        WHERE o.linkage_run_id=@run
+    )
+    SELECT pessoa_origem_id,estado,
+           CASE WHEN estado='VIGENTE_NO_RUN' THEN representante END AS representante_observacao_id
+    FROM avaliacao
+);
 GO
