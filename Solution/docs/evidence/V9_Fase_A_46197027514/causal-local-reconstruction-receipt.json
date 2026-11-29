@@ -1,0 +1,44 @@
+{
+  "schema": "V9_51835_CAUSAL_LOCAL_RECONSTRUCTION_V1",
+  "date": "2026-11-28",
+  "sourceHead": "c9264d1341fa72595cb3dc02e6cc54b44c90a088",
+  "historicalRun": 46197027514,
+  "historicalObjectDefinitionAvailable": false,
+  "historicalClassification": "INCONCLUSIVE",
+  "reconstruction": {
+    "sqlServerImage": "mcr.microsoft.com/mssql/server:2022-CU26-ubuntu-22.04@sha256:ba4c8329f48fb8f02e1416be6a930ebfd71268caee78aa985f3af4315e457c89",
+    "persistentVolume": false,
+    "consolidatedSchemaSha256": "794a56ef05b401863ab5f78acfede614d95c9bff895fdb7e9f16a17ac3a0d8bc",
+    "procedureObjectId": 557245040,
+    "procedureDefinitionCharacters": 27095,
+    "procedureDefinitionBytesUtf16Le": 54190,
+    "procedureDefinitionSha256Utf16Le": "b152c3d523d3fc460dd72e35ce4120ae78e6afc12ff955367b506ce49b849cea",
+    "installedPredicateClassification": "ALL_ORIGIN_VERSIONS_20261026"
+  },
+  "migrationContrast": {
+    "consolidatedOrder": [
+      "20261029_Linkage_NoCandidate_Literal_Guards.sql",
+      "20261026_DT10_V9_Lower_Governed_Off.sql"
+    ],
+    "migration20261029FileSha256": "a8c5e1dc1404e667370a11cc3106886e908beaa771d4753ab1eb35d1820c3b51",
+    "migration20261029DefinitionSha256Utf16Le": "d9662c0582a961171a797b4809a486c0b3dbec1bb6e276c6f5264f9ac9cb5224",
+    "migration20261029PredicateClassification": "LEADER_ONLY_20261029",
+    "migration20261026FileSha256": "f7f55f7c5cb50246f7b9bf1970c0af5a5b108fe3ba4d1cd3b1353d2db9493b14",
+    "migration20261026DefinitionSha256Utf16Le": "b152c3d523d3fc460dd72e35ce4120ae78e6afc12ff955367b506ce49b849cea",
+    "migration20261026PredicateClassification": "ALL_ORIGIN_VERSIONS_20261026",
+    "reapply20261026RestoredConsolidatedDefinitionExactly": true
+  },
+  "collector": {
+    "prepared": true,
+    "wiredToWorkflow": false,
+    "databaseMutation": false,
+    "runnerOrProductChanged": false,
+    "directedTests": 9,
+    "directedTestsStatus": "PASS",
+    "sqlCompilationOnEmptyReconstruction": "PASS_WITH_EXPECTED_52991_ADMISSION_REJECTION",
+    "physicalCohortMeasurement": false
+  },
+  "localOfficialExecutionPath": "ABSENT_WITHOUT_GITHUB_CONTEXT_SIMULATION_OR_GUARD_RELAXATION",
+  "newCohortAttemptAuthorized": false,
+  "phaseAApproved": false
+}
