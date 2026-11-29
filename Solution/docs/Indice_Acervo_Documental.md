@@ -1,3 +1,5 @@
+> **ACERVO GOV-M1-CONGELAMENTO-FASE-A-20261128 — DECIDIDO PELO PO:** [limite de correção do CS0121, regra de congelamento da PR #1948 e precedência do §4.2](Decisao_GOV_M1_Congelamento_Fase_A_20261128.md), [histórico técnico de recusa antecipada](M1_PreBronze_Recepcao_Tipo_20261128.md). Sem habilitação ou M1 PASS; #1194/#1948/#1851. GOV-DOC-01.
+
 > **ACERVO GOV-V9-MANDATO-E2E-CONTINUO-20261126:** [Mandato integral aprovado](Decisao_GOV_V9_Mandato_E2E_Continuo_20261126.md) para o caminho crítico do E2E integral DEV V9 pelo Codex local, com Fase A obrigatória, Fases B/C/D postergadas e regras de continuidade, custódia, parada e disparo final. #1851/#1940. GOV-DOC-01.
 
 > **Esclarecimento do PO de 26/11/2026:** [CI automática vigente e retomada da Fase A](Decisao_GOV_V9_Mandato_E2E_Continuo_20261126.md#esclarecimento-do-po-de-26112026--ci-automática-vigente-e-retomada-da-fase-a). Os gatilhos existentes seguem normalmente; a parada do §9.i foi resolvida. GOV-DOC-01.

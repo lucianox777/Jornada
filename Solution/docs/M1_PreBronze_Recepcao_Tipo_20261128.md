@@ -9,3 +9,7 @@ A checagem é de defesa em profundidade e NÃO substitui autenticação, scopes,
 Oito testes NUnit sem SQL verificam rejeição por natureza, código, conjunto autorizado e manifesto cadastral em contexto Tipo. Dependências SQL e Bronze deliberadamente nulas permitem comprovar a ordem da rejeição quando executados, mas não provam recebimento positivo nem persistência física.
 
 **Estado:** mudança funcional e teste submetidos na branch #1948, ainda requerem CI do SHA exato. Testes SQL de pertencimento e concorrência, prova HTTP→Gold/Serving, catálogo, Resultado.Api e Apoio permanecem pendentes. Não considerar M1a/M1b/M1c concluídos, não mesclar nem ativar ambiente. Divergências de formato CRA1 continuam registradas nos relatórios anteriores.
+
+## Decisão superveniente de congelamento M1 — PO 28/11/2026
+
+Prevalece [GOV-M1-CONGELAMENTO-FASE-A-20261128](Decisao_GOV_M1_Congelamento_Fase_A_20261128.md): exclusivamente remover a ambiguidade CS0121 do teste NUnit, comprovar compilação no SHA resultante e registrar resultado; nenhum desenvolvimento adicional na PR #1948 até fechar Fase A. Outra falha é relatada sem correção expansiva. O §4.2 decidirá a posição no caminho crítico; a funcionalidade M1 continua exigida para E2E integral. Não converter CI ainda em execução em PASS.

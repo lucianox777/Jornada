@@ -44,8 +44,11 @@ public sealed class M1IngestionPreBronzeAuthorizationTests
             2, 1, context.GestorCodigo, nature, typeCode,
             typeCode is null ? null : 1, DateTimeOffset.UtcNow);
         using var stream = new MemoryStream(new byte[] { 1, 2, 3 });
-        Assert.ThrowsAsync<IngestionAccessDeniedException>(async () =>
+        NUnit.Framework.AsyncTestDelegate action = async () =>
+        {
             await service.ReceivePackageAsync(context, "m1-early-reject", manifest,
-                "synthetic.zip", stream, stream.Length, new string('a', 64), CancellationToken.None));
+                "synthetic.zip", stream, stream.Length, new string('a', 64), CancellationToken.None);
+        };
+        Assert.ThrowsAsync<IngestionAccessDeniedException>(action);
     }
 }
