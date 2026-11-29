@@ -141,16 +141,38 @@ IF (SELECT COUNT_BIG(*) FROM identidade.parametro_linkage WHERE modelo_id=@model
   RunAsync. As referências candidatas são estabelecidas por vínculos
   governados fora desse corte; nenhum parâmetro do modelo é alterado.
 */
-DECLARE @system bigint,@base bigint,@manager bigint,@batch uniqueidentifier;
+BEGIN TRANSACTION;
+DECLARE @system bigint,@base bigint,@manager bigint,@contract bigint;
 SELECT TOP(1)
     @system=o.sistema_origem_id,@base=o.base_pessoa_origem_id,
-    @manager=p.gestor_id,@batch=p.lote_id
+    @manager=p.gestor_id,@contract=e.gestor_pessoa_versao_id
 FROM silver.pessoa_observacao p
 JOIN silver.pessoa_origem o ON o.pessoa_origem_id=p.pessoa_origem_id
+JOIN ingestao.lote l ON l.lote_id=p.lote_id
+JOIN ingestao.entrega e ON e.entrega_id=l.entrega_id AND e.sistema_origem_id=o.sistema_origem_id
 WHERE o.base_pessoa_origem_id IS NOT NULL
 ORDER BY p.pessoa_observacao_id;
-IF @system IS NULL OR @base IS NULL OR @manager IS NULL OR @batch IS NULL
+IF @system IS NULL OR @base IS NULL OR @manager IS NULL OR @contract IS NULL
     THROW 52981,'V8_OPERATIONAL_FIXTURE_SOURCE_CONTEXT_MISSING',1;
+
+-- Um pacote para os quatro casos independentes e um por versão da origem de
+-- referência. A validação do Processor veda repetir a mesma origem num pacote.
+DECLARE @packages TABLE(
+    ordinal int PRIMARY KEY, delivery uniqueidentifier NOT NULL, batch uniqueidentifier NOT NULL,
+    package_date datetimeoffset(7) NOT NULL, people int NOT NULL);
+INSERT @packages
+SELECT n,NEWID(),NEWID(),CONVERT(datetimeoffset(7),CASE WHEN n=0
+       THEN '2099-01-01T00:00:00+00:00' ELSE '2000-01-01T00:00:00+00:00' END),
+       CASE WHEN n=0 THEN 4 ELSE 1 END
+FROM (VALUES(0),(1),(2),(3),(4)) x(n);
+INSERT ingestao.entrega(entrega_id,gestor_id,sistema_origem_id,gestor_pessoa_versao_id,
+    idempotency_key,payload_sha256,bytes_recebidos,status,data_referencia,recebido_em)
+SELECT delivery,@manager,@system,@contract,CONCAT(N'v8-operational-fixture-',ordinal),
+    LOWER(CONVERT(varchar(64),HASHBYTES('SHA2_256',CONCAT(N'v8-operational-fixture-',ordinal)),2)),
+    0,N'PROCESSADA',package_date,TODATETIMEOFFSET(SYSUTCDATETIME(),'+00:00')
+FROM @packages;
+INSERT ingestao.lote(lote_id,entrega_id,lote_seq,lote_total,qtd_pessoas,qtd_registros,status)
+SELECT batch,delivery,1,1,people,0,N'PROCESSADO' FROM @packages;
 
 DECLARE @cases TABLE(
     scenario nvarchar(30) PRIMARY KEY,
@@ -176,18 +198,18 @@ FROM @cases c JOIN silver.pessoa_origem o
   ON o.sistema_origem_id=@system AND o.codigo_pessoa_origem=c.code;
 
 INSERT silver.pessoa_observacao(
-    pessoa_origem_id,lote_id,gestor_id,codigo_pessoa_origem,versao_interna,
+    pessoa_origem_id,lote_id,id_pessoa_entrega,gestor_id,codigo_pessoa_origem,versao_interna,
     conteudo_hash,cpf,cpf_ausente_motivo,nome_completo,nome_cmp,
     data_nascimento,nome_mae,nome_mae_cmp,source_as_of)
-SELECT source_id,@batch,@manager,code,1,
+SELECT source_id,pkg.batch,code,@manager,code,1,
        CASE scenario
          WHEN N'RESOLVED' THEN REPLICATE('1',64)
          WHEN N'CONFLICT' THEN REPLICATE('2',64)
          WHEN N'BELOW_THRESHOLD' THEN REPLICATE('3',64)
          ELSE REPLICATE('4',64) END,
        NULL,N'SEM_CPF',full_name,full_name,birth,mother_name,mother_name,
-       CONVERT(datetimeoffset(7),'2099-01-01T00:00:00+00:00')
-FROM @cases;
+       pkg.package_date
+FROM @cases CROSS JOIN @packages pkg WHERE pkg.ordinal=0;
 UPDATE c SET observation_id=p.pessoa_observacao_id
 FROM @cases c JOIN silver.pessoa_observacao p
   ON p.pessoa_origem_id=c.source_id AND p.versao_interna=1;
@@ -244,13 +266,13 @@ INSERT silver.pessoa_origem(
 VALUES(@system,N'V8-OP-CANDIDATE-ANCHORS',@base);
 DECLARE @anchor_source bigint=SCOPE_IDENTITY();
 INSERT silver.pessoa_observacao(
-    pessoa_origem_id,lote_id,gestor_id,codigo_pessoa_origem,versao_interna,
+    pessoa_origem_id,lote_id,id_pessoa_entrega,gestor_id,codigo_pessoa_origem,versao_interna,
     conteudo_hash,cpf,cpf_ausente_motivo,nome_completo,nome_cmp,
     data_nascimento,nome_mae,nome_mae_cmp,source_as_of)
-SELECT @anchor_source,@batch,@manager,N'V8-OP-CANDIDATE-ANCHORS',ordinal,
-       REPLICATE(CONVERT(char(1),ordinal+4),64),NULL,N'SEM_CPF',full_name,full_name,
-       birth,mother_name,mother_name,CONVERT(datetimeoffset(7),'2000-01-01T00:00:00+00:00')
-FROM @candidates;
+SELECT @anchor_source,pkg.batch,N'V8-OP-ANCHOR',@manager,N'V8-OP-CANDIDATE-ANCHORS',c.ordinal,
+       REPLICATE(CONVERT(char(1),c.ordinal+4),64),NULL,N'SEM_CPF',full_name,full_name,
+       birth,mother_name,mother_name,pkg.package_date
+FROM @candidates c JOIN @packages pkg ON pkg.ordinal=c.ordinal;
 INSERT identidade.vinculo_fonte(
     pessoa_observacao_id,pessoa_uuid,metodo_resolucao,score,status,
     modelo_id,ativo,resolvido_em,motivo)
@@ -259,6 +281,24 @@ SELECT p.pessoa_observacao_id,c.person_uuid,N'CORRECAO_GOVERNADA',NULL,N'RESOLVI
 FROM @candidates c
 JOIN silver.pessoa_observacao p
   ON p.pessoa_origem_id=@anchor_source AND p.versao_interna=c.ordinal;
+
+-- Recibos sintéticos somente destas cinco entregas declaradas pela fixture.
+INSERT ingestao.item_processado(lote_id,classe_item,pessoa_origem_id,codigo_origem,
+    resultado,versao_interna,conteudo_hash,data_referencia)
+SELECT pkg.batch,N'PESSOA',p.pessoa_origem_id,p.id_pessoa_entrega,
+    CASE WHEN p.versao_interna=1 THEN N'INCLUIDO' ELSE N'VERSIONADO' END,
+    p.versao_interna,p.conteudo_hash,pkg.package_date
+FROM @packages pkg JOIN silver.pessoa_observacao p ON p.lote_id=pkg.batch;
+IF @@ROWCOUNT<>8 OR EXISTS(
+    SELECT 1 FROM @packages pkg
+    WHERE pkg.people<>(SELECT COUNT(*) FROM ingestao.item_processado ip WHERE ip.lote_id=pkg.batch))
+    THROW 52982,'V8_OPERATIONAL_FIXTURE_PACKAGE_RECEIPTS_INVALID',1;
+
+UPDATE o SET ultima_referencia_recebida=dates.package_date
+FROM silver.pessoa_origem o
+JOIN (SELECT ip.pessoa_origem_id,MAX(ip.data_referencia) AS package_date
+      FROM ingestao.item_processado ip JOIN @packages pkg ON pkg.batch=ip.lote_id
+      GROUP BY ip.pessoa_origem_id) dates ON dates.pessoa_origem_id=o.pessoa_origem_id;
 
 IF (SELECT COUNT_BIG(*) FROM @cases WHERE source_id IS NOT NULL AND observation_id IS NOT NULL)<>4
    OR (SELECT COUNT_BIG(*) FROM @candidates)<>4
@@ -269,5 +309,6 @@ IF (SELECT COUNT_BIG(*) FROM @cases WHERE source_id IS NOT NULL AND observation_
        WHERE source_as_of>=CONVERT(datetimeoffset(7),'2099-01-01T00:00:00+00:00'))<>4
     THROW 52982,'V8_OPERATIONAL_FOUR_SCENARIO_FIXTURE_INVALID',1;
 
+COMMIT TRANSACTION;
 PRINT 'V8_OPERATIONAL_FIXED_MODEL_AND_FOUR_SCENARIOS_READY_NO_TRAIN_VALIDATION_ACTIVATION';
 GO

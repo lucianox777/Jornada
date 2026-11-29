@@ -673,6 +673,9 @@ public sealed class ProbabilisticLinkageBatchRunner(
                     SET @fresh_pendentes=@elegiveis-@reavaliados;
                 END;
 
+                IF @capturar_vigencia=1
+                    EXEC identidade.sp_capturar_vigencia_cadastral_linkage @run=@run_id,@replay_de=@replay_source_run_id;
+
                 UPDATE identidade.linkage_run
                 SET status='EXECUTANDO', registros_elegiveis=@elegiveis,
                     fresh_pending=CASE WHEN @tipo_run=N'INCREMENTAL' THEN @fresh_pendentes ELSE NULL END,
@@ -703,6 +706,8 @@ public sealed class ProbabilisticLinkageBatchRunner(
             command.Parameters.Add("@pessoa_observacao_id", SqlDbType.BigInt).Value = (object?)request.PessoaObservacaoId ?? DBNull.Value;
             command.Parameters.Add("@gestor_codigo", SqlDbType.NVarChar, 30).Value = (object?)request.GestorCodigo ?? DBNull.Value;
             command.Parameters.Add("@mode", SqlDbType.NVarChar, 30).Value = request.Mode.ToString();
+            command.Parameters.Add("@capturar_vigencia", SqlDbType.Bit).Value =
+                request.Publish || request.Mode == LinkageRunType.REPLAY;
             command.Parameters.Add("@replay_source_run_id", SqlDbType.UniqueIdentifier).Value =
                 (object?)request.ReplaySourceRunId ?? DBNull.Value;
 

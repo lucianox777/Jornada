@@ -1,6 +1,6 @@
 # DT-10 V9 — vínculo imutável de autorização DT-15 (em implementação)
 
-> **PO 29/11/2026 — [vigência cadastral, 51835 e idempotência](Decisao_GOV_V9_Vigencia_Cadastral_51835_20261129.md).** A direção D não habilita promoção por faixa. A governança DT-15 de modelo, política e digest permanece aplicável. A substituição da guarda multiobservação aguarda aprovação, implementação e validação.
+> **PO 29/11/2026 — [vigência cadastral, 51835 e idempotência](Decisao_GOV_V9_Vigencia_Cadastral_51835_20261129.md).** A3 aprovada para implementação conservadora. A substituição executável da #1199 aguarda implementação e validação. Preservar a governança DT-15, o digest, o vencedor e a vedação de promoção por candidato rejeitado na vigente da direção D.
 
 **Estado em 26/10/2026:** o guard SQL foi adicionado à branch da PR #1199 no commit `12dadabff6d05ca81fc2cd1098f799defbcf0f71`. **Teste físico negativo e replay legado aprovados em LocalDB descartável no HEAD 5a9e68e; a prova positiva governada permanece pendente; não integrado à master**. A política continua desabilitada por padrão, sem registros de política ou autorização gerados pela migração. A aprovação de um modelo DT-15 isoladamente **não** autoriza a política inferior.
 

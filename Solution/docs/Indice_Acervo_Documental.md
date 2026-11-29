@@ -1,4 +1,4 @@
-> **PO 29/11/2026 — [vigência cadastral, 51835 e idempotência](Decisao_GOV_V9_Vigencia_Cadastral_51835_20261129.md).** Registro GOV-DOC-01 de D1–D10 e parecer A1–A7, com contraprova temporal, alcance do FULL, texto proposto, evidências e dependência submetida ao PO.
+> **PO 29/11/2026 — [vigência cadastral, 51835 e idempotência](Decisao_GOV_V9_Vigencia_Cadastral_51835_20261129.md).** Complemento de 29/11, decisão sobre ausência unilateral, rastreio das três saídas do Processor e exceções nas cargas sintéticas. Inclui precedência de A3 e restrição de retenção até A7.
 
 > **29/11 — [51835 classificado na reprodução](Decisao_GOV_V9_51835_Investigacao_Causal_20261128.md#resultado-causal-medido-em-2911).** Run 46215909925/1, autorização consumida. Uma origem, duas versões, candidato falso anterior rejeitado, líder sem candidato. Decisão funcional pendente do PO.
 

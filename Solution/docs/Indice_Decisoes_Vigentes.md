@@ -1,4 +1,4 @@
-> **PO 29/11/2026 — [vigência cadastral, 51835 e idempotência](Decisao_GOV_V9_Vigencia_Cadastral_51835_20261129.md).** D1–D10. Direção D decidida; substituição da #1199 depende de aprovação, implementação e validação. D8 e Frente 2 após a Fase A. A1 demonstra insuficiência de MAX(source_as_of).
+> **PO 29/11/2026 — [vigência cadastral, 51835 e idempotência](Decisao_GOV_V9_Vigencia_Cadastral_51835_20261129.md).** Complemento D1–D10. Frente 1 conservadora e A3 aprovadas para implementação. A #1199 continua executável até validação. Ausência unilateral em empate implica evidência incompleta. Expurgo vedado até A7 validada e autorização expressa.
 
 > **29/11 — [51835 classificado na reprodução](Decisao_GOV_V9_51835_Investigacao_Causal_20261128.md#resultado-causal-medido-em-2911).** Run 46215909925/1, autorização consumida. Uma origem, duas versões, candidato falso anterior rejeitado, líder sem candidato. Decisão funcional pendente do PO.
 
