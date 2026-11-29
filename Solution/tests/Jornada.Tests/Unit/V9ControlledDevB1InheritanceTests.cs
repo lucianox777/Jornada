@@ -55,28 +55,14 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
         // no Gold, linkage result or probabilistic link is injected.
         await using var tx = (SqlTransaction)await db.BeginTransactionAsync();
         await using var cmd = new SqlCommand("""
-            DECLARE @system bigint,@base bigint,@gestor bigint,@batch uniqueidentifier;
-            SELECT @system=s.sistema_origem_id,@base=sb.base_pessoa_origem_id,
-                   @gestor=s.gestor_id,@batch=l.lote_id
-              FROM ref.sistema_origem s
-              JOIN ref.sistema_origem_base_pessoa sb ON sb.sistema_origem_id=s.sistema_origem_id AND sb.padrao=1
-              JOIN ingestao.entrega e ON e.sistema_origem_id=s.sistema_origem_id
-              JOIN ingestao.lote l ON l.entrega_id=e.entrega_id
-              JOIN ref.gestor g ON g.gestor_id=s.gestor_id
-             WHERE g.codigo=@manager;
-            IF @batch IS NULL THROW 52930,'T3 synthetic manager missing.',1;
-            INSERT silver.pessoa_origem(sistema_origem_id,base_pessoa_origem_id,codigo_pessoa_origem)
-                VALUES(@system,@base,@code);
-            DECLARE @origin bigint=SCOPE_IDENTITY();
-            INSERT silver.pessoa_observacao(pessoa_origem_id,lote_id,gestor_id,codigo_pessoa_origem,
-                versao_interna,conteudo_hash,cpf_ausente_motivo,nome_completo,nome_cmp,
-                data_nascimento,nome_mae,nome_mae_cmp,source_as_of)
-            VALUES(@origin,@batch,@gestor,@code,1,
-                LOWER(CONVERT(varchar(64),HASHBYTES('SHA2_256',CONVERT(varbinary(max),@code)),2)),
+            INSERT #v9_package_person(gestor_id,codigo_pessoa_origem,versao_interna,conteudo_hash,
+                cpf_ausente_motivo,nome_completo,nome_cmp,data_nascimento,nome_mae,nome_mae_cmp,source_as_of)
+            SELECT gestor_id,@code,1,LOWER(CONVERT(char(64),HASHBYTES('SHA2_256',@code),2)),
                 N'SEM_CPF',@name,@name,'1980-05-06',@mother,@mother,
-                DATEADD(day,@day,CONVERT(datetimeoffset,'2026-01-01T00:00:00+00:00')));
-            EXEC identidade.sp_assegurar_origem_progressiva @pessoa_origem_id=@origin;
-            """, db, tx);
+                DATEADD(day,@day,CONVERT(datetimeoffset,'2026-01-01T00:00:00+00:00'))
+              FROM ref.gestor WHERE codigo=@manager;
+            IF @@ROWCOUNT<>1 THROW 52930,'T3 synthetic manager missing.',1;
+            """ + "\n" + V9PersonPackageFixture.Emit, db, tx);
         cmd.Parameters.Add("@code", SqlDbType.NVarChar, 120).Value = code;
         cmd.Parameters.Add("@manager", SqlDbType.NVarChar, 120).Value = manager;
         cmd.Parameters.Add("@name", SqlDbType.NVarChar, 400).Value = evidence.NomeCompleto!;
@@ -105,16 +91,17 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
     {
         long aVersion;
         await using (var insert = new SqlCommand("""
-            INSERT silver.pessoa_observacao(pessoa_origem_id,lote_id,gestor_id,codigo_pessoa_origem,
+            INSERT #v9_package_person(gestor_id,codigo_pessoa_origem,
                 versao_interna,conteudo_hash,cpf_ausente_motivo,nome_completo,nome_cmp,
                 data_nascimento,nome_mae,nome_mae_cmp,source_as_of)
-            OUTPUT INSERTED.pessoa_observacao_id
-            SELECT pessoa_origem_id,lote_id,gestor_id,codigo_pessoa_origem,
+            SELECT gestor_id,codigo_pessoa_origem,
                    2,LOWER(CONVERT(varchar(64),HASHBYTES('SHA2_256',N'V9_T3_A_UUID_ECHO'),2)),
                    cpf_ausente_motivo,nome_completo,nome_cmp,data_nascimento,
                    nome_mae,nome_mae_cmp,DATEADD(second,1,source_as_of)
-              FROM silver.pessoa_observacao
+              FROM #v9_package_person
              WHERE codigo_pessoa_origem=N'V9T3_A' AND versao_interna=1;
+            """ + "\n" + V9PersonPackageFixture.Emit + "\n" + """
+            SELECT pessoa_observacao_id FROM silver.pessoa_observacao WHERE codigo_pessoa_origem=N'V9T3_A' AND versao_interna=2;
             """, db))
             aVersion = Convert.ToInt64(await insert.ExecuteScalarAsync(),
                 System.Globalization.CultureInfo.InvariantCulture);
@@ -190,9 +177,9 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
                 [V9ControlledDevCohortScorer.DiagnosticFixtureSetting] = "true",
                 ["LinkageReplay:CaptureBronzeSources"] = "false"
             }).Build();
-            await V9FullSchemaNonPublishingRunnerTests.SeedControlledDevFullFixtureAsync(db, 1);
+            await V9FullSchemaNonPublishingRunnerTests.SeedControlledDevFullFixtureAsync(db, 1, stagePackages: true);
             await using (var source = new SqlCommand("""
-                UPDATE silver.pessoa_observacao
+                UPDATE #v9_package_person
                    SET nome_completo=@name,nome_cmp=@name,nome_mae=@mother,nome_mae_cmp=@mother,
                        source_as_of=CONVERT(datetimeoffset,'2026-01-01T00:00:00+00:00'),
                        conteudo_hash=LOWER(CONVERT(varchar(64),HASHBYTES('SHA2_256',
@@ -204,6 +191,7 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
                 source.Parameters.Add("@mother", SqlDbType.NVarChar, 400).Value = T3S.NomeMae!;
                 Assert.That(await source.ExecuteNonQueryAsync(), Is.EqualTo(1));
             }
+            using (var deliver = new SqlCommand(V9PersonPackageFixture.Emit, db)) await deliver.ExecuteNonQueryAsync();
             // Only S exists. A real complete FULL creates its own reference.
             var foundingRun = await Pr1FullAsync(config, sql, attempt, temp, 1, 100);
             var founder = (await ReadPr1RowsAsync(db, Pr1Decisions, foundingRun)).Single();

@@ -984,10 +984,10 @@ public sealed class V9FullSchemaNonPublishingRunnerTests
     }
 
     internal static Task SeedControlledDevFullFixtureAsync(SqlConnection connection, int count,
-        bool permute = false) => InsertSyntheticUniverseAsync(connection, count, permute);
+        bool permute = false, bool stagePackages = false) => InsertSyntheticUniverseAsync(connection, count, permute, stagePackages);
 
     private static async Task InsertSyntheticUniverseAsync(SqlConnection connection, int count,
-        bool permute = false)
+        bool permute = false, bool stagePackages = false)
     {
         // Canonical data contracts are inserted, not fake copies of linkage tables.
         // This fixture deliberately has NO candidate in Gold. It tests the
@@ -1010,6 +1010,8 @@ public sealed class V9FullSchemaNonPublishingRunnerTests
                 gestor_id,versao,vigencia_inicio,pessoa_schema_ref,status)
                 VALUES(@g,1,'20260101',N'isolated-v9-synthetic',N'RASCUNHO');
             DECLARE @v bigint=SCOPE_IDENTITY();
+            IF @stagePackages=0
+            BEGIN
             INSERT ingestao.entrega(
                 entrega_id,gestor_id,sistema_origem_id,gestor_pessoa_versao_id,
                 idempotency_key,payload_sha256,bytes_recebidos,status,data_referencia,recebido_em)
@@ -1017,6 +1019,7 @@ public sealed class V9FullSchemaNonPublishingRunnerTests
                 N'PROCESSADA',SYSUTCDATETIME(),SYSUTCDATETIME());
             INSERT ingestao.lote(lote_id,entrega_id,lote_seq,lote_total,status)
                 VALUES(@batch,@delivery,1,1,N'PROCESSADO');
+            END;
             INSERT ref.gestor(codigo,nome) VALUES(N'V9TEST2',N'Disposable V9 TEST partner');
             DECLARE @g2 bigint=SCOPE_IDENTITY();
             INSERT ref.sistema_origem(gestor_id,codigo,nome)
@@ -1032,6 +1035,8 @@ public sealed class V9FullSchemaNonPublishingRunnerTests
                 gestor_id,versao,vigencia_inicio,pessoa_schema_ref,status)
                 VALUES(@g2,1,'20260101',N'isolated-v9-synthetic',N'RASCUNHO');
             DECLARE @v2 bigint=SCOPE_IDENTITY();
+            IF @stagePackages=0
+            BEGIN
             INSERT ingestao.entrega(
                 entrega_id,gestor_id,sistema_origem_id,gestor_pessoa_versao_id,
                 idempotency_key,payload_sha256,bytes_recebidos,status,data_referencia,recebido_em)
@@ -1039,9 +1044,11 @@ public sealed class V9FullSchemaNonPublishingRunnerTests
                 N'PROCESSADA',SYSUTCDATETIME(),SYSUTCDATETIME());
             INSERT ingestao.lote(lote_id,entrega_id,lote_seq,lote_total,status)
                 VALUES(@batch2,@delivery2,1,1,N'PROCESSADO');
+            END;
             SELECT @g,@s,@b,@g2,@s2,@b2;
             """, connection, transaction))
         {
+            setup.Parameters.Add("@stagePackages", SqlDbType.Bit).Value = stagePackages;
             setup.Parameters.Add("@delivery", SqlDbType.UniqueIdentifier).Value = Guid.NewGuid();
             setup.Parameters.Add("@batch", SqlDbType.UniqueIdentifier).Value = BatchId;
             setup.Parameters.Add("@delivery2", SqlDbType.UniqueIdentifier).Value = Guid.NewGuid();
@@ -1056,6 +1063,11 @@ public sealed class V9FullSchemaNonPublishingRunnerTests
             BaseId2 = reader.GetInt64(5);
         }
 
+        if (stagePackages)
+        {
+            using var staging = new SqlCommand(V9PersonPackageFixture.Create, connection, transaction);
+            await staging.ExecuteNonQueryAsync();
+        }
         var order = Enumerable.Range(1, count);
         if (permute) order = order.OrderBy(i => (i * 73) % count);
         foreach (var i in order)
@@ -1064,7 +1076,12 @@ public sealed class V9FullSchemaNonPublishingRunnerTests
             var person = SyntheticPersonName(i);
             var mother = SyntheticMotherName(i);
             var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(code))).ToLowerInvariant();
-            await using var add = new SqlCommand("""
+            await using var add = new SqlCommand(stagePackages ? """
+                INSERT #v9_package_person(gestor_id,codigo_pessoa_origem,versao_interna,conteudo_hash,
+                    cpf_ausente_motivo,nome_completo,nome_cmp,data_nascimento,nome_mae,nome_mae_cmp,source_as_of)
+                    VALUES(@gestor,@code,1,@hash,N'SEM_CPF',@name,@name_cmp,@birth,@mother,@mother_cmp,SYSDATETIMEOFFSET());
+                SELECT CONVERT(bigint,SCOPE_IDENTITY());
+                """ : """
                 INSERT silver.pessoa_origem(sistema_origem_id,base_pessoa_origem_id,codigo_pessoa_origem)
                     VALUES(@system,@base,@code);
                 DECLARE @source bigint=SCOPE_IDENTITY();

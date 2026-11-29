@@ -123,11 +123,11 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
         // fixture; before the run, seed three REAL, already-established Gold
         // references inside this disposable DEV database, not a TEST corpus.
         await V9FullSchemaNonPublishingRunnerTests.SeedControlledDevFullFixtureAsync(
-            connection, 200, permute: scenario == "permuted");
+            connection, 200, permute: scenario == "permuted", stagePackages: true);
         if (scenario is "stable" or "permuted")
         {
             await using var fixedDates = new SqlCommand("""
-                UPDATE silver.pessoa_observacao
+                UPDATE #v9_package_person
                    SET source_as_of=DATEADD(second,
                        CONVERT(int,RIGHT(codigo_pessoa_origem,4)),
                        CONVERT(datetimeoffset,'2026-01-01T00:00:00+00:00'));
@@ -137,7 +137,7 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
         // Physically exercise an INELIGIBLE blocking search within the same
         // published FULL run: zero Gold hits must not mean complete search.
         await using (var missingEvidence = new SqlCommand("""
-            UPDATE silver.pessoa_observacao
+            UPDATE #v9_package_person
                SET nome_completo=NULL,nome_cmp=NULL,data_nascimento=NULL,
                    nome_mae=NULL,nome_mae_cmp=NULL,
                    conteudo_hash=LOWER(CONVERT(varchar(64),
@@ -161,7 +161,7 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
                    conteudo_hash=LOWER(CONVERT(varchar(64),
                        HASHBYTES('SHA2_256',CONVERT(varbinary(max),
                             N'V9_R1_S5_NO_GOLD_'+po.codigo_pessoa_origem)),2))
-              FROM silver.pessoa_observacao po
+              FROM #v9_package_person po
              WHERE po.codigo_pessoa_origem IN(N'V9TEST_0007',N'V9TEST_0107');
             IF @@ROWCOUNT<>2 THROW 52913,'Physical S5 Silver-only pair missing.',1;
             """, connection))
@@ -172,7 +172,7 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
         // 0006 but not exact/exact to Gold Z. No candidate or raw decision
         // is injected: the real frozen graph and FS must establish the case.
         await using (var indication = new SqlCommand("""
-            UPDATE silver.pessoa_observacao
+            UPDATE #v9_package_person
                SET nome_completo=N'ALFA0006 SILVA',nome_cmp=N'ALFA0006 SILVA',
                    nome_mae=N'CARLA0006 COSTA',nome_mae_cmp=N'CARLA0006 COSTA',
                    conteudo_hash=LOWER(CONVERT(varchar(64),
@@ -189,8 +189,8 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
                    CASE WHEN historical.source_as_of>canonical.source_as_of THEN historical.source_as_of
                         ELSE DATEADD(second,1,canonical.source_as_of) END
                    ELSE DATEADD(day,-1,canonical.source_as_of) END
-              FROM silver.pessoa_observacao historical
-              CROSS JOIN silver.pessoa_observacao canonical
+              FROM #v9_package_person historical
+              CROSS JOIN #v9_package_person canonical
              WHERE historical.codigo_pessoa_origem=N'V9TEST_0006'
                AND canonical.codigo_pessoa_origem=N'V9TEST_0003';
             IF @@ROWCOUNT<>1 THROW 52915,'Physical S9 historical chronology missing.',1;
@@ -1170,11 +1170,12 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
                    source_as_of=DATEADD(day,-2,source.source_as_of),
                    conteudo_hash=LOWER(CONVERT(varchar(64),HASHBYTES('SHA2_256',
                        N'V9_B1_INDEPENDENT_FOUNDER_0004'),2))
-              FROM silver.pessoa_observacao founder
-              CROSS JOIN silver.pessoa_observacao source
+              FROM #v9_package_person founder
+              CROSS JOIN #v9_package_person source
              WHERE founder.codigo_pessoa_origem=N'V9TEST_0004'
                AND source.codigo_pessoa_origem=N'V9TEST_0003';
             IF @@ROWCOUNT<>1 THROW 52940,'Independent Z founder missing.',1;
+            """ + "\n" + V9PersonPackageFixture.Emit + "\n" + """
             SELECT po.pessoa_observacao_id,p.initial_uuid
               FROM silver.pessoa_observacao po
               JOIN identidade.pessoa_origem_progressiva p ON p.pessoa_origem_id=po.pessoa_origem_id
@@ -1248,11 +1249,11 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
             -- group member. Its authority is the current governed link on
             -- 0005, NOT the CPF value or a fabricated deterministic link.
             -- This is synthetic SQL fixture setup, not Processor admission.
-            INSERT silver.pessoa_observacao(
-                pessoa_origem_id,lote_id,gestor_id,codigo_pessoa_origem,
+            INSERT #v9_package_person(
+                gestor_id,codigo_pessoa_origem,
                 versao_interna,conteudo_hash,cpf,cpf_ausente_motivo,
                 nome_completo,nome_cmp,data_nascimento,nome_mae,nome_mae_cmp,source_as_of)
-            SELECT governed.pessoa_origem_id,governed.lote_id,governed.gestor_id,
+            SELECT governed.gestor_id,
                    governed.codigo_pessoa_origem,2,
                    LOWER(CONVERT(varchar(64),HASHBYTES('SHA2_256',
                        N'V9_B1_Y_GOVERNED_HISTORY'),2)),
@@ -1260,8 +1261,8 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
                    matching.nome_completo,matching.nome_cmp,matching.data_nascimento,
                    matching.nome_mae,matching.nome_mae_cmp,
                    DATEADD(second,1,governed.source_as_of)
-              FROM silver.pessoa_observacao governed
-              CROSS JOIN silver.pessoa_observacao matching
+              FROM #v9_package_person governed
+              CROSS JOIN #v9_package_person matching
              WHERE governed.codigo_pessoa_origem=N'V9TEST_0005'
                AND matching.codigo_pessoa_origem=N'V9TEST_0101';
             IF @@ROWCOUNT<>1 THROW 52941,'Independent Y history missing.',1;
@@ -1269,19 +1270,20 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
             -- Real governed history supplies X's distinct display projection.
             -- The synthetic CPF only excludes this history from no-CPF FULL,
             -- never supplies CPF_DETERMINISTICO authority.
-            INSERT silver.pessoa_observacao(
-                pessoa_origem_id,lote_id,gestor_id,codigo_pessoa_origem,
+            INSERT #v9_package_person(
+                gestor_id,codigo_pessoa_origem,
                 versao_interna,conteudo_hash,cpf,cpf_ausente_motivo,
                 nome_completo,nome_cmp,data_nascimento,nome_mae,nome_mae_cmp,source_as_of)
-            SELECT pessoa_origem_id,lote_id,gestor_id,codigo_pessoa_origem,2,
+            SELECT gestor_id,codigo_pessoa_origem,2,
                    LOWER(CONVERT(varchar(64),HASHBYTES('SHA2_256',
                        N'V9_B1_X_GOVERNED_HISTORY'),2)),
                    '11144477735',NULL,N'FELICIA PEREIRA',N'FELICIA PEREIRA',
                    '1970-01-02',N'BEATRIZ FONSECA',N'BEATRIZ FONSECA',
                    DATEADD(second,1,source_as_of)
-              FROM silver.pessoa_observacao
+              FROM #v9_package_person
              WHERE codigo_pessoa_origem=N'V9TEST_0001' AND versao_interna=1;
             IF @@ROWCOUNT<>1 THROW 52942,'Independent X history missing.',1;
+            """ + "\n" + V9PersonPackageFixture.Emit + "\n" + """
             INSERT identidade.vinculo_fonte(
                 pessoa_observacao_id,pessoa_uuid,metodo_resolucao,score,status,
                 modelo_id,ativo,resolvido_em,motivo)

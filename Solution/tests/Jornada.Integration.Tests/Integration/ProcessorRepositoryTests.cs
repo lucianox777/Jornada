@@ -1532,9 +1532,9 @@ public sealed class ProcessorRepositoryTests
         await using var connection = new SqlConnection(connectionString);
         await connection.OpenAsync();
 
-        async Task DeliverAsync(ParsedPerson content, int day, string deliveryKey = "REGULAR")
+        async Task DeliverAsync(ParsedPerson content, int day, string deliveryKey = "REGULAR", int seconds = 0)
         {
-            await CreatePendingFactualBatchCloneAsync(connectionString, key + "-" + deliveryKey, january.AddDays(day - 1));
+            await CreatePendingFactualBatchCloneAsync(connectionString, key + "-" + deliveryKey, january.AddDays(day - 1).AddSeconds(seconds));
             var batch = await repository.ReserveNextAsync(CancellationToken.None)
                 ?? throw new InvalidOperationException("Lote de teste indisponível.");
             var manifest = new IngestionPackageManifest(2, batch.PessoaSchemaVersao, batch.CodigoSistemaOrigem,
@@ -1581,8 +1581,13 @@ public sealed class ProcessorRepositoryTests
         var original = await AssertCutAsync("VIGENTE_NO_RUN", 3, 1, onlyVersion: 1);
         await AssertCutAsync("VIGENTE_FORA_DO_RUN", 3, 1, onlyVersion: 2);
         await DeliverAsync(person, 21, lastConfirmation);
-        var tied = await AssertCutAsync("VIGENTE_NO_RUN", 4, 2);
-        var unanimous = await AssertCutAsync("VIGENTE_NO_RUN", 4, 2);
+        await AssertCutAsync("VIGENTE_NO_RUN", 4, 2);
+        // A retransmissão dá mais recibos à v3. A v1 continua necessária
+        // tanto para cobertura quanto para consenso da decisão e do destino.
+        await DeliverAsync(person, 21, "ZZ-RETRANSMISSAO");
+        await AssertCutAsync("VIGENTE_FORA_DO_RUN", 5, 2, onlyVersion: 3);
+        var tied = await AssertCutAsync("VIGENTE_NO_RUN", 5, 2);
+        var unanimous = await AssertCutAsync("VIGENTE_NO_RUN", 5, 2);
         using (var disagree = connection.CreateCommand())
         {
             // Mesmo conteúdo na data máxima com destinos brutos distintos.
@@ -1616,12 +1621,15 @@ public sealed class ProcessorRepositoryTests
         }
         await AssertCutAsync("VIGENTE_NO_RUN", 3, 1, replay: original);
         await DeliverAsync(person with { NomeMae = null, ConteudoHash = new string('c', 64) }, 21);
-        await AssertCutAsync("EVIDENCIA_INCOMPLETA", 5, 3);
+        await AssertCutAsync("EVIDENCIA_INCOMPLETA", 6, 3);
         await DeliverAsync(person with { NomeMae = "Outra Mae", ConteudoHash = new string('b', 64) }, 22);
         await DeliverAsync(person, 22);
-        await AssertCutAsync("EMPATE_CONTRADITORIO", 7, 2);
-        await DeliverAsync(person, 23);
-        await AssertCutAsync("VIGENTE_NO_RUN", 8, 1);
+        await AssertCutAsync("EMPATE_CONTRADITORIO", 8, 2);
+        // Uma confirmação posterior no mesmo dia resolve o empate, inclusive
+        // quando a versão anterior na máxima tinha filiação ausente.
+        await DeliverAsync(person with { NomeMae = null, ConteudoHash = new string('c', 64) }, 22);
+        await DeliverAsync(person, 22, "HORARIO", seconds: 1);
+        await AssertCutAsync("VIGENTE_NO_RUN", 10, 1);
 
         // Lote de confirmação sem observação e sem recibo. Preservar toda a
         // Silver e todos os itens anteriores para exercitar a lacuna invisível.
@@ -1644,9 +1652,24 @@ public sealed class ProcessorRepositoryTests
         missing.CommandText = "UPDATE ingestao.lote SET qtd_pessoas=1 WHERE lote_id=@id;";
         missing.Parameters.AddWithValue("@id", missingBatch);
         await missing.ExecuteNonQueryAsync();
-        await AssertCutAsync("EVIDENCIA_INCOMPLETA", 8, 1, transaction: negativeTransaction);
+        await AssertCutAsync("EVIDENCIA_INCOMPLETA", 10, 1, transaction: negativeTransaction);
         await AssertCutAsync("VIGENTE_NO_RUN", 3, 1, replay: original, transaction: negativeTransaction);
         await negativeTransaction.RollbackAsync();
+
+        // O recibo existe, mas aponta para conteúdo diferente do persistido.
+        await using var inconsistent = (SqlTransaction)await connection.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        using var mismatch = connection.CreateCommand();
+        mismatch.Transaction = inconsistent;
+        mismatch.CommandText = """
+            UPDATE ip SET conteudo_hash=REPLICATE('e',64)
+            FROM ingestao.item_processado ip JOIN silver.pessoa_origem o ON o.pessoa_origem_id=ip.pessoa_origem_id
+            WHERE o.codigo_pessoa_origem=@key AND ip.classe_item='PESSOA' AND ip.resultado='INCLUIDO';
+            IF @@ROWCOUNT<>1 THROW 52989,'Esperado um recibo inicial de Pessoa.',1;
+            """;
+        mismatch.Parameters.AddWithValue("@key", key);
+        await mismatch.ExecuteNonQueryAsync();
+        await AssertCutAsync("EVIDENCIA_INCOMPLETA", 10, 1, transaction: inconsistent);
+        await inconsistent.RollbackAsync();
     }
 
     [Test]
