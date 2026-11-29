@@ -597,7 +597,7 @@ jobs:
       ${{ !cancelled() && needs.audit-curve.result == 'success' &&
       (needs.full10k-confirmation.result == 'success' || needs.full10k-confirmation.result == 'failure') &&
       github.event.number == 1940 && github.event.action == 'synchronize' &&
-      github.event.before == '89b4e59e1ab022cf05b8c310085bdcd753534a95' && github.run_attempt == '1' }}
+      github.event.before == '617d966e960de651bc2a96f0abc26eb318c17464' && github.run_attempt == '1' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     env:
@@ -668,12 +668,31 @@ jobs:
           [[ "$FULL_OUTCOME" == success ]] && success=true
           python3 scripts/v9-51835-diagnostic.py --private-root "$JORNADA_V9_E2E_PRIVATE_ROOT" \
             --output "$RUNNER_TEMP/v9-51835-diagnostic.json" --full-succeeded "$success"
+      - name: Collect private causal evidence after confirmed rollback
+        if: ${{ !cancelled() && steps.diagnostic_full.outcome == 'failure' }}
+        working-directory: Solution
+        run: |
+          if jq -e '.outcome == "SQL_51835_REPRODUCED" and .sql.number == 51835 and .sql.state == 1 and .sql.procedure == "identidade.sp_publicar_resolucao_progressiva_linkage_lote" and .publicationStage == "progressive-ledger" and .transactionCondition == "SERIALIZABLE_ROLLBACK_COMPLETED"' "$RUNNER_TEMP/v9-51835-diagnostic.json" >/dev/null; then
+            bash scripts/v9-51835-causal-collect.sh
+          fi
+      - name: Record an inconclusive causal measurement when evidence is unavailable
+        if: always()
+        shell: bash
+        run: |
+          if [[ ! -f "$RUNNER_TEMP/v9-51835-causal-public.json" ]]; then
+            outcome=$(jq -r '.outcome' "$RUNNER_TEMP/v9-51835-diagnostic.json" 2>/dev/null) || outcome=UNAVAILABLE
+            case "$outcome" in
+              SQL_51835_REPRODUCED|NOT_REPRODUCED_THIS_ATTEMPT) ;;
+              *) outcome=UNAVAILABLE ;;
+            esac
+            jq -n --arg outcome "$outcome" '{schema:"V9_51835_CAUSAL_PUBLIC_V1",collectionClassification:"INCONCLUSIVO",physicalOutcome:$outcome}' > "$RUNNER_TEMP/v9-51835-causal-public.json"
+          fi
       - name: Publish only sanitized diagnostic evidence
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: v9-51835-diagnostic-${{ github.event.pull_request.head.sha }}
-          path: ${{ runner.temp }}/v9-51835-diagnostic.json
+          path: ${{ runner.temp }}/v9-51835-causal-public.json
           if-no-files-found: error
           retention-days: 30
       - name: Preserve physical failure conclusion after evidence upload

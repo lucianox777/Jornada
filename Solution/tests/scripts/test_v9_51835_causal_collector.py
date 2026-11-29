@@ -189,7 +189,7 @@ class Causal51835CollectorTests(unittest.TestCase):
         self.assertIn("@predicate_classification=N'LEADER_ONLY_20261029'", text)
         self.assertIn("AFTER_SERIALIZABLE_ROLLBACK_BEFORE_DISPOSAL", text)
 
-    def test_prepared_entry_point_is_fail_closed_and_not_wired(self):
+    def test_single_diagnostic_entry_after_rollback_before_cleanup(self):
         result = subprocess.run(["bash", "-n", str(SHELL)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         text = SHELL.read_text(encoding="utf-8")
@@ -200,7 +200,14 @@ class Causal51835CollectorTests(unittest.TestCase):
             self.assertIn(guard, text)
         workflows = "\n".join(path.read_text(encoding="utf-8")
                               for path in (ROOT.parent / ".github/workflows").glob("*.yml"))
-        self.assertNotIn("v9-51835-causal-collect.sh", workflows)
+        self.assertEqual(workflows.count("bash scripts/v9-51835-causal-collect.sh"), 1)
+        job = workflows.split("  diagnostic-51835-once:", 1)[1].split("  six-arm-verification:", 1)[0]
+        ordered = ["id: diagnostic_full", "Finalize sanitized", "SQL_51835_REPRODUCED",
+                   "SERIALIZABLE_ROLLBACK_COMPLETED", "bash scripts/v9-51835-causal-collect.sh",
+                   "uses: actions/upload-artifact", "path: ${{ runner.temp }}/v9-51835-causal-public.json",
+                   "Preserve physical failure", "*six_cleanup"]
+        positions = [job.index(marker) for marker in ordered]
+        self.assertEqual(positions, sorted(positions))
 
     def test_private_output_is_create_only_and_owner_readable(self):
         with tempfile.TemporaryDirectory() as name:

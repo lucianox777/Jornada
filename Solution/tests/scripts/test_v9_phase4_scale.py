@@ -998,7 +998,7 @@ run_full
                   ".github/workflows/jornada-v9-phase4-scale.yml").read_text(encoding="utf-8")
         job=workflow.split("  diagnostic-51835-once:",1)[1].split("  six-arm-verification:",1)[0]
         self.assertIn("github.event.action == 'synchronize'",job)
-        self.assertIn("github.event.before == '89b4e59e1ab022cf05b8c310085bdcd753534a95'",job)
+        self.assertIn("github.event.before == '617d966e960de651bc2a96f0abc26eb318c17464'",job)
         self.assertIn("github.run_attempt == '1'",job)
         self.assertIn("JORNADA_V9_PHASE4_SCALE: diagnostic51835-10k",job)
         self.assertIn("SCALE_SEED: '85229684'",job)

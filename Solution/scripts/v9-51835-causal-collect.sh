@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Prepared collector entry point. It is intentionally not wired to a workflow:
-# GOV-V9-51835-INVESTIGACAO-CAUSAL-20261128 requires a new PO decision first.
+# Private post-rollback collector for the one authorized diagnostic event.
 set -euo pipefail
 umask 077
 
@@ -34,7 +33,7 @@ public_output="${RUNNER_TEMP}/v9-51835-causal-public.json"
    ! -L "$private_enriched" && ! -e "$public_output" && ! -L "$public_output" ]] || fail
 
 docker exec "$sql_container" sh -c \
-  'cd /work/Solution && SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -I -S localhost -U sa -C -b -t 120 -d "$1" -h -1 -W -w 65535 -y 0 -i "$2" -v Attempt="$3" Run="$4"' \
+  'cd /work/Solution && SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -I -S localhost -U sa -C -b -t 120 -d "$1" -w 65535 -y 0 -i "$2" -v Attempt="$3" Run="$4"' \
   sh "$database" database/tests/20261128_V9_51835_Causal_ReadOnly_Collector.sql \
   "$attempt" "$run" >"$private_sql" || fail
 chmod 600 "$private_sql"

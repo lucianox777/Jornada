@@ -228,7 +228,15 @@ def collect(sql, root):
                 and row.get("persistedPublicationStatus") is None
                 and row.get("persistedPublicationReason") is None
                 and row.get("protectedOrigin") == 0)
-        enriched.append(dict(row, trueBasePerson=base, wave=wave))
+        prior = "ABSENT"
+        if frame_row.get("Status") == "RESOLVIDO" or frame_row.get("State") == "REFERENCIA":
+            prior = {
+                "CPF_DETERMINISTICO": "DETERMINISTIC",
+                "UUID_JORNADA_RETROALIMENTACAO": "DETERMINISTIC",
+                "CORRECAO_GOVERNADA": "GOVERNED",
+                "LINKAGE_PROBABILISTICO": "PROBABILISTIC",
+            }.get(frame_row.get("Method"), "ESTABLISHED_METHOD_UNDETERMINED")
+        enriched.append(dict(row, trueBasePerson=base, wave=wave, priorReference=prior))
 
     by_origin = {}
     for row in enriched:
@@ -271,11 +279,16 @@ def collect(sql, root):
                 "ordinal": f"V{version_ordinal:03d}",
                 "wave": row["wave"],
                 "leader": row["leaderOrder"] == 1,
+                "priorReference": row["priorReference"],
                 "rawStatus": row.get("rawStatus"),
                 "rawReason": row.get("rawReason"),
                 "bestCandidate": relation(row.get("bestCandidateUuid"), source_base, uuid_truth),
                 "secondCandidate": relation(row.get("secondCandidateUuid"), source_base, uuid_truth),
                 "selectedCandidate": relation(row.get("selectedCandidateUuid"), source_base, uuid_truth),
+                "presentedCandidatesNotSelected": sum(
+                    candidate != row.get("selectedCandidateUuid")
+                    for candidate in (row.get("bestCandidateUuid"), row.get("secondCandidateUuid"))
+                    if candidate is not None),
                 "publicationDestination": relation(row.get("reconstructedPublicationUuid"), source_base, uuid_truth),
                 "reconstructedPublicationResult": row.get("reconstructedPublicationResult"),
                 "changedWinnerConsumedAttributeCategoriesVsLeader": consumed_changes,
@@ -303,6 +316,8 @@ def collect(sql, root):
         "OTHER_VERSION_CONFIGURATION" for item in public_origins)
     public = {
         "schema": "V9_51835_CAUSAL_PUBLIC_V1",
+        "physicalOutcome": "SQL_51835_REPRODUCED",
+        "procedureDefinitionSha256Utf16Le": digest.lower(),
         "installedPredicateClassification": classification,
         "collectionClassification": "POST_ROLLBACK_READ_ONLY_RECONSTRUCTION",
         "publicationObservation": "PROVISIONAL_VALUES_ROLLED_BACK_RECONSTRUCTED_NOT_OBSERVED",
