@@ -1,3 +1,5 @@
+> **29/11 — [51835 classificado na reprodução](Decisao_GOV_V9_51835_Investigacao_Causal_20261128.md#resultado-causal-medido-em-2911).** Run 46215909925/1, autorização consumida. Uma origem, duas versões, candidato falso anterior rejeitado, líder sem candidato. Decisão funcional pendente do PO.
+
 > **28/11 — [proveniência do schema de 44380b6f0 e execução causal autorizada](Decisao_GOV_V9_51835_Investigacao_Causal_20261128.md#autorização-causal-de-uso-único-do-po-em-2811).** Adendo da #1940, recibo sanitizado e classificação por origem.
 
 > **ACERVO — ADENDO ITEM 5 GOV-V9-51835-INVESTIGACAO-CAUSAL-20261128:** [estratos de candidatos, matriz de custos de erro, pendência por origem como opção futura não aprovada e limites de integridade](Decisao_GOV_V9_51835_Investigacao_Causal_20261128.md#refinamento-aprovado-do-item-5--po-28112026), precedência do congelamento M1 na PR #1948 e reconciliação §4.2. Preserve evidências desfavoráveis e registros anteriores. GOV-DOC-01.
