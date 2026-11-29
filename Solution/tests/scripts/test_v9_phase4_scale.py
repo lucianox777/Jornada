@@ -8,6 +8,21 @@ import tempfile
 spec=importlib.util.spec_from_file_location("scale",Path(__file__).resolve().parents[2]/"scripts/v9-phase4-scale.py")
 S=importlib.util.module_from_spec(spec);spec.loader.exec_module(S)
 class ScaleTests(unittest.TestCase):
+    def test_historical_reason_diagnostic_preserves_every_other_publication_field(self):
+        historical = [dict(key=[7, 2, 1], published=None, result="INDEFINIDA",
+                           reason="INDEFINICAO_PROGRESSIVA_PROPAGADA_NA_ORIGEM")]
+        expected = S.publication_digest(historical)
+        actual = [dict(historical[0], reason="VIGENCIA_CANDIDATO_SEM_ASSOCIACAO")]
+        before = S.publication_digest(actual)
+        receipt = S.explain_seed355_publication(actual, expected)
+        self.assertTrue(receipt["historicalRowsReproduced"])
+        self.assertEqual(receipt["changedReasonRows"], 1)
+        self.assertNotEqual(before, expected)
+        self.assertEqual(S.publication_digest(actual), before)
+        for change in (dict(published=[[7, 2, 1]]), dict(result="NOVA_IDENTIDADE"), dict(reason="OUTRO")):
+            self.assertFalse(S.explain_seed355_publication([dict(actual[0], **change)], expected)
+                             ["historicalRowsReproduced"])
+
     def test_origin_receipt_exports_only_disjoint_aggregate_counts(self):
         row = {"estado": "VIGENTE_FORA_DO_RUN", "origens": 2}
         counts = S.origin_counts([row, {"estado": "SEM_DECISAO", "origens": 1}])

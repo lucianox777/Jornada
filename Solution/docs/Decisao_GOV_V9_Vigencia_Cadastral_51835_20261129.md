@@ -50,6 +50,24 @@ O PO aprovou ajustar o preparo SQL descartável da fixture V8 com entregas, lote
 
 **Em aberto.** Prova Windows dos dois contratos, gates da PR, pendências e diferenças observadas na seed 355, qualidade e cinco contadores. A autorização específica da coorte 85229684 depende das regressões. A integração e a ativação continuam pendentes.
 
+**Medição em CI do SHA `7d26d814c`.** No schema histórico, a prova positiva DT-15 promoveu o UUID inicial e o retry conservou um evento. Sob D, a mesma evidência de candidato rejeitado com score 0,100000 e autorização selada produziu CANDIDATO_SEM_ASSOCIACAO, destino nulo e um único evento. Os negativos de autorização/evidência permaneceram bloqueantes. Os TRX registraram 1/1 no histórico e 2/2 na candidata, zero skips. SHA-256 dos TRX, respectivamente, `1a7e84d7c4c41a36f588a0bd224211888e1af64686e95d87676afc9bd821a2e8` e `2573f46aa71627a3de085c277de37f31cef2ae9cebd60d33cfd3786df1f5e445`. A instalação consolidada passou no mesmo SHA. [Windows DT-15](https://github.com/lucianox777/Jornada/actions/runs/46240422886) · [Schema](https://github.com/lucianox777/Jornada/actions/runs/46240422746)
+
+**Regressão aberta no smoke V9.** Quatro execuções b1/r1 não encontraram a fundação independente de Z após a publicação da origem sintética 0004. T3 esperava NOVA_IDENTIDADE e recebeu INDEFINIDA. Essas fixtures criam observações por SQL direto, sem item de Pessoa, e reescrevem parte da cronologia ou do conteúdo durante o preparo. O cenário de empate ordinal e o teste DT-15 usam recibos de pacote. A falha do smoke continua bloqueante. A série oficial anterior da seed 355 passou com 23.204 versões e 20.493 elegíveis sob #1199. [Smoke V9](https://github.com/lucianox777/Jornada/actions/runs/46240422920) · [FULL anterior](https://github.com/lucianox777/Jornada/actions/runs/46237154131)
+
+**FULL 10k automático, seed 355, medido em `7d26d814c`.** Passaram os braços 1k/2k/4k, a paridade 1k, a curva e o job de confirmação. A publicação de 20.493 versões elegíveis reconciliou 17.092 origens persistentes. Foram 15.692 VIGENTE_NO_RUN e 1.400 CANDIDATO_SEM_ASSOCIACAO. As demais categorias tiveram zero, inclusive evidência incompleta, empate contraditório, vigente fora do run, decisões divergentes e ausência de corte ou de decisão. O censo registrou zero erros de publicação/propagação, duas identidades fundidas classificadas, 14 pares falsos e 6 falsos aceites em 4.265 versões aceitas (FDR observado de 0,14068%). O limite condicional de 2,52813% continua insuficiente para certificação. O job da coorte 85229684 permaneceu pulado. [Run 46240422804](https://github.com/lucianox777/Jornada/actions/runs/46240422804)
+
+| Medida | #1199, run 46237154131 | D, run 46240422804 |
+|---|---:|---:|
+| Incidências de pessoas candidatas | 3.568 | 3.568 |
+| Arestas Silver | 26.984 | 26.984 |
+| Direções comparadas | 53.968 | 53.968 |
+| Escores Gold | 5.951 | 5.951 |
+| Lotes SQL da instância | 193.270 | 193.296 |
+
+O avaliador formal emitiu PASS nos dois recibos, com PASS_WITH_SEED355_EXCEPTION para pessoas candidatas. Houve 1.212 incidências de própria base e 2.356 de base alheia. Os cinco critérios e as referências continuam os aprovados. O grafo independente, a qualidade, o censo de pares e os campos de decisão independentes coincidiram integralmente. O ranking bruto entre ingestões diferiu em Best/Second dentro dos empates admitidos, com zero empatadas resolvidas.
+
+**Diferença ainda em investigação.** O SHA-256 da publicação normalizada mudou. Os agregados demonstram igualdade das medidas acima, mas não localizam as linhas diferentes. Hipótese verificável: a diferença inteira vem da troca do motivo de indefinição propagada na irmã pelo motivo cadastral de pendência. O diagnóstico adicional calcula um segundo hash sobre cópia das linhas normalizadas, traduzindo exclusivamente esse motivo em linhas INDEFINIDA, e confronta-o com o digest integral do controle 46237154131. Informa o número de versões traduzidas. A reprodução do digest exige que todos os outros campos coincidam, inclusive destinos e estados. O censo, o digest efetivo e os comparadores bloqueantes continuam a usar as linhas originais.
+
 ## Decisão inicial do PO (histórico anterior ao complemento)
 
 D1. Prioridade de produto: não fundir pessoas diferentes; diante de dúvida, prefere-se pendência a associação. Não introduz novo gate estatístico de zero fusões; os critérios quantitativos aprovados para a Fase A permanecem inalterados. [DECIDIDO]

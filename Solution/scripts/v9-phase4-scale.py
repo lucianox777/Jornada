@@ -893,6 +893,27 @@ def pre_full_cpf_pairs(root, census, truth, before):
     return dict(equalDeliveredCpf=equal, differentDeliveredCpf=all_pairs-equal)
 
 
+# Aggregate diagnostic for the approved comparison against the last seed 355
+# publication under #1199. The actual parity digest and gates use original rows.
+SEED355_HISTORICAL_PUBLICATION = "19342b728496d8721f258eb65ecb19b3f9eed1f413a2efa58e222664658bddd7"
+
+def publication_digest(rows):
+    return hashlib.sha256(json.dumps(rows, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+def explain_seed355_publication(rows, expected):
+    translated = []
+    count = 0
+    for row in rows:
+        if row["reason"] == "VIGENCIA_CANDIDATO_SEM_ASSOCIACAO" and row["result"] == "INDEFINIDA":
+            translated.append(dict(row, reason="INDEFINICAO_PROGRESSIVA_PROPAGADA_NA_ORIGEM"))
+            count += 1
+        else:
+            translated.append(row)
+    digest = publication_digest(translated)
+    return dict(referenceRun=46237154131, referenceCommit="1e28ad8806bc461fada4847cf02a40f8cebd2b91",
+                referenceSha256=expected, changedReasonRows=count, historicalReasonOnlySha256=digest,
+                historicalRowsReproduced=digest == expected)
+
 def origin_counts(rows):
     states = ("VIGENTE_NO_RUN", "EVIDENCIA_INCOMPLETA", "EMPATE_CONTRADITORIO",
               "VIGENTE_FORA_DO_RUN", "DECISOES_DIVERGENTES", "CANDIDATO_SEM_ASSOCIACAO",
@@ -950,7 +971,9 @@ def diagnostic_receipt(root):
             status=row["currentStatus"],method=row["currentMethod"],goldState=row["goldState"],
             result=row["runResult"],reason=row["publicationReason"]))
     normalized.sort(key=lambda x:x["key"])
-    parity_digest=hashlib.sha256(json.dumps(normalized,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    parity_digest=publication_digest(normalized)
+    historical_publication = (explain_seed355_publication(normalized, SEED355_HISTORICAL_PUBLICATION)
+                              if label == "optimized10k" and seed == 355 else None)
     byid={x["observationId"]:x for x in census}
     key_byid={k:version_key(x) for k,x in byid.items()}
     ranks=read_exact(root/"scale-rank-private.json")
@@ -1027,6 +1050,7 @@ def diagnostic_receipt(root):
         commit=os.environ["JORNADA_E2E_EXACT_SHA"],winnerSha256=P.WINNER,
         fullCompleted=True,independentMembershipVerified=True,
         vigenciaOrigins=origin_counts(read(root/"vigencia-origens.json")),
+        seed355PublicationComparison=historical_publication,
         identityCensusStatus=(identity_acceptance["status"] if identity_acceptance else identity["status"]),
         legacyIdentityCensusStatus=identity["status"],identityFdr=identity_fdr,
         phaseAIdentityAcceptance=identity_acceptance,
