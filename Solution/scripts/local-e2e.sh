@@ -19,6 +19,13 @@ PORT="${JORNADA_SQL_PORT:-14333}"; DB="JornadaE2E"
 [[ -z "${JORNADA_SQL_DATABASE_OVERRIDE:-}" || "$JORNADA_SQL_DATABASE_OVERRIDE" == "$DB" ]] || { echo "ERRO: E2E só pode resetar JornadaE2E; perfil incompatível." >&2; exit 2; }
 mkdir -p "$OUT"; rm -rf "$OUT/bronze" "$OUT/staging" "$OUT/packages"; mkdir -p "$OUT/bronze" "$OUT/staging" "$OUT/packages"
 
+strict_chain="${JORNADA_E2E_CHAIN_ISOLATION:-false}"
+if [[ "$strict_chain" == true ]]; then
+  source "$ROOT/scripts/e2e-chain-isolation.sh"
+  [[ "$API_URL" == http://127.0.0.1:5188 && "$JORNADA_SQL_CONTAINER_NAME" == "jornada-e2e-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-sql" ]]
+  chain_port_free 5188
+  chain_ports=(5188)
+fi
 rm -f -- "$OUT/resultado-api-evidence.json"
 JORNADA_SQL_DATABASE_OVERRIDE="$DB" "$ROOT/scripts/local-db.sh" reset >/dev/null
 CONN="Server=localhost,$PORT;Database=$DB;User Id=sa;Password=$JORNADA_SQL_SA_PASSWORD;TrustServerCertificate=true;Encrypt=false"
@@ -39,17 +46,23 @@ api_pid=''; worker_pid=''; resultado_pid=''; staged_sehab=''
 cleanup(){
   # A configuração efetiva, mesmo DEV, não deve ser publicada no artefato E2E.
   [[ -z "$staged_sehab" ]] || rm -rf -- "$staged_sehab"
-  if [[ -n "$resultado_pid" ]]; then
-    kill "$resultado_pid" 2>/dev/null || true
-    wait "$resultado_pid" 2>/dev/null || true
+  if [[ "$strict_chain" == true ]]; then
+    chain_stop || exit 32
+  else
+    if [[ -n "$resultado_pid" ]]; then
+      kill "$resultado_pid" 2>/dev/null || true
+      wait "$resultado_pid" 2>/dev/null || true
+    fi
+    [[ -z "$worker_pid" ]] || kill "$worker_pid" 2>/dev/null || true
+    [[ -z "$api_pid" ]] || kill "$api_pid" 2>/dev/null || true
+    wait "$worker_pid" 2>/dev/null || true; wait "$api_pid" 2>/dev/null || true
   fi
-  [[ -z "$worker_pid" ]] || kill "$worker_pid" 2>/dev/null || true
-  [[ -z "$api_pid" ]] || kill "$api_pid" 2>/dev/null || true
-  wait "$worker_pid" 2>/dev/null || true; wait "$api_pid" 2>/dev/null || true
   # Raw IBGE synthetic ZIPs/truth never survive successful or failed harness cleanup.
   rm -rf -- "$OUT/ibge-1k"
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 # DEV sintético: o receptor usa somente fixtures externas de contrato para SEHAB,
 # sem versionar esses schemas na configuração operacional do produto.
@@ -70,8 +83,16 @@ if [[ "${JORNADA_E2E_LOCKED_RESTORE:-false}" == "true" ]]; then
 else
   (cd "$ROOT" && dotnet restore Jornada.sln --use-lock-file && python3 scripts/nuget-lock-gate.py --root . --summary .local/e2e/nuget-lock-summary.json && dotnet restore Jornada.sln --locked-mode && dotnet build Jornada.sln --configuration Release --no-restore -warnaserror)
 fi
-(cd "$ROOT" && dotnet run --no-build --configuration Release --no-launch-profile --project src/Jornada.Api >"$OUT/api.log" 2>&1) & api_pid=$!
-(cd "$ROOT" && dotnet run --no-build --configuration Release --project src/Jornada.Processor.Worker >"$OUT/processor.log" 2>&1) & worker_pid=$!
+if [[ "$strict_chain" == true ]]; then
+  chain_database http "$JORNADA_SQL_CONTAINER_NAME" "$DB" "$PORT"
+  chain_start "$ROOT/src/Jornada.Api" "$OUT/api.log" dotnet bin/Release/net10.0/Jornada.Api.dll
+  api_pid=$chain_pid
+  chain_start "$ROOT/src/Jornada.Processor.Worker" "$OUT/processor.log" dotnet bin/Release/net10.0/Jornada.Processor.Worker.dll
+  worker_pid=$chain_pid
+else
+  (cd "$ROOT" && dotnet run --no-build --configuration Release --no-launch-profile --project src/Jornada.Api >"$OUT/api.log" 2>&1) & api_pid=$!
+  (cd "$ROOT" && dotnet run --no-build --configuration Release --project src/Jornada.Processor.Worker >"$OUT/processor.log" 2>&1) & worker_pid=$!
+fi
 
 for _ in $(seq 1 120); do
   code="$(curl -sS -o "$OUT/ready.json" -w '%{http_code}' "$API_URL/health/ready" || true)"
@@ -79,6 +100,8 @@ for _ in $(seq 1 120); do
   sleep 1
 done
 [[ "${code:-}" == 200 ]] || { echo 'ERRO: API não ficou ready.' >&2; tail -100 "$OUT/api.log" >&2 || true; exit 3; }
+
+if [[ "$strict_chain" == true ]]; then chain_listener "$api_pid" 5188; fi
 
 # CI may use the actual Console HTTP ZIP path as E2E input, without changing
 # legacy local harness behavior when the explicit flag is absent.
@@ -366,9 +389,14 @@ fact_retrans="$(scalar "SELECT COUNT(*) FROM ingestao.item_processado ip JOIN in
 if [[ "${JORNADA_E2E_RESULTADO_API:-false}" == "true" ]]; then
   # Kestrel seleciona a porta. A origem vem do log deste processo, sem reutilizar um host preexistente.
   project="$ROOT/src/Jornada.Resultado.Api"
-  (cd "$project" && exec env ASPNETCORE_URLS=http://127.0.0.1:0 JornadaApiBaseUrl="$API_URL" \
-    dotnet bin/Release/net10.0/Jornada.Resultado.Api.dll) > "$OUT/resultado-api.log" 2>&1 &
-  resultado_pid=$!
+  if [[ "$strict_chain" == true ]]; then
+    chain_start "$project" "$OUT/resultado-api.log" env ASPNETCORE_URLS=http://127.0.0.1:0 JornadaApiBaseUrl="$API_URL" dotnet bin/Release/net10.0/Jornada.Resultado.Api.dll
+    resultado_pid=$chain_pid
+  else
+    (cd "$project" && exec env ASPNETCORE_URLS=http://127.0.0.1:0 JornadaApiBaseUrl="$API_URL" \
+      dotnet bin/Release/net10.0/Jornada.Resultado.Api.dll) > "$OUT/resultado-api.log" 2>&1 &
+    resultado_pid=$!
+  fi
   resultado_url=''
   for _ in $(seq 1 60); do
     kill -0 "$resultado_pid" 2>/dev/null || { echo 'ERRO: Resultado.Api encerrou ao iniciar.' >&2; exit 31; }
@@ -377,6 +405,10 @@ if [[ "${JORNADA_E2E_RESULTADO_API:-false}" == "true" ]]; then
     sleep 1
   done
   [[ -n "$resultado_url" ]] || { echo 'ERRO: Resultado.Api não abriu porta local.' >&2; exit 31; }
+  if [[ "$strict_chain" == true ]]; then
+    chain_ports+=("${resultado_url##*:}")
+    chain_listener "$resultado_pid" "${resultado_url##*:}"
+  fi
   # O probe recebe o arquivo concreto e mede os próprios bytes (SHA-256 + comprimento).
   python3 "$ROOT/scripts/e2e-resultado-entrega.py" "$resultado_url" "$retransmission_name" "$id2" "$OUT/resultado-api-evidence.json" "$retransmission_package"
 fi

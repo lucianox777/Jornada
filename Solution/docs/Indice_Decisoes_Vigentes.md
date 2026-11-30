@@ -1,3 +1,5 @@
+> **30/11, 20h15 BRT — [emenda ao §9.f e prioridades de produto](Decisao_GOV_V9_Mandato_4_2_Autonomia_20261130.md#decisão-do-po-de-3011-às-20h15-brt-sobre-isolamento-entre-cadeias).** Isolamento interno em DEV descartável recebe tratamento localizado nas condições aprovadas. HTTP 429 entra no caminho crítico (#1965); a renomeação do Apoio sucede o aceite integral (#1966).
+
 > **30/11, 13h45 BRT — [decisão do PO sobre a CI pós-D8](Decisao_GOV_V9_Mandato_4_2_Autonomia_20261130.md#decisão-do-po-de-3011-às-13h45-brt-sobre-a-ci-pós-d8).** Encerrada a parada do checkpoint 7283903345. Vigentes a correção de (b) e (d), a remediação ampla e a exceção exclusiva de integração da #1957. A §4.2 aguarda a aprovação integral do pós-merge.
 
 > **30/11 — [Custódia no E2E integral e sucessão da cópia](Decisao_GOV_V9_Custodia_Vencedor38_20261125.md#leitura-no-e2e-integral-e-plano-de-continuidade-da-43).** O PO autorizou a leitura de Actions exclusivamente no job verificador do artefato 15076996165. O plano de continuidade consta da decisão temática.

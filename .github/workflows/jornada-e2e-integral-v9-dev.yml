@@ -115,6 +115,8 @@ jobs:
         timeout-minutes: 85
         working-directory: Solution
         env:
+          JORNADA_E2E_CHAIN_ISOLATION: 'true'
+          JORNADA_E2E_API_URL: 'http://127.0.0.1:5188'
           JORNADA_E2E_LOCKED_RESTORE: 'true'
           JORNADA_E2E_CONSOLE_ZIP: 'false'
           JORNADA_E2E_HTTP_VOLUME_COUNT: '1000'
@@ -149,6 +151,8 @@ jobs:
         run: |
           set -euo pipefail
           docker compose --env-file .env down
+          remaining="$(docker ps -aq --filter "label=com.docker.compose.project=$COMPOSE_PROJECT_NAME")"
+          [[ -z "$remaining" ]]
           volumes="$(docker volume ls --format '{{.Name}}')"
           for volume in "$JORNADA_SQL_VOLUME_NAME" "$JORNADA_BRONZE_VOLUME_NAME" "$JORNADA_STAGING_1_VOLUME_NAME" "$JORNADA_STAGING_2_VOLUME_NAME" "$JORNADA_LOGS_1_VOLUME_NAME" "$JORNADA_LOGS_2_VOLUME_NAME" "$JORNADA_NODE_DATA_1_VOLUME_NAME" "$JORNADA_NODE_DATA_2_VOLUME_NAME"; do
             if [[ $'\n'"$volumes"$'\n' == *$'\n'"$volume"$'\n'* ]]; then
