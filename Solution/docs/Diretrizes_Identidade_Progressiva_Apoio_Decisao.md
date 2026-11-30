@@ -1,3 +1,5 @@
+> **PO 29/11/2026 — [vigência cadastral, 51835 e idempotência](Decisao_GOV_V9_Vigencia_Cadastral_51835_20261129.md).** Diante de dúvida, preferir pendência a associar pessoas diferentes. A Secretaria corrige o cadastro. A conferência semicega não constitui vínculo. A representação vigente da origem segue D3–D5, com implementação temporal pendente.
+
 > **Fonte única de alteração corrente (29/09/2026):** [decisões canônicas de identidade/linkage](Decisoes_Canonicas_Identidade_Linkage_20260929.md). Esta diretriz permanece referência de produto, mas não define pesos estatísticos ou exceções de UUID concorrentes. Em caso de conflito aplica-se a decisão posterior, com implementação verificada separadamente.
 
 # Diretrizes consolidadas — identidade progressiva e apoio à decisão

@@ -1,5 +1,7 @@
 # Jornada — Especificação Técnica v5.00 (visão unificada)
 
+> **PO 29/11/2026 — [vigência cadastral, 51835 e idempotência](../Solution/docs/Decisao_GOV_V9_Vigencia_Cadastral_51835_20261129.md).** Emenda candidata sobre vigência cadastral, direção D e idempotência de entrega. #1199 continua executável e as duas frentes conservam os limites e aprovações próprios.
+
 > `// Copyright (c) 2026 Luciano Vianna (ORCID: 0009-0000-5591-3577)`  
 > `// All rights reserved.`  
 > Declaração de copyright fornecida expressamente pelo titular para o conteúdo original desta edição. Não remove nem substitui avisos e licenças aplicáveis a materiais de terceiros.

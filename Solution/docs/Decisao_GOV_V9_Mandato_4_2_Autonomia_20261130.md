@@ -1,0 +1,102 @@
+# GOV-V9-MANDATO-4.2-AUTONOMIA-20261130
+
+**DECIDIDO pelo Product Owner em 30/11/2026.** O mandato abaixo complementa o [mandato de 26/11](Decisao_GOV_V9_Mandato_E2E_Continuo_20261126.md) e a [delegação de 29/11](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7266961096). O item 8 identifica os dispositivos superados, o alcance das paradas e a nova condição de conclusão. A decisão do PO é anterior à integração deste registro. Cada implementação, medição, validação e ativação requer evidência própria.
+
+## Retomada e parada em 30/11
+
+Base da reconciliação: `b9d96daba1ef8be793c6b3807595f58c5c95b651`, squash documental da #1950. O incidente `b91425da5542a7052234fb9a` do Diagnostics 46363843033/1 identifica a CI 46363814084/1 nesse SHA. Apenas o job de impacto executou. Os 20 jobs condicionais foram dispensados. A validação física da Fase A é a do squash da #1949 em `c5be87f19`. [Relatório da Fase A](Relatorio_V9_Ensaio_10k_20261125.md#encerramento-da-fase-a-em-dev-e-reconciliação-do-caminho-crítico) · [Checkpoint de início](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7279838159).
+
+**Parada global §9.c, nos termos do item 8.2.** Durante o inventário do requisito #1853, a revisão estática identificou uma falha de confidencialidade na fronteira de autorização da Resultado.Api nessa master. A análise incidiu sobre código versionado. Não se verificou ocorrência em ambiente implantado nem se acessaram entregas reais. O encaminhamento técnico foi reservado ao PO. A missão aguarda sua decisão sobre a remediação e a retomada. Este registro não aprova a entrega §4.2 nem altera evidências históricas.
+
+**Estado da frente M1 na parada.** A #1948 permanece aberta em draft, com conflito na base e falha de compilação CS0618 no HEAD `8679e3290`. O check determinístico falhou antes da execução dos testes. O precedente de sucesso no HEAD `afa277126` cobre TestServer e unidades. Integração, prova SQL de pertencimento e autorização por recurso até o receptor permanecem pendentes. [PR #1948](https://github.com/lucianox777/Jornada/pull/1948) · [CI do HEAD](https://github.com/lucianox777/Jornada/actions/runs/46210983080).
+
+**Marcos.** E2E_NUCLEO_PASS e E2E_INTEGRAL_PASS continuam pendentes. Nenhum ensaio de escala foi iniciado nesta retomada. A reconciliação completa, a Frente 2, a paridade INCREMENTAL, o projeto do passe e os orçamentos continuam abertos.
+
+## Emenda do PO de 30/11 às 10h40 BRT — redação vigente
+
+**DECIDIDO pelo Product Owner, em decisão transmitida pela supervisão.** O PO informou que a Resultado.Api não estava implantada e que não havia dados reais envolvidos. Reclassificou o achado do [checkpoint 7279924424](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7279924424) como vulnerabilidade em código DEV e encerrou a parada global. Retomar a §4.2 com a remediação da #1853 como primeira frente. Revisar Jornada.Api, Serving, busca semicega e Apoio pelo mesmo critério. A validação da correção e da cobertura segue pendente.
+
+No item 8.2 do texto original transcrito abaixo, a expressão “§9.c (segurança)” passa a “§9.c quanto a incidente (8.2.1.a)”. Aplica-se o novo item:
+
+- **8.2.1.a — Incidente.** Dado real ou PII exposto, segredo ou credencial vazados, falha em ambiente implantado ou dúvida fundamentada sobre implantação ou exposição até esclarecimento implicam parada global. Aguardar o PO para resposta a incidente, rotação de credenciais e avaliação LGPD.
+- **8.2.1.b — Vulnerabilidade em código DEV, sem implantação e sem dado real.** A missão continua. Corrigir na frente afetada com teste negativo que reprove antes, evidência local registrada, positivos de acesso legítimo, correção mínima, teste e correção no mesmo push, revisão do diff e merge protegido com checks verdes. Informar o PO no checkpoint. Commits, logs, artefatos e comentários públicos devem preservar a confidencialidade dos detalhes exploráveis até a integração. Em seguida, registrar a descrição técnica conforme GOV-DOC-01.
+- **8.2.1.c — Matéria reservada.** Escalar sem corrigir quando a remediação mudar o contrato com as Secretarias, inclusive a forma de autenticação, tocar identidade ou o vencedor #38 ou envolver outra matéria do item 5. Suspender apenas a frente afetada e prosseguir com o trabalho independente.
+
+As demais condições de 8.2 e os registros históricos da parada permanecem aplicáveis no seu contexto.
+
+## Aplicação do item 8.2.1.a na retomada
+
+**Estado operacional em 30/11, posterior à decisão das 10h40.** Uma conferência somente de leitura encontrou evidência operacional incompatível com a premissa de ausência de implantação. A dúvida fundamentada sobre o alcance aciona o novo item 8.2.1.a. O executor interrompeu a frente técnica e informou os elementos de identificação diretamente ao PO. O registro público preserva a confidencialidade da remediação.
+
+O levantamento usou metadados e inventário de processos. Não houve tráfego de teste nas APIs, consulta a entregas ou comprovação de exposição de dados. A correção da #1853, o teste local pré/pós e a revisão integral das outras fronteiras permanecem pendentes. A próxima ação depende de o PO esclarecer a classificação do ambiente e decidir o tratamento e a retomada.
+
+## Decisão do PO de 30/11 às 10h55 BRT — retomada da #1853
+
+**DECIDIDO pelo PO em resposta ao [checkpoint 7280277087](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7280277087).** Os dois nós de `jornada-local` constituem laboratório local do PO exclusivamente sintético, sem histórico de dados reais. Para o mandato, a presença do serviço nesse laboratório e sua acessibilidade em rede, por si sós, não caracterizam implantação institucional nem incidente. A classificação vigente é **8.2.1.b**. A parada global anterior está encerrada. A primeira frente da §4.2 é a correção da #1853.
+
+A parada global permanece aplicável diante de indício concreto ou suspeita fundamentada de comprometimento, exposição de dados reais, vazamento de segredo ou credencial, ou isolamento não comprovável. Possibilidade teórica não interrompe a missão. Testes e correções ocorrem exclusivamente em ambientes descartáveis e isolados. O §5 continua protegendo o laboratório, cuja atualização após integração cabe ao PO. Esta decisão substitui a classificação de parada do checkpoint anterior. O aceite técnico continua dependente das provas da #1853.
+
+## Texto integral recebido do PO
+
+MANDATO DO PO (30/11) — GOV-V9-MANDATO-4.2-AUTONOMIA-20261130
+Reconciliação do caminho crítico (§4.2) e continuidade com autonomia do executor. Complementa o GOV-V9-MANDATO-E2E-CONTINUO-20261126 e a delegação de 29/11 23:22 BRT (#1851, comentário 7266961096). Registrar conforme GOV-DOC-01.
+
+1. OBJETIVO
+Reconciliar o caminho crítico do E2E DEV a partir do master pós-Fase A, executá-lo até E2E_INTEGRAL_PASS e prosseguir, sem aguardar o PO, com a preparação técnica para produção delegada neste mandato (itens 2.4, 2.5 e 3), salvo nos temas do item 5.
+
+2. ENTREGA DA §4.2
+2.1 Inventário completo (implementado, integrado no master, validado fisicamente, evidência, lacuna real, dependência, critério de aceite) somente para o caminho §4.3–§4.9: E2E núcleo (ZIP → HTTP → Bronze → Processor → Silver → Gold de fatos → Runner V9 → linkage → Gold Pessoa → Serving/APIs, inclusive 10k por HTTP), Resultado.Api/OpenAPI (#1853), busca semicega (#1854, #612, #539), Solução de Apoio e ZIP (#1855, #1194, M1 AA01/CRA1), demais superfícies (#1345) e workflow final.
+2.2 Demais requisitos do plano de 22/11: uma linha cada, "fora do caminho crítico" e motivo; promover ao inventário completo se revelar dependência.
+2.3 M1: posição no caminho pela dependência real, preservada a prioridade de M1 vigente. PR #1948: decidir entre corrigir (CS0618, Func<Task>) e retomar, ou fechar e reaproveitar, preservando histórico e evidências (ver 8.1).
+2.4 Frente 2: idempotência de entrega por gestor + SHA-256 (D8); vigência cadastral durável na origem e uniformização do Processor sem dependência da ordem de chegada (A7). Entram no caminho crítico DEV se houver dependência técnica demonstrada; caso contrário, após E2E_INTEGRAL_PASS. Retenção e expurgo: ver 5.e.
+2.5 Bloqueios de produção:
+ a) INCREMENTAL V9: projeto, estimativa e implementação em DEV autorizados. Paridade obrigatória: a partir do mesmo estado inicial, corte temporal, modelo, evidências elegíveis e proteções de identidade, INCREMENTAL e FULL produzem as mesmas decisões, vínculos, estados, propagação e efeitos persistidos. Cobrir cargas sucessivas, correções cadastrais, chegada posterior de CPF, entregas fora de ordem, reavaliação de não resolvidos, preservação de referências estabelecidas, replay, retry, rollback e ausência de propagação indevida. Demonstrar custo proporcional ao lote e às identidades e registros por ele afetados, não à base total. Divergência de decisão é escalada.
+ b) P_FIRST_BIRTH_YEAR: somente projeto — opções, impacto esperado em recall do blocking e FDR, necessidade de recalibração — entregue ao PO.
+2.6 Orçamentos definitivos de 100k e produção (delegação de 29/11, item 2), com RSS medido no 10k e nas escalas do item 3. A capacidade da infraestrutura de destino é insumo do PO; enquanto ausente, registrar como pendência, sem bloquear.
+2.7 Orientação de preenchimento de dataReferencia às Secretarias, ao gerador homologado e ao ApoioSecretarias.
+2.8 Saída: caminho crítico atualizado, versionado e publicado na #1851, com ordem de execução e fundamento de cada escolha. Requisitos exclusivos de produção não retardam injustificadamente o E2E DEV.
+
+3. ENSAIO DE ESCALA (DEV, somente sintético)
+3.1 Após E2E_INTEGRAL_PASS, fica autorizado o FULL operacional de até 100 mil pessoas-base sintéticas, independentemente do INCREMENTAL, e escalas intermediárias (ex.: 20k, 50k) pré-registradas antes de qualquer medição, nunca escolhidas pelo resultado.
+3.2 Antes de executar: comprovar a capacidade efetiva do ambiente considerando conjuntamente Runner, SQL Server, API, Processor, sistema operacional, armazenamento e instrumentação; reancorar as projeções de memória nos picos medidos (a âncora de 85229684 foi imputada; o pico 10k da seed 355 medido na run 46345330260 supera a âncora usada). Insuficiência comprovada → §9.h somente para a execução afetada (ver 8.2); contratar infraestrutura continua vedado.
+3.3 Pré-registro vinculante: populações, seeds, número de execuções, horas de runner, consumo de recursos, critérios de repetição e de parada. Ultrapassar exige decisão expressa do PO.
+3.4 Medir o pico de memória em todas as execuções e separar o custo de formação inicial da base, do FULL de referência e dos lotes incrementais (população residente, volume recebido, identidades afetadas).
+3.5 Após o INCREMENTAL validado em escalas menores: lotes de tamanho equivalente sobre bases crescentes até 100k, com paridade e proporcionalidade do custo.
+3.6 Ao final, revisar as projeções municipais: capacidade, gargalos e alternativas.
+3.7 Gerar massas com o gerador sintético existente para estes ensaios não constitui Fase B/C nem campanha científica. A campanha científica de 100k de 21/11 é evidência histórica e não comprova a viabilidade do FULL operacional.
+3.8 Não autoriza TRAIN, VALIDATION, TEST científico, recalibração, alteração do blocking, reuso de autorizações únicas consumidas (coorte 85229684), HML, PROD, ativação ou dados reais.
+3.9 Os ensaios usam workflows DEV criados ou adaptados para este fim. Workflows reservados ao PO, inclusive a campanha científica v9-standard-linear-100k e execuções da coorte 85229684, permanecem reservados; nenhuma guarda de ator é alterada.
+
+4. AUTONOMIA DO EXECUTOR
+Decidir e executar sem consulta prévia: ordem de trabalho; critérios e orçamentos pré-registrados; harness, fixtures, workflows e testes; execuções DEV e repetições após correção; adaptações de contrato sem efeito em identidade; otimizações do blocking que preservem comprovadamente o conjunto de candidatos (mesma semântica dos predicados e digest idêntico do conjunto de pares candidatos nas referências de regressão); integração por merge protegido com todos os checks e gates verdes; fechamento por gates com validação pós-merge. Uma frente principal por vez; trabalho independente segue enquanto uma CI roda.
+
+5. RESERVADO AO PO (escalar com ⚠️ e seguir com trabalho independente)
+a) produção ou dados reais;
+b) mudança do vencedor #38 ou de seus componentes (parâmetros M/U, TF, scorer Fellegi-Sunter, regras de decisão e desempate, limiares e critérios científicos de qualidade), da prioridade de não fundir pessoas ou da política D;
+c) qualquer alteração que mude o conjunto de candidatos avaliados pelo #38, inclusive critérios de inclusão ou exclusão do blocking;
+d) ciência nova (calibração, TRAIN, VALIDATION, TEST) ou ampliação de escopo além deste mandato;
+e) habilitar a retenção ou acionar consolidação/expurgo de ingestao.item_processado: além de A7 implementado, integrado e validado, com prova de preservação da vigência e do corte histórico, exige autorização expressa do PO;
+f) exclusão ou alteração de evidência registrada;
+g) mudança de contrato com as Secretarias que exija ação delas, exceto orientação de preenchimento;
+h) ultrapassar tetos pré-registrados de escala.
+
+6. SALVAGUARDAS
+- Pré-registro antes da medição; proibido escolher seed, amostra, subconjunto ou referência pelo resultado.
+- FAILs e resultados desfavoráveis nunca são apagados; revisão de critério posterior a resultado é registrada como tal.
+- Contadores determinísticos da seed 355 estáveis no mesmo SHA; diferença exige explicação.
+- Independência do gabarito, custódia do #38, proteções de identidade e validade das evidências por SHA.
+- Cada decisão registrada como "DECIDIDO PELO EXECUTOR POR DELEGAÇÃO", com fundamento (GOV-DOC-01).
+- Executor único com escrita (Codex). ChatGPT avalia; a supervisão (Claude) revisa; nenhum dos dois decide.
+
+7. SUPERVISÃO
+A supervisão agendada foi suspensa pelo PO. A revisão do supervisor ocorre quando o PO solicita e não é pré-condição para matérias delegadas. O executor continua verificando comentários SUPERVISÃO na #1851 antes de cada push e ao fim de cada CI; permanecem as regras do adendo de 26/11 (adoção, recusa justificada, apontamentos de rigor no checkpoint seguinte).
+
+8. PRECEDÊNCIA
+8.1 Ficam superadas exclusivamente: no §3.f e no §7, a vedação de 100k (só nos termos do item 3); no §7, "Implementar S4b(ii) ou INCREMENTAL" (só INCREMENTAL em DEV); no §3.c e no §7, a vedação de fechar PRs antigas (só a #1948); no §3.b, a vedação de gerar massas (só as massas sintéticas do item 3, sem abrir Fases B/C); na D10 de 29/11, o congelamento da #1948; e o §9.j, cuja declaração de MISSÃO CONCLUÍDA passa a ser seguida dos itens 2.4, 2.5 e 3, sem parada. S4b(ii) continua vedado.
+8.2 Escopo das paradas: as paradas do §9 suspendem apenas a frente afetada; o executor registra, escala e segue com o trabalho independente autorizado, mantida a prova de isolamento do §5 antes de qualquer operação com estado. Param a missão inteira: §9.c (segurança), §9.d (custódia), §9.f quanto a isolamento não comprovável e §9.g (nada executável restante). No §9.f, credencial ausente ou infraestrutura indisponível suspendem só a frente afetada.
+8.3 Demais restrições, Fases B/C/D e matérias reservadas permanecem.
+8.4 Nova conclusão: MANDATO §4.2 CONCLUÍDO quando houver E2E_INTEGRAL_PASS, Frente 2 integrada, INCREMENTAL DEV validado com paridade, ensaio de escala executado ou encerrado por §9.h, projeto de P_FIRST_BIRTH_YEAR entregue e projeções municipais revisadas. Então aguardar o PO.
+8.5 Reconciliar conforme GOV-DOC-01 somente as decisões que este mandato altera.
+
+9. COMUNICAÇÃO
+Checkpoint na #1851 a cada marco (entrega da §4.2, início e fim de cada item, integração, ensaio de escala, incidente). Primeira linha: MASTER <sha> | ETAPA <item>; última linha: próximo passo. O PO é informado, não consultado, exceto no item 5.

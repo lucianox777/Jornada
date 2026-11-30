@@ -77,12 +77,51 @@ public sealed class Dt10V9LowerAuthorizationIssuerLocalDbTests
                     });
         }
 
+        var contract = Environment.GetEnvironmentVariable("JORNADA_DT10_V9_CONTRACT");
+        Assert.That(contract, Is.AnyOf("1199", "D"), "The disposable job must select its expected contract.");
+        var current = contract == "D";
+        using (var schema = sql.CreateCommand())
+        {
+            schema.CommandText = """
+                SELECT CASE WHEN OBJECT_ID(N'identidade.linkage_run_decisao_origem',N'U') IS NULL
+                    AND OBJECT_ID(N'identidade.sp_capturar_vigencia_cadastral_linkage',N'P') IS NULL
+                    AND OBJECT_ID(N'identidade.sp_publicar_resolucao_progressiva_linkage_lote',N'P') IS NOT NULL THEN '1199'
+                    WHEN OBJECT_ID(N'identidade.linkage_run_decisao_origem',N'U') IS NOT NULL
+                    AND OBJECT_ID(N'identidade.sp_capturar_vigencia_cadastral_linkage',N'P') IS NOT NULL THEN 'D' END;
+                """;
+            Assert.That(await schema.ExecuteScalarAsync(), Is.EqualTo(contract));
+        }
+        var person = await LinkageProgressivePublicationSqlServerTests.ProcessProvisionalSourceAsync(sql, cs!);
+        const string Capture = """
+              EXEC identidade.sp_capturar_vigencia_cadastral_linkage @run;
+              IF NOT EXISTS(SELECT 1 FROM identidade.linkage_run_vigencia_origem WHERE linkage_run_id=@run
+                    AND pessoa_origem_id=@source AND estado='VIGENTE_NO_RUN' AND quantidade_versoes_maxima=1)
+                  THROW 51911,'D requires a covered current version before evaluating the sealed lower band.',1;
+            """;
+        const string Pending = """
+              IF NOT EXISTS(SELECT 1 FROM identidade.pessoa_origem_progressiva p
+                    JOIN identidade.linkage_run_decisao_origem d ON d.pessoa_origem_id=p.pessoa_origem_id
+                    JOIN identidade.linkage_resultado r ON r.linkage_run_id=d.linkage_run_id
+                    WHERE p.pessoa_origem_id=@source AND p.estado='INDEFINIDA' AND p.initial_uuid=@initial
+                      AND p.canonical_uuid IS NULL AND d.linkage_run_id=@run AND d.estado='CANDIDATO_SEM_ASSOCIACAO'
+                      AND d.representante_observacao_id IS NULL AND r.pessoa_observacao_id=@obs
+                      AND r.status='NAO_RESOLVIDO' AND r.melhor_candidato_uuid=@candidate AND r.score_melhor=0.100000
+                      AND r.pessoa_uuid_resolvido IS NULL AND r.resultado_publicacao='INDEFINIDA'
+                      AND r.pessoa_uuid_publicado IS NULL AND r.motivo_publicacao='VIGENCIA_CANDIDATO_SEM_ASSOCIACAO')
+                  THROW 51912,'D must preserve the raw candidate and abstain despite the sealed authorization.',1;
+            """;
+        const string Promoted = """
+              IF NOT EXISTS(SELECT 1 FROM identidade.pessoa_origem_progressiva
+                  WHERE pessoa_origem_id=@source AND estado=N'REFERENCIA'
+                    AND initial_uuid=@initial AND canonical_uuid=@initial)
+                THROW 51908, 'LOWER must promote only initial_uuid.', 1;
+            """;
         // The outer transaction is rolled back even after successful issuer
         // execution. The SQL procedure's own COMMIT only closes its nested
         // transaction and cannot persist this synthetic approval.
         await using var cmd = sql.CreateCommand();
         cmd.CommandTimeout = 120;
-        cmd.CommandText = """
+        cmd.CommandText = $$$"""
             SET NOCOUNT ON;
             SET XACT_ABORT ON;
             SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;
@@ -168,16 +207,7 @@ public sealed class Dt10V9LowerAuthorizationIssuerLocalDbTests
               DECLARE @source BIGINT, @obs BIGINT,
                       @initial UNIQUEIDENTIFIER, @candidate UNIQUEIDENTIFIER,
                       @run UNIQUEIDENTIFIER=NEWID();
-              SELECT TOP(1) @source=o.pessoa_origem_id,
-                            @obs=po.pessoa_observacao_id
-                FROM silver.pessoa_origem o
-                JOIN silver.pessoa_observacao po ON po.pessoa_origem_id=o.pessoa_origem_id
-                LEFT JOIN identidade.pessoa_origem_progressiva p
-                  ON p.pessoa_origem_id=o.pessoa_origem_id
-                WHERE o.codigo_pessoa_origem LIKE N'SCALE-%'
-                  AND po.cpf IS NULL
-                  AND (p.estado=N'PROVISORIA' OR p.pessoa_origem_id IS NULL)
-                ORDER BY po.pessoa_observacao_id DESC;
+              SELECT @source=@fixture_origin,@obs=@fixture_obs;
               IF @source IS NULL OR @obs IS NULL
                 THROW 51905, 'No synthetic source available for governed LOWER.', 1;
               EXEC identidade.sp_assegurar_origem_progressiva @pessoa_origem_id=@source;
@@ -193,11 +223,13 @@ public sealed class Dt10V9LowerAuthorizationIssuerLocalDbTests
                 escopo_json,batch_size,max_parallelism,pessoa_observacao_id_high_watermark,
                 registros_elegiveis,avaliados,resolvidos,nao_resolvidos,conflitos,
                 sem_candidato_no_bloco,solicitado_por,motivo,correlation_id,iniciado_em)
-              VALUES(@run,@model,@version,N'FULL',N'EXECUTANDO',1,
+              VALUES(@run,@model,@version,N'FULL',N'PREPARANDO',1,
                 N'{"test":"dt10-v9-disposable-positive"}',1,1,@obs,1,1,0,1,0,0,
                 N'CI',N'Owned synthetic LocalDB only',NEWID(),SYSUTCDATETIME());
               INSERT identidade.linkage_run_item(linkage_run_id,pessoa_observacao_id)
                 VALUES(@run,@obs);
+              {{{(current ? Capture : "")}}}
+              UPDATE identidade.linkage_run SET status=N'EXECUTANDO' WHERE linkage_run_id=@run;
               INSERT identidade.linkage_resultado(
                 linkage_run_id,modelo_id,modelo_versao,pessoa_observacao_id,
                 pessoa_uuid_resolvido,melhor_candidato_uuid,score_melhor,
@@ -216,14 +248,12 @@ public sealed class Dt10V9LowerAuthorizationIssuerLocalDbTests
               IF (SELECT COUNT_BIG(*) FROM identidade.pessoa_origem_progressiva_evento
                   WHERE linkage_run_id=@run)<>1
                 THROW 51907, 'LOWER requires one ledger event.', 1;
-              IF NOT EXISTS(SELECT 1 FROM identidade.pessoa_origem_progressiva
-                  WHERE pessoa_origem_id=@source AND estado=N'REFERENCIA'
-                    AND initial_uuid=@initial AND canonical_uuid=@initial)
-                THROW 51908, 'LOWER must promote only initial_uuid.', 1;
+              {{{(current ? Pending : Promoted)}}}
               EXEC identidade.sp_publicar_resolucao_progressiva_linkage_lote @linkage_run_id=@run;
               IF (SELECT COUNT_BIG(*) FROM identidade.pessoa_origem_progressiva_evento
                   WHERE linkage_run_id=@run)<>1
                 THROW 51909, 'LOWER replay must be idempotent.', 1;
+              {{{(current ? Pending : Promoted)}}}
               IF (SELECT COUNT_BIG(*) FROM auditoria.v9_dt10_lower_policy_autorizacao
                   WHERE aprovacao_id=@approval AND politica_sha256=@digest)<>1
                 THROW 51910, 'Published policy must match sealed DT-15 digest.', 1;
@@ -235,6 +265,12 @@ public sealed class Dt10V9LowerAuthorizationIssuerLocalDbTests
               THROW;
             END CATCH;
             """;
+        void BindSource(SqlCommand command)
+        {
+            command.Parameters.AddWithValue("@fixture_origin", person.SourceId);
+            command.Parameters.AddWithValue("@fixture_obs", person.ObservationId);
+        }
+        BindSource(cmd);
         await cmd.ExecuteNonQueryAsync();
 
         // Fail-closed cases share the exact positive fixture and differ in ONE
@@ -262,6 +298,7 @@ public sealed class Dt10V9LowerAuthorizationIssuerLocalDbTests
             await using var negative = sql.CreateCommand();
             negative.CommandTimeout = 120;
             negative.CommandText = modified;
+            BindSource(negative);
             var rejected = Assert.ThrowsAsync<SqlException>((Func<Task>)(async () =>
             {
                 await negative.ExecuteNonQueryAsync();

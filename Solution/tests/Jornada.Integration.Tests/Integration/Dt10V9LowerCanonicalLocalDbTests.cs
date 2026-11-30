@@ -492,30 +492,37 @@ public sealed class Dt10V9LowerCanonicalLocalDbTests
 
         // Unchanged no-candidate path must still publish exactly once,
         // including when the same EXECUTANDO run is replayed.
+        var confirmed = await LinkageProgressivePublicationSqlServerTests.ProcessProvisionalSourceAsync(connection, cs!);
         var legacy = Guid.NewGuid();
-        await SeedRunAsync(connection, legacy, model, version, sourceId, observationId,
-            initial, "SEM_CANDIDATO_NO_RULESET_BLOCKING");
+        await SeedRunAsync(connection, legacy, model, version, confirmed.SourceId, confirmed.ObservationId,
+            confirmed.InitialUuid, "SEM_CANDIDATO_NO_RULESET_BLOCKING", capture: true);
         Assert.That(await TryPublishAsync(connection, legacy), Is.Null);
         Assert.That(await CountEventsAsync(connection, legacy), Is.EqualTo(1));
+        Assert.That(await ReadProgressiveStateAsync(connection, confirmed.SourceId),
+            Is.EqualTo(("REFERENCIA", (Guid?)confirmed.InitialUuid)));
         Assert.That(await TryPublishAsync(connection, legacy), Is.Null);
         Assert.That(await CountEventsAsync(connection, legacy), Is.EqualTo(1));
     }
 
     private static async Task SeedRunAsync(SqlConnection sql, Guid run, Guid model, int version,
         long source, long observation, Guid initial, string reason,
-        Guid? bestCandidate = null, Guid? secondCandidate = null)
+        Guid? bestCandidate = null, Guid? secondCandidate = null, bool capture = false)
     {
+        await using var tx = (SqlTransaction)await sql.BeginTransactionAsync(IsolationLevel.Serializable);
         await using var cmd = sql.CreateCommand();
+        cmd.Transaction = tx;
         cmd.CommandText = """
             INSERT identidade.linkage_run(
               linkage_run_id,modelo_id,modelo_versao,tipo_run,status,limite_solicitado,
               escopo_json,batch_size,max_parallelism,pessoa_observacao_id_high_watermark,
               registros_elegiveis,avaliados,resolvidos,nao_resolvidos,conflitos,
               sem_candidato_no_bloco,solicitado_por,motivo,correlation_id,iniciado_em)
-            VALUES(@run,@model,@version,N'FULL',N'EXECUTANDO',1,N'{"test":"dt10-v9"}',
+            VALUES(@run,@model,@version,N'FULL',N'PREPARANDO',1,N'{"test":"dt10-v9"}',
               1,1,@obs,1,1,0,1,0,0,N'CI',N'DT10 V9 disposable',NEWID(),SYSUTCDATETIME());
             INSERT identidade.linkage_run_item(linkage_run_id,pessoa_observacao_id)
               VALUES(@run,@obs);
+            IF @capture=1 EXEC identidade.sp_capturar_vigencia_cadastral_linkage @run;
+            UPDATE identidade.linkage_run SET status=N'EXECUTANDO' WHERE linkage_run_id=@run;
             INSERT identidade.linkage_resultado(
               linkage_run_id,modelo_id,modelo_versao,pessoa_observacao_id,
               pessoa_uuid_resolvido,melhor_candidato_uuid,score_melhor,
@@ -533,11 +540,13 @@ public sealed class Dt10V9LowerCanonicalLocalDbTests
         cmd.Parameters.AddWithValue("@version", version);
         cmd.Parameters.AddWithValue("@source", source);
         cmd.Parameters.AddWithValue("@obs", observation);
+        cmd.Parameters.AddWithValue("@capture", capture);
         cmd.Parameters.AddWithValue("@initial", initial);
         cmd.Parameters.AddWithValue("@reason", reason);
         cmd.Parameters.Add("@best", SqlDbType.UniqueIdentifier).Value = (object?)bestCandidate ?? DBNull.Value;
         cmd.Parameters.Add("@second", SqlDbType.UniqueIdentifier).Value = (object?)secondCandidate ?? DBNull.Value;
         await cmd.ExecuteNonQueryAsync();
+        await tx.CommitAsync();
     }
 
     private static async Task<int?> TryPublishAsync(SqlConnection sql, Guid run)

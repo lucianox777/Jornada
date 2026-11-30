@@ -10,6 +10,12 @@ using Jornada.Linkage.Parameters.Worker;
 // own 10 KiB reserved last-error protocol and is not double-logged.
 var entryStatus = await V9WorkerEntryBoundary.ExecuteAsync(args, async guardedArgs =>
 {
+if (guardedArgs.FirstOrDefault() == V9PhaseAIdentityFdrCommand.Flag)
+{
+    await V9PhaseAIdentityFdrCommand.RunAsync(guardedArgs);
+    return;
+}
+
 // Offline one-shot proof of C# file persistence and GitHub console forwarding.
 // No SQL, corpus, calibration, Python or heartbeat.
 if (guardedArgs.Length == 2 && guardedArgs[0] == "--v9-startup-log-probe")

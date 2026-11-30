@@ -1,4 +1,5 @@
 using System.Data;
+using Source = Jornada.Tests.Integration.LinkageProgressivePublicationSqlServerTests.SourceFixture;
 using Microsoft.Data.SqlClient;
 
 namespace Jornada.Tests.Integration;
@@ -7,10 +8,11 @@ namespace Jornada.Tests.Integration;
 /// Physical fail-closed DT-10 evidence on the disposable SQL integration database.
 /// No connection to operational databases is permitted.
 /// </summary>
-[TestFixture]
+[TestFixture(false)]
+[TestFixture(true)]
 [Category("Integration")]
 [NonParallelizable]
-public sealed class LinkageNoCandidateLiteralGuardsSqlServerTests
+public sealed class LinkageNoCandidateLiteralGuardsSqlServerTests(bool historicalContract)
 {
     private string _cs = null!;
     private Model _model = null!;
@@ -35,25 +37,8 @@ public sealed class LinkageNoCandidateLiteralGuardsSqlServerTests
         await SqlBatchRunner.ExecuteCanonicalSchemaAsync(connection, dir);
         await SqlBatchRunner.ExecuteFileAsync(connection, Path.Combine(dir, "Jornada_Seed_Dev.sql"));
 
-        // DEV seed contains two CPF-less origins but no progressive initial UUIDs.
-        // Materialize them using the installed procedure on the disposable database.
-        await using (var tx = (SqlTransaction)await connection.BeginTransactionAsync(IsolationLevel.Serializable))
-        {
-            await using var ensure = connection.CreateCommand();
-            ensure.Transaction = tx;
-            ensure.CommandText = """
-                DECLARE @a BIGINT = (SELECT TOP(1) pessoa_origem_id FROM silver.pessoa_observacao
-                                    WHERE codigo_pessoa_origem=N'SEH005' AND cpf IS NULL);
-                DECLARE @b BIGINT = (SELECT TOP(1) pessoa_origem_id FROM silver.pessoa_observacao
-                                    WHERE codigo_pessoa_origem=N'SEH006' AND cpf IS NULL);
-                IF @a IS NULL OR @b IS NULL OR @a=@b
-                    THROW 51836,'Missing two distinct CPF-less synthetic DEV origins.',1;
-                EXEC identidade.sp_assegurar_origem_progressiva @pessoa_origem_id=@a;
-                EXEC identidade.sp_assegurar_origem_progressiva @pessoa_origem_id=@b;
-                """;
-            await ensure.ExecuteNonQueryAsync();
-            await tx.CommitAsync();
-        }
+        if (historicalContract)
+            await SqlBatchRunner.ExecuteFileAsync(connection, Path.Combine(dir, "migrations", "20261029_Linkage_NoCandidate_Literal_Guards.sql"));
 
         await using (var cmd = connection.CreateCommand())
         {
@@ -75,30 +60,22 @@ public sealed class LinkageNoCandidateLiteralGuardsSqlServerTests
             if (_candidate == _otherCandidate)
                 throw new InvalidOperationException("Synthetic candidates must be distinct.");
         }
-        await using (var cmd = connection.CreateCommand())
-        {
-            cmd.CommandText = """
-                WITH distinct_origins AS (
-                    SELECT po.pessoa_observacao_id,po.pessoa_origem_id,p.initial_uuid,
-                           ROW_NUMBER() OVER(PARTITION BY po.pessoa_origem_id
-                               ORDER BY po.pessoa_observacao_id DESC) AS rn
-                    FROM silver.pessoa_observacao po
-                    JOIN identidade.pessoa_origem_progressiva p ON p.pessoa_origem_id=po.pessoa_origem_id
-                    WHERE po.pessoa_origem_id IS NOT NULL AND po.cpf IS NULL
-                      AND po.codigo_pessoa_origem IN (N'SEH005',N'SEH006')
-                      AND p.estado=N'PROVISORIA' AND p.canonical_uuid IS NULL
-                )
-                SELECT TOP(2) pessoa_observacao_id,pessoa_origem_id,initial_uuid
-                FROM distinct_origins WHERE rn=1 ORDER BY pessoa_observacao_id DESC;
-                """;
-            var rows = new List<Source>();
-            await using var reader = await cmd.ExecuteReaderAsync();
-            while (await reader.ReadAsync())
-                rows.Add(new Source(reader.GetInt64(0), reader.GetInt64(1), reader.GetGuid(2)));
-            _sources = rows;
-        }
+        _sources = [
+            await LinkageProgressivePublicationSqlServerTests.ProcessProvisionalSourceAsync(connection, _cs),
+            await LinkageProgressivePublicationSqlServerTests.ProcessProvisionalSourceAsync(connection, _cs)
+        ];
         if (_sources.Count != 2 || _sources[0].SourceId == _sources[1].SourceId)
             throw new InvalidOperationException("Mixed-batch proof requires two distinct provisional origins.");
+    }
+
+    [OneTimeTearDown]
+    public async Task RestoreCurrentContractAsync()
+    {
+        if (!historicalContract || _cs is null) return;
+        await using var connection = new SqlConnection(_cs);
+        await connection.OpenAsync();
+        var migration = Path.Combine(AppContext.BaseDirectory, "database", "migrations", "20261129_DT10_Publicacao_Vigencia_Cadastral.sql");
+        await SqlBatchRunner.ExecuteFileAsync(connection, migration);
     }
 
     [TestCase("SEMXCANDIDATO_", false)]
@@ -153,7 +130,10 @@ public sealed class LinkageNoCandidateLiteralGuardsSqlServerTests
                 Assert.That(first.Uuid, Is.EqualTo(_sources[0].InitialUuid));
                 Assert.That(first.Events, Is.EqualTo(1));
                 Assert.That(first.Version, Is.GreaterThan(0));
-                Assert.That(first.ProgressiveVersion, batch ? Is.Not.Null : Is.Null);
+                if (historicalContract && !batch)
+                    Assert.That(first.ProgressiveVersion, Is.Null);
+                else
+                    Assert.That(first.ProgressiveVersion, Is.EqualTo(first.Version));
             }));
             await PublishAsync(conn, tx, run, _sources[0], batch);
             Assert.That(await StateAsync(conn, tx, run, _sources[0]), Is.EqualTo(first));
@@ -202,6 +182,8 @@ public sealed class LinkageNoCandidateLiteralGuardsSqlServerTests
         await using (var cmd = conn.CreateCommand())
         {
             cmd.CommandText = """
+                SET XACT_ABORT ON;
+                BEGIN TRANSACTION;
                 INSERT identidade.linkage_run(
                     linkage_run_id,modelo_id,modelo_versao,tipo_run,status,
                     pessoa_observacao_id_filtro,limite_solicitado,escopo_json,batch_size,max_parallelism,
@@ -210,10 +192,16 @@ public sealed class LinkageNoCandidateLiteralGuardsSqlServerTests
                 VALUES(@run,@model,@version,N'ON_DEMAND',N'PREPARANDO',
                     @obs,@count,N'{"test":"no-candidate-literal-physical"}',1,1,
                     @obs,0,0,0,0,0,0,N'CI',N'no-candidate physical guard',NEWID(),SYSUTCDATETIME());
+                INSERT identidade.linkage_run_item(linkage_run_id,pessoa_observacao_id)
+                SELECT @run,id FROM OPENJSON(@universe) WITH (id bigint '$');
+                IF @historical=0 EXEC identidade.sp_capturar_vigencia_cadastral_linkage @run;
                 UPDATE identidade.linkage_run SET status=N'EXECUTANDO',
                     registros_elegiveis=@count,avaliados=@count,nao_resolvidos=@count,
                     sem_candidato_no_bloco=@count WHERE linkage_run_id=@run;
+                COMMIT;
                 """;
+            cmd.Parameters.AddWithValue("@universe", System.Text.Json.JsonSerializer.Serialize(rows.Select(row => row.Source.ObservationId)));
+            cmd.Parameters.AddWithValue("@historical", historicalContract);
             cmd.Parameters.AddWithValue("@run", run);
             cmd.Parameters.AddWithValue("@model", _model.Id);
             cmd.Parameters.AddWithValue("@version", _model.Version);
@@ -225,7 +213,6 @@ public sealed class LinkageNoCandidateLiteralGuardsSqlServerTests
         {
             await using var cmd = conn.CreateCommand();
             cmd.CommandText = """
-                INSERT identidade.linkage_run_item(linkage_run_id,pessoa_observacao_id) VALUES(@run,@obs);
                 INSERT identidade.linkage_resultado(
                     linkage_run_id,modelo_id,modelo_versao,pessoa_observacao_id,
                     pessoa_uuid_resolvido,melhor_candidato_uuid,score_melhor,segundo_candidato_uuid,score_segundo,margem,
@@ -287,7 +274,6 @@ public sealed class LinkageNoCandidateLiteralGuardsSqlServerTests
             reader.GetString(5), reader.GetString(6), reader.GetString(7));
     }
 
-    private sealed record Source(long ObservationId, long SourceId, Guid InitialUuid);
     private sealed record Model(Guid Id, int Version);
     private sealed record Snapshot(string Status, Guid? Uuid, long Version, long Events,
         long? ProgressiveVersion, string RawStatus, string RawReason, string Publication);

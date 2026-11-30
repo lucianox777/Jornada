@@ -16,22 +16,22 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
     private static async Task AppendOriginVersionAsync(SqlConnection connection)
     {
         await using var append = new SqlCommand("""
-            INSERT silver.pessoa_observacao(
-                pessoa_origem_id,lote_id,gestor_id,codigo_pessoa_origem,
+            INSERT #v9_package_person(
+                gestor_id,codigo_pessoa_origem,
                 versao_interna,conteudo_hash,cpf_ausente_motivo,nome_completo,
                 nome_cmp,data_nascimento,nome_mae,nome_mae_cmp,source_as_of)
-            SELECT pessoa_origem_id,lote_id,gestor_id,codigo_pessoa_origem,2,
+            SELECT gestor_id,codigo_pessoa_origem,2,
                    LOWER(CONVERT(varchar(64),
                        HASHBYTES('SHA2_256',CONVERT(varbinary(max),
                                  N'V9TEST_0003_VERSION_2_R1')),2)),
                    cpf_ausente_motivo,nome_completo,nome_cmp,data_nascimento,
                    nome_mae,nome_mae_cmp,DATEADD(second,1,source_as_of)
-              FROM silver.pessoa_observacao
+              FROM #v9_package_person
              WHERE codigo_pessoa_origem=N'V9TEST_0003'
                AND versao_interna=1;
             IF @@ROWCOUNT<>1
                 THROW 52909,'DEV source version was not inserted exactly once.',1;
-            """, connection);
+            """ + "\n" + V9PersonPackageFixture.Emit, connection);
         await append.ExecuteNonQueryAsync();
     }
 

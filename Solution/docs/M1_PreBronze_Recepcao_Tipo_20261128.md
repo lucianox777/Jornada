@@ -13,3 +13,7 @@ Oito testes NUnit sem SQL verificam rejeição por natureza, código, conjunto a
 ## Decisão superveniente de congelamento M1 — PO 28/11/2026
 
 Prevalece [GOV-M1-CONGELAMENTO-FASE-A-20261128](Decisao_GOV_M1_Congelamento_Fase_A_20261128.md): exclusivamente remover a ambiguidade CS0121 do teste NUnit, comprovar compilação no SHA resultante e registrar resultado; nenhum desenvolvimento adicional na PR #1948 até fechar Fase A. Outra falha é relatada sem correção expansiva. O §4.2 decidirá a posição no caminho crítico; a funcionalidade M1 continua exigida para E2E integral. Não converter CI ainda em execução em PASS.
+
+## Retomada da #1948 em 30/11
+
+DECIDIDO PELO EXECUTOR POR DELEGAÇÃO conforme o inventário §4.2 integrado em c56349abb. Reutilizar a PR e reconciliar a master. O HEAD 8679e3290 reproduziu localmente os dois CS0618 que reprovaram a CI 46210983080/1. O tipo do delegado foi atualizado para Func<Task> mantendo a chamada, o tipo da exceção e as oito combinações do teste. A compilação após a mudança teve zero avisos e erros. A bateria dirigida na worktree descartável executou 115 testes, todos aprovados, incluindo as oito negativas pré-Bronze. A verificação de pertencimento em SQL real e o aceite por recurso têm evidências próprias pendentes. Os registros do congelamento anterior são históricos.
