@@ -1,6 +1,8 @@
 import hashlib
 import importlib.util
 import json
+import os
+import subprocess
 import tempfile
 import unittest
 import zipfile
@@ -37,6 +39,31 @@ class DeliveryReplayTests(unittest.TestCase):
                 self.assertEqual(first.namelist(), second.namelist())
                 for name in first.namelist():
                     self.assertEqual(first.read(name), second.read(name))
+
+    def test_volume_replay_waits_one_window_only_on_429(self):
+        script = (SCRIPTS / "local-e2e.sh").read_text()
+        start = script.index('  post_delivery "$volume_key" "$OUT/volume-1k-replay.json"')
+        replay = script[start:script.index("  replay_failure(){", start)]
+        mocks = """
+        volume_key=fixture-key
+        post_delivery(){
+          test "$1" = fixture-key
+          test "$2" = "$OUT/volume-1k-replay.json"
+          test "$3" = "$OUT/volume-1k-replay.code"
+          if [[ -f "$OUT/calls" ]]; then echo "$SECOND" > "$3"; else echo "$FIRST" > "$3"; fi
+          echo post >> "$OUT/calls"
+        }
+        sleep(){ echo "wait $1" >> "$OUT/calls"; }
+        """
+        for first, second, expected in ((202, 500, 202), (403, 202, 403), (503, 202, 503),
+                                        (429, 202, 202), (429, 429, 429)):
+            with self.subTest(first=first, second=second), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                subprocess.run(["bash", "-eu", "-c", mocks + replay], check=True,
+                               env=dict(os.environ, OUT=tmp, FIRST=str(first), SECOND=str(second)))
+                self.assertEqual((root / "calls").read_text().splitlines(),
+                                 ["post", "wait 60", "post"] if first == 429 else ["post"])
+                self.assertEqual(int((root / "volume-1k-replay.code").read_text()), expected)
 
     def test_volume_replay_diagnostic_publishes_only_known_conditions(self):
         diagnose = module("e2e-integral-dev-evidence").volume_replay_diagnostic
