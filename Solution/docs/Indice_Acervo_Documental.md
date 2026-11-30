@@ -1,3 +1,5 @@
+> **30/11, 12h40 BRT — [credenciais efêmeras de CI e retomada D8](Decisao_GOV_V9_Mandato_4_2_Autonomia_20261130.md#decisão-do-po-de-3011-às-12h40-brt--credenciais-efêmeras-de-ci-e-retomada-d8).** DECIDIDO pelo PO. Encerrada a parada do checkpoint 7282487098. Vigentes a emenda ao item 8.2.1, os requisitos de credenciais de laboratório e pré-produção e a exigência de gates aprovados na master e na PR antes de cada squash.
+
 > **30/11 — [D8 em DEV e compatibilidade do replay](Decisao_GOV_V9_Vigencia_Cadastral_51835_20261129.md#d8-em-dev--recibo-por-gestor-e-bytes-do-zip-30112026).** DECIDIDO PELO EXECUTOR POR DELEGAÇÃO. Preservar chaves históricas e associar as novas chaves do mesmo gestor e ZIP ao recibo original.
 
 > **30/11, 11h25 BRT — [contrato aditivo da #1853 e delegação](Decisao_GOV_V9_Mandato_4_2_Autonomia_20261130.md#decisão-do-po-de-3011-às-11h25-brt--contrato-aditivo-da-1853).** DECIDIDO pelo PO. A delegação condiciona futuras adições à retrocompatibilidade e à preservação das permissões, categorias de dados e fronteiras de acesso.
