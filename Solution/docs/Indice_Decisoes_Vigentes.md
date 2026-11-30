@@ -1,3 +1,5 @@
+> **30/11, 11h25 BRT — [contrato aditivo da #1853 e delegação](Decisao_GOV_V9_Mandato_4_2_Autonomia_20261130.md#decisão-do-po-de-3011-às-11h25-brt--contrato-aditivo-da-1853).** DECIDIDO pelo PO. A delegação condiciona futuras adições à retrocompatibilidade e à preservação das permissões, categorias de dados e fronteiras de acesso.
+
 > **30/11 — [Inventário §4.2 e dependência D8](Relatorio_V9_Ensaio_10k_20261125.md#inventário-de-execução-42-após-a-1951).** DECIDIDO PELO EXECUTOR POR DELEGAÇÃO. Retomar M1 na #1948 e reconciliar D8 antes do aceite de replay. Primeira frente #1853 conforme decisão do PO.
 
 > **30/11 — [Mandato §4.2 e autonomia após a Fase A](Decisao_GOV_V9_Mandato_4_2_Autonomia_20261130.md).** DECIDIDO pelo PO. Precedência delimitada pelo item 8, incluindo a #1948, o INCREMENTAL DEV e o ensaio sintético condicionado. Às 10h55 BRT o PO classificou o laboratório exclusivamente sintético em 8.2.1.b, encerrou a parada e determinou a retomada pela #1853 em ambiente descartável.

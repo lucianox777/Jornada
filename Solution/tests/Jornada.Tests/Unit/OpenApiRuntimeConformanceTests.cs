@@ -95,6 +95,7 @@ public sealed class OpenApiRuntimeConformanceTests : IDisposable
         new(HttpMethod.Post, "/api/v1/identidade/resolver", "/api/v1/identidade/resolver", "post", Json("{\"cpf\":\"52998224725\"}")),
         new(HttpMethod.Post, "/api/v1/identidade/candidatos", "/api/v1/identidade/candidatos", "post", Json("{\"nome_completo\":\"Pessoa Teste\"}")),
         new(HttpMethod.Post, "/api/v1/ingestao/entregas", "/api/v1/ingestao/entregas", "post", ZipProbe()),
+        new(HttpMethod.Get, "/api/v1/ingestao/entregas/por-arquivo/fixture.zip", "/api/v1/ingestao/entregas/por-arquivo/{nomeArquivo}", "get", null),
         new(HttpMethod.Get, "/api/v1/ingestao/entregas/11111111-1111-1111-1111-111111111111", "/api/v1/ingestao/entregas/{entregaId}", "get", null),
         new(HttpMethod.Post, "/api/v1/identidade/conflitos/detalhe", "/api/v1/identidade/conflitos/detalhe", "post", Json("{\"cpf\":\"52998224725\"}")),
         new(HttpMethod.Post, "/api/v1/identidade/correcoes", "/api/v1/identidade/correcoes", "post", Json("{\"cpf\":\"52998224725\",\"grupoTitularCpf\":\"A\",\"grupos\":[],\"atoReferencia\":\"TESTE\",\"justificativa\":\"TESTE\",\"evidencia\":{\"tipo\":\"DOCUMENTO_VERIFICADO\",\"documentoTipoCodigo\":\"RG\"}}")),
