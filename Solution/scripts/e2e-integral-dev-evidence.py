@@ -54,7 +54,11 @@ def validate_volume(receipt, sha):
     elapsed = receipt.get("e2eElapsedMs")
     if type(elapsed) is not int or elapsed <= 0:
         return {}
-    return dict(COUNTS, elapsedMs=elapsed, personsPerSecond=round(1_000_000 / elapsed, 3))
+    counts = dict(COUNTS, elapsedMs=elapsed, personsPerSecond=round(1_000_000 / elapsed, 3))
+    waited = receipt.get("replayWaitedForIngestionWindow")
+    if type(waited) is bool:
+        counts["replayWaitedForIngestionWindow"] = waited
+    return counts
 
 
 def verify_ibge_http_lineage(directory, ibge, sha):
