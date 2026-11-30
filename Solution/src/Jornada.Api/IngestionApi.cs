@@ -119,6 +119,25 @@ public static class IngestionApi
             return result is null ? Results.NotFound() : Results.Ok(result);
         }).RequireRateLimiting("standard").RequireAuthorization("jornada.ingestao.status");
 
+        app.MapGet("/api/v1/ingestao/entregas/por-arquivo/{nomeArquivo}", async (
+            HttpRequest http, string nomeArquivo, IPolicyEngine policy, IDeliveryFileLookup lookup,
+            IIngestionService service, CancellationToken ct) =>
+        {
+            var context = http.HttpContext.RequireJornadaAccessContext();
+            if (context.CredentialType != AccessCredentialType.GESTOR ||
+                !await policy.IsAllowedAsync(context, "jornada.ingestao.status", null, null, ct))
+                return Results.Forbid();
+
+            string parsed;
+            try { parsed = ResultadoNomeArquivo.Parse(nomeArquivo); }
+            catch (ArgumentException ex) { return Results.BadRequest(new { erro = ex.Message }); }
+
+            var candidate = await lookup.FindDeliveryByFileAsync(context, parsed, ct);
+            if (candidate is null || await service.GetStatusAsync(context, candidate.EntregaId, ct) is null)
+                return Results.NotFound();
+            return Results.Ok(candidate);
+        }).RequireRateLimiting("standard").RequireAuthorization("jornada.ingestao.status");
+
         return app;
     }
 }

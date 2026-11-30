@@ -94,6 +94,7 @@ builder.Services.AddSingleton<ISemiblindCandidateRetriever>(sp => sp.GetRequired
 builder.Services.AddSingleton<ISemiblindIdentitySearchService, SemiblindIdentitySearchService>();
 builder.Services.AddSingleton<ISemiblindSearchActivationGate, SqlSyntheticDevelopmentSemiblindSearchActivationGate>();
 builder.Services.AddSingleton<IIdentityCorrectionService, SqlIdentityCorrectionService>();
+builder.Services.AddSingleton<IDeliveryFileLookup, SqlDeliveryFileLookup>();
 builder.Services.AddSingleton<IIngestionService, SqlIngestionService>();
 builder.Services.AddSingleton<IPersonProjectionService, SqlPersonProjectionService>();
 builder.Services.AddSingleton<IPersonCanonicalResolver, SqlPersonCanonicalResolver>();

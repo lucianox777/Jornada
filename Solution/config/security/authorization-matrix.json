@@ -137,6 +137,14 @@
       ]
     },
     {
+      "method": "GET",
+      "path": "/api/v1/ingestao/entregas/por-arquivo/{nomeArquivo}",
+      "permission": "jornada.ingestao.status",
+      "allowedCredentialTypes": [
+        "GESTOR"
+      ]
+    },
+    {
       "method": "POST",
       "path": "/api/v1/identidade/conflitos/detalhe",
       "permission": "jornada.identidade.conflitos.read",

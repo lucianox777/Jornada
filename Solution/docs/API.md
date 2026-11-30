@@ -255,6 +255,10 @@ Retorno: `202 Accepted` com `entregaId` gerado pelo servidor, status e metadados
 
 Retorna o estado da Entrega. `ingestao.lote` é detalhe interno.
 
+### `GET /api/v1/ingestao/entregas/por-arquivo/{nomeArquivo}`
+
+A credencial GESTOR com a permissão `jornada.ingestao.status` pode consultar um nome exato de ZIP em suas próprias entregas. A resposta 200 contém `entregaId` da entrega mais recente e `entregasEncontradas` para o mesmo nome nesse gestor. A ordenação usa o instante de recebimento e, em empate, o identificador da entrega. Quando o gestor não possui entrega com esse nome, a resposta é 404 sem corpo. A consulta por identificador e a Resultado.Api continuam disponíveis com as credenciais e chamadas existentes.
+
 ## Persistência e histórico de versões
 
 O instante oficial de recebimento (`recebido_em`) é gerado pelo servidor da API no aceite do ZIP, persistido em UTC e não pode ser informado pelo Gestor. Para calendário/SLA, a data civil é derivada no fuso institucional de São Paulo.
