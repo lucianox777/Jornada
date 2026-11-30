@@ -84,3 +84,56 @@ A união entre bases cresceu de 339 para 2.607, enquanto o espaço S×G cresceu 
 **Identidade e decisão pendente.** No 4k houve 6.595 origens vigentes no run e 257 pendências por candidato sem associação, zero fusões e zero pares falsos no censo. No 10k permanecem zero erros de publicação/propagação, zero fusões e zero falsos aceites em 4.471 aceites, com limite condicional 1,0663% e sem certificação estatística. O SQL 51835 continua resolvido no alcance da coorte sob D. A autorização 4k está consumida. Escala e Fase A permanecem abertas. Cabe ao PO decidir se mantém o bloqueio com esta caracterização ou se encomenda investigação adicional delimitada da composição de evidência Gold e das assinaturas de primeiro nome/ano. O checklist de aprovação não foi acionado. [Comparação e identidade](evidence/V9_Fase_A_46329083220/comparison.json)
 
 O artefato v9-reference4k-85229684-46329083220-1 tem digest GitHub sha256:abebcefa545b4dd22e68e26d0b46275de9524c5183b565f162139a426f1bfffe. O SHA-256 do JSON de comparação é aeca6c243df128a0b9e7e75434bcc7b7c7c444e34db290c727edae2d3a8d74b1. O comparador offline verificou o digest original do 10k antes da reavaliação.
+
+## Decisão complementar das 22h49 BRT e projeção para a #1931
+
+**DECIDIDO pelo PO em 29/11/2026, após os resultados.** Os FAILs das duas referências permanecem no histórico. Prospectivamente, na seed 355, a estabilidade dos contadores serve para detectar regressão e toda diferença exige explicação. A viabilidade de escala passa a ser decidida por projeções absolutas de FULL, memória, lotes SQL e escores Gold para 100k e produção, modelando incidências por passe e limitando trabalho Gold por incidência. O teto linear de 3,4× deixa de aprovar ou reprovar escala para decisões futuras. P_FIRST_BIRTH_YEAR é o principal candidato a análise de otimização no §4.2. O blocking segue congelado. Entrega analítica na #1931, sem nova coorte ou ativação. Os valores de orçamento abaixo são **PROPOSTAS ao PO**, sem implementação em CI. [Decisão integral](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7266472513)
+
+### Variabilidade que entra no cálculo
+
+Os quatro pontos usam o mesmo SHA operacional fe839cf8a. O 10k da seed 85229684 é a publicação física selada em 46301008353/1. As três colunas de passes contam incidências entre bases. Em todos os pontos a soma dos passes coincide com a união física. As incidências próprias entram uma vez, mesmo quando vários passes atingem o destino. RSS é o pico do processo do Runner, em GiB. SQL inclui os observadores na instância. [Run de referência 355](https://github.com/lucianox777/Jornada/actions/runs/46295559049) · [4k específico](evidence/V9_Fase_A_46329083220/diagnostic-receipt.json) · [10k específico](evidence/V9_Fase_A_46301008353/v9-vigencia-d-public.json)
+
+| Seed / pessoas-base | Próprias | FIRST_BIRTH_YEAR | LAST_M_PHON | PHON_M_LAST | Gold / incidências | Gold/inc. | Lotes SQL | FULL s | RSS GiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 355 / 4k | 569 | 452 | 13 | 0 | 1.820 / 1.034 | 1,760 | 85.199 | 52,95 | 0,633 |
+| 355 / 10k | 1.212 | 2.250 | 92 | 14 | 5.951 / 3.568 | 1,668 | 194.035 | 159,92 | 0,670 |
+| 85229684 / 4k | 515 | 326 | 11 | 2 | 1.340 / 854 | 1,569 | 82.787 | 39,34 | 0,863 |
+| 85229684 / 10k | 1.399 | 2.545 | 58 | 4 | 7.174 / 4.006 | 1,791 | 200.203 | 90,46 | ausente no recibo |
+
+**Verificação de regressão da seed 355.** Entre as runs 46295559049 e 46334996825 (mudança de harness/documentação), próprios, união, cada passe, escores, arestas e direções coincidiram exatamente em 4k e 10k. Os lotes SQL da instância mudaram de 85.199 para 84.945 (−254) e de 194.035 para 193.470 (−565). A instrumentação lê o contador global da instância, inclusive a carga dos observadores. Foram 55 versus 42 amostras no 4k e 161 versus 115 no 10k. Os RPCs marcados caíram 6 e 18, respectivamente, e os batches marcados ficaram em 246 e 537. O escopo e a quantidade de amostras explicam por que esse contador pode variar entre execuções equivalentes. Os agregados não permitem atribuir cada lote da diferença ao emissor. Essa parcela fica explicitamente sem conciliação exata, sem tolerância introduzida ou declaração de estabilidade exata do SQL. [Segunda medição da CI vigente](https://github.com/lucianox777/Jornada/actions/runs/46334996825) · [Leitura do contador da instância](../src/Jornada.Linkage.Runner/V9Phase4Matrix.cs)
+
+### Hipóteses e extrapolação absoluta
+
+N é o número de pessoas-base e x=N/10.000. O cenário de produção usa 11,45 milhões de pessoas-base como referência municipal de planejamento. Não há distribuição produtiva medida de chaves, versões por pessoa, coexistência de gestores ou concentração das assinaturas. As duas seeds mostram sensibilidade a essa composição. Os intervalos abaixo são cenários, sem interpretação probabilística. [Referência municipal e limitações](V9_Pressao_Chaves_Indice_Colisao_Por_Gestor_20261014.md#o-que-falta-para-prever-1145-milhões)
+
+- **Densidade constante.** Para cada passe entre bases, prever U10 × x², assumindo S e G proporcionais a N e densidade igual à do 10k daquela população. Para a própria base usar própria10 × x. A projeção soma as incidências entre bases observando o padrão sem sobreposição dos quatro pontos. Sobreposição futura reduziria a união projetada para os mesmos totais inclusivos.
+- **Inclinação observada.** Para cada passe, prever U10 × x^p com p=ln(U10/U4)/ln(2,5). Para PHON_M_LAST na seed 355, o zero no 4k torna p indefinido. Usa-se o cenário quadrático ancorado nas 14 incidências 10k. Contagens raras amplificam a incerteza. As incidências próprias conservam a hipótese linear. O cálculo reproduz a âncora 10k em ambos os cenários.
+- **Gold e SQL.** Escores projetados = incidências projetadas × média de registros pontuados por incidência do 10k da mesma seed. Lotes da instância = lotes10 × x, mantendo o caminho de publicação e a instrumentação. Uma mudança de fan-out que também aumente lotes por fonte invalidaria a hipótese linear de SQL.
+- **Tempo de FULL.** Escalar a fase exclusiva read-gold-candidates pela razão de incidências, a fase full-gold-scoring pela razão de escores e o restante do elapsed por x. As duas fases medidas duraram 46,379/0,417 s na seed 355 e 26,256/0,378 s na 85229684. A parcela restante inclui manutenção de blocking, Silver e publicação. Quedas de localidade, spill, contenção, alteração de hardware ou manutenção superlinear podem elevar muito o tempo.
+- **Memória.** Cenário de reserva do processo: RSS10 × x, somado a 128–512 bytes por escore que exceder a quantidade linear escores10 × x. Os bytes são hipóteses de retenção, sem ajuste por regressão. Para 85229684, o RSS10 não foi preservado. Usou-se explicitamente o RSS4 × 2,5 como âncora de reserva (2,16 GiB), o que também multiplica custos fixos. A projeção não dimensiona toda a instância SQL, cache, tempdb nem o host. Não se pode certificar capacidade de memória produtiva com esses recibos.
+
+| Pessoas-base / seed | Modelo entre bases | Incidências projetadas | Escores Gold | Lotes SQL | FULL horas | RSS Runner GiB |
+|---|---|---:|---:|---:|---:|---:|
+| 100k / 355 | densidade | 247.720 | 413.168 | 1.940.350 | 1,22 | 6,74–6,87 |
+| 100k / 355 | inclinação | 153.095 | 255.344 | 1.940.350 | 0,87 | 6,73–6,80 |
+| 100k / 85229684 | densidade | 274.690 | 491.919 | 2.002.030 | 0,68 | 21,62–21,77 |
+| 100k / 85229684 | inclinação | 462.851 | 828.879 | 2.002.030 | 1,03 | 21,66–21,93 |
+| 11,45 M / 355 | densidade | 3,090 bilhões | 5,154 bilhões | 222.170.075 | 11.294 | 1.381–3.222 |
+| 11,45 M / 355 | inclinação | 0,846 bilhão | 1,411 bilhão | 222.170.075 | 3.119 | 935–1.437 |
+| 11,45 M / 85229684 | densidade | 3,419 bilhões | 6,124 bilhões | 229.232.435 | 6.335 | 3.198–5.385 |
+| 11,45 M / 85229684 | inclinação | 18,462 bilhões | 33,061 bilhões | 229.232.435 | 34.116 | 6.410–18.230 |
+
+O cálculo aberto abaixo também emite as três incidências projetadas por passe em cada uma das oito linhas. Em 100k, FIRST_BIRTH_YEAR varia de 127.003 a 445.055 incidências entre bases nos cenários, ante 3.783–12.572 para LAST_M_PHON e 23–1.400 para PHON_M_LAST. O grande afastamento das projeções municipais é consequência de prolongar por 1.145× uma inclinação estimada entre apenas dois pontos. [Calculador offline e insumos agregados](evidence/V9_Fase_A_46329083220/projecao_sem_full.py)
+
+### Orçamentos propostos para decisão do PO
+
+| Recurso por FULL | 100k DEV | Produção, 11,45 M | Fundamento da proposta |
+|---|---:|---:|---|
+| Janela de FULL | 2 h | 24 h | Janela parcial para o FULL em DEV e ciclo diário como objetivo operacional proposto para produção. |
+| RSS do Runner | 8 GiB | 256 GiB | Envelopes de processo a arbitrar com a capacidade física. Reservar SQL e sistema operacional separadamente. |
+| Lotes SQL da instância, com observadores | 2,2 milhões | 250 milhões | Arredondamento acima do maior cenário linear, com cerca de 10% e 9% de folga. |
+| Escores Gold | 1 milhão | 500 milhões | No 100k, reserva de cerca de 21% sobre o maior cenário. Em produção, limite de trabalho deliberadamente abaixo do custo projetado, a conciliar com a janela diária e capacidade contratada. |
+
+Como detector proposto de trabalho redundante, usar **média de até 2,0 escores por incidência** em cada FULL (contra máximo observado de 1,791 entre os quatro pontos), além da reconciliação por incidência entre o número de escores e os registros de origem elegíveis distintos. Repetir uma tripla fonte–destino–registro é defeito verificável. Média acima de 2,0 também pode decorrer de versões legítimas e deve abrir investigação da multiplicidade antes de classificar redundância. O limite proposto não corta candidatos ou registros.
+
+**Encaminhamento ao PO.** No 100k, tempo, lotes e escores ficam dentro dos valores propostos nos quatro cenários. A reserva estimada de RSS da seed 85229684 excede 8 GiB e depende justamente da âncora imputada. No porte municipal todos os cenários excedem janela, RSS e escores. Sob as premissas e orçamentos propostos, a viabilidade produtiva não está demonstrada. Cabe ao PO decidir janela, capacidade e orçamentos, e priorizar em §4.2 o diagnóstico de FIRST_BIRTH_YEAR. Os resultados são projeções analíticas feitas com os recibos existentes, sem medição 100k, promoção de política ou aprovação da Fase A.
