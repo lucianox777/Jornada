@@ -348,8 +348,15 @@ curl -sS -o "$OUT/benefits.json" -w '%{http_code}' "$API_URL/api/v1/pessoas/$pes
 [[ "$(cat "$OUT/benefits.code")" == 200 ]] || { echo 'ERRO: retorno especializado de Benefícios Concedidos falhou.' >&2; exit 7; }
 grep -q 'E2E-AA01-2026-000001' "$OUT/benefits.json" || { echo 'ERRO: codigoRegistroOrigem esperado não voltou na projeção especializada.' >&2; exit 7; }
 
-# Nova Entrega lógica com os mesmos bytes prova retransmissão de itens sem nova versão Gold.
-post_delivery 'local-e2e-002' "$OUT/post2.json" "$OUT/post2.code"
+# D8 vincula outra chave ao recibo original, mesmo depois do processamento.
+post_delivery 'local-e2e-002' "$OUT/post-d8.json" "$OUT/post-d8.code"
+[[ "$(cat "$OUT/post-d8.code")" == 202 && "$(json_get "$OUT/post-d8.json" entregaId)" == "$id1" ]] || exit 8
+[[ "$(json_get "$OUT/post-d8.json" status)" == PROCESSADA ]] || exit 8
+[[ "$(scalar "SELECT COUNT(*) FROM ingestao.lote WHERE entrega_id='$id1';")" == 1 ]] || exit 8
+# Um segundo envelope mantém todos os itens de negócio e exercita a retransmissão factual.
+retransmission_package="$(python3 "$ROOT/scripts/e2e-item-retransmission-zip.py" "$package")"
+retransmission_name="$(basename "$retransmission_package")"
+package="$retransmission_package" filename="$retransmission_name" post_delivery 'local-e2e-itens' "$OUT/post2.json" "$OUT/post2.code"
 [[ "$(cat "$OUT/post2.code")" == 202 ]] || exit 8
 id2="$(json_get "$OUT/post2.json" entregaId)"; [[ "$id2" != "$id1" ]] || exit 8
 wait_processed "$id2" "$OUT/status2.json"
@@ -371,7 +378,7 @@ if [[ "${JORNADA_E2E_RESULTADO_API:-false}" == "true" ]]; then
   done
   [[ -n "$resultado_url" ]] || { echo 'ERRO: Resultado.Api não abriu porta local.' >&2; exit 31; }
   # O probe recebe o arquivo concreto e mede os próprios bytes (SHA-256 + comprimento).
-  python3 "$ROOT/scripts/e2e-resultado-entrega.py" "$resultado_url" "$filename" "$id2" "$OUT/resultado-api-evidence.json" "$package"
+  python3 "$ROOT/scripts/e2e-resultado-entrega.py" "$resultado_url" "$retransmission_name" "$id2" "$OUT/resultado-api-evidence.json" "$retransmission_package"
 fi
 # A Pessoa do fixture não possui codigoPessoaOrigem. idPessoaEntrega é local à remessa,
 # portanto a segunda Entrega recebe nova observação da Pessoa, ancorada ao mesmo CPF,
@@ -383,7 +390,7 @@ import json,sys,datetime
 json.dump({
  'status':'OK','generatedAtUtc':datetime.datetime.now(datetime.timezone.utc).isoformat(),
  'firstEntregaId':sys.argv[2],'retransmissionEntregaId':sys.argv[3],'pessoaUuid':sys.argv[4],
- 'idempotencyKeyReplaySameEntrega':True,'retransmittedItems':int(sys.argv[5]),
+ 'idempotencyKeyReplaySameEntrega':True,'sameManagerShaReplaySameEntrega':True,'retransmittedItems':int(sys.argv[5]),
  'layers':['HTTP','Bronze','Processor','Silver','Gold','Serving','HTTP-return']
 },open(sys.argv[1],'w',encoding='utf-8'),ensure_ascii=False,indent=2)
 PY

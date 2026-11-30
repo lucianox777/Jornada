@@ -43,7 +43,8 @@ def check_detail(detail, filename, latest_id, payload_sha256, payload_size):
     if type(payload_size) is not int or payload_size <= 0:
         raise ValueError("Tamanho local do ZIP inválido.")
     if (not isinstance(detail, dict) or detail.get("nomeArquivoConsultado") != filename
-            or detail.get("entregasEncontradasParaOMesmoNome") != 2
+            or type(detail.get("entregasEncontradasParaOMesmoNome")) is not int
+            or detail["entregasEncontradasParaOMesmoNome"] != 1
             or detail.get("finalizado") is not True):
         raise ValueError("Resultado.Api não corresponde às entregas HTTP.")
     entrega = detail.get("entrega")
@@ -188,7 +189,7 @@ def run(base_url, filename, latest_id, receipt, package):
     sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     receipt.write_text(json.dumps({
         "sha": sha, "entregaId": latest_id, "http": statuses,
-        "registrosRetransmitidos": 1, "entregasMesmoNome": 2,
+        "registrosRetransmitidos": 1, "entregasMesmoNome": first["entregasEncontradasParaOMesmoNome"],
         **verified,
         "duracaoSegundos": round(time.monotonic() - start, 3)
     }, indent=2) + "\n", encoding="utf-8")
