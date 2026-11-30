@@ -36,6 +36,14 @@ O levantamento usou metadados e inventário de processos. Não houve tráfego de
 
 A parada global permanece aplicável diante de indício concreto ou suspeita fundamentada de comprometimento, exposição de dados reais, vazamento de segredo ou credencial, ou isolamento não comprovável. Possibilidade teórica não interrompe a missão. Testes e correções ocorrem exclusivamente em ambientes descartáveis e isolados. O §5 continua protegendo o laboratório, cuja atualização após integração cabe ao PO. Esta decisão substitui a classificação de parada do checkpoint anterior. O aceite técnico continua dependente das provas da #1853.
 
+## Decisão do PO de 30/11 às 11h25 BRT — contrato aditivo da #1853
+
+**DECIDIDO pelo PO.** Em resposta ao [checkpoint 7281013097](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7281013097), fica autorizada a operação pública aditiva de leitura por nome da Jornada.Api. Deve autenticar e autorizar como a consulta atual de entregas, restringir a leitura ao gestor identificado pela credencial, dar respostas indistinguíveis para ausência e entrega de outro gestor e preservar confidencialidade, permissões e rastreabilidade. O aceite exige retrocompatibilidade integral sem ação das Secretarias, positivos e negativos da operação nova e regressão das existentes.
+
+**Precedência.** A partir desta decisão, o executor pode decidir alterações aditivas e retrocompatíveis que não exijam ação das Secretarias, não exponham novas categorias de dados e não ampliem nem enfraqueçam permissões ou fronteiras de autenticação, autorização ou confidencialidade. Restrições para corrigir vulnerabilidade seguem 8.2.1.b. O item 8.2.1.c passa a ser interpretado segundo esta delegação. Permanecem as demais reservas do item 5. A aprovação do contrato e sua validação física são marcos distintos.
+
+**IMPLEMENTADO na candidata da #1853.** DECIDIDO PELO EXECUTOR POR DELEGAÇÃO. Preservar as interfaces anteriores, usar uma única chamada delegada e registrar o identificador de correlação na autoridade. Antes da mudança, quatro casos dirigidos reprovaram na base de código b9d96daba. Após a correção, 91 testes .NET dirigidos e 21 testes Python passaram. A prova do filtro em SQL Server real executou um teste com sucesso em rede interna descartável sem porta publicada. Os testes cobrem leitura legítima, escopo, correlação, ausência, pertencimento e operações anteriores. CI e validação do squash continuam com evidências próprias. Detalhamento técnico público após integração.
+
 ## Texto integral recebido do PO
 
 MANDATO DO PO (30/11) — GOV-V9-MANDATO-4.2-AUTONOMIA-20261130

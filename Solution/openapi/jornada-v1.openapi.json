@@ -968,6 +968,53 @@
           }
         }
       }
+    },
+    "/api/v1/ingestao/entregas/por-arquivo/{nomeArquivo}": {
+      "get": {
+        "operationId": "jornada_ingestao_entrega_por_arquivo",
+        "summary": "Consulta a entrega mais recente pelo nome do arquivo no gestor autorizado",
+        "responses": {
+          "200": {
+            "description": "Resposta tipada conforme contrato do runtime.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoCandidate"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Requisição inválida"
+          },
+          "401": {
+            "description": "Não autenticado"
+          },
+          "403": {
+            "description": "Não autorizado"
+          },
+          "404": {
+            "description": "Entrega não encontrada"
+          },
+          "429": {
+            "description": "Rate limit excedido"
+          },
+          "500": {
+            "description": "Falha interna"
+          }
+        },
+        "parameters": [
+          {
+            "name": "nomeArquivo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 260
+            }
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -3037,6 +3084,24 @@
             "type": "string",
             "nullable": true,
             "description": "Motivo tipado quando busca_completa=false; null quando a recuperação foi concluída."
+          }
+        }
+      },
+      "ResultadoCandidate": {
+        "type": "object",
+        "required": [
+          "entregaId",
+          "entregasEncontradas"
+        ],
+        "properties": {
+          "entregaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entregasEncontradas": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
           }
         }
       }

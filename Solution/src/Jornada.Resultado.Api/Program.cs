@@ -19,7 +19,9 @@ builder.Services.AddSingleton<IOperationalDatabaseAdapter>(operationalDatabase);
 builder.Services.AddSingleton(new ResultadoDatabaseDialect(operationalDatabase.Provider));
 builder.Services.AddSingleton(new ResultadoOptions(jornadaApiBaseUrl));
 builder.Services.AddSingleton<ResultadoRepository>();
-builder.Services.AddHttpClient();
+builder.Services.AddHttpClient("JornadaAuthority")
+    .RemoveAllLoggers()
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddJornadaAccessSecurity();
 builder.Services.AddSingleton<IJornadaAccessVerifier, ResultadoAccessVerifier>();
 
@@ -62,7 +64,7 @@ app.Run();
 /// A Entrega já autorizada é cacheada exclusivamente no contexto desta requisição.
 /// </summary>
 internal sealed class ResultadoAccessVerifier(
-    ResultadoRepository repository, ResultadoOptions options, IHttpClientFactory httpClientFactory)
+    ResultadoOptions options, IHttpClientFactory httpClientFactory)
     : IJornadaAccessVerifier
 {
     public const string CandidateItem = "Jornada.Resultado.Candidate";
@@ -81,19 +83,29 @@ internal sealed class ResultadoAccessVerifier(
             return JornadaAccessVerification.Rejected(StatusCodes.Status400BadRequest, ex.Message);
         }
 
-        var candidate = await repository.FindLatestAsync(credential.PublicCode.Trim(), parsed, ct);
-        if (candidate is null)
-            return JornadaAccessVerification.Rejected(StatusCodes.Status404NotFound);
-
         using var request = new HttpRequestMessage(
             HttpMethod.Get,
-            ResultadoUrl.Combine(options.JornadaApiBaseUrl, $"api/v1/ingestao/entregas/{candidate.EntregaId}"));
+            ResultadoUrl.Combine(options.JornadaApiBaseUrl, $"api/v1/ingestao/entregas/por-arquivo/{Uri.EscapeDataString(parsed)}"));
         request.Headers.TryAddWithoutValidation("X-Jornada-Gestor", credential.PublicCode.Trim());
         request.Headers.TryAddWithoutValidation("X-Jornada-Access-Key", credential.AccessKey);
-        using var response = await httpClientFactory.CreateClient()
+        var correlation = Guid.TryParse(http.Request.Headers["X-Correlation-Id"].ToString(), out var supplied)
+            ? supplied : Guid.NewGuid();
+        request.Headers.Add("X-Correlation-Id", correlation.ToString());
+        http.Response.Headers["X-Correlation-Id"] = correlation.ToString();
+        using var response = await httpClientFactory.CreateClient("JornadaAuthority")
             .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
         if (response.StatusCode != HttpStatusCode.OK)
-            return JornadaAccessVerification.Rejected((int)response.StatusCode);
+        {
+            var status = (int)response.StatusCode;
+            return JornadaAccessVerification.Rejected(status is >= 400 and <= 599
+                ? status : StatusCodes.Status502BadGateway);
+        }
+
+        ResultadoCandidate? candidate;
+        try { candidate = await response.Content.ReadFromJsonAsync<ResultadoCandidate>(ct); }
+        catch (System.Text.Json.JsonException) { return JornadaAccessVerification.Rejected(StatusCodes.Status502BadGateway); }
+        if (candidate is null || candidate.EntregaId == Guid.Empty || candidate.EntregasEncontradas < 1)
+            return JornadaAccessVerification.Rejected(StatusCodes.Status502BadGateway);
 
         http.Items[CandidateItem] = candidate;
         http.Items[FileNameItem] = parsed;
@@ -105,26 +117,6 @@ internal sealed class ResultadoAccessVerifier(
 }
 
 internal sealed record ResultadoOptions(string JornadaApiBaseUrl);
-internal sealed record ResultadoCandidate(Guid EntregaId, long EntregasEncontradas);
-
-internal static class ResultadoNomeArquivo
-{
-    public static string Parse(string raw)
-    {
-        if (string.IsNullOrWhiteSpace(raw))
-            throw new ArgumentException("nomeArquivo deve ser o nome exato do ZIP enviado, sem caminho.");
-
-        var value = raw.Trim();
-        if (value.Length > 260
-            || !value.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
-            || value.Contains('/')
-            || value.Contains('\\')
-            || value.Contains(':'))
-            throw new ArgumentException("nomeArquivo deve ser o nome exato do ZIP enviado, sem caminho.");
-
-        return value;
-    }
-}
 
 internal static class ResultadoUrl
 {
@@ -140,16 +132,6 @@ internal sealed class ResultadoDatabaseDialect
             throw new ArgumentOutOfRangeException(nameof(provider), provider, "Provider de banco não suportado.");
 
         Provider = OperationalDatabaseProviders.SqlServer;
-        FindLatestDeliverySql = """
-            SELECT TOP(1) e.entrega_id, COUNT_BIG(*) OVER() AS entregas_encontradas
-            FROM ingestao.entrega e
-            JOIN ref.gestor g ON g.gestor_id=e.gestor_id
-            JOIN bronze.entrega_arquivo b ON b.entrega_id=e.entrega_id
-            WHERE g.codigo=@gestor
-              AND b.nome_arquivo=@nomeArquivo
-            ORDER BY e.recebido_em DESC,e.entrega_id DESC;
-            """;
-
         CountDetailedItemsSql = """
             SELECT ip.classe_item,ip.resultado,COUNT_BIG(*)
             FROM ingestao.item_processado ip
@@ -160,7 +142,6 @@ internal sealed class ResultadoDatabaseDialect
     }
 
     public string Provider { get; }
-    public string FindLatestDeliverySql { get; }
     public string CountDetailedItemsSql { get; }
 }
 
@@ -168,18 +149,6 @@ internal sealed class ResultadoRepository(
     IOperationalDatabaseAdapter connections,
     ResultadoDatabaseDialect dialect)
 {
-    public async Task<ResultadoCandidate?> FindLatestAsync(string gestor, string nomeArquivo, CancellationToken ct)
-    {
-        await using var connection = await connections.OpenAsync(ct);
-        await using var command = connection.CreateCommand();
-        command.CommandText = dialect.FindLatestDeliverySql;
-        AddParameter(command, "@gestor", DbType.String, gestor, 30);
-        AddParameter(command, "@nomeArquivo", DbType.String, nomeArquivo, 260);
-        await using var reader = await command.ExecuteReaderAsync(ct);
-        if (!await reader.ReadAsync(ct)) return null;
-        return new ResultadoCandidate(reader.GetGuid(0), reader.GetInt64(1));
-    }
-
     public async Task<object> GetDetailAsync(ResultadoCandidate candidate, string nomeArquivo, CancellationToken ct)
     {
         await using var connection = await connections.OpenAsync(ct);
