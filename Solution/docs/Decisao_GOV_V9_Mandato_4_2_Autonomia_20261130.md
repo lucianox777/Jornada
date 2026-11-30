@@ -30,6 +30,12 @@ As demais condições de 8.2 e os registros históricos da parada permanecem apl
 
 O levantamento usou metadados e inventário de processos. Não houve tráfego de teste nas APIs, consulta a entregas ou comprovação de exposição de dados. A correção da #1853, o teste local pré/pós e a revisão integral das outras fronteiras permanecem pendentes. A próxima ação depende de o PO esclarecer a classificação do ambiente e decidir o tratamento e a retomada.
 
+## Decisão do PO de 30/11 às 10h55 BRT — retomada da #1853
+
+**DECIDIDO pelo PO em resposta ao [checkpoint 7280277087](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7280277087).** Os dois nós de `jornada-local` constituem laboratório local do PO exclusivamente sintético, sem histórico de dados reais. Para o mandato, a presença do serviço nesse laboratório e sua acessibilidade em rede, por si sós, não caracterizam implantação institucional nem incidente. A classificação vigente é **8.2.1.b**. A parada global anterior está encerrada. A primeira frente da §4.2 é a correção da #1853.
+
+A parada global permanece aplicável diante de indício concreto ou suspeita fundamentada de comprometimento, exposição de dados reais, vazamento de segredo ou credencial, ou isolamento não comprovável. Possibilidade teórica não interrompe a missão. Testes e correções ocorrem exclusivamente em ambientes descartáveis e isolados. O §5 continua protegendo o laboratório, cuja atualização após integração cabe ao PO. Esta decisão substitui a classificação de parada do checkpoint anterior. O aceite técnico continua dependente das provas da #1853.
+
 ## Texto integral recebido do PO
 
 MANDATO DO PO (30/11) — GOV-V9-MANDATO-4.2-AUTONOMIA-20261130
