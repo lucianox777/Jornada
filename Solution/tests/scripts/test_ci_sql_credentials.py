@@ -1,3 +1,4 @@
+import gzip
 import importlib.util
 import os
 from pathlib import Path
@@ -55,10 +56,15 @@ fi
             with self.assertRaises(ValueError):
                 evidence.check_paths(root, "evidence", [marker])
             with zipfile.ZipFile(file, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-                archive.writestr("receipt", marker)
+                archive.writestr("receipt.gz", gzip.compress(marker))
             with self.assertRaises(ValueError):
                 evidence.check_paths(root, "evidence", [marker])
             file.unlink()
+            named = root / "evidence" / marker.decode()
+            named.touch()
+            with self.assertRaises(ValueError):
+                evidence.check_paths(root, "evidence", [marker])
+            named.unlink()
             file.symlink_to(root.parent)
             with self.assertRaises(ValueError):
                 evidence.check_paths(root, "evidence", [marker])

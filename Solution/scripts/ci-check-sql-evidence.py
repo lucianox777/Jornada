@@ -4,6 +4,7 @@ import gzip
 import os
 from pathlib import Path
 import sys
+import tarfile
 import zipfile
 
 
@@ -17,21 +18,40 @@ def check_stream(stream, markers):
         tail = window[-overlap:] if overlap else b""
 
 
-def check_file(path, markers):
-    with path.open("rb") as stream:
-        check_stream(stream, markers)
-        stream.seek(0)
-        if zipfile.is_zipfile(stream):
-            with zipfile.ZipFile(stream) as archive:
-                for entry in archive.infolist():
+def check_name(name, markers):
+    encoded = os.fsencode(name)
+    if any(marker in encoded for marker in markers):
+        raise ValueError("SQL credential in evidence name")
+
+
+def check_content(stream, markers, depth=0):
+    header = stream.read(512)
+    stream.seek(0)
+    check_stream(stream, markers)
+    stream.seek(0)
+    if header.startswith((b"PK\x03\x04", b"PK\x05\x06")):
+        if depth >= 4:
+            raise ValueError("Nested archive could not be inspected")
+        with zipfile.ZipFile(stream) as archive:
+            for entry in archive.infolist():
+                check_name(entry.filename, markers)
+                if not entry.is_dir():
                     with archive.open(entry) as member:
-                        check_stream(member, markers)
-        else:
-            stream.seek(0)
-            if stream.read(2) == b"\x1f\x8b":
-                stream.seek(0)
-                with gzip.GzipFile(fileobj=stream) as member:
-                    check_stream(member, markers)
+                        check_content(member, markers, depth + 1)
+    elif header.startswith(b"\x1f\x8b"):
+        if depth >= 4:
+            raise ValueError("Nested archive could not be inspected")
+        with gzip.GzipFile(fileobj=stream) as member:
+            check_content(member, markers, depth + 1)
+    elif header[257:262] == b"ustar":
+        if depth >= 4:
+            raise ValueError("Nested archive could not be inspected")
+        with tarfile.open(fileobj=stream, mode="r:") as archive:
+            for entry in archive:
+                check_name(entry.name, markers)
+                if entry.isfile():
+                    with archive.extractfile(entry) as member:
+                        check_content(member, markers, depth + 1)
 
 
 def check_paths(workspace, paths, markers):
@@ -51,7 +71,9 @@ def check_paths(workspace, paths, markers):
             if path.is_file():
                 if not markers:
                     raise ValueError("Missing job credential for evidence inspection")
-                check_file(path, markers)
+                check_name(str(path.relative_to(workspace)), markers)
+                with path.open("rb") as stream:
+                    check_content(stream, markers)
 
 
 def main():

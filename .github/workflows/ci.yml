@@ -2058,7 +2058,9 @@ jobs:
           JORNADA_EVALUATION_SCALE_PEOPLE: '5000'
           JORNADA_EVALUATION_SCALE_SEED: '355'
           JORNADA_EVALUATION_LABEL_COUNT: '100'
-        run: JORNADA_EVALUATION_SQL_PASSWORD="$JORNADA_SQL_SA_PASSWORD" ./scripts/linkage-evaluation-smoke.sh
+        run: |
+          export JORNADA_EVALUATION_SQL_PASSWORD="$JORNADA_SQL_SA_PASSWORD"
+          ./scripts/linkage-evaluation-smoke.sh
       - name: Upload linkage evaluation smoke evidence
         if: always()
         uses: ./.github/actions/upload-sql-evidence

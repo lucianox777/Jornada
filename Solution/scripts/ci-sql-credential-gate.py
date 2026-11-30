@@ -39,12 +39,18 @@ def violations(source):
                 following = next((l.strip() for l in lines[i+1:] if l.strip() and not l.strip().startswith("#")), "")
                 if MASK not in following or name not in following:
                     reason = "mask the generated SQL credential before first use"
+            elif (not GENERATOR.search(value) and name.upper().endswith(("PASSWORD", "PASSWD", "_PASS"))
+                  and name.upper() != "SQLCMDPASSWORD"):
+                inherited = re.fullmatch(r'["\x27]?\$\{?(?:JORNADA_SQL_SA_PASSWORD|MSSQL_SA_PASSWORD)\}?["\x27]?\s*(?:\\)?', value)
+                private_env = value.startswith('"$(awk -F=') and 'JORNADA_SQL_SA_PASSWORD' in value and '.env)' in value
+                if not inherited and not private_env:
+                    reason = "unknown origin for SQL credential"
         if PUBLIC.search(s) and re.search(r'(?:Password|Pwd)=[^;]+(?:github\.|GITHUB_)', s, re.I):
             reason = "public value in a connection string"
-        if re.search(r'^\s*set\s+(?:-x|-o\s+xtrace)\b', s) and SECRET.search(source):
+        if re.search(r'^\s*set\s+(?:-[a-zA-Z]*x[a-zA-Z]*|-o\s+xtrace)\b', s) and SECRET.search(source):
             reason = "shell tracing in SQL credential context"
         if re.search(r'(?:^|[;&|]\s*)(?:printenv|env|export -p)(?:$|\s*[>|])', s) or (
-                "docker inspect" in s and ".Config.Env" in s):
+                "docker inspect" in s and ".Config.Env" in s) or "tojson(env)" in s.lower():
             reason = "environment dumps can expose credentials"
         if re.search(r'(?:cp|copy-item)\s+\.env\.example\s+\.env\b', s, re.I):
             reason = "public example copied into runtime environment"
@@ -67,6 +73,8 @@ def main():
     for example in (
         "      MSSQL_SA_PASSWORD: sample",
         'sql_password="ci-${GITHUB_RUN_ID}"',
+        'seed="$GITHUB_SHA"\nsql_password="fake$seed"',
+        'set -eux\nsql_password="$(openssl rand -hex 32)"\nprintf "::add-mask::%s" "$sql_password"',
         'sql_password="$(openssl rand -hex 32)"\necho "$sql_password"',
         'printf "%s" "$SQLCMDPASSWORD" >> "$GITHUB_STEP_SUMMARY"',
         'docker run --env MSSQL_SA_PASSWORD="$sql_password" image',
@@ -86,7 +94,7 @@ def main():
                     findings.append((file.name, job_name, "SQL service evidence must be inspected before upload"))
             for scope in (workflow, job, *job.get("services", {}).values(), *job.get("steps", [])):
                 for key, value in scope.get("env", {}).items():
-                    if SECRET.fullmatch(key) and "Integrated Security=true" not in str(value):
+                    if SECRET.fullmatch(key):
                         findings.append((file.name, job_name, "credential declared before masking"))
             for step in job.get("steps", []):
                 for key, value in step.get("with", {}).items():
