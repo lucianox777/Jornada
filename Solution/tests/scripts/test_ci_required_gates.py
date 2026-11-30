@@ -182,11 +182,13 @@ def test_dt10_reusable_job_has_same_gate_and_real_sql_acceptance():
     assert "runs-on: ubuntu-latest" in evidence
     assert "timeout-minutes: 60" in evidence
     assert "permissions:\n  contents: read" in evidence
-    assert "mcr.microsoft.com/mssql/server:2022-CU26-ubuntu-22.04@sha256:" in evidence
+    startup = (ROOT / "Solution/scripts/local-ci-start-sql.sh").read_text()
+    assert 'local-ci-start-sql.sh" dt10-evidence' in evidence
+    assert "mcr.microsoft.com/mssql/server:2022-CU26-ubuntu-22.04@sha256:" in startup
     assert "name: nuget-lockfiles" in evidence
     assert "dotnet restore Jornada.sln --locked-mode" in evidence
     assert "dotnet build Jornada.sln --configuration Release --no-restore" in evidence
-    assert "Database=JornadaSyntheticDev" in evidence
+    assert "dt10-evidence) database=JornadaSyntheticDev;" in startup
     assert "TestCategory=DT10Evidence" in evidence
     assert "--forbid-skipped --minimum-tests 4" in evidence
     assert "name: Upload DT-10 evidence" in evidence
@@ -647,7 +649,7 @@ class IntegralDevWorkflowTests(unittest.TestCase):
             "pull_request:",
             "branches: [master]",
             "github.event.pull_request.head.repo.full_name == github.repository",
-            "2022-CU26-ubuntu-22.04@sha256:",
+            'local-ci-start-sql.sh" semiblind-sql-synthetic',
             "dotnet restore Jornada.sln --locked-mode",
             "CREATE DATABASE [JornadaSemiblind_Test_${GITHUB_RUN_ID}]",
             "bash scripts/local-semiblind-sql-pr.sh",

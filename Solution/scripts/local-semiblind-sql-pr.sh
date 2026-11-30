@@ -18,7 +18,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
    && "${ASPNETCORE_ENVIRONMENT:-}" == Development ]] || {
   echo 'ERRO: somente no perfil de Development.' >&2; exit 66;
 }
-[[ "${JORNADA_SQL_SA_PASSWORD:-}" == "Jornada_${GITHUB_RUN_ID}!Sql" ]] || {
+[[ ${RUNNER_ENVIRONMENT:-} == github-hosted && -s "$RUNNER_TEMP/jornada-ci-sql.cid"
+   && "${JORNADA_SQL_SA_PASSWORD:-}" =~ ^Ci9![a-f0-9]{64}$ ]] || {
   echo 'ERRO: credencial SQL efêmera desta tentativa não comprovada.' >&2; exit 67;
 }
 [[ -z "${JORNADA_TEST_SQL_CONNECTION:-}" ]] || {

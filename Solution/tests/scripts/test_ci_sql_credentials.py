@@ -1,0 +1,70 @@
+import gzip
+import importlib.util
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+import zipfile
+
+SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
+spec = importlib.util.spec_from_file_location("evidence", SCRIPTS / "ci-check-sql-evidence.py")
+evidence = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(evidence)
+
+
+class SqlCredentialTests(unittest.TestCase):
+    def test_startup_creates_distinct_credentials_masks_first_and_uses_environment(self):
+        values = []
+        for _ in range(2):
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                docker = root / "docker"
+                docker.write_text("""#!/bin/bash
+set -eu
+if [[ "$1" == run ]]; then
+  [[ "$*" != *"$MSSQL_SA_PASSWORD"* && "$*" == *"--env MSSQL_SA_PASSWORD "* ]]
+  printf '%064d' 1 > "$RUNNER_TEMP/jornada-ci-sql.cid"
+else
+  [[ "$1" == exec && "$*" != *"$MSSQL_SA_PASSWORD"* ]]
+fi
+""")
+                docker.chmod(0o700)
+                env_file = root / "env"
+                env = dict(os.environ, PATH=f"{root}:{os.environ['PATH']}", GITHUB_ACTIONS="true",
+                           RUNNER_ENVIRONMENT="github-hosted", RUNNER_TEMP=tmp, GITHUB_ENV=str(env_file))
+                result = subprocess.run(["bash", str(SCRIPTS / "local-ci-start-sql.sh"), "integration-sql"],
+                                        env=env, capture_output=True, text=True, check=True)
+                value = (root / "jornada-ci-sql-markers").read_text().strip()
+                values.append(value)
+                self.assertTrue(len(value) >= 64 and value in env_file.read_text())
+                masks = result.stdout.splitlines()
+                self.assertTrue(len(masks) == 2 and masks[0] == "::add-mask::" + value
+                                and masks[1].startswith("::add-mask::") and value in masks[1])
+                self.assertFalse(value in result.stderr)
+        self.assertTrue(values[0] != values[1])
+
+    def test_evidence_rejects_markers_in_raw_and_compressed_content(self):
+        marker = b"synthetic-ci-marker"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "evidence").mkdir()
+            file = root / "evidence/sample"
+            file.write_bytes(b"ordinary receipt")
+            evidence.check_paths(root, "evidence", [marker])
+            file.write_bytes(b"a" * (1024 * 1024 - 4) + marker)
+            with self.assertRaises(ValueError):
+                evidence.check_paths(root, "evidence", [marker])
+            with zipfile.ZipFile(file, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+                archive.writestr("receipt.gz", gzip.compress(marker))
+            with self.assertRaises(ValueError):
+                evidence.check_paths(root, "evidence", [marker])
+            file.unlink()
+            named = root / "evidence" / marker.decode()
+            named.touch()
+            with self.assertRaises(ValueError):
+                evidence.check_paths(root, "evidence", [marker])
+            named.unlink()
+            file.symlink_to(root.parent)
+            with self.assertRaises(ValueError):
+                evidence.check_paths(root, "evidence", [marker])
