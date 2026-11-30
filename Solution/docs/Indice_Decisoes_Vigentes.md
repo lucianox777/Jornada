@@ -1,3 +1,5 @@
+> **30/11 — [Inventário §4.2 e dependência D8](Relatorio_V9_Ensaio_10k_20261125.md#inventário-de-execução-42-após-a-1951).** DECIDIDO PELO EXECUTOR POR DELEGAÇÃO. Retomar M1 na #1948 e reconciliar D8 antes do aceite de replay. Primeira frente #1853 conforme decisão do PO.
+
 > **30/11 — [Mandato §4.2 e autonomia após a Fase A](Decisao_GOV_V9_Mandato_4_2_Autonomia_20261130.md).** DECIDIDO pelo PO. Precedência delimitada pelo item 8, incluindo a #1948, o INCREMENTAL DEV e o ensaio sintético condicionado. Às 10h55 BRT o PO classificou o laboratório exclusivamente sintético em 8.2.1.b, encerrou a parada e determinou a retomada pela #1853 em ambiente descartável.
 
 > **30/11 — [Fase A validada em DEV e reconciliação §4.2](Relatorio_V9_Ensaio_10k_20261125.md#encerramento-da-fase-a-em-dev-e-reconciliação-do-caminho-crítico).** DECIDIDO PELO EXECUTOR POR DELEGAÇÃO. A master c5be87f19 passou pelos gates pós-merge após a correção da #1949. Os dois FAILs históricos de escala permanecem registrados. Dados reais seguem bloqueados pelo INCREMENTAL e por P_FIRST_BIRTH_YEAR. O núcleo e o integral têm aceites pendentes próprios.
