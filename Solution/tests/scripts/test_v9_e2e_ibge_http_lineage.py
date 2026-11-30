@@ -5,6 +5,8 @@ A fixture of four ZIPs and *simulated SQL proof records* is NOT an HTTP run.
 import hashlib
 import importlib.util
 import json
+import os
+import subprocess
 from pathlib import Path
 import tempfile
 import unittest
@@ -62,6 +64,18 @@ class IbgeHttpLineageContractTests(unittest.TestCase):
                 "lotesProcessadosVerified": True,
             })
         self.summary = LINEAGE.build(self.preflight, self.proofs, COMMIT)
+
+    def test_each_preflight_package_survives_a_child_consuming_stdin(self):
+        script = (ROOT / "scripts/v9-e2e-ibge-http.sh").read_text()
+        header = next(line for line in script.splitlines() if line.startswith("while IFS="))
+        # Use the real reader and producer, with a client that drains its stdin.
+        producer = script[script.index("done ", script.index(header)):
+                          script.index("# The receipt builder")]
+        iterator = header + '\n  cat >/dev/null\n  echo "$gestor"\n' + producer
+        run = subprocess.run(
+            ["bash", "-eu", "-c", iterator], stdin=subprocess.DEVNULL, capture_output=True,
+            text=True, check=True, env=dict(os.environ, bridge_root=str(self.root / "ibge")))
+        self.assertEqual(run.stdout.splitlines(), sorted(LINEAGE.MANAGERS))
 
     def test_four_sources_bronze_and_delivery_fingerprints_are_consistent(self):
         self.assertTrue(LINEAGE.verify(self.preflight, self.summary, COMMIT))
