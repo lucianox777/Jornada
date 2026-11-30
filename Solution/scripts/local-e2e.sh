@@ -568,6 +568,7 @@ if [[ "${JORNADA_E2E_HTTP_VOLUME_COUNT:-0}" == 1000 ]]; then
   [[ "${JORNADA_E2E_HTTP_VOLUME_COUNT}" == 1000 ]] || {
     echo 'E2E HTTP volume: only the predeclared 1000-person phase is allowed.' >&2; exit 40;
   }
+  rm -f -- "$OUT/volume-1k-replay-check" "$OUT/volume-1k-replay.code"
   volume_dir="$OUT/volume-1k-fixture"
   python3 "$ROOT/scripts/v9-http-volume-fixture.py" \
     --fixture "$ROOT/tests/fixtures/ingestao/AA01_v2" \
@@ -608,13 +609,16 @@ if [[ "${JORNADA_E2E_HTTP_VOLUME_COUNT:-0}" == 1000 ]]; then
     exit 44
   }
   post_delivery "$volume_key" "$OUT/volume-1k-replay.json" "$OUT/volume-1k-replay.code"
-  [[ "$(cat "$OUT/volume-1k-replay.code")" == 202 &&
-     "$(json_get "$OUT/volume-1k-replay.json" entregaId)" == "$volume_id" &&
-     "$(scalar "SELECT COUNT_BIG(*) FROM ingestao.entrega WHERE idempotency_key='$volume_key';")" == 1 &&
-     "$(scalar "SELECT COUNT_BIG(*) FROM silver.pessoa_observacao WHERE lote_id='$volume_lot_id';")" == 1000 &&
-     "$(scalar "SELECT COUNT_BIG(*) FROM serving.registro_integrado WHERE entrega_id='$volume_id';")" == 1000 ]] || {
-    echo 'E2E HTTP volume: replay lost idempotency or changed persisted counts' >&2; exit 45;
+  replay_failure(){
+    printf '%s\n' "$1" > "$OUT/volume-1k-replay-check"
+    echo "E2E HTTP volume: replay failed at $1" >&2
+    exit 45
   }
+  [[ "$(cat "$OUT/volume-1k-replay.code")" == 202 ]] || replay_failure http
+  [[ "$(json_get "$OUT/volume-1k-replay.json" entregaId)" == "$volume_id" ]] || replay_failure receipt
+  [[ "$(scalar "SELECT COUNT_BIG(*) FROM ingestao.entrega WHERE idempotency_key='$volume_key';")" == 1 ]] || replay_failure deliveries
+  [[ "$(scalar "SELECT COUNT_BIG(*) FROM silver.pessoa_observacao WHERE lote_id='$volume_lot_id';")" == 1000 ]] || replay_failure silver
+  [[ "$(scalar "SELECT COUNT_BIG(*) FROM serving.registro_integrado WHERE entrega_id='$volume_id';")" == 1000 ]] || replay_failure serving
   python3 - "$OUT/http-volume-1k-summary.json" "$volume_elapsed" "$volume_bronze" "$volume_silver" "$volume_records" "$volume_items" "$volume_gold" "$volume_serving" "$volume_sha" <<'PYVOLUME'
 import datetime,json,os,pathlib,sys
 out,elapsed,bronze,silver,records,items,gold,serving,sha=sys.argv[1:]

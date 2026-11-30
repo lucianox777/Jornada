@@ -143,6 +143,23 @@ def inspect_run(directory, sha):
             if ibge_ok else {}}
 
 
+def volume_replay_diagnostic(directory):
+    def read_field(name):
+        path = directory / name
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > 16:
+            return b""
+        return path.read_bytes().strip()
+
+    check = read_field("volume-1k-replay-check")
+    if check not in (b"http", b"receipt", b"deliveries", b"silver", b"serving"):
+        return {}
+    result = {"lastCheck": check.decode("ascii")}
+    status = read_field("volume-1k-replay.code")
+    if len(status) == 3 and status.isdigit() and 100 <= int(status) <= 599:
+        result["httpStatus"] = int(status)
+    return result
+
+
 def main():
     temp = Path(os.environ["RUNNER_TEMP"])
     sha = os.environ["GITHUB_SHA"]
@@ -226,7 +243,7 @@ def main():
         "sha": sha, "runId": os.environ["GITHUB_RUN_ID"], "attempt": os.environ["GITHUB_RUN_ATTEMPT"],
         "job": os.environ["GITHUB_JOB"], "ref": os.environ["GITHUB_REF"], "event": os.environ["GITHUB_EVENT_NAME"],
         "runUrl": f'https://github.com/{os.environ["GITHUB_REPOSITORY"]}/actions/runs/{os.environ["GITHUB_RUN_ID"]}/attempts/{os.environ["GITHUB_RUN_ATTEMPT"]}',
-        "steps": steps, "measurements": measurements, "failedOrMissing": failures, "coverage": coverage,
+        "steps": steps, "volumeReplayFailure": volume_replay_diagnostic(OUT), "measurements": measurements, "failedOrMissing": failures, "coverage": coverage,
         "E2E_NUCLEO_PASS": False, "E2E_INTEGRAL_PASS": False,
     }
     (temp / "e2e-integral-dev.json").write_text(json.dumps(receipt, indent=2, ensure_ascii=False) + "\n")

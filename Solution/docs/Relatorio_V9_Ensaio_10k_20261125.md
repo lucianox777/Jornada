@@ -747,3 +747,9 @@ O caminho oficial de escala exige contexto real de PR no GitHub tanto no comando
 | Retenção, consolidação ou expurgo | Fora do caminho crítico. Dependem de A7 validado e autorização expressa do PO. |
 
 A sequência P0-A → DT-10 → P0-B, o vencedor #38, as proteções de identidade e a independência do gabarito seguem aplicáveis aos itens correspondentes. O inventário distingue as entregas técnicas dos aceites ainda em aberto.
+
+### Retomada física do §4.3 em 30/11 — replay DEV de 1.000 pessoas
+
+**MEDIDO na master 77e60b330dc1b01bda4a677f38291243bc9f2d27.** A tentativa 46482998691/1 passou pela admissão, isolamento, contratos estáticos, ZIP do Apoio e limpeza. O recibo confirmou a entrega pequena com replay D8, sete respostas da Resultado.Api e três negativas auditadas da busca semicega. O harness verificou os totais de Bronze, Silver, itens processados, Gold e Serving do lote de 1.000 e encerrou com código 45 na comparação seguinte. O recibo existente reúne cinco condições nesse código. A causa específica continua indeterminada. Os marcos de núcleo e integral continuam pendentes. [Tentativa original](https://github.com/lucianox777/Jornada/actions/runs/46482998691/attempts/1) · [Checkpoint](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7287787989)
+
+**DECIDIDO PELO EXECUTOR POR DELEGAÇÃO.** Identificar no recibo qual condição do replay falhou e o status HTTP numérico, mantendo os cinco critérios de aceitação e o código de saída originais. Registrar CPU e RSS também no encerramento por falha. Os identificadores de entrega, os corpos HTTP, os logs privados e os dados das pessoas ficam fora do recibo. A alteração do diagnóstico requer validação física em tentativa autorizada.

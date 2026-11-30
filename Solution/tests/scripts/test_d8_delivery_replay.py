@@ -38,6 +38,22 @@ class DeliveryReplayTests(unittest.TestCase):
                 for name in first.namelist():
                     self.assertEqual(first.read(name), second.read(name))
 
+    def test_volume_replay_diagnostic_publishes_only_known_conditions(self):
+        diagnose = module("e2e-integral-dev-evidence").volume_replay_diagnostic
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            self.assertEqual(diagnose(directory), {})
+            checkpoint = directory / "volume-1k-replay-check"
+            status = directory / "volume-1k-replay.code"
+            checkpoint.write_text("http")
+            status.write_text("429")
+            self.assertEqual(diagnose(directory), {"lastCheck": "http", "httpStatus": 429})
+            checkpoint.write_text("silver")
+            status.write_text("private fixture text")
+            self.assertEqual(diagnose(directory), {"lastCheck": "silver"})
+            checkpoint.write_text("unexpected content")
+            self.assertEqual(diagnose(directory), {})
+
     def test_receipt_binds_alternate_key_and_retransmitted_rows_to_distinct_envelopes(self):
         verify = module("e2e-integral-dev-evidence").verify_delivery_replays
         with tempfile.TemporaryDirectory() as tmp:
