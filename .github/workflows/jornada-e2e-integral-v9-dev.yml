@@ -159,6 +159,21 @@ jobs:
           done
           rm -rf -- .local/e2e/bronze .local/e2e/staging .local/e2e/packages .local/e2e/volume-1k-fixture .local/e2e/ibge-1k
           rm -f -- .env "$RUNNER_TEMP/jornada-e2e-internal.log"
+      - name: Executar duas ondas HTTP e um FULL V9 com a seleção verificada
+        id: full_1k
+        if: success() && steps.custody.outcome == 'success' && steps.http.outcome == 'success' && steps.cleanup.outcome == 'success'
+        uses: ./.github/actions/v9-dev-full-1k
+        env:
+          JORNADA_RUNTIME_MODE: DEV
+          DOTNET_ENVIRONMENT: Development
+          ASPNETCORE_ENVIRONMENT: Development
+          JORNADA_E2E_V9_DEV_FULL: 'true'
+          JORNADA_E2E_HTTP_VOLUME_COUNT: '1000'
+          JORNADA_E2E_IBGE_1K: 'true'
+          Linkage__SelectedModelVersion: '9'
+          Linkage__V9BlockingMaintenance__Enabled: 'true'
+          Linkage__V9BlockingMaintenance__DiagnosticLegacyFixture: 'false'
+          LinkageReplay__CaptureBronzeSources: 'false'
       - name: Descartar a cópia privada da tentativa
         if: always() && steps.checkout.outcome == 'success'
         run: |
@@ -171,6 +186,7 @@ jobs:
         if: always() && steps.checkout.outcome == 'success'
         env:
           ADMISSION_STEP: ${{ steps.admission.outcome }}
+          FULL_1K_STEP: ${{ steps.full_1k.outcome }}
           CUSTODY_STEP: ${{ steps.custody.outcome }}
           CHECKOUT_STEP: ${{ steps.checkout.outcome }}
           ISOLATION_STEP: ${{ steps.isolation.outcome }}

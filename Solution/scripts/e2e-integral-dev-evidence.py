@@ -164,14 +164,55 @@ def volume_replay_diagnostic(directory):
     return result
 
 
+def ibge_post_failure(directory):
+    path = directory / "ibge-1k-post-failure"
+    if not path.is_file() or path.is_symlink() or path.stat().st_size > 24:
+        return {}
+    fields = path.read_bytes().split()
+    if (len(fields) != 3 or fields[0] not in (b"SEHAB", b"SMADS", b"SMDET", b"SMS")
+            or fields[1] not in (b"http", b"receipt") or len(fields[2]) != 3
+            or not fields[2].isdigit() or not 100 <= int(fields[2]) <= 599):
+        return {}
+    return {"manager": fields[0].decode(), "condition": fields[1].decode(), "httpStatus": int(fields[2])}
+
+
+def single_full_summary(directory, sha, run_id, attempt):
+    # Only a freshly accepted single FULL can supply this row of the integral receipt.
+    marker = directory / "github-attempt.txt"
+    if (not marker.is_file() or marker.is_symlink() or marker.stat().st_size > 64
+            or marker.read_text().splitlines() != [run_id, attempt]):
+        return {}
+    proof = read(directory / "nucleus-receipt.json")
+    runner = read(directory / "runner-receipt.json")
+    pin = read(directory / "winner-pin-receipt.json")
+    lineage = read(directory / "http-lineage.json")
+    if (proof.get("schema") != "V9_E2E_PHASE3_NUCLEUS_V1" or proof.get("commit") != sha
+            or proof.get("scope") != "DEV_1K_SINGLE_PHYSICAL_FULL_NUCLEUS"
+            or proof.get("E2E_NUCLEO_PASS") is not True or proof.get("E2E_INTEGRAL_PASS") is not False
+            or not runner.get("runId") or runner["runId"] != proof.get("runId")
+            or runner.get("mode") != "FULL" or runner.get("status") != "PUBLICADO"
+            or pin.get("custodyArtifactId") != 15076996165
+            or pin.get("custodyEnvelopeSha256") != "2293cfd88020516824079550c17b5d3a9b722413bd4202a9057d9a3975f6b920"
+            or pin.get("zipSha256") != "24a890243dff4d988515ac17532ee3720bff0c0b01261aa36c9e0d74426d5de7"
+            or pin.get("winnerSha256") != "6655a82cdda7f46f95896ce0a9abe26cc17ff290665a8347adb1a13683ec68ee"
+            or runner.get("winnerSha256") != pin["winnerSha256"]
+            or lineage.get("deliveries") != 8 or lineage.get("sameKeyReplayDeliveries") != 8
+            or type(lineage.get("sourceVersions")) is not int or lineage["sourceVersions"] < 1000):
+        return {}
+    return {"deliveries": 8, "sourceVersions": lineage["sourceVersions"],
+            "baseIdentities": 1000, "physicalFulls": 1, "custodyArtifactId": 15076996165}
+
+
 def main():
     temp = Path(os.environ["RUNNER_TEMP"])
     sha = os.environ["GITHUB_SHA"]
-    step_names = ("ADMISSION", "CHECKOUT", "CUSTODY", "ISOLATION", "HTTP", "CONTRACTS", "APOIO", "RUNTIME", "CLEANUP")
+    step_names = ("ADMISSION", "CHECKOUT", "CUSTODY", "ISOLATION", "HTTP", "CONTRACTS", "APOIO", "RUNTIME", "CLEANUP", "FULL_1K")
     steps = {name: os.environ[name + "_STEP"] for name in step_names}
     failures = [name for name, outcome in steps.items() if outcome != "success"]
     try:
         measurements = inspect_run(OUT, sha)
+        measurements["singleFull1k"] = single_full_summary(
+            temp / "v9-e2e-1k-aggregate", sha, os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_RUN_ATTEMPT"])
         if not all(measurements.values()):
             failures.append("Recibo físico ausente ou incompatível. Conferir os componentes sem valores.")
     except (ValueError, OSError, TypeError, AttributeError):
@@ -198,6 +239,8 @@ def main():
         ("Busca semicega desabilitada: negativas HTTP e auditoria SQL", ("HTTP",), "semiblindHttpDenials"),
         ("OpenAPI versionado e igualdade de operações mapeadas nos dois hosts",
          ("CONTRACTS", "RUNTIME"), None),
+        ("Duas ondas HTTP, FULL V9, publicação, oráculos e APIs na mesma base DEV de 1k",
+         ("CUSTODY", "FULL_1K"), "singleFull1k"),
         ("ZIP sintético determinístico do Apoio sem envio", ("APOIO",), None),
     ]
     coverage = []
@@ -212,13 +255,8 @@ def main():
 
     blocked = {
         "nucleo": [
-            ("Seleção DEV e proveniência do modelo vencedor", "#1488/#1584: RUNNER_V9_PRODUCTIVE_ADAPTER_NOT_CERTIFIED."),
-            ("HTTP, Gold de fatos por tipo, Runner V9, linkage_resultado e recomposição de pessoas",
-             "#1851: falta a cadeia física no mesmo banco descartável."),
-            ("Estados PROVISORIA, REFERENCIA e INDEFINIDA, abstenção e APIs do núcleo",
-             "#1851: falta verificar as decisões operacionais V9 e as respostas correspondentes."),
-            ("Gabarito externo e oráculo de candidatos, scores, agrupamento e decisão",
-             "#1584/#1851: falta a comparação por observação na cadeia física."),
+            ("Estados PROVISORIA, REFERENCIA e INDEFINIDA e consultas às APIs no corte",
+             "Confrontar o resultado por estado e por observação nos casos exigidos do núcleo."),
             ("Reprocessamento, concorrência e rollback após falha intermediária",
              "#1851: faltam as provas do Runner na cadeia de ingestão."),
             ("10k em dez entregas de 1k e métricas de desempenho",
@@ -248,6 +286,7 @@ def main():
         "sha": sha, "runId": os.environ["GITHUB_RUN_ID"], "attempt": os.environ["GITHUB_RUN_ATTEMPT"],
         "job": os.environ["GITHUB_JOB"], "ref": os.environ["GITHUB_REF"], "event": os.environ["GITHUB_EVENT_NAME"],
         "runUrl": f'https://github.com/{os.environ["GITHUB_REPOSITORY"]}/actions/runs/{os.environ["GITHUB_RUN_ID"]}/attempts/{os.environ["GITHUB_RUN_ATTEMPT"]}',
+        "ibgePostFailure": ibge_post_failure(OUT),
         "steps": steps, "volumeReplayFailure": volume_replay_diagnostic(OUT), "measurements": measurements, "failedOrMissing": failures, "coverage": coverage,
         "E2E_NUCLEO_PASS": False, "E2E_INTEGRAL_PASS": False,
     }

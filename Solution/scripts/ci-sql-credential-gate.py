@@ -104,6 +104,14 @@ def main():
                         findings.append((file.name, job_name, "credential file in upload paths"))
                 for n, why in violations(step.get("run", "")):
                     findings.append((file.name, job_name, f"step line {n}: {why}"))
+    # These executable steps moved from the physical workflow to its shared action.
+    action = ROOT / ".github/actions/v9-dev-full-1k/action.yml"
+    for step in yaml.load(action.read_text(), Loader=yaml.BaseLoader)["runs"]["steps"]:
+        for key in step.get("env", {}):
+            if SECRET.fullmatch(key):
+                findings.append((action.name, step["name"], "credential declared before masking"))
+        for line, why in violations(step.get("run", "")):
+            findings.append((action.name, step["name"], f"step line {line}: {why}"))
     for name in HELPERS:
         for n, why in violations((ROOT / "Solution/scripts" / name).read_text()):
             findings.append((name, n, why))

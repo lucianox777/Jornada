@@ -397,6 +397,19 @@ class IntegralDevWorkflowTests(unittest.TestCase):
         self.assertIn("python3 Solution/scripts/v9-winner38-custody.py runner", step["run"])
         self.assertNotIn("continue-on-error", step)
 
+    def test_integral_full_uses_existing_1k_pipeline_after_verified_custody(self):
+        ids = [step.get("id") for step in self.steps]
+        self.assertLess(ids.index("custody"), ids.index("full_1k"))
+        self.assertLess(ids.index("http"), ids.index("full_1k"))
+        full = self.steps[ids.index("full_1k")]
+        self.assertEqual(full["uses"], "./.github/actions/v9-dev-full-1k")
+        self.assertNotIn("GH_TOKEN", full.get("env", {}))
+        standalone = (ROOT / ".github/workflows/jornada-v9-dev-1k-physical.yml").read_text()
+        self.assertIn("uses: ./.github/actions/v9-dev-full-1k", standalone)
+        action = (ROOT / ".github/actions/v9-dev-full-1k/action.yml").read_text()
+        for command in ("v9-e2e-1k-http.py ingest", "run_cli full", "v9-e2e-1k-acceptance.py"):
+            self.assertIn(command, action)
+
     def test_dispatch_guard_rejects_wrong_ref_sha_event_owner_or_protection(self):
         import subprocess
         sha = "a" * 40
@@ -794,7 +807,7 @@ class IntegralDevWorkflowTests(unittest.TestCase):
         sha = "a" * 40
         with tempfile.TemporaryDirectory() as temp:
             env = {key + "_STEP": "success" for key in (
-                "ADMISSION", "CHECKOUT", "CUSTODY", "ISOLATION", "HTTP", "CONTRACTS", "APOIO", "RUNTIME", "CLEANUP")}
+                "ADMISSION", "CHECKOUT", "CUSTODY", "ISOLATION", "HTTP", "CONTRACTS", "APOIO", "RUNTIME", "CLEANUP", "FULL_1K")}
             env.update(RUNNER_TEMP=temp, GITHUB_SHA=sha, GITHUB_RUN_ID="1", GITHUB_RUN_ATTEMPT="2",
                        GITHUB_JOB="dev-1k", GITHUB_REF="refs/heads/master", GITHUB_EVENT_NAME="workflow_dispatch",
                        GITHUB_REPOSITORY="lucianox777/Jornada", GITHUB_STEP_SUMMARY=str(Path(temp, "summary.md")))
