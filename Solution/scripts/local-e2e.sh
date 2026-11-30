@@ -609,6 +609,12 @@ if [[ "${JORNADA_E2E_HTTP_VOLUME_COUNT:-0}" == 1000 ]]; then
     exit 44
   }
   post_delivery "$volume_key" "$OUT/volume-1k-replay.json" "$OUT/volume-1k-replay.code"
+  # POST and polling share the ingestion quota. Respect one full window on 429.
+  cp "$OUT/volume-1k-replay.code" "$OUT/volume-1k-first-replay.code"
+  if [[ "$(cat "$OUT/volume-1k-first-replay.code")" == 429 ]]; then
+    sleep 60
+    post_delivery "$volume_key" "$OUT/volume-1k-replay.json" "$OUT/volume-1k-replay.code"
+  fi
   replay_failure(){
     printf '%s\n' "$1" > "$OUT/volume-1k-replay-check"
     echo "E2E HTTP volume: replay failed at $1" >&2
@@ -633,6 +639,7 @@ result={
   "httpAccepted":True,
   "processed":True,
   "httpIdempotencyReplaySameDelivery":True,
+  "replayWaitedForIngestionWindow":pathlib.Path(out).with_name("volume-1k-first-replay.code").read_text().strip()=="429",
   "zipSha256":sha,
   "bronzeFiles":int(bronze),
   "silverPersons":int(silver),
