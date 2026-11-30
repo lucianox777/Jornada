@@ -167,7 +167,7 @@ def volume_replay_diagnostic(directory):
 def main():
     temp = Path(os.environ["RUNNER_TEMP"])
     sha = os.environ["GITHUB_SHA"]
-    step_names = ("ADMISSION", "CHECKOUT", "ISOLATION", "HTTP", "CONTRACTS", "APOIO", "RUNTIME", "CLEANUP")
+    step_names = ("ADMISSION", "CHECKOUT", "CUSTODY", "ISOLATION", "HTTP", "CONTRACTS", "APOIO", "RUNTIME", "CLEANUP")
     steps = {name: os.environ[name + "_STEP"] for name in step_names}
     failures = [name for name, outcome in steps.items() if outcome != "success"]
     try:
@@ -188,6 +188,7 @@ def main():
             failures.append("Métricas de recursos indisponíveis.")
     verified = [
         ("Despacho, ref protegida, SHA local e remoto", ("ADMISSION", "CHECKOUT"), None),
+        ("Custódia 15076996165: origem, envelope, ZIP e JSON operacional verificados", ("CUSTODY",), None),
         ("Isolamento e limpeza da tentativa", ("ISOLATION", "CLEANUP"), None),
         ("HTTP 1k, Bronze, Processor, Silver, Gold de pessoas e Serving; replay HTTP",
          ("HTTP",), "counts"),

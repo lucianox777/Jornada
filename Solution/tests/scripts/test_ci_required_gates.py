@@ -383,6 +383,20 @@ class IntegralDevWorkflowTests(unittest.TestCase):
         self.assertEqual(self.steps[1]["with"]["ref"], "${{ github.sha }}")
         self.assertEqual(self.steps[1]["with"]["persist-credentials"], "false")
 
+    def test_custody_permission_is_job_scoped_and_bound_to_pinned_verifier(self):
+        jobs = self.workflow["jobs"]
+        self.assertEqual(jobs["dev-1k"].get("permissions"), {"contents": "read", "actions": "read"})
+        for name, job in jobs.items():
+            if name != "dev-1k":
+                self.assertNotIn("actions", job.get("permissions", {}))
+        ids = [step.get("id") for step in self.steps]
+        self.assertLess(ids.index("checkout"), ids.index("custody"))
+        self.assertLess(ids.index("custody"), ids.index("http"))
+        step = self.steps[ids.index("custody")]
+        self.assertEqual(step["env"]["GH_TOKEN"], "${{ github.token }}")
+        self.assertIn("python3 Solution/scripts/v9-winner38-custody.py runner", step["run"])
+        self.assertNotIn("continue-on-error", step)
+
     def test_dispatch_guard_rejects_wrong_ref_sha_event_owner_or_protection(self):
         import subprocess
         sha = "a" * 40
@@ -780,7 +794,7 @@ class IntegralDevWorkflowTests(unittest.TestCase):
         sha = "a" * 40
         with tempfile.TemporaryDirectory() as temp:
             env = {key + "_STEP": "success" for key in (
-                "ADMISSION", "CHECKOUT", "ISOLATION", "HTTP", "CONTRACTS", "APOIO", "RUNTIME", "CLEANUP")}
+                "ADMISSION", "CHECKOUT", "CUSTODY", "ISOLATION", "HTTP", "CONTRACTS", "APOIO", "RUNTIME", "CLEANUP")}
             env.update(RUNNER_TEMP=temp, GITHUB_SHA=sha, GITHUB_RUN_ID="1", GITHUB_RUN_ATTEMPT="2",
                        GITHUB_JOB="dev-1k", GITHUB_REF="refs/heads/master", GITHUB_EVENT_NAME="workflow_dispatch",
                        GITHUB_REPOSITORY="lucianox777/Jornada", GITHUB_STEP_SUMMARY=str(Path(temp, "summary.md")))
