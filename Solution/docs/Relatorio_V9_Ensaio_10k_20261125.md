@@ -748,6 +748,33 @@ O caminho oficial de escala exige contexto real de PR no GitHub tanto no comando
 
 A sequência P0-A → DT-10 → P0-B, o vencedor #38, as proteções de identidade e a independência do gabarito seguem aplicáveis aos itens correspondentes. O inventário distingue as entregas técnicas dos aceites ainda em aberto.
 
+## Projeto para o PO — alternativas ao custo de P_FIRST_BIRTH_YEAR
+
+**Escopo de 30/11/2026, §2.5.b.** Este projeto compara opções para o passe de blocking que combina prenome e ano de nascimento. A decisão vigente do PO é entregar o projeto e reservar qualquer mudança do conjunto de candidatos do #38, dos parâmetros ou dos critérios científicos. As opções abaixo são **PROPOSTAS**. O projeto não inclui implementação, nova medição ou seleção de limiar.
+
+### Evidência de partida
+
+Na medição histórica da seed 355, o passe sozinho recuperou 56 incidências de destino próprio e 452 de outro destino em 4k. Em 10k foram 105 e 2.250, respectivamente. Dos 1.891 acréscimos de incidências de outros destinos, 1.798 vieram exclusivamente desse passe. Em 10k, retirar inteiramente o passe também retiraria as 105 incidências próprias que nenhum dos outros dois passes recuperou. A unidade é a incidência fonte–destino. Uma incidência de outro destino enviada ao scorer não equivale a uma associação aceita indevidamente. [Tabela por máscara, unidade e limitações](#resultado-da-atribuição-por-passe-no-controle-físico)
+
+### Opções de projeto
+
+| Opção | Custo e recuperação esperados | FDR e recalibração |
+| --- | --- | --- |
+| Preservar o predicado e consultar uma única vez cada assinatura distinta do lote, com índice das referências elegíveis no corte | Reduz leituras repetidas e custo de montagem. É preciso reexpandir cada fonte para todos os destinos admissíveis. A cardinalidade das assinaturas frequentes continua sendo o limite do FULL. | Com paridade de pares, multiplicidade relevante, decisões e estados, a distribuição de candidatos se preserva. A comparação exige digests por fonte e do conjunto completo, incluindo fontes vazias. Uma divergência invalida a equivalência. |
+| Subdividir apenas assinaturas frequentes por evidência adicional, com caminho explícito para campo ausente | Pode conter o número de pares nas assinaturas que mais crescem. Perde recuperação quando o discriminador falta, muda ou é registrado com erro. Um caminho amplo para ausência pode restabelecer parte do custo. O limiar de frequência e os campos são alternativas a estudar. | A amostra que chega ao #38 muda. Menos candidatos podem eliminar tanto concorrentes indevidos quanto o parceiro correto. A direção do efeito na FDR das aceitações é indeterminada. Exige autorização científica para estimar a nova distribuição e decidir sobre recalibração. |
+| Exigir confirmação por outro passe nos blocos frequentes | Tende a reduzir mais o custo na cauda de frequência. Pode excluir correspondências verdadeiras recuperadas só por prenome e ano. As 105 incidências próprias exclusivas em 10k dão a dimensão observada da exclusividade no universo completo; a parte em blocos frequentes ainda não foi medida. | O conjunto de concorrentes e as margens podem mudar, inclusive para fontes que conservem seu parceiro verdadeiro. Exige reavaliação de recall, falsas aceitações e fusões antes de decidir se o scorer e os limiares requerem recalibração. |
+
+**Proposta ao PO.** Usar a opção de semântica idêntica como referência de custo. Se o objetivo exigir reduzir o número de pares, avaliar primeiro a subdivisão com tratamento explícito de campos ausentes. Manter a opção de confirmação como comparação de maior restrição. Nenhuma das três estimativas estabelece por si só viabilidade municipal.
+
+### Como decidir em uma futura avaliação autorizada
+
+- Fixar previamente população, corte, versões elegíveis, modelo, ordem de processamento e política de proteção. Registrar antes da medição as faixas de frequência, o tratamento de ausência, os comparadores, os limites de custo e os critérios científicos que o PO aprovar. A coorte de uso único continua com sua autorização consumida.
+- Formar os candidatos sem acesso ao gabarito. Depois, usar o gabarito externo para medir recuperação do parceiro verdadeiro no conjunto elegível, com denominadores explícitos por frequência e completude. Separar a recuperação de blocking das decisões do scorer.
+- Comparar candidatos por fonte, distribuição do número de rivais, pares avaliados, leituras SQL, RSS e tempo. Medir falsas associações entre as aceitações (FDR), verdadeiras associações perdidas, fusões indevidas e alteração de referências já estabelecidas. Reportar contagens e incerteza, inclusive quando não houver falso aceite observado.
+- Se a opção mudar candidatos, submeter ao PO a decisão sobre nova calibração e avaliação independente. Qualquer execução de TRAIN, VALIDATION ou TEST científico, alteração do blocking, do vencedor #38 ou de seus parâmetros permanece reservada. O E2E DEV segue com o modelo vigente.
+
+**Situação.** Projeto documental entregue para deliberação. Opção de produto, ativação e orçamento produtivo permanecem pendentes. [Mandato e matérias reservadas ao PO](Decisao_GOV_V9_Mandato_4_2_Autonomia_20261130.md)
+
 ### Retomada física do §4.3 em 30/11 — replay DEV de 1.000 pessoas
 
 **MEDIDO na master 77e60b330dc1b01bda4a677f38291243bc9f2d27.** A tentativa 46482998691/1 passou pela admissão, isolamento, contratos estáticos, ZIP do Apoio e limpeza. O recibo confirmou a entrega pequena com replay D8, sete respostas da Resultado.Api e três negativas auditadas da busca semicega. O harness verificou os totais de Bronze, Silver, itens processados, Gold e Serving do lote de 1.000 e encerrou com código 45 na comparação seguinte. O recibo existente reúne cinco condições nesse código. A causa específica continua indeterminada. Os marcos de núcleo e integral continuam pendentes. [Tentativa original](https://github.com/lucianox777/Jornada/actions/runs/46482998691/attempts/1) · [Checkpoint](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7287787989)
