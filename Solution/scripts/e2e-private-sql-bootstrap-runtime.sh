@@ -14,7 +14,11 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 python3 scripts/e2e-private-sql-runtime-preflight.py
 export JORNADA_WORKERS_E2E_ID="ci${GITHUB_RUN_ID}${GITHUB_RUN_ATTEMPT}"
+set +x
+umask 077
 export JORNADA_WORKERS_E2E_SQL_PASSWORD="Aa9!$(openssl rand -hex 24)"
+printf '::add-mask::%s\n' "$JORNADA_WORKERS_E2E_SQL_PASSWORD"
+printf '%s\n' "$JORNADA_WORKERS_E2E_SQL_PASSWORD" >> "$RUNNER_TEMP/jornada-ci-sql-markers"
 PROJECT="jornada-workers-e2e-${JORNADA_WORKERS_E2E_ID}"
 [[ "$JORNADA_WORKERS_E2E_ID" =~ ^[a-z0-9]{8,32}$ ]] || die 'invalid sandbox name'
 COMPOSE="$ROOT/install/console-dev-e2e/docker-compose.workers.yml"

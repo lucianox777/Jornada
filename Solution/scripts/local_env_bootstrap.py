@@ -74,6 +74,12 @@ def ensure_local_env(
     # 192 bits aleatórios + prefixo fixo de complexidade para SQL Server:
     # maiúscula, minúscula, dígito e caracteres especiais garantidos.
     password = "Jd!A9_" + secrets.token_hex(24)
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        print(f"::add-mask::{password}", file=sys.stderr, flush=True)
+        registry = Path(os.environ["RUNNER_TEMP"]) / "jornada-ci-sql-markers"
+        fd = os.open(registry, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+        with os.fdopen(fd, "a", encoding="ascii") as markers:
+            markers.write(password + "\n")
     created = content.replace(
         old_password_line,
         "JORNADA_SQL_SA_PASSWORD=" + password,

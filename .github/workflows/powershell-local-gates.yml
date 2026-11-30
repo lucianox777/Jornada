@@ -707,12 +707,13 @@ jobs:
       - name: Execute DDL upgrade gate through PowerShell
         shell: pwsh
         run: |
-          Copy-Item .env.example .env
+          python scripts/local_env_bootstrap.py
+          if ($LASTEXITCODE -ne 0) { throw "SQL environment bootstrap failed." }
           ./scripts/local-ddl-upgrade.ps1
 
       - name: Upload DDL PowerShell evidence
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: ./.github/actions/upload-sql-evidence
         with:
           name: powershell-ddl-upgrade-evidence
           path: Solution/.local/ddl-upgrade

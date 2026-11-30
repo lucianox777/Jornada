@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
 SQLCMD = "/opt/mssql-tools18/bin/sqlcmd"
-RUN_ID = "$" + "{{ github.run_id }}"
+START = ROOT / "Solution/scripts/local-ci-start-sql.sh"
 
 
 def job_body(source: str, name: str) -> str:
@@ -24,20 +24,10 @@ def job_body(source: str, name: str) -> str:
     return rest[: next_job.start()] if next_job else rest
 
 
-def check_job(source: str, name: str, suffix: str, expected_calls: int) -> None:
+def check_job(source: str, name: str, expected_calls: int) -> None:
     body = job_body(source, name)
-    per_run = f"Jornada_{RUN_ID}!{suffix}"
-    if (
-        f"JORNADA_SQL_SA_PASSWORD: '{per_run}'" not in body
-        or f"MSSQL_SA_PASSWORD: '{per_run}'" not in body
-    ):
-        raise AssertionError(f"{name}: Docker service and job must share a per-run password")
-
-    health = [line.strip() for line in body.splitlines() if "--health-cmd" in line]
-    if len(health) != 1 or (
-        "SQLCMDPASSWORD=$MSSQL_SA_PASSWORD " + SQLCMD
-    ) not in health[0] or "-P " in health[0]:
-        raise AssertionError(f"{name}: readiness must use its own SQL environment")
+    if f'local-ci-start-sql.sh" {name}' not in body or "    services:" in body:
+        raise AssertionError(f"{name}: missing privately provisioned SQL service")
 
     sql_lines = [
         line.strip()
@@ -63,8 +53,8 @@ def check_job(source: str, name: str, suffix: str, expected_calls: int) -> None:
 
 
 def check(source: str) -> None:
-    check_job(source, "integration-sql", "Sql", 10)
-    check_job(source, "harness-smoke", "HarnessSql", 15)
+    check_job(source, "integration-sql", 10)
+    check_job(source, "harness-smoke", 15)
 
 
 def self_test(source: str) -> None:
@@ -73,14 +63,7 @@ def self_test(source: str) -> None:
             '-e SQLCMDPASSWORD "$CID"',
             '-e "SQLCMDPASSWORD=$JORNADA_SQL_SA_PASSWORD" "$CID"',
         ),
-        (
-            "SQLCMDPASSWORD=$MSSQL_SA_PASSWORD " + SQLCMD,
-            SQLCMD + ' -P "$MSSQL_SA_PASSWORD"',
-        ),
-        (
-            "JORNADA_SQL_SA_PASSWORD: 'Jornada_" + RUN_ID + "!Sql'",
-            "JORNADA_WRONG_SQL_ENV: 'Jornada_" + RUN_ID + "!Sql'",
-        ),
+        ('local-ci-start-sql.sh" integration-sql', 'local-ci-start-sql.sh" wrong-job'),
     )
     for original, replacement in mutants:
         changed = source.replace(original, replacement, 1)
@@ -97,4 +80,8 @@ if __name__ == "__main__":
     source = WORKFLOW.read_text(encoding="utf-8")
     check(source)
     self_test(source)
-    print("CI SQLCMD CREDENTIAL TRANSPORT: OK (25 SQL calls and 2 health checks)")
+    boot = START.read_text()
+    health = [line for line in boot.splitlines() if "sqlcmd " in line]
+    assert len(health) == 1 and 'export SQLCMDPASSWORD="$MSSQL_SA_PASSWORD"' in health[0]
+    assert "-P " not in health[0] and "-Q " in health[0]
+    print("CI SQLCMD CREDENTIAL TRANSPORT: OK (25 SQL calls and shared readiness check)")
