@@ -1532,10 +1532,14 @@ public sealed class ProcessorRepositoryTests
         await using var connection = new SqlConnection(connectionString);
         await connection.OpenAsync();
 
+        Guid? templateDelivery = null;
+
         async Task DeliverAsync(ParsedPerson content, int day, string deliveryKey = "REGULAR", int seconds = 0)
         {
-            await CreatePendingFactualBatchCloneAsync(connectionString, key + "-" + deliveryKey, january.AddDays(day - 1).AddSeconds(seconds));
-            var batch = await repository.ReserveNextAsync(CancellationToken.None)
+            var delivery = await CreatePendingFactualBatchCloneAsync(connectionString, key + "-" + deliveryKey,
+                january.AddDays(day - 1).AddSeconds(seconds), isolatedSystem: templateDelivery is null, templateDelivery: templateDelivery);
+            templateDelivery ??= delivery;
+            var batch = await repository.ReserveNextAsync(key, TimeSpan.FromMinutes(2), delivery, CancellationToken.None)
                 ?? throw new InvalidOperationException("Lote de teste indisponível.");
             var manifest = new IngestionPackageManifest(2, batch.PessoaSchemaVersao, batch.CodigoSistemaOrigem,
                 batch.Natureza, batch.CodigoTipo, batch.TipoVersao, batch.DataReferencia);
@@ -1633,7 +1637,7 @@ public sealed class ProcessorRepositoryTests
 
         // Lote de confirmação sem observação e sem recibo. Preservar toda a
         // Silver e todos os itens anteriores para exercitar a lacuna invisível.
-        await CreatePendingFactualBatchCloneAsync(connectionString, key, january.AddDays(24));
+        await CreatePendingFactualBatchCloneAsync(connectionString, key, january.AddDays(24), templateDelivery: templateDelivery);
         using var missing = connection.CreateCommand();
         missing.CommandText = """
             DECLARE @lote uniqueidentifier=(
@@ -1682,10 +1686,14 @@ public sealed class ProcessorRepositoryTests
         var first = new ParsedPerson(prefix + "A", prefix + "A", new string('a', 64), null,
             null, "SEM_CPF", "Pessoa A", new DateOnly(1980, 1, 1), "Mae A", [], []);
         var second = first with { IdPessoaEntrega = prefix + "B", CodigoPessoaOrigem = prefix + "B", NomeCompleto = "Pessoa B" };
+        Guid? templateDelivery = null;
         foreach (var version in new[] { 1, 2 })
         {
-            await CreatePendingFactualBatchCloneAsync(cs, prefix, new DateTimeOffset(2026, 1, version, 0, 0, 0, TimeSpan.Zero));
-            var batch = await repository.ReserveNextAsync(CancellationToken.None)
+            var delivery = await CreatePendingFactualBatchCloneAsync(cs, prefix,
+                new DateTimeOffset(2026, 1, version, 0, 0, 0, TimeSpan.Zero),
+                isolatedSystem: templateDelivery is null, templateDelivery: templateDelivery);
+            templateDelivery ??= delivery;
+            var batch = await repository.ReserveNextAsync(prefix, TimeSpan.FromMinutes(2), delivery, CancellationToken.None)
                 ?? throw new InvalidOperationException("Lote de teste indisponível.");
             var manifest = new IngestionPackageManifest(2, batch.PessoaSchemaVersao, batch.CodigoSistemaOrigem,
                 batch.Natureza, batch.CodigoTipo, batch.TipoVersao, batch.DataReferencia);
@@ -1798,7 +1806,7 @@ public sealed class ProcessorRepositoryTests
         await cmd.ExecuteNonQueryAsync();
     }
 
-    internal static async Task<Guid> CreatePendingFactualBatchCloneAsync(string connectionString, string idempotencyKey, DateTimeOffset? referenceDate = null, bool isolatedSystem = false)
+    internal static async Task<Guid> CreatePendingFactualBatchCloneAsync(string connectionString, string idempotencyKey, DateTimeOffset? referenceDate = null, bool isolatedSystem = false, Guid? templateDelivery = null)
     {
         await using var connection = new SqlConnection(connectionString);
         await connection.OpenAsync();
@@ -1807,7 +1815,7 @@ public sealed class ProcessorRepositoryTests
             DECLARE @template UNIQUEIDENTIFIER=(
                 SELECT TOP(1) e.entrega_id
                 FROM ingestao.entrega e
-                WHERE e.natureza='BENEFICIO'
+                WHERE e.natureza='BENEFICIO' AND (@templateDelivery IS NULL OR e.entrega_id=@templateDelivery)
                 ORDER BY e.recebido_em,e.entrega_id);
             IF @template IS NULL THROW 51298,'Fixture sem Entrega factual BENEFICIO.',1;
 
@@ -1849,6 +1857,7 @@ public sealed class ProcessorRepositoryTests
             VALUES(NEWID(),@entrega,1,1,0,0,'PENDENTE');
             SELECT @entrega;
             """;
+        command.Parameters.Add("@templateDelivery", System.Data.SqlDbType.UniqueIdentifier).Value = (object?)templateDelivery ?? DBNull.Value;
         command.Parameters.AddWithValue("@isolated", isolatedSystem);
         command.Parameters.Add("@reference_date", System.Data.SqlDbType.DateTimeOffset).Value = (object?)referenceDate ?? DBNull.Value;
         command.Parameters.AddWithValue("@idempotency", idempotencyKey + "-" + Guid.NewGuid().ToString("N"));

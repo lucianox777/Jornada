@@ -1,5 +1,6 @@
 using Microsoft.Data.SqlClient;
 using System.Data;
+using SourceFixture = Jornada.Tests.Integration.LinkageProgressivePublicationSqlServerTests.SourceFixture;
 using System.Globalization;
 using Jornada.Operational.Sql;
 
@@ -19,7 +20,11 @@ public sealed class DT10PublicationEvidenceSqlServerTests
         await setup.OpenAsync();
         await PrepareAsync(setup);
         var model = await ReadModelAsync(setup);
-        var sources = await ReadProvisionalSourcesAsync(setup, 2);
+        var sources = new List<SourceFixture>
+        {
+            await LinkageProgressivePublicationSqlServerTests.ProcessProvisionalSourceAsync(setup, cs),
+            await LinkageProgressivePublicationSqlServerTests.ProcessProvisionalSourceAsync(setup, cs)
+        };
         Assert.That(sources, Has.Count.EqualTo(2));
 
         var runA = Guid.NewGuid();
@@ -76,7 +81,7 @@ public sealed class DT10PublicationEvidenceSqlServerTests
         await setup.OpenAsync();
         await PrepareAsync(setup);
         var model = await ReadModelAsync(setup);
-        var source = (await ReadProvisionalSourcesAsync(setup, 1)).Single();
+        var source = await LinkageProgressivePublicationSqlServerTests.ProcessProvisionalSourceAsync(setup, cs);
         var target = await ReadEstablishedTargetAsync(setup, source.InitialUuid);
 
         var runReference = Guid.NewGuid();
@@ -361,13 +366,21 @@ public sealed class DT10PublicationEvidenceSqlServerTests
     {
         await using var header = connection.CreateCommand();
         header.CommandText = """
+            SET XACT_ABORT ON;
+            BEGIN TRANSACTION;
             INSERT identidade.linkage_run(
                 linkage_run_id,modelo_id,modelo_versao,tipo_run,status,limite_solicitado,escopo_json,batch_size,max_parallelism,
                 pessoa_observacao_id_high_watermark,registros_elegiveis,avaliados,resolvidos,nao_resolvidos,conflitos,
                 sem_candidato_no_bloco,solicitado_por,motivo,correlation_id,iniciado_em)
-            VALUES(@run,@model,@version,N'FULL',N'EXECUTANDO',@count,N'{"test":"dt10-evidence"}',@count,1,
+            VALUES(@run,@model,@version,N'FULL',N'PREPARANDO',@count,N'{"test":"dt10-evidence"}',@count,1,
                    @high,@count,@count,@resolved,@unresolved,0,@noCandidate,N'CI',N'DT10 evidence',NEWID(),SYSUTCDATETIME());
+            INSERT identidade.linkage_run_item(linkage_run_id,pessoa_observacao_id)
+            SELECT @run,id FROM OPENJSON(@universe) WITH (id bigint '$');
+            EXEC identidade.sp_capturar_vigencia_cadastral_linkage @run;
+            UPDATE identidade.linkage_run SET status=N'EXECUTANDO' WHERE linkage_run_id=@run;
+            COMMIT;
             """;
+        header.Parameters.AddWithValue("@universe", System.Text.Json.JsonSerializer.Serialize(sources.Select(source => source.ObservationId)));
         header.Parameters.AddWithValue("@run", run);
         header.Parameters.AddWithValue("@model", model.ModelId);
         header.Parameters.AddWithValue("@version", model.Version);
@@ -380,12 +393,6 @@ public sealed class DT10PublicationEvidenceSqlServerTests
 
         foreach (var source in sources)
         {
-            await using var item = connection.CreateCommand();
-            item.CommandText = "INSERT identidade.linkage_run_item(linkage_run_id,pessoa_observacao_id) VALUES(@run,@obs);";
-            item.Parameters.AddWithValue("@run", run);
-            item.Parameters.AddWithValue("@obs", source.ObservationId);
-            await item.ExecuteNonQueryAsync();
-
             await using var result = connection.CreateCommand();
             result.CommandText = publication.Kind == "NOVA_IDENTIDADE" ? """
                 INSERT identidade.linkage_resultado(
@@ -464,7 +471,6 @@ public sealed class DT10PublicationEvidenceSqlServerTests
         return cs!;
     }
 
-    private sealed record SourceFixture(long ObservationId, long SourceId, Guid InitialUuid);
     private sealed record ModelFixture(Guid ModelId, int Version);
     private sealed record PublishOutcome(int? ErrorNumber);
     private sealed record Publication(string Kind, Guid? Target)
