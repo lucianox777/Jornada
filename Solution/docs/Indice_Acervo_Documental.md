@@ -1,3 +1,5 @@
+> **30/11 — [Mandato §4.2 e autonomia após a Fase A](Decisao_GOV_V9_Mandato_4_2_Autonomia_20261130.md).** DECIDIDO pelo PO. Precedência delimitada pelo item 8, incluindo a #1948, o INCREMENTAL DEV e o ensaio sintético condicionado. Parada global §9.c registrada durante a reconciliação da #1853.
+
 > **PO 29/11/2026 — [vigência cadastral, 51835 e idempotência](Decisao_GOV_V9_Vigencia_Cadastral_51835_20261129.md).** Complemento de 29/11, decisão sobre ausência unilateral, rastreio das três saídas do Processor e exceções nas cargas sintéticas. Inclui precedência de A3 e restrição de retenção até A7.
 
 > **29/11 — [51835 classificado na reprodução](Decisao_GOV_V9_51835_Investigacao_Causal_20261128.md#resultado-causal-medido-em-2911).** Run 46215909925/1, autorização consumida. Uma origem, duas versões, candidato falso anterior rejeitado, líder sem candidato. Decisão funcional pendente do PO.

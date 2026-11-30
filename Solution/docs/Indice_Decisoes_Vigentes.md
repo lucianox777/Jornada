@@ -1,3 +1,5 @@
+> **30/11 — [Mandato §4.2 e autonomia após a Fase A](Decisao_GOV_V9_Mandato_4_2_Autonomia_20261130.md).** DECIDIDO pelo PO. Precedência delimitada pelo item 8, incluindo a #1948, o INCREMENTAL DEV e o ensaio sintético condicionado. Parada global §9.c registrada durante a reconciliação da #1853.
+
 > **30/11 — [Fase A validada em DEV e reconciliação §4.2](Relatorio_V9_Ensaio_10k_20261125.md#encerramento-da-fase-a-em-dev-e-reconciliação-do-caminho-crítico).** DECIDIDO PELO EXECUTOR POR DELEGAÇÃO. A master c5be87f19 passou pelos gates pós-merge após a correção da #1949. Os dois FAILs históricos de escala permanecem registrados. Dados reais seguem bloqueados pelo INCREMENTAL e por P_FIRST_BIRTH_YEAR. O núcleo e o integral têm aceites pendentes próprios.
 
 > **30/11 — [correção de evidência pós-merge da #1940](Decisao_GOV_V9_Vigencia_Cadastral_51835_20261129.md#incidente-pós-merge-da-fase-a--30112026).** DECIDIDO PELO EXECUTOR POR DELEGAÇÃO. Conciliar o verificador DT-06 com as 77 migrações e preparar os testes DT-10 sob o contrato de vigência com captura transacional e sistemas de origem isolados. Preservar o FAIL da master 354dec0f0 e o bloqueio de produção.
