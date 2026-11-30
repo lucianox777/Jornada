@@ -1,6 +1,8 @@
 import gzip
 import importlib.util
 import os
+import re
+import sys
 from pathlib import Path
 import subprocess
 import tempfile
@@ -43,6 +45,18 @@ fi
                                 and masks[1].startswith("::add-mask::") and value in masks[1])
                 self.assertFalse(value in result.stderr)
         self.assertTrue(values[0] != values[1])
+
+    def test_verbose_bootstrap_suite_keeps_generated_values_private(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            env = dict(os.environ, GITHUB_ACTIONS="true", RUNNER_TEMP=tmp)
+            result = subprocess.run([sys.executable, str(SCRIPTS / "test_local_env_bootstrap.py"), "-v"],
+                                    capture_output=True, env=env)
+            self.assertEqual(result.returncode, 0, "Bootstrap suite failed")
+            output = result.stdout + result.stderr
+            self.assertFalse(bool(re.search(rb"Jd!A9_[a-f0-9]{48}", output)),
+                             "Bootstrap fixture wrote a generated value to the test transcript")
+            self.assertFalse((Path(tmp) / "jornada-ci-sql-markers").exists(),
+                             "Bootstrap fixture registered values in the enclosing job")
 
     def test_evidence_rejects_markers_in_raw_and_compressed_content(self):
         marker = b"synthetic-ci-marker"
