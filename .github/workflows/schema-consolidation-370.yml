@@ -87,7 +87,7 @@ jobs:
       - name: Wait for SQL Server
         run: |
           for i in $(seq 1 60); do
-            sqlcmd -S localhost -C -Q 'SELECT 1' >/dev/null 2>&1 && exit 0
+            sqlcmd -S 127.0.0.1 -l 2 -C -Q 'SELECT 1' >/dev/null 2>&1 && exit 0
             sleep 2
           done
           exit 1
@@ -96,33 +96,33 @@ jobs:
         working-directory: Solution
         run: |
           set -euo pipefail
-          sqlcmd -S localhost -C -b -Q "CREATE DATABASE JornadaSchema370;"
-          sqlcmd -S localhost -C -b -d JornadaSchema370 -i database/Jornada_Fase1_v3.70.sql
-          sqlcmd -S localhost -C -b -d JornadaSchema370 -i database/Jornada_Fase1_v3.70.sql
-          result=$(sqlcmd -S localhost -C -b -d JornadaSchema370 -W -h -1 -Q "SET NOCOUNT ON; SELECT CONVERT(nvarchar(32),(SELECT value FROM sys.extended_properties WHERE class=0 AND name=N'Jornada.SolutionSchema'));" | tr -d '[:space:]')
+          sqlcmd -S 127.0.0.1 -C -b -Q "CREATE DATABASE JornadaSchema370;"
+          sqlcmd -S 127.0.0.1 -C -b -d JornadaSchema370 -i database/Jornada_Fase1_v3.70.sql
+          sqlcmd -S 127.0.0.1 -C -b -d JornadaSchema370 -i database/Jornada_Fase1_v3.70.sql
+          result=$(sqlcmd -S 127.0.0.1 -C -b -d JornadaSchema370 -W -h -1 -Q "SET NOCOUNT ON; SELECT CONVERT(nvarchar(32),(SELECT value FROM sys.extended_properties WHERE class=0 AND name=N'Jornada.SolutionSchema'));" | tr -d '[:space:]')
           test "$result" = '3.70'
 
       - name: Prove base 3.69 plus manifest upgrade
         working-directory: Solution
         env:
-          JORNADA_SQL_SERVER: localhost
+          JORNADA_SQL_SERVER: 127.0.0.1
           JORNADA_SQL_DATABASE: JornadaSchemaUpgrade369
         run: |
           set -euo pipefail
-          sqlcmd -S localhost -C -b -Q "CREATE DATABASE JornadaSchemaUpgrade369;"
-          sqlcmd -S localhost -C -b -d JornadaSchemaUpgrade369 -i database/Jornada_Fase1.sql
+          sqlcmd -S 127.0.0.1 -C -b -Q "CREATE DATABASE JornadaSchemaUpgrade369;"
+          sqlcmd -S 127.0.0.1 -C -b -d JornadaSchemaUpgrade369 -i database/Jornada_Fase1.sql
           bash scripts/apply-migrations.sh
           bash scripts/apply-migrations.sh
-          result=$(sqlcmd -S localhost -C -b -d JornadaSchemaUpgrade369 -W -h -1 -Q "SET NOCOUNT ON; SELECT CONVERT(nvarchar(32),(SELECT value FROM sys.extended_properties WHERE class=0 AND name=N'Jornada.SolutionSchema'));" | tr -d '[:space:]')
+          result=$(sqlcmd -S 127.0.0.1 -C -b -d JornadaSchemaUpgrade369 -W -h -1 -Q "SET NOCOUNT ON; SELECT CONVERT(nvarchar(32),(SELECT value FROM sys.extended_properties WHERE class=0 AND name=N'Jornada.SolutionSchema'));" | tr -d '[:space:]')
           test "$result" = '3.70'
 
       - name: Prove flattened Windows-bundle DDL
         working-directory: Solution
         run: |
           set -euo pipefail
-          sqlcmd -S localhost -C -b -Q "CREATE DATABASE JornadaSchemaBundle;"
-          sqlcmd -S localhost -C -b -d JornadaSchemaBundle -i .local/schema/Jornada_Fase1_flat.sql
-          result=$(sqlcmd -S localhost -C -b -d JornadaSchemaBundle -W -h -1 -Q "SET NOCOUNT ON; SELECT CONVERT(nvarchar(32),(SELECT value FROM sys.extended_properties WHERE class=0 AND name=N'Jornada.SolutionSchema'));" | tr -d '[:space:]')
+          sqlcmd -S 127.0.0.1 -C -b -Q "CREATE DATABASE JornadaSchemaBundle;"
+          sqlcmd -S 127.0.0.1 -C -b -d JornadaSchemaBundle -i .local/schema/Jornada_Fase1_flat.sql
+          result=$(sqlcmd -S 127.0.0.1 -C -b -d JornadaSchemaBundle -W -h -1 -Q "SET NOCOUNT ON; SELECT CONVERT(nvarchar(32),(SELECT value FROM sys.extended_properties WHERE class=0 AND name=N'Jornada.SolutionSchema'));" | tr -d '[:space:]')
           test "$result" = '3.70'
 
       - name: Require identical schema fingerprints for all installation paths
@@ -131,7 +131,7 @@ jobs:
           set -euo pipefail
           mkdir -p .local/schema/fingerprints
           for db in JornadaSchema370 JornadaSchemaUpgrade369 JornadaSchemaBundle; do
-            sqlcmd -S localhost -C -b -d "$db" -W -h -1 -i database/Jornada_Dev_DdlFingerprint.sql \
+            sqlcmd -S 127.0.0.1 -C -b -d "$db" -W -h -1 -i database/Jornada_Dev_DdlFingerprint.sql \
               | sed '/^[[:space:]]*$/d' > ".local/schema/fingerprints/$db.txt"
           done
           diff -u .local/schema/fingerprints/JornadaSchema370.txt .local/schema/fingerprints/JornadaSchemaUpgrade369.txt
@@ -171,28 +171,28 @@ jobs:
         working-directory: Solution
         run: |
           set -euo pipefail
-          sqlcmd -S localhost -C -b -Q "CREATE DATABASE JornadaSchemaIncomplete;"
-          sqlcmd -S localhost -C -b -d JornadaSchemaIncomplete -i database/Jornada_Fase1.sql
-          result=$(sqlcmd -S localhost -C -b -d JornadaSchemaIncomplete -W -h -1 -Q "SET NOCOUNT ON; SELECT CONVERT(nvarchar(32),(SELECT value FROM sys.extended_properties WHERE class=0 AND name=N'Jornada.SolutionSchema'));" | tr -d '[:space:]')
+          sqlcmd -S 127.0.0.1 -C -b -Q "CREATE DATABASE JornadaSchemaIncomplete;"
+          sqlcmd -S 127.0.0.1 -C -b -d JornadaSchemaIncomplete -i database/Jornada_Fase1.sql
+          result=$(sqlcmd -S 127.0.0.1 -C -b -d JornadaSchemaIncomplete -W -h -1 -Q "SET NOCOUNT ON; SELECT CONVERT(nvarchar(32),(SELECT value FROM sys.extended_properties WHERE class=0 AND name=N'Jornada.SolutionSchema'));" | tr -d '[:space:]')
           test "$result" != '3.70'
 
       - name: Prove migration ledger, reentry and checksum fail-closed from v3.65
         working-directory: Solution
         env:
-          JORNADA_SQL_SERVER: localhost
+          JORNADA_SQL_SERVER: 127.0.0.1
           JORNADA_SQL_DATABASE: JornadaMigrationLedger
         run: |
           set -euo pipefail
-          sqlcmd -S localhost -C -b -Q "CREATE DATABASE JornadaMigrationLedger;"
-          sqlcmd -S localhost -C -b -d JornadaMigrationLedger -i database/baselines/Jornada_Fase1_v3.65.sql
+          sqlcmd -S 127.0.0.1 -C -b -Q "CREATE DATABASE JornadaMigrationLedger;"
+          sqlcmd -S 127.0.0.1 -C -b -d JornadaMigrationLedger -i database/baselines/Jornada_Fase1_v3.65.sql
 
           bash scripts/apply-migrations.sh
           bash scripts/apply-migrations.sh
 
           expected_count=$(python3 scripts/schema-manifest.py --print-count)
-          ledger_count=$(sqlcmd -S localhost -C -b -d JornadaMigrationLedger -W -h -1 -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM jornada.schema_migration;" | tr -d '[:space:]')
+          ledger_count=$(sqlcmd -S 127.0.0.1 -C -b -d JornadaMigrationLedger -W -h -1 -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM jornada.schema_migration;" | tr -d '[:space:]')
           test "$ledger_count" = "$expected_count"
-          schema=$(sqlcmd -S localhost -C -b -d JornadaMigrationLedger -W -h -1 -Q "SET NOCOUNT ON; SELECT CONVERT(nvarchar(32),(SELECT value FROM sys.extended_properties WHERE class=0 AND name=N'Jornada.SolutionSchema'));" | tr -d '[:space:]')
+          schema=$(sqlcmd -S 127.0.0.1 -C -b -d JornadaMigrationLedger -W -h -1 -Q "SET NOCOUNT ON; SELECT CONVERT(nvarchar(32),(SELECT value FROM sys.extended_properties WHERE class=0 AND name=N'Jornada.SolutionSchema'));" | tr -d '[:space:]')
           test "$schema" = '3.70'
 
           probe=database/migrations/20260907_Cpf_Ancora.sql

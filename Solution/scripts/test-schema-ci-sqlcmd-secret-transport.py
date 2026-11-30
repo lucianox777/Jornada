@@ -37,7 +37,7 @@ def check(source: str) -> None:
         raise AssertionError("Environment and container dumps are not allowed")
     if "path: Solution/.local/schema" not in source or source.count("uses: actions/upload-artifact@") != 1:
         raise AssertionError("Only the inspected schema directory may be uploaded")
-    sql_calls = re.findall(r"\bsqlcmd -S localhost\b", source)
+    sql_calls = re.findall(r"\bsqlcmd -S 127\.0\.0\.1\b", source)
     if len(sql_calls) != 19 or source.count("bash scripts/apply-migrations.sh") != 5:
         raise AssertionError("Schema SQL command or migration coverage changed")
     for required in (
