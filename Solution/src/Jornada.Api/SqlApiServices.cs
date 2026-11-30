@@ -140,15 +140,29 @@ internal sealed class SqlIngestionService(IOperationalSqlAdapter connections, IB
                 {
                     existing.Transaction = tx;
                     existing.CommandText = """
-                        SELECT TOP(1) e.entrega_id,e.payload_sha256,e.bytes_recebidos,e.status,e.recebido_em,
-                                      g.codigo,e.natureza,tr.codigo
+                        -- A chave existente tem precedência, inclusive quando o histórico inclui ZIPs repetidos.
+                        DECLARE @original nvarchar(200) = @idempotency_key, @id uniqueidentifier;
+                        SELECT @original = chave_original FROM ingestao.entrega_chave_reenvio WITH (READCOMMITTEDLOCK)
+                        WHERE gestor_id=@gestor_id AND chave_reenvio=@idempotency_key;
+                        SELECT @id = entrega_id FROM ingestao.entrega WITH (READCOMMITTEDLOCK)
+                        WHERE gestor_id=@gestor_id AND idempotency_key=@original;
+
+                        DECLARE @nova_chave bit = IIF(@id IS NULL, 1, 0);
+                        IF @id IS NULL
+                            SELECT TOP (1) @id = entrega_id FROM ingestao.entrega WITH (READCOMMITTEDLOCK)
+                            WHERE gestor_id=@gestor_id AND payload_sha256=@sha
+                            ORDER BY recebido_em, entrega_id;
+
+                        SELECT e.entrega_id,e.payload_sha256,e.bytes_recebidos,e.status,e.recebido_em,
+                               g.codigo,e.natureza,tr.codigo,@nova_chave,e.idempotency_key
                         FROM ingestao.entrega e WITH (UPDLOCK,HOLDLOCK)
                         JOIN ref.gestor g ON g.gestor_id=e.gestor_id
                         LEFT JOIN ref.tipo_registro tr ON tr.tipo_registro_id=e.tipo_registro_id
                             AND tr.gestor_id=e.gestor_id AND tr.natureza=e.natureza
-                        WHERE e.gestor_id=@gestor_id AND e.idempotency_key=@idempotency_key;
+                        WHERE e.gestor_id=@gestor_id AND e.entrega_id=@id;
                         """;
                     existing.Parameters.AddWithValue("@gestor_id", resolved.GestorId);
+                    existing.Parameters.Add(new SqlParameter("@sha", SqlDbType.Char, 64) { Value = sha256 });
                     existing.Parameters.Add(new SqlParameter("@idempotency_key", SqlDbType.NVarChar, 200) { Value = idempotencyKey });
                     await using var reader = await existing.ExecuteReaderAsync(ct);
                     if (await reader.ReadAsync(ct))
@@ -166,11 +180,26 @@ internal sealed class SqlIngestionService(IOperationalSqlAdapter connections, IB
                         var existingBytes = reader.GetInt64(2);
                         var existingStatus = reader.GetString(3);
                         var existingReceived = reader.GetDateTimeOffset(4);
+                        var requiresAlias = reader.GetBoolean(8);
+                        var originalKey = reader.GetString(9);
                         await reader.DisposeAsync();
 
                         if (!string.Equals(existingHash, sha256, StringComparison.Ordinal) || existingBytes != packageBytes)
                             throw new IngestionConflictException("Idempotency-Key já utilizado para conteúdo diferente.");
 
+                        if (requiresAlias)
+                        {
+                            await using var alias = connection.CreateCommand();
+                            alias.Transaction = tx;
+                            alias.CommandText = """
+                                INSERT ingestao.entrega_chave_reenvio(gestor_id,chave_reenvio,chave_original)
+                                VALUES(@gestor,@reenvio,@original);
+                                """;
+                            alias.Parameters.AddWithValue("@gestor", resolved.GestorId);
+                            alias.Parameters.Add(new SqlParameter("@reenvio", SqlDbType.NVarChar, 200) { Value = idempotencyKey });
+                            alias.Parameters.Add(new SqlParameter("@original", SqlDbType.NVarChar, 200) { Value = originalKey });
+                            await alias.ExecuteNonQueryAsync(ct);
+                        }
                         await tx.CommitAsync(ct);
                         return new IngestionReceipt(existingId, existingStatus, existingHash, existingBytes, existingReceived);
                     }
@@ -366,8 +395,9 @@ internal sealed class SqlIngestionService(IOperationalSqlAdapter connections, IB
         await using var command = connection.CreateCommand();
         command.Transaction = tx;
         command.CommandText = """
+            -- Serializa a decisão chave/SHA do mesmo gestor desde a resolução do catálogo até o commit.
             SELECT g.gestor_id,gpv.gestor_pessoa_versao_id
-            FROM ref.gestor g
+            FROM ref.gestor g WITH (UPDLOCK,ROWLOCK)
             JOIN ref.gestor_pessoa_versao gpv ON gpv.gestor_id=g.gestor_id AND gpv.versao=@pessoa_versao
             WHERE g.codigo=@gestor AND g.ativo=1 AND gpv.status='ATIVA';
             """;

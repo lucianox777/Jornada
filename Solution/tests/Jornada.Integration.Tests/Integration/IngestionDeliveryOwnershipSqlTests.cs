@@ -40,18 +40,28 @@ public sealed class IngestionDeliveryOwnershipSqlTests
         var store = new FileSystemBronzeObjectStore(root);
         var service = new SqlIngestionService(new OperationalSqlAdapter(connectionString), store);
 
-        async Task<IngestionReceipt> Receive(AccessContext context, byte[] payload)
+        async Task<IngestionReceipt> Receive(AccessContext context, byte[] payload, string? requestKey = null)
         {
             var hash = Convert.ToHexString(SHA256.HashData(payload)).ToLowerInvariant();
             var name = $"ENTREGA_{gestor}_{manifest.CodigoSistemaOrigem}_v{manifest.FormatoVersao}_{hash}.zip";
             await using var stream = new MemoryStream(payload, writable: false);
-            return await service.ReceivePackageAsync(context, key, manifest, name, stream,
+            return await service.ReceivePackageAsync(context, requestKey ?? key, manifest, name, stream,
                 payload.LongLength, hash, CancellationToken.None);
         }
 
         try
         {
-            var created = await Receive(manager, bytes);
+            var firstWave = await Task.WhenAll(Receive(manager, bytes), Receive(manager, bytes, key + "-first"));
+            var created = firstWave[0];
+            Assert.That(firstWave[1], Is.EqualTo(created), "Duas primeiras submissões concorrentes devem produzir um único recibo.");
+            var secondKey = key + "-replay";
+            var alternateReplay = await Receive(manager, bytes, secondKey);
+            Assert.That(alternateReplay, Is.EqualTo(created), "D8: o mesmo gestor e ZIP retornam o recibo original.");
+            var concurrentKeys = new[] { key + "-parallel-a", key + "-parallel-b" };
+            var concurrentReplays = await Task.WhenAll(concurrentKeys.Select(k => Receive(manager, bytes, k)));
+            Assert.That(concurrentReplays, Is.All.EqualTo(created));
+            await Assert.ThatAsync(() => Receive(manager, bytes.Concat(new byte[] { 0 }).ToArray(), secondKey),
+                Throws.TypeOf<IngestionConflictException>());
             var replay = await Receive(owner, bytes);
             var managerReplay = await Receive(manager, bytes);
             var ownStatus = await service.GetStatusAsync(owner, created.EntregaId, CancellationToken.None);
@@ -96,6 +106,39 @@ public sealed class IngestionDeliveryOwnershipSqlTests
                     ? typeof(IngestionAccessDeniedException) : typeof(IngestionConflictException)));
             }
 
+            var legacyId = Guid.NewGuid();
+            await using (var legacy = new SqlConnection(connectionString))
+            {
+                await legacy.OpenAsync();
+                await using var copy = legacy.CreateCommand();
+                copy.CommandText = """
+                    SET XACT_ABORT ON;
+                    BEGIN TRANSACTION;
+                    INSERT ingestao.entrega(entrega_id,gestor_id,sistema_origem_id,gestor_pessoa_versao_id,natureza,
+                        tipo_registro_id,tipo_registro_versao_id,idempotency_key,payload_sha256,bytes_recebidos,status,
+                        data_referencia,recebido_em,ultima_atualizacao)
+                    SELECT @legacy,gestor_id,sistema_origem_id,gestor_pessoa_versao_id,natureza,tipo_registro_id,
+                        tipo_registro_versao_id,@key,payload_sha256,bytes_recebidos,status,data_referencia,
+                        DATEADD(second,1,recebido_em),DATEADD(second,1,ultima_atualizacao)
+                    FROM ingestao.entrega WHERE entrega_id=@id;
+                    INSERT bronze.entrega_arquivo(entrega_id,nome_arquivo,content_type,objeto_chave,payload_sha256,tamanho_bytes,recebido_em)
+                    SELECT @legacy,nome_arquivo,content_type,objeto_chave,payload_sha256,tamanho_bytes,DATEADD(second,1,recebido_em)
+                    FROM bronze.entrega_arquivo WHERE entrega_id=@id;
+                    COMMIT;
+                    """;
+                copy.Parameters.AddWithValue("@legacy", legacyId);
+                copy.Parameters.AddWithValue("@id", created.EntregaId);
+                copy.Parameters.AddWithValue("@key", key + "-legacy");
+                await copy.ExecuteNonQueryAsync();
+            }
+            var oldKeyReceipt = await Receive(manager, bytes, key + "-legacy");
+            Assert.That(oldKeyReceipt.EntregaId, Is.EqualTo(legacyId));
+            Assert.That(await Receive(manager, bytes, key + "-unused"), Is.EqualTo(created));
+            var lookup = new SqlDeliveryFileLookup(new OperationalSqlAdapter(connectionString));
+            var filename = $"ENTREGA_{gestor}_{manifest.CodigoSistemaOrigem}_v{manifest.FormatoVersao}_{created.PayloadSha256}.zip";
+            Assert.That(await lookup.FindDeliveryByFileAsync(manager, filename, CancellationToken.None),
+                Is.EqualTo(new ResultadoCandidate(legacyId, 2)));
+
             await using var check = new SqlConnection(connectionString);
             await check.OpenAsync();
             await using var command = check.CreateCommand();
@@ -112,19 +155,19 @@ public sealed class IngestionDeliveryOwnershipSqlTests
         }
         finally
         {
-            // Delete only this test's new delivery; preserve the canonical seed and all other rows.
+            // Limit teardown to this fixture's unique keys, including the simulated historical row.
             await using var connection = new SqlConnection(connectionString);
             await connection.OpenAsync();
             await using var command = connection.CreateCommand();
             command.CommandText = """
                 BEGIN TRANSACTION;
-                DECLARE @id uniqueidentifier=(
-                    SELECT e.entrega_id FROM ingestao.entrega e
+                DECLARE @ids TABLE(id uniqueidentifier PRIMARY KEY);
+                INSERT @ids SELECT e.entrega_id FROM ingestao.entrega e
                     JOIN ref.gestor g ON g.gestor_id=e.gestor_id
-                    WHERE e.idempotency_key=@key AND g.codigo=@gestor);
-                DELETE FROM ingestao.lote WHERE entrega_id=@id;
-                DELETE FROM bronze.entrega_arquivo WHERE entrega_id=@id;
-                DELETE FROM ingestao.entrega WHERE entrega_id=@id;
+                    WHERE e.idempotency_key IN (@key, @key+'-first', @key+'-legacy') AND g.codigo=@gestor;
+                DELETE FROM ingestao.lote WHERE entrega_id IN (SELECT id FROM @ids);
+                DELETE FROM bronze.entrega_arquivo WHERE entrega_id IN (SELECT id FROM @ids);
+                DELETE FROM ingestao.entrega WHERE entrega_id IN (SELECT id FROM @ids);
                 COMMIT;
                 """;
             command.Parameters.AddWithValue("@key", key);
@@ -138,12 +181,15 @@ public sealed class IngestionDeliveryOwnershipSqlTests
     {
         using var output = new MemoryStream();
         using (var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            zip.Comment = Guid.NewGuid().ToString("N");
             foreach (var name in new[] { "manifest.json", "pessoas.jsonl", "registros.jsonl" })
             {
                 using var target = zip.CreateEntry(name, CompressionLevel.NoCompression).Open();
                 using var source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "fixtures", "ingestao", fixture, name));
                 source.CopyTo(target);
             }
+        }
         return output.ToArray();
     }
 

@@ -355,7 +355,7 @@ BronzeStorage v3.38: provider inicial `FileSystem`; chave lógica `sha256/ab/cd/
 
 ### Falhas da Bronze
 
-A persistência física ocorre antes do commit relacional e é protegida por lock compartilhado por SHA-256 contra o GC. Se o storage estiver indisponível, a API responde `503 Service Unavailable`, corpo com `codigo=BRONZE_STORAGE_INDISPONIVEL` e `Retry-After: 60`. Se um objeto canônico existente falhar na revalidação de tamanho/SHA-256, responde igualmente 503 com `codigo=BRONZE_INTEGRIDADE_DIVERGENTE`; não é erro de contrato do Gestor. O reenvio com a mesma `Idempotency-Key` é seguro.
+A persistência física ocorre antes do commit relacional e é protegida por lock compartilhado por SHA-256 contra o GC. Se o storage estiver indisponível, a API responde `503 Service Unavailable`, corpo com `codigo=BRONZE_STORAGE_INDISPONIVEL` e `Retry-After: 60`. Se um objeto canônico existente falhar na revalidação de tamanho/SHA-256, responde igualmente 503 com `codigo=BRONZE_INTEGRIDADE_DIVERGENTE`; não é erro de contrato do Gestor. O reenvio com a mesma `Idempotency-Key` é seguro. Para o mesmo gestor, reenviar os mesmos bytes do ZIP com outra chave também retorna a entrega original e o status atual. A nova chave passa a fazer referência a essa entrega. Reutilizar qualquer dessas chaves para outros bytes resulta em conflito (409). Um ZIP distinto continua sujeito às regras de retransmissão de cada item.
 
 Para maximizar deduplicação de bases integrais inalteradas, o gerador homologado deve produzir ZIP determinístico conforme o perfil de `DeterministicIngestionZipWriter` (ordem/nome/timestamp das entries e versão homologada do gerador/runtime). Mesma informação lógica em ZIP arbitrário não implica o mesmo SHA-256.
 

@@ -1,3 +1,5 @@
+> **30/11 — [D8 em DEV e compatibilidade do replay](Decisao_GOV_V9_Vigencia_Cadastral_51835_20261129.md#d8-em-dev--recibo-por-gestor-e-bytes-do-zip-30112026).** DECIDIDO PELO EXECUTOR POR DELEGAÇÃO. Preservar chaves históricas e associar as novas chaves do mesmo gestor e ZIP ao recibo original.
+
 > **30/11, 11h25 BRT — [contrato aditivo da #1853 e delegação](Decisao_GOV_V9_Mandato_4_2_Autonomia_20261130.md#decisão-do-po-de-3011-às-11h25-brt--contrato-aditivo-da-1853).** DECIDIDO pelo PO. A delegação condiciona futuras adições à retrocompatibilidade e à preservação das permissões, categorias de dados e fronteiras de acesso.
 
 > **30/11 — [Inventário §4.2 e dependência D8](Relatorio_V9_Ensaio_10k_20261125.md#inventário-de-execução-42-após-a-1951).** DECIDIDO PELO EXECUTOR POR DELEGAÇÃO. Retomar M1 na #1948 e reconciliar D8 antes do aceite de replay. Primeira frente #1853 conforme decisão do PO.
