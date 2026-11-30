@@ -79,7 +79,7 @@ def has_cross_origin_cpf_reference(origin, base, destination, source_bases, cpf_
                for other, refs in cpf_refs.items())
 
 
-def compare(waves, observed, runner, required_identities=1000):
+def compare(waves, observed, runner, required_identities=1000, include_fdr_groups=False):
     # A version is identified by manager + ZIP basename + opaque source ID.
     # A persistent origin is manager + opaque ID across the sealed waves.
     # Never collapse multiple versions to one observation or pass truth to FS.
@@ -130,6 +130,7 @@ def compare(waves, observed, runner, required_identities=1000):
     cpf_origins = Counter()
     cpf_refs = defaultdict(set)
     noncpf_associations = []
+    accepted_noncpf = []
     decisions = Counter()
     reasons = Counter()
     eligible = 0
@@ -181,6 +182,7 @@ def compare(waves, observed, runner, required_identities=1000):
             else:
                 require(published is not None and published == current,
                         "PUBLISHED_CURRENT_UUID_DIVERGENCE")
+                accepted_noncpf.append((key, current))
                 if result == "ASSOCIACAO_EXISTENTE":
                     noncpf_associations.append((key, current))
         actual[key] = current
@@ -203,7 +205,7 @@ def compare(waves, observed, runner, required_identities=1000):
     fused = sum(n > 1 for n in Counter(gold for _, gold in joint).values())
     split = sum(n > 1 for n in Counter(base for base, _ in joint).values())
     require(min(tp, fp, fn) >= 0, "PAIR_COUNTS_INVALID")
-    return {
+    report = {
         "schema": "V9_E2E_1K_VERSIONED_IDENTITY_CENSUS_V1", "scope": SCOPE,
         "status": "PASS" if fused == 0 and multi > 0 and cpf_cross > 0 else "FAIL",
         "runId": run_id, "winnerSha256": WINNER, "truthSha256ByWave": seals,
@@ -222,6 +224,29 @@ def compare(waves, observed, runner, required_identities=1000):
         "candidateEdgeScoreOracleVerified": False,
         "scientificCertified": False, "e2eSystemCertified": False
     }
+    if include_fdr_groups:
+        # Private handoff only. This is the same source-observation unit used
+        # by #38 after Resolve, grouped by the source base identity. Anchors
+        # and abstentions contribute zero accepted decisions.
+        truths_by_destination = defaultdict(set)
+        for key, destination in actual.items():
+            if destination is not None:
+                truths_by_destination[destination].add(expected[key])
+        contributions = {base: [0, 0] for base in set(expected.values())}
+        for key, destination in accepted_noncpf:
+            source = expected[key]
+            target_truths = truths_by_destination[destination]
+            index = 0 if target_truths == {source} else 1
+            contributions[source][index] += 1
+        require(len(contributions) == required_identities
+                and sum(a + b for a, b in contributions.values()) == len(accepted_noncpf),
+                "FDR_GROUP_RECONCILIATION")
+        report["_fdrGroups"] = [
+            {"BaseIdentityFingerprint": base, "TrueAccepted": counts[0],
+             "FalseAccepted": counts[1]}
+            for base, counts in sorted(contributions.items())
+        ]
+    return report
 
 
 def main():

@@ -1,5 +1,7 @@
 # Decisões canônicas de identidade e linkage — 29/09/2026
 
+> **PO 29/11/2026 — [vigência cadastral, 51835 e idempotência](Decisao_GOV_V9_Vigencia_Cadastral_51835_20261129.md).** DC-ID-01/02 reafirmadas. A recência rege o conteúdo da origem persistente. Prevalecem continuidade, âncoras e composição da identidade. A conferência semicega apoia a correção na Secretaria. Vínculos individuais governados ficam para conciliação dos mecanismos excepcionais.
+
 **Status: VIGENTE COMO DECISÃO DE ARQUITETURA; IMPLEMENTAÇÃO A ADEQUAR.** Fonte única para as decisões de identidade e linkage da candidata v5.00. Esta decisão posterior prevalece sobre passagens incompatíveis em ADRs, especificações candidatas anteriores, runbooks, snapshots, PRs abertos e testes legados. **Não altera retroativamente** a release selada, os documentos formalmente publicados nem dados/modelos ATIVOS. Consultar [índice vigente](Indice_Decisoes_Vigentes.md), [catálogo de vigência](Catalogo_Vigencia_Documental_20260929.md), [arquitetura](Arquitetura_Identidade_Linkage.md) e [estado comprovado](Estado_Atual_Projeto.md). Alterar esta decisão exige emenda explícita, datada e rastreável, não apenas modificar um exemplo ou teste.
 
 ## DC-ID-01 — Dois UUIDs, sem atribuição artificial
