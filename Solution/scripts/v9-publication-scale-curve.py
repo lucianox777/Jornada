@@ -313,8 +313,12 @@ def full10k_diagnostics(receipt, diag, extra):
         sql = runner_sql_metrics(receipt)
     except (KeyError, TypeError, ValueError):
         sql = dict(status="UNAVAILABLE")
+    physical = receipt.get("physicalFull")
+    peak = physical.get("processPeakWorkingSetBytes") if isinstance(physical, dict) else None
+    if type(peak) is not int or peak <= 0:
+        peak = None
     return dict(fullTimingMs=full_timing,exclusiveDiagnosticPhaseMs=phase_timing,
-                runnerAndHostCpu=cpu,runnerSql=sql)
+                runnerAndHostCpu=cpu,runnerSql=sql,runnerPeakWorkingSetBytes=peak)
 
 def assess_full10k_confirmation(receipt, member, diag, extra, sha, expected_profile):
     """Apply the PO gate to required FULL 10k evidence, using integer arithmetic only."""

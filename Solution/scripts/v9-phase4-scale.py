@@ -979,6 +979,8 @@ def diagnostic_receipt(root):
                     if label in {"optimized10k", "diagnostic51835-10k"} else None)
     member=read(root/"membership-receipt.json");runner=read(root/"runner-receipt.json")
     full=read(root/"matrix-full-physical-resource.json")
+    peak = full.get("processPeakWorkingSetBytes")
+    require(type(peak) is int and peak > 0, "SCALE_PROCESS_PEAK_MEASUREMENT")
     instrumentation = read(root / "full-sql-probe-receipt.json")
     census_timing = read(Path(os.environ["RUNNER_TEMP"]) / "v9-census-diagnostic.json")
     ingest_ms = float(I.read(root / "ingest-elapsed.txt")) * 1000

@@ -138,6 +138,18 @@ class CurveTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             C.assess(frames,"a"*40,[extra,extra,extra],wrong_direction,parity_pass=True)
 
+    def test_public_confirmation_preserves_measured_runner_peak_rss(self):
+        receipt, member, diag, extra = self.full10k_evidence()
+        # A sampled working set or host memory is a different measurement.
+        physical = receipt["physicalFull"]
+        for value, expected in ((719683584, 719683584), (0, None), (-1, None), (True, None), ("500", None)):
+            with self.subTest(value=value):
+                physical["processPeakWorkingSetBytes"] = value
+                result = C.full10k_diagnostics(receipt, diag, extra)
+                self.assertEqual(result["runnerPeakWorkingSetBytes"], expected)
+        del physical["processPeakWorkingSetBytes"]
+        self.assertIsNone(C.full10k_diagnostics(receipt, diag, extra)["runnerPeakWorkingSetBytes"])
+
     def test_full10k_gate_uses_exact_integer_boundaries_and_keeps_time_cpu_diagnostic(self):
         receipt,member,diag,extra=self.full10k_evidence()
         receipt["physicalFull"].update({key:10**30 for key in C.TIMINGS})
