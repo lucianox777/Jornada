@@ -41,7 +41,8 @@ http_lineage_proofs="$bridge_root/http-delivery-ledger-private.jsonl"
 : > "$http_lineage_proofs"
 # The preflight has authenticated exactly these manager-specific ZIP files.
 # The shell only receives manager, basename, digest and counts; never truth data.
-while IFS=$'\t' read -r gestor zip_name zip_digest expected; do
+# Reserve fd 3 for the manifest; a SQL client can consume standard input.
+while IFS=$'\t' read -r -u 3 gestor zip_name zip_digest expected; do
   [[ "$gestor" =~ ^(SEHAB|SMADS|SMDET|SMS)$ ]] || exit 48
   [[ "$expected" =~ ^[0-9]+$ && "$zip_digest" =~ ^[0-9A-F]{64}$ ]] || exit 48
   package="$bridge_root/ingestion/$zip_name"
@@ -137,7 +138,7 @@ PYLEDGER
   ibge_deliveries=$((ibge_deliveries + 1))
   ibge_silver=$((ibge_silver + silver))
   ibge_bronze=$((ibge_bronze + bronze))
-done < <(python3 - "$bridge_root/ingestion/bridge-manifest.json" <<'PYPACKAGES'
+done 3< <(python3 - "$bridge_root/ingestion/bridge-manifest.json" <<'PYPACKAGES'
 import json,sys
 manifest=json.load(open(sys.argv[1],encoding="utf-8"))
 for item in sorted(manifest["packages"],key=lambda x:x["GestorCodigo"]):
