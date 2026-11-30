@@ -17,7 +17,7 @@ def bucket(n):
     return "10+"
 
 
-def pass_evidence(data, before, graphs, truth, expected):
+def pass_evidence(data, before, graphs, truth, expected, *, score_counts=None):
     passes = {p["PassId"]: tuple(p["Fields"]) for p in data["passes"]}
     checked(len(passes) == len(data["passes"]) == 3 and all(passes.values()), "PASSES")
     keys = {r["Id"]: r["keys"] for r in data["rows"]}
@@ -74,6 +74,7 @@ def pass_evidence(data, before, graphs, truth, expected):
         memberships[i] = hits
 
     bases = {dest: {truth[i]["base"] for i in ids} for dest, ids in records.items()}
+    record_histogram = Counter()
     for i, hits in memberships.items():
         src = keys[i]
         n = len(hits)
@@ -85,7 +86,10 @@ def pass_evidence(data, before, graphs, truth, expected):
             known = bases.get(dest, set())
             kind = ("unmappedReference" if not known else "foreignBase" if truth[i]["base"] not in known
                     else "mixedReference" if len(known) > 1 else "ownBase")
-            by_mask[kind, "+".join(sorted(mask))] += 1
+            pass_mask = "+".join(sorted(mask))
+            if score_counts is not None:
+                record_histogram[kind, pass_mask, score_counts.get((i, dest.lower()), 0)] += 1
+            by_mask[kind, pass_mask] += 1
             if n > 1:
                 multi_masks[kind, "+".join(sorted(mask))] += 1
             for p in mask:
@@ -117,7 +121,14 @@ def pass_evidence(data, before, graphs, truth, expected):
                 "CONCENTRATION")
         concentration.extend(dict(passId=p, sourceBin=a, referenceBin=b, signatures=c[0],
                                   sources=c[1], incidences=c[2]) for (a, b), c in sorted(cells.items()))
-    return dict(scope="firstPhysicalFull", sourceEligible=len(eligible), resolvedReferences=len(bases),
+    diagnostics = {}
+    if score_counts is not None:
+        checked(sum(n * count for (_, _, n), count in record_histogram.items()) == sum(score_counts.values())
+                and sum(record_histogram.values()) == total, "GOLD_RECORD_PARTITION")
+        diagnostics["goldRecordsByPassMask"] = [
+            dict(base=kind, passMask=mask, recordsPerIncidence=n, incidences=count, goldRecordScores=n*count)
+            for (kind,mask,n), count in sorted(record_histogram.items())]
+    return dict(**diagnostics, scope="firstPhysicalFull", sourceEligible=len(eligible), resolvedReferences=len(bases),
                 indexedReferences=len(summaries), composition=dict(degrees), incidences=total,
                 withCandidate=with_candidate, additional=extra, degreeHistogram=dict(sorted(histogram.items())),
                 passFields=passes, aliasFields=sorted(alias_fields),

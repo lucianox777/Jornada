@@ -35,6 +35,15 @@ public sealed class V9DevE2EFullAdmissionTests
         Assert.That(V9DevE2EFullCommand.ScaleAdmitted, Is.True);
     }
 
+    [Test]
+    public void Optimized4kReachesRunnerAdmissionWithoutStartingFull()
+    {
+        Environment.SetEnvironmentVariable("JORNADA_V9_PHASE4_SCALE", "optimized4k");
+        Environment.SetEnvironmentVariable("JORNADA_E2E_HTTP_VOLUME_COUNT", "4000");
+        Assert.That(V9DevE2EFullCommand.DiagnosticPopulation, Is.EqualTo(4000));
+        Assert.That(V9DevE2EFullCommand.ScaleAdmitted, Is.True);
+    }
+
     [TestCase("JORNADA_V9_PHASE4_SCALE", "diagnostic10k")]
     [TestCase("JORNADA_V9_PHASE4_SCALE", "comparable")]
     [TestCase("JORNADA_V9_PHASE4_SCALE", "challenge")]

@@ -152,7 +152,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m unittest tests/scripts/test_v9_phase4_scale.py tests/scripts/test_v9_publication_scale_curve.py tests/scripts/test_v9_51835_diagnostic.py tests/scripts/test_v9_vigencia_d_collector.py
-      - name: Prepare private waves and catalog-only seed
+      - &prepare_scale_waves
+        name: Prepare private waves and catalog-only seed
         working-directory: Solution
         run: |
           set -euo pipefail
@@ -853,4 +854,86 @@ jobs:
       - name: Preserve failure of the physical step
         if: ${{ steps.diagnostic_full.outcome != 'success' }}
         run: exit 1
+      - *six_cleanup
+
+  reference4k-85229684-once:
+    needs: [audit-curve, full10k-confirmation]
+    if: >-
+      ${{ success() && needs.audit-curve.result == 'success' && needs.full10k-confirmation.result == 'success' &&
+      github.event.number == 1940 && github.event.action == 'synchronize' && github.run_attempt == '1' &&
+      github.event.before == 'b769e7e238183b4df5a3eeaa8a7a44e9b5b38c11' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      JORNADA_V9_REFERENCE_4K: GOV-V9-REFERENCIA-4K-85229684-20261129
+      JORNADA_V9_REFERENCE_CONTROL_SHA: ${{ github.event.pull_request.head.sha }}
+      JORNADA_V9_CENSUS_DIAGNOSTIC: 'true'
+      JORNADA_V9_FULL_DIAGNOSTIC: 'true'
+      JORNADA_RUNTIME_MODE: DEV
+      DOTNET_ENVIRONMENT: Development
+      ASPNETCORE_ENVIRONMENT: Development
+      JORNADA_E2E_V9_DEV_FULL: 'true'
+      JORNADA_E2E_HTTP_VOLUME_COUNT: '4000'
+      JORNADA_V9_PHASE4_SCALE: optimized4k
+      JORNADA_V9_PHASE4_MATRIX: 'true'
+      SCALE_SEED: '85229684'
+      SCALE_ERROR: clean
+      JORNADA_E2E_IBGE_1K: 'true'
+      Linkage__SelectedModelVersion: '9'
+      Linkage__V9BlockingMaintenance__Enabled: 'true'
+      Linkage__V9BlockingMaintenance__DiagnosticLegacyFixture: 'false'
+      LinkageReplay__CaptureBronzeSources: 'false'
+    steps:
+      - *six_admission
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: fe839cf8aba7a98bab0620c3ec061b2298dffd47
+          persist-credentials: false
+      - name: Bind green operational checkout and new disposable attempt
+        env:
+          EXPECTED: fe839cf8aba7a98bab0620c3ec061b2298dffd47
+        run: *bind_full_checkout
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: .reference-control
+          persist-credentials: false
+      - name: Verify the harness adapter before preparing the single measurement
+        run: |
+          set -euo pipefail
+          [[ "$(git -C .reference-control rev-parse HEAD)" == "$JORNADA_V9_REFERENCE_CONTROL_SHA" ]]
+          (cd .reference-control/Solution && python3 -m unittest tests.scripts.test_v9_reference4k_admission tests.scripts.test_v9_referencia_4k_85229684)
+          for script in v9-phase4-scale.py v9-candidate-pass-evidence.py; do
+            cp -- ".reference-control/Solution/scripts/$script" "Solution/scripts/$script"
+          done
+          git diff --exit-code HEAD -- Solution/src Solution/database Solution/config Solution/data
+      - *six_deadline
+      - *six_dotnet
+      - *six_custody
+      - *six_build
+      - *prepare_scale_waves
+      - *six_sql
+      - *six_schema
+      - name: Execute the single optimized 4k FULL
+        working-directory: Solution
+        run: |
+          set -euo pipefail
+          python3 scripts/v9-phase4-scale-guard.py --root "$JORNADA_V9_E2E_PRIVATE_ROOT" -- bash scripts/v9-phase4-scale-execute.sh
+      - name: Compare preserved 10k against the measured 4k
+        run: |
+          set -euo pipefail
+          umask 077
+          out="$RUNNER_TEMP/reference4k"
+          mkdir -m 700 "$out"
+          cp -- "$JORNADA_V9_E2E_PRIVATE_ROOT/diagnostic-receipt.json" "$JORNADA_V9_E2E_PRIVATE_ROOT/membership-receipt.json" "$RUNNER_TEMP/v9-full-extra-resource.json" "$out/"
+          python3 .reference-control/Solution/scripts/v9-comparar-referencia-4k-85229684.py "$out" > "$out/comparison.json"
+          python3 -c 'import json,sys; sys.exit(json.load(open(sys.argv[1]))["cohortScaleStatus"] != "PASS")' "$out/comparison.json"
+      - name: Preserve aggregate receipts including unfavorable comparison
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: v9-reference4k-85229684-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/reference4k/
+          if-no-files-found: error
+          retention-days: 30
       - *six_cleanup

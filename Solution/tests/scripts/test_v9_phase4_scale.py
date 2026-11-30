@@ -64,6 +64,13 @@ class ScaleTests(unittest.TestCase):
         graphs = [dict(observationId=4, candidates=["two", "one"]), dict(observationId=5, candidates=[])]
         expected = dict(total=2, composition=dict(ownBase=1, foreignBase=1), withCandidate=1, extra=1, G=2)
         result = audit.pass_evidence(data, rows, graphs, truth, expected)
+        counted = audit.pass_evidence(data, rows, graphs, truth, expected, score_counts={(4,"one"):3})
+        histogram = counted["goldRecordsByPassMask"]
+        self.assertEqual(sum(row["incidences"] for row in histogram), 2)
+        self.assertEqual(sum(row["goldRecordScores"] for row in histogram), 3)
+        self.assertEqual(sorted(row["recordsPerIncidence"] for row in histogram), [0,3])
+        with self.assertRaisesRegex(ValueError, "GOLD_RECORD_PARTITION"):
+            audit.pass_evidence(data, rows, graphs, truth, expected, score_counts={(4,"unknown"):1})
         self.assertEqual(result["degreeHistogram"], {0: 1, 2: 1})
         self.assertEqual(result["additionalBySourcePassUnion"], {"P1+P2": 1})
         self.assertEqual(result["distinctMasks"], [dict(base="foreignBase", passes="P1+P2", count=1),

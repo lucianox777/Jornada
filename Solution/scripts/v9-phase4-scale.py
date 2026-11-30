@@ -19,6 +19,9 @@ PROFILES={"diagnostic1k":(1000,355,"clean"),
           "optimized2k":(2000,355,"clean"),"optimized4k":(4000,355,"clean"),
           "optimized10k":(10000,355,"clean"),
           "diagnostic51835-10k":(10000,85229684,"clean")}
+REFERENCE4K_BEFORE = "b769e7e238183b4df5a3eeaa8a7a44e9b5b38c11"
+REFERENCE4K_OPERATIONAL = "fe839cf8aba7a98bab0620c3ec061b2298dffd47"
+REFERENCE4K_FINGERPRINT = "4FFE093078E8CB62ED4DFBD421071F7BDFC4C874666D741CD42EF01543FC6FF3"
 CAP=8
 def profile():
     label=os.environ["JORNADA_V9_PHASE4_SCALE"]
@@ -27,13 +30,28 @@ def profile():
             and os.environ.get("GITHUB_EVENT_NAME")=="pull_request"
             and os.environ.get("JORNADA_RUNTIME_MODE")=="DEV"
             and os.environ.get("JORNADA_E2E_HTTP_VOLUME_COUNT")==str(PROFILES[label][0]),"SCALE_SCOPE")
-    return label,PROFILES[label]
+    population, seed, error = PROFILES[label]
+    declared = os.environ.get("SCALE_SEED", str(seed))
+    if os.environ.get("JORNADA_V9_REFERENCE_4K") == "GOV-V9-REFERENCIA-4K-85229684-20261129":
+        require((label, population, declared, os.environ.get("SCALE_ERROR")) == ("optimized4k", 4000, "85229684", "clean")
+                and os.environ.get("GITHUB_RUN_ATTEMPT") == "1"
+                and os.environ.get("JORNADA_E2E_EXACT_SHA") == REFERENCE4K_OPERATIONAL, "SCALE_REFERENCE_ADMISSION")
+        event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())
+        require(event["before"] == REFERENCE4K_BEFORE and event["number"] == 1940 and event["action"] == "synchronize"
+                and event["pull_request"]["head"]["repo"]["full_name"] == "lucianox777/Jornada"
+                and event["after"] == event["pull_request"]["head"]["sha"] == os.environ["JORNADA_V9_REFERENCE_CONTROL_SHA"],
+                "SCALE_REFERENCE_EVENT")
+        seed = 85229684
+    if label == "optimized4k":
+        require(declared == str(seed), "SCALE_GENERATION_PROFILE")
+    return label, (population, seed, error)
 def write(path,x):
     with path.open("x",encoding="utf-8") as f:json.dump(x,f,sort_keys=True,allow_nan=False)
 def read(path):return I.load(I.read(path))
 def preflight(root):
     label,settings=profile()
     preflight_inputs(root,label,*settings)
+    verify_reference_input(root,label,settings[1])
 
 def preflight_inputs(root,label,n,seed,error):
     # Only this isolated process broadens bounded fixture parsing; 1k defaults untouched.
@@ -57,6 +75,30 @@ def preflight_inputs(root,label,n,seed,error):
     pre.update(scaleProfile=label,seed=seed,errorProfile=error,sourceFingerprint=manifest["input_fingerprint_sha256"],
                independentGeneration=True,campaign38PopulationUsed=False)
     write(root/"delivery-preflight-receipt.json",pre)
+
+def verify_reference_input(fixture, label, seed):
+    if (label, seed) != ("optimized4k", 85229684):
+        return
+    pre = read(fixture / "delivery-preflight-receipt.json")
+    manifest = read(fixture / "corpus/generation-manifest.json")
+    require(pre["schema"] == "V9_E2E_1K_WAVE_PREFLIGHT_V1" and pre["status"] == "PASS"
+            and pre["seed"] == manifest["seed"] == seed and pre["scaleProfile"] == label
+            and pre["errorProfile"] == manifest["error_profile"] == "clean"
+            and pre["sourceFingerprint"].upper() == manifest["input_fingerprint_sha256"].upper() == REFERENCE4K_FINGERPRINT
+            and (pre["baseIdentities"],pre["sourceVersions"],pre["persistentOrigins"],
+                 pre["nonCpfVersions"],pre["cpfVersions"],pre["waveCount"]) == (4000,9313,7756,8214,1099,2)
+            and [[(p["manager"],p["versions"]) for p in wave["packages"]] for wave in pre["packagesByWave"]] ==
+                [[("SEHAB",1956),("SMADS",1921),("SMDET",1917),("SMS",1962)],
+                 [("SEHAB",388),("SMADS",389),("SMDET",398),("SMS",382)]], "SCALE_REFERENCE_INPUT")
+
+
+def write_diagnostic_receipt(root, receipt):
+    label, (n, seed, _) = profile()
+    require((receipt["profile"],receipt["population"],receipt["seed"]) == (label,n,seed),
+            "SCALE_RECEIPT_PROFILE")
+    verify_reference_input(root / "fixture", label, seed)
+    write(root / "diagnostic-receipt.json", receipt)
+
 
 def truth_frame(root,n):
     census=read(root/"sql-census.json")
@@ -1024,7 +1066,12 @@ def diagnostic_receipt(root):
                         withCandidate=quality["observationsWithCandidates"], extra=quality["additionalCandidateIncidences"],
                         G=quality["preFullReferencesWithResolvedVersions"])
         observer = module("candidate_passes", "v9-candidate-pass-evidence.py")
-        trace["candidatePassEvidence"] = observer.pass_evidence(evidence, frame["Rows"], graphs, truth, expected)
+        if (label, seed) == ("optimized4k", 85229684):
+            score_counts = Counter((s["Source"],s["Person"].lower()) for s in scores)
+            trace["candidatePassEvidence"] = observer.pass_evidence(evidence, frame["Rows"], graphs, truth, expected,
+                                                                    score_counts=score_counts)
+        else:
+            trace["candidatePassEvidence"] = observer.pass_evidence(evidence, frame["Rows"], graphs, truth, expected)
         if label == "optimized10k" and os.environ.get("JORNADA_V9_ABSTENTION_RESEARCH_AUTH") == "true":
             experiment = module("abstention", "v9-phase4-abstention.py")
             audit_inputs = ("runner-receipt.json", "sql-census.json", "matrix-frame-private.json",
@@ -1045,7 +1092,7 @@ def diagnostic_receipt(root):
             trace["qualityTrace"]["preFullCrossBasePairs"] = pre_full_cpf_pairs(root, census, truth, frame["Rows"])
     identity_acceptance = (phase_a_identity_acceptance(identity, identity_fdr, trace)
                            if identity_fdr else None)
-    write(root/"diagnostic-receipt.json",dict(schema="V9_DEV_FULL_SCALE_DIAGNOSTIC_V1",
+    write_diagnostic_receipt(root,dict(schema="V9_DEV_FULL_SCALE_DIAGNOSTIC_V1",
         profile=label,population=n,seed=seed,versions=len(census),eligible=runner["eligible"],
         commit=os.environ["JORNADA_E2E_EXACT_SHA"],winnerSha256=P.WINNER,
         fullCompleted=True,independentMembershipVerified=True,
@@ -1223,9 +1270,11 @@ def main():
             print("V8_OPERATIONAL_RECEIPT_SQL_ERROR="+
                   v8_receipt_sql_failure_from_path(a.root/"v8-operational-receipt.log"))
             return
-        label,(n,_,_)=profile()
+        label,(n,seed,_)=profile()
         if a.mode=="preflight":preflight(a.root)
-        elif a.mode=="ingest":H.ingest(a.root,uuid.UUID(os.environ["JORNADA_V9_DEV_ATTEMPT"]),population=n)
+        elif a.mode=="ingest":
+            verify_reference_input(a.root, label, seed)
+            H.ingest(a.root,uuid.UUID(os.environ["JORNADA_V9_DEV_ATTEMPT"]),population=n)
         elif a.mode=="diagnostic":diagnostic_receipt(a.root)
         elif a.mode=="pair":pair_receipt(a.root)
         elif a.mode=="sql-probe":sql_probe_receipt(a.root)
