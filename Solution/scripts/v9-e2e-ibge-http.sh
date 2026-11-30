@@ -9,6 +9,7 @@ umask 077
 [[ "${JORNADA_E2E_IBGE_1K:-false}" == true ]] || {
   echo 'ERRO: ponte IBGE exige opt-in explícito.' >&2; exit 47;
 }
+rm -f -- "$OUT/ibge-1k-post-failure"
 bridge_root="$OUT/ibge-1k"
 [[ ! -e "$bridge_root" && ! -L "$bridge_root" ]] || {
   echo 'ERRO: saída IBGE preexistente; não sobrescrever nem reutilizar.' >&2; exit 47;
@@ -42,6 +43,15 @@ http_lineage_proofs="$bridge_root/http-delivery-ledger-private.jsonl"
 # The preflight has authenticated exactly these manager-specific ZIP files.
 # The shell only receives manager, basename, digest and counts; never truth data.
 # Reserve fd 3 for the manifest; a SQL client can consume standard input.
+post_ibge_delivery(){
+  curl -sS -o "$response" -w '%{http_code}' -X POST \
+    "$API_URL/api/v1/ingestao/entregas" \
+    -H "X-Jornada-Gestor: $gestor" -H "X-Jornada-Access-Key: $manager_key" \
+    -H "Idempotency-Key: e2e-ibge-v1-$gestor-${zip_digest:0:18}" \
+    -H 'Content-Type: application/zip' \
+    -H "Content-Disposition: attachment; filename=$filename" \
+    --data-binary "@$package"
+}
 while IFS=$'\t' read -r -u 3 gestor zip_name zip_digest expected; do
   [[ "$gestor" =~ ^(SEHAB|SMADS|SMDET|SMS)$ ]] || exit 48
   [[ "$expected" =~ ^[0-9]+$ && "$zip_digest" =~ ^[0-9A-F]{64}$ ]] || exit 48
@@ -57,18 +67,18 @@ print(matches[0]["accessKey"])
 PYKEY
 )"
   response="$OUT/ibge-http-$gestor-response.json"
-  http="$(curl -sS -o "$response" -w '%{http_code}' -X POST \
-    "$API_URL/api/v1/ingestao/entregas" \
-    -H "X-Jornada-Gestor: $gestor" -H "X-Jornada-Access-Key: $manager_key" \
-    -H "Idempotency-Key: e2e-ibge-v1-$gestor-${zip_digest:0:18}" \
-    -H 'Content-Type: application/zip' \
-    -H "Content-Disposition: attachment; filename=$filename" \
-    --data-binary "@$package")"
+  http="$(post_ibge_delivery)"
+  if [[ "$http" == 429 ]]; then
+    sleep 60
+    http="$(post_ibge_delivery)"
+  fi
   [[ "$http" == 202 ]] || {
+    printf '%s\t%s\t%s\n' "$gestor" http "$http" > "$OUT/ibge-1k-post-failure"
     echo "ERRO: ponte IBGE $gestor HTTP=$http; sem divulgar payload." >&2; exit 49;
   }
-  entrega="$(json_get "$response" entregaId)"
+  entrega="$(json_get "$response" entregaId)" || entrega=""
   [[ "$entrega" =~ ^[0-9a-fA-F-]{36}$ ]] || {
+    printf '%s\t%s\t%s\n' "$gestor" receipt "$http" > "$OUT/ibge-1k-post-failure"
     echo 'ERRO: ponte IBGE retornou identificador de Entrega inválido.' >&2; exit 49;
   }
   wait_processed "$entrega" "$OUT/ibge-http-$gestor-status.json" "$gestor" "$manager_key"
