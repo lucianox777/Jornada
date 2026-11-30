@@ -1,0 +1,19 @@
+# M1 — correção das pré-condições do harness HTTP
+
+**Data:** 28/11/2026. Continuidade técnica aprovada do M1, #1194/#1948, escopo AA01 v1/CRA1 v1, sem nova política ou alteração da #1940. Complementa [integração de pertencimento](M1_Integracao_Pertencimento_Entregas_20261128.md); preserva decisão e índices da #1946. GOV-DOC-01. Nenhum aceite M1/E2E ou integração na master é declarado por este registro.
+
+## Evidência das duas execuções
+
+No HEAD f2aaefe7c, [run 46169719254/1](https://github.com/lucianox777/Jornada/actions/runs/46169719254), houve 2.463 aprovações e quatro falhas, sem skips, após compilação da solução sem avisos/erros. Os quatro casos GESTOR receberam HTTP 400 por ausência de Content-Disposition, antes do serviço. O teste havia usado HttpRequestHeaders para um cabeçalho de conteúdo. O artefato 15273705423 tem SHA-256 `d2efb7d68933b882cdb0ea7cda038810c0f079cc3f02ef2c6f3027380483a523`, com CRC/TRX conferidos. A correção e o isolamento do heartbeat SQL apenas no teste foram publicados em e86d107d9.
+
+No HEAD e86d107d9, [run 46170480622/1](https://github.com/lucianox777/Jornada/actions/runs/46170480622), o artefato [15272893413](https://github.com/lucianox777/Jornada/actions/runs/46170480622/artifacts/15272893413) tem SHA-256 `68e1b8245c7e246b2ce692d8a263e361601afa00a563ef1996fe7bc1d51377e9`. Bytes, CRC e TRX conferidos: 2.467 resultados, 2.463 Passed e quatro Failed; os 30 casos de pertencimento e os 69 casos do confronto factual permanecem Passed. A ausência de summary final é preservada. O erro de cabeçalho e a tentativa de LocalDB não reaparecem nos outputs dos seis testes. Os quatro GESTOR agora recebem 403 e o serviço continua sem chamadas; as duas recusas de Tipo continuam aprovadas somente na borda.
+
+## Segunda causa identificada e correção
+
+A leitura de `Jornada.Api/Program.cs`, blob `e83ac7408b59590411df650461f66626590c00d6`, confirma que Development registra MunicipalAccessPolicyEngine; Production registra DenyByDefaultPolicyEngine, que recusa todas as operações enquanto a identidade corporativa não estiver integrada. Substituir o verificador de credencial no teste não substitui essa política. Portanto era incorreto esperar o serviço aceito em um TestServer Production. Não foi demonstrado defeito de autorização do produto.
+
+A fixture passa a declarar o ambiente por caso. Os seis cenários funcionais usam Development e a política municipal real; acrescentam-se dois controles Production que continuam exigindo 403 e zero chamadas ao serviço. Nenhum IPolicyEngine é substituído por um allow-all. Antes do envio, o teste confere a resposta da política real para seu contexto: permitida em Development e recusada em Production. Permanecem o header de conteúdo tipado, a verificação de filename, as exigências de número de chamadas, limpeza do staging e ausência de recibo/Location em negativas.
+
+São agora oito casos HTTP em TestServer: dois controles GESTOR DEV aceitos; duas negativas do serviço DEV; dois Tipo DEV barrados pela policy de scope/tipo ainda fechada; dois GESTOR Production barrados pelo engine deny-by-default. O verificador de credencial e o serviço continuam doubles sintéticos, portanto não há prova de autenticação de catálogo, persistência SQL ou implantação em Produção.
+
+As duas falhas são preservadas como defeitos sucessivos de configuração do harness, não duas evidências de falha do componente de pertencimento nem motivo para diminuir os aceites. O código de produto conectado em f2aaefe7c não é modificado por esta correção. `AllowType=false`, `enviar=false`, GESTOR, contratos, schemas, modelo e workflows permanecem intactos. A CI do novo SHA deverá comprovar o resultado; não transportar o PASS de componentes isolados. Regressões SQL, concorrência, recebimento completo, Resultado.Api e Apoio continuam pendentes.

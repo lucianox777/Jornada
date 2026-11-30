@@ -1,0 +1,15 @@
+# GOV-M1-CONGELAMENTO-FASE-A-20261128 — decisão do PO
+**Data:** 28/11/2026. **Status:** DECIDIDO; correção exclusivamente do teste CS0121 submetida para CI; congelamento de novos desenvolvimentos na PR #1948. **Origem:** manifestação expressa do PO nesta conversa. Referências: #1194, #1948, #1946, #1851, §4.2 de `Decisao_GOV_V9_Mandato_E2E_Continuo_20261126.md`. GOV-DOC-01.
+
+## Contexto, justificativa e precedência
+A PR #1948 prepara M1a/M1b/M1c para AA01/CRA1, mas não tem aceite final. No SHA `17298507ddaa42467e37d3a3c2335101be62fda9`, a CI requerida run 46183988249 e o smoke run 46183988266 falharam na compilação de `Solution/tests/Jornada.Tests/Unit/M1IngestionPreBronzeAuthorizationTests.cs:47`: `CS0121` por sobrecarga ambígua de `Assert.ThrowsAsync<IngestionAccessDeniedException>` entre `AsyncTestDelegate` e `Func<Task>`. A compilação falha antes de validar os oito testes recém-acrescentados. A evidência verde do SHA anterior `afa277126` não transfere status ao SHA atual.
+
+Dois executores sem coordenação e mudanças concorrentes na frente M1 competem com o caminho crítico da Fase A V9. O PO aprova **somente a correção da ambiguidade de compilação**, verificação no novo SHA e registro do resultado; em seguida a PR #1948 fica **CONGELADA até o fechamento da Fase A**. A priorização e posicionamento de M1 no caminho crítico serão decididos na reconciliação §4.2, sem revogar as funcionalidades necessárias ao E2E integral. Este congelamento tem precedência sobre a orientação genérica anterior para continuar implementação M1 simultaneamente. A preparação documental da PR #1946 permanece independente; não usar a documentação como evidência de integração.
+
+## Alteração autorizada, exclusivamente no teste
+A expressão `Assert.ThrowsAsync<T>(async () => await service.ReceivePackageAsync(...))` foi substituída por variável `NUnit.Framework.AsyncTestDelegate action` com corpo `async` explícito, seguida de `Assert.ThrowsAsync<T>(action)`. São preservados oito cenários de negação, payload, contextos, exceção esperada e contratos de serviço. Nenhum arquivo de produção, guard, schema, workflow, dependência, permissão ou parâmetro foi modificado. Não aumentar cobertura ou corrigir outro problema neste ciclo.
+
+**Regra terminal:** conferir CI automática de compilação do novo HEAD exato e documentar o resultado, inclusive FAIL. Se outra falha surgir, registrar e manter congelado; **não ampliar escopo nem iniciar correção adicional sem decisão do PO**. Não declarar que o build passou até existir run terminal verificável.
+
+## Limites e aceites pendentes
+M1a/M1b/M1c não passam com mera compilação: testes SQL descartáveis de pertencimento/replay, concorrência, autenticação e catálogo, as divergências CRA1 de formato, Resultado.Api, Apoio, Gold/Serving e pós-merge seguem pendentes. Preservar `AllowType=false`, `enviar=false`, GESTOR e as restrições de ambiente; sem merge, habilitação, disparo manual ou 100k. O congelamento é organizacional e não reinterpreta a ciência V9.

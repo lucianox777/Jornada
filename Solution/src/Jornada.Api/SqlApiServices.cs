@@ -72,6 +72,7 @@ internal sealed class SqlIdentityResolutionService(IOperationalSqlAdapter connec
 
 internal sealed class IngestionConflictException(string message) : Exception(message);
 internal sealed class IngestionContractException(string message) : Exception(message);
+internal sealed class IngestionAccessDeniedException() : Exception("Acesso à Entrega não autorizado.");
 
 internal static class BronzeStorageHttpFailureMapper
 {
@@ -102,6 +103,14 @@ internal sealed class SqlIngestionService(IOperationalSqlAdapter connections, IB
 
         if (!packageStream.CanRead || !packageStream.CanSeek)
             throw new IngestionContractException("Stream do pacote deve ser legível e seekable.");
+        // Defense in depth: reject a Type credential that does not own the
+        // manifest resource before SQL session, applock, or Bronze object write.
+        // Route scope and database catalog/contract checks remain mandatory.
+        if (context.CredentialType != AccessCredentialType.GESTOR
+            && !IngestionDeliveryOwnership.Allows(context, context.GestorCodigo,
+                manifest.Natureza?.ToString(), manifest.CodigoTipo))
+            throw new IngestionAccessDeniedException();
+
         var sha256 = payloadSha256;
         var now = DateTimeOffset.UtcNow;
 
@@ -131,15 +140,27 @@ internal sealed class SqlIngestionService(IOperationalSqlAdapter connections, IB
                 {
                     existing.Transaction = tx;
                     existing.CommandText = """
-                        SELECT TOP(1) entrega_id,payload_sha256,bytes_recebidos,status,recebido_em
-                        FROM ingestao.entrega WITH (UPDLOCK,HOLDLOCK)
-                        WHERE gestor_id=@gestor_id AND idempotency_key=@idempotency_key;
+                        SELECT TOP(1) e.entrega_id,e.payload_sha256,e.bytes_recebidos,e.status,e.recebido_em,
+                                      g.codigo,e.natureza,tr.codigo
+                        FROM ingestao.entrega e WITH (UPDLOCK,HOLDLOCK)
+                        JOIN ref.gestor g ON g.gestor_id=e.gestor_id
+                        LEFT JOIN ref.tipo_registro tr ON tr.tipo_registro_id=e.tipo_registro_id
+                            AND tr.gestor_id=e.gestor_id AND tr.natureza=e.natureza
+                        WHERE e.gestor_id=@gestor_id AND e.idempotency_key=@idempotency_key;
                         """;
                     existing.Parameters.AddWithValue("@gestor_id", resolved.GestorId);
                     existing.Parameters.Add(new SqlParameter("@idempotency_key", SqlDbType.NVarChar, 200) { Value = idempotencyKey });
                     await using var reader = await existing.ExecuteReaderAsync(ct);
                     if (await reader.ReadAsync(ct))
                     {
+                        // Authorize the persisted delivery before disclosing its receipt or payload conflict.
+                        // Keep the Gestor/idempotency namespace and the existing Gestor SQL boundary.
+                        if (context.CredentialType != AccessCredentialType.GESTOR &&
+                            !IngestionDeliveryOwnership.Allows(context, reader.GetString(5),
+                                reader.IsDBNull(6) ? null : reader.GetString(6),
+                                reader.IsDBNull(7) ? null : reader.GetString(7)))
+                            throw new IngestionAccessDeniedException();
+
                         var existingId = reader.GetGuid(0);
                         var existingHash = reader.GetString(1);
                         var existingBytes = reader.GetInt64(2);
@@ -286,15 +307,25 @@ internal sealed class SqlIngestionService(IOperationalSqlAdapter connections, IB
         await using (var command = connection.CreateCommand())
         {
             command.CommandText = """
-                SELECT e.entrega_id,e.status,e.recebido_em,e.ultima_atualizacao
+                SELECT e.entrega_id,e.status,e.recebido_em,e.ultima_atualizacao,
+                       g.codigo,e.natureza,tr.codigo
                 FROM ingestao.entrega e
                 JOIN ref.gestor g ON g.gestor_id=e.gestor_id
+                LEFT JOIN ref.tipo_registro tr ON tr.tipo_registro_id=e.tipo_registro_id
+                    AND tr.gestor_id=e.gestor_id AND tr.natureza=e.natureza
                 WHERE e.entrega_id=@entrega_id AND g.codigo=@gestor;
                 """;
             command.Parameters.AddWithValue("@entrega_id", entregaId);
             command.Parameters.Add(new SqlParameter("@gestor", SqlDbType.NVarChar, 30) { Value = context.GestorCodigo });
             await using var reader = await command.ExecuteReaderAsync(ct);
             if (!await reader.ReadAsync(ct)) return null;
+            // Deny before returning metadata or issuing the separate Lote error query.
+            // Route authentication and scopes remain required; this does not enable Tipo.
+            if (context.CredentialType != AccessCredentialType.GESTOR &&
+                !IngestionDeliveryOwnership.Allows(context, reader.GetString(4),
+                    reader.IsDBNull(5) ? null : reader.GetString(5),
+                    reader.IsDBNull(6) ? null : reader.GetString(6)))
+                return null;
             resolvedEntregaId = reader.GetGuid(0);
             status = reader.GetString(1);
             recebidoEm = reader.GetDateTimeOffset(2);
