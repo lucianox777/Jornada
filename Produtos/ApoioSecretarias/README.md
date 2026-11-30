@@ -13,6 +13,10 @@
 - `enviar=false` por padrão: somente prepara e salva. `enviar=true`: transmite o **mesmo ZIP** à API HTTPS configurada com `X-Jornada-Gestor`, `X-Jornada-Access-Key` e `Idempotency-Key: sha256:<hash>`. Não registra access key e bloqueia redirecionamento HTTP.
 - Relatório JSON + HTML em `saida/relatorios/` em toda execução, inclusive quando invalidada antes da geração. Falha HTTP não remove ZIP. `RECEBIDO` é confirmação HTTP e **não** `PROCESSADO`.
 
+## Preenchimento de dataReferencia
+
+Para um cadastro corrente, informe no perfil o instante real da extração, incluindo data, hora e fuso. Para um histórico, use o instante a que os dados se referem. Por exemplo, uma extração às 14h30 em Brasília pode ser representada por `2026-11-30T14:30:00-03:00`. Se a origem só conhece a data civil, documente a convenção de meia-noite e o fuso. Essa precisão permite comparar dias, mas não ordenar eventos do mesmo dia. O Apoio leva o valor do perfil ao manifesto. No gerador homologado, fixe o instante sintético no cenário para que o mesmo lote possa ser reproduzido. Preserve os manifestos já entregues. [Regra de vigência](../../Solution/docs/Decisao_GOV_V9_Vigencia_Cadastral_51835_20261129.md)
+
 ## Teste local (Python 3.13 recomendado)
 
 ```bash

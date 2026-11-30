@@ -1,3 +1,5 @@
+> **30/11 — [Inventário §4.2 e dependência D8](Relatorio_V9_Ensaio_10k_20261125.md#inventário-de-execução-42-após-a-1951).** DECIDIDO PELO EXECUTOR POR DELEGAÇÃO. Retomar M1 na #1948 e reconciliar D8 antes do aceite de replay. Primeira frente #1853 conforme decisão do PO.
+
 > **30/11 — [Mandato §4.2 e autonomia após a Fase A](Decisao_GOV_V9_Mandato_4_2_Autonomia_20261130.md).** DECIDIDO pelo PO. Precedência delimitada pelo item 8, incluindo a #1948, o INCREMENTAL DEV e o ensaio sintético condicionado. Às 10h55 BRT o PO classificou o laboratório exclusivamente sintético em 8.2.1.b, encerrou a parada e determinou a retomada pela #1853 em ambiente descartável.
 
 > **PO 29/11/2026 — [vigência cadastral, 51835 e idempotência](Decisao_GOV_V9_Vigencia_Cadastral_51835_20261129.md).** Complemento de 29/11, decisão sobre ausência unilateral, rastreio das três saídas do Processor e exceções nas cargas sintéticas. Inclui precedência de A3 e restrição de retenção até A7.
