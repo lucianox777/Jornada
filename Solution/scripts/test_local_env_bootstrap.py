@@ -28,12 +28,32 @@ EXAMPLE = (
 
 class LocalEnvBootstrapTests(unittest.TestCase):
     def setUp(self):
+        # These are file fixtures, independent of the enclosing Actions job.
+        self.actions_env = patch.dict(os.environ, {"GITHUB_ACTIONS": "false"})
+        self.actions_env.start()
+        self.addCleanup(self.actions_env.stop)
         self.dir = tempfile.TemporaryDirectory(prefix="jornada-env-bootstrap-")
         self.addCleanup(self.dir.cleanup)
         self.root = Path(self.dir.name)
         self.template = self.root / ".env.example"
         self.output = self.root / ".env"
         self.template.write_text(EXAMPLE, encoding="utf-8")
+
+    def test_actions_bootstrap_masks_before_writing_private_registry(self):
+        class CaptureMask(io.StringIO):
+            def write(inner, value):
+                if value.startswith("::add-mask::"):
+                    self.assertFalse(self.output.exists())
+                    self.assertFalse((self.root / "jornada-ci-sql-markers").exists())
+                return super().write(value)
+
+        captured = CaptureMask()
+        with patch.dict(os.environ, {"GITHUB_ACTIONS": "true", "RUNNER_TEMP": str(self.root)}):
+            with contextlib.redirect_stderr(captured):
+                self.assertTrue(bootstrap.ensure_local_env(self.template, self.output))
+        registry = (self.root / "jornada-ci-sql-markers").read_text().strip()
+        self.assertTrue(len(registry) > 48 and registry in self.output.read_text())
+        self.assertTrue(captured.getvalue() == "::add-mask::" + registry + "\n")
 
     def test_creates_unique_non_public_password_with_sql_complexity_and_no_secret_stdout(self):
         output = io.StringIO()

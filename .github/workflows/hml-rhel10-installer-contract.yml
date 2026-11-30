@@ -20,12 +20,11 @@ jobs:
         run: python3 -m unittest discover -s Solution/tests/scripts -p test_rhel10_hml_installer_contract.py -v
       - name: Compose render (synthetic secret, no deployment)
         working-directory: Solution
-        env:
-          JORNADA_SQL_SA_PASSWORD: "CI_Only_Not_A_Real_Secret_123!"
         run: |
-          docker compose -f docker-compose.yml -f install/linux-hml/compose.single-node.yml config --quiet
-          docker compose -f docker-compose.yml -f install/linux-hml/compose.single-node.yml config --services | grep -qx jornada-node1
-          if docker compose -f docker-compose.yml -f install/linux-hml/compose.single-node.yml config --services | grep -qx jornada-node2; then
+          python3 scripts/local_env_bootstrap.py --output "$RUNNER_TEMP/render.env"
+          docker compose --env-file "$RUNNER_TEMP/render.env" -f docker-compose.yml -f install/linux-hml/compose.single-node.yml config --quiet
+          docker compose --env-file "$RUNNER_TEMP/render.env" -f docker-compose.yml -f install/linux-hml/compose.single-node.yml config --services | grep -qx jornada-node1
+          if docker compose --env-file "$RUNNER_TEMP/render.env" -f docker-compose.yml -f install/linux-hml/compose.single-node.yml config --services | grep -qx jornada-node2; then
             echo "NODE2 unexpectedly active" >&2
             exit 1
           fi

@@ -204,8 +204,8 @@ if ((Scalar "SELECT COUNT_BIG(*) FROM silver.pessoa_observacao WHERE pessoa_obse
 }
 
 # O Runner probabilístico continua restrito à observação antiga, ainda sem CPF.
-# A nova versão com CPF modifica a referência progressiva da origem e, com isso,
-# os campos V1 publicados na terceira reavaliação: não há marcador de teste.
+# A versão com CPF é a vigente no corte, mas não entra neste run sobre a v1.
+# A política D preserva a referência determinística e não propaga o destino à v1.
 $wave3 = Invoke-Dt05Runner 3 $observationId
 $allRaw = [int](Scalar "SELECT COUNT_BIG(*) FROM identidade.linkage_resultado WHERE pessoa_observacao_id=$observationId AND linkage_run_id IN('$($wave1.runId)','$($wave2.runId)','$($wave3.runId)');")
 $distinctRuns = [int](Scalar "SELECT COUNT(DISTINCT linkage_run_id) FROM identidade.linkage_resultado WHERE pessoa_observacao_id=$observationId AND linkage_run_id IN('$($wave1.runId)','$($wave2.runId)','$($wave3.runId)');")
@@ -221,10 +221,26 @@ if ($first.Count -ne 4 -or $second.Count -ne 4 -or
     $first[3] -ne $wave1.runId -or $second[3] -ne $wave3.runId) {
     throw 'DT-05: sequência/encadeamento SHA-256 incorreto ou onda 2 gerou uma transição.'
 }
-$reason3 = Scalar "SELECT motivo_publicacao FROM identidade.linkage_resultado WHERE linkage_resultado_id=$($wave3.resultId);"
-if ($reason3 -notlike 'REFERENCIA_PROGRESSIVA_*') {
-    throw "DT-05: terceira onda não refletiu a chegada real da referência progressiva: $reason3."
-}
+$cut3 = [int](Scalar @"
+SELECT COUNT_BIG(*) FROM identidade.linkage_run_vigencia_origem o
+JOIN identidade.linkage_run_vigencia_versao v ON v.linkage_run_id=o.linkage_run_id AND v.pessoa_origem_id=o.pessoa_origem_id
+WHERE o.linkage_run_id='$($wave3.runId)' AND o.pessoa_origem_id=$sourceId AND o.estado='VIGENTE_FORA_DO_RUN'
+  AND o.quantidade_versoes_maxima=1 AND v.pessoa_observacao_id=$lateObservationId
+  AND NOT EXISTS (SELECT 1 FROM identidade.linkage_run_item i WHERE i.linkage_run_id=o.linkage_run_id AND i.pessoa_observacao_id=v.pessoa_observacao_id);
+"@)
+if ($cut3 -ne 1) { throw 'DT-05: corte da onda 3 deve identificar a versão vigente com CPF fora do run.' }
+$publication3 = [int](Scalar @"
+SELECT COUNT_BIG(*) FROM identidade.linkage_resultado r
+JOIN identidade.pessoa_origem_progressiva p ON p.pessoa_origem_id=$sourceId
+WHERE r.linkage_resultado_id=$($wave3.resultId) AND r.pessoa_observacao_id=$observationId
+  AND r.motivo_publicacao='VIGENCIA_VIGENTE_FORA_DO_RUN' AND r.resultado_publicacao='INDEFINIDA'
+  AND r.pessoa_uuid_publicado IS NULL AND p.estado='REFERENCIA' AND p.canonical_uuid='$referenceUuid'
+  AND EXISTS (SELECT 1 FROM identidade.vinculo_fonte v WHERE v.pessoa_observacao_id=$lateObservationId
+      AND v.pessoa_uuid=p.canonical_uuid AND v.metodo_resolucao='CPF_DETERMINISTICO' AND v.status='RESOLVIDO')
+  AND NOT EXISTS (SELECT 1 FROM identidade.pessoa_origem_progressiva_evento e
+      WHERE e.linkage_run_id=r.linkage_run_id AND e.pessoa_origem_id=p.pessoa_origem_id);
+"@)
+if ($publication3 -ne 1) { throw 'DT-05: a onda 3 deve preservar a referência com CPF sem publicar destino para a versão antiga.' }
 $cpfFingerprint = Scalar "SELECT CONVERT(VARCHAR(64),HASHBYTES('SHA2_256',CONVERT(VARBINARY(MAX),cpf)),2) FROM silver.pessoa_observacao WHERE pessoa_observacao_id=$lateObservationId;"
 $evidence = [ordered]@{
     gate = 'DT05_CPF_LATE_REAL_RUNNER_E2E'
@@ -252,6 +268,8 @@ $evidence = [ordered]@{
     changedSha256 = $second[1]
     previousSha256 = $second[2]
     wave2NoTransition = $true
+    wave3CurrentVersionOutsideRun = $true
+    wave3DeterministicReferencePreserved = $true
 }
 $path = Join-Path $Out 'dt05-cpf-late-evidence.json'
 $evidence | ConvertTo-Json -Depth 8 | Set-Content -Encoding UTF8 $path

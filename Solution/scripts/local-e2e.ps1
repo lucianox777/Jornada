@@ -199,11 +199,12 @@ try {
     $accessKey = 'KcUBZuLvRCu0lKN6xmXdjGKhPTgluG1Wu0sFB36lvTY'
 
     function Read-Json([string]$path) { return (Get-Content -Raw -Encoding UTF8 $path | ConvertFrom-Json) }
-    function Post-Delivery([string]$idem,[string]$body,[string]$codeFile) {
+    function Post-Delivery([string]$idem,[string]$body,[string]$codeFile,[string]$zipPath=$package) {
+        $zipName = Split-Path -Leaf $zipPath
         $args = @('-sS','-o',$body,'-w','%{http_code}','-X','POST',"$ApiUrl/api/v1/ingestao/entregas",
             '-H','X-Jornada-Gestor: SEHAB','-H',"X-Jornada-Access-Key: $accessKey",
             '-H',"Idempotency-Key: $idem",'-H','Content-Type: application/zip',
-            '-H',"Content-Disposition: attachment; filename=$filename",'--data-binary',"@$package")
+            '-H',"Content-Disposition: attachment; filename=$zipName",'--data-binary',"@$zipPath")
         $code = (& curl.exe @args | Out-String).Trim(); Set-Content -Encoding ascii $codeFile $code
     }
     function Wait-Processed([string]$id,[string]$outFile) {
@@ -285,9 +286,18 @@ try {
     if ($code -ne '200' -or -not ((Get-Content -Raw $benefits).Contains('E2E-AA01-2026-000001'))) { throw 'codigoRegistroOrigem esperado não voltou na projeção especializada.' }
 
     $post2 = Join-Path $Out 'post2.json'; $post2Code = Join-Path $Out 'post2.code'
-    Post-Delivery 'local-e2e-002' $post2 $post2Code
+    $d8 = Join-Path $Out 'post-d8.json'; $d8Code = Join-Path $Out 'post-d8.code'
+    Post-Delivery 'local-e2e-002' $d8 $d8Code
+    $d8Receipt = Read-Json $d8
+    if ((Get-Content -Raw $d8Code).Trim() -ne '202' -or $d8Receipt.entregaId -ne $id1 -or $d8Receipt.status -ne 'PROCESSADA') {
+        throw 'O reenvio do mesmo ZIP deve retornar o recibo original com status atual.'
+    }
+    if ((Scalar "SELECT COUNT(*) FROM ingestao.lote WHERE entrega_id='$id1';") -ne '1') { throw 'Replay D8 duplicou o lote.' }
+    $secondZip = (& python (Join-Path $Root 'scripts/e2e-item-retransmission-zip.py') $package | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0) { throw 'Falhou a montagem do segundo envelope.' }
+    Post-Delivery 'local-e2e-itens' $post2 $post2Code $secondZip
     if ((Get-Content -Raw $post2Code).Trim() -ne '202') { throw 'Segunda Entrega não retornou 202.' }
-    $id2 = (Read-Json $post2).entregaId; if ($id2 -eq $id1) { throw 'Nova Idempotency-Key não criou nova Entrega lógica.' }
+    $id2 = (Read-Json $post2).entregaId; if ($id2 -eq $id1) { throw 'O segundo envelope com SHA distinto deve criar nova Entrega.' }
     Wait-Processed $id2 (Join-Path $Out 'status2.json')
     $retrans = [int](Scalar "SELECT COUNT(*) FROM ingestao.item_processado ip JOIN ingestao.lote l ON l.lote_id=ip.lote_id WHERE l.entrega_id='$id2' AND ip.resultado='RETRANSMITIDO';")
     $factRetrans = [int](Scalar "SELECT COUNT(*) FROM ingestao.item_processado ip JOIN ingestao.lote l ON l.lote_id=ip.lote_id WHERE l.entrega_id='$id2' AND ip.classe_item='REGISTRO' AND ip.codigo_origem='E2E-AA01-2026-000001' AND ip.resultado='RETRANSMITIDO';")
@@ -323,7 +333,7 @@ try {
 
     [ordered]@{
         status='OK'; generatedAtUtc=[DateTimeOffset]::UtcNow.ToString('O'); firstEntregaId=$id1; retransmissionEntregaId=$id2
-        pessoaUuid=$pessoaUuid; idempotencyKeyReplaySameEntrega=$true; retransmittedItems=$retrans
+        pessoaUuid=$pessoaUuid; idempotencyKeyReplaySameEntrega=$true; sameManagerShaReplaySameEntrega=$true; retransmittedItems=$retrans
         layers=@('HTTP','Bronze','Processor','Silver','Gold','Serving','HTTP-return'); linkageRunner=$runnerEvidence
     } | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 (Join-Path $Out 'evidence.json')
     Get-Content (Join-Path $Out 'evidence.json'); Write-Host 'LOCAL E2E: OK'

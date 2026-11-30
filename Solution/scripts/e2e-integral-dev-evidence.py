@@ -69,6 +69,27 @@ def verify_ibge_http_lineage(directory, ibge, sha):
     return module.verify(read(directory / "ibge-1k-preflight.json"), ibge, sha)
 
 
+def verify_delivery_replays(directory, detail):
+    initial = read(directory / "post1.json")
+    same_key = read(directory / "post-idempotent.json")
+    same_zip = read(directory / "post-d8.json")
+    next_zip = read(directory / "post2.json")
+    pipeline = read(directory / "evidence.json")
+    original_id = initial.get("entregaId")
+    next_id = next_zip.get("entregaId")
+    original_sha = same_key.get("payloadSha256")
+    next_sha = next_zip.get("payloadSha256")
+    return (isinstance(original_id, str) and bool(original_id)
+            and original_id == same_key.get("entregaId") == same_zip.get("entregaId") == pipeline.get("firstEntregaId")
+            and same_zip.get("status") == "PROCESSADA"
+            and isinstance(next_id, str) and next_id != original_id
+            and next_id == pipeline.get("retransmissionEntregaId") == detail.get("entregaId")
+            and all(isinstance(value, str) and len(value) == 64
+                    and all(char in "0123456789abcdefABCDEF" for char in value) for value in (original_sha, next_sha))
+            and original_sha == same_zip.get("payloadSha256") and original_sha.lower() != next_sha.lower()
+            and pipeline.get("sameManagerShaReplaySameEntrega") is True)
+
+
 def inspect_run(directory, sha):
     counts = validate_volume(read(directory / "http-volume-1k-summary.json"), sha)
     result = read(directory / "resultado-api-evidence.json")
@@ -78,7 +99,7 @@ def inspect_run(directory, sha):
              "tipoBeneficio": 403, "cabecalhosAmbiguos": 400,
              "consulta": 200, "releitura": 200}
     result_ok = (result.get("sha") == sha and result.get("http") == codes
-                 and result.get("registrosRetransmitidos") == 1 and result.get("entregasMesmoNome") == 2
+                 and result.get("registrosRetransmitidos") == 1 and result.get("entregasMesmoNome") == 1
                  and result.get("payloadSha256Verified") is True
                  and result.get("payloadBytesVerified") is True
                  and type(result.get("lotesProcessados")) is int
@@ -114,12 +135,29 @@ def inspect_run(directory, sha):
                 for key in ("generatorFingerprintSha256",
                             "bridgeManifestSha256", "groundTruthSidecarSha256"))
     )
-    return {"counts": counts, "resultadoHttp": codes if result_ok else {},
+    return {"counts": counts, "gestorShaReplay": verify_delivery_replays(directory, result), "resultadoHttp": codes if result_ok else {},
             "semiblindHttpDenials": [401, 403, 503] if denied else [],
             "ibgeSyntheticHttp": {
                 "baseIdentities": 1000, "silverPersons": ibge["silverPersons"],
                 "deliveries": 4, "bridgeManifestSha256": ibge["bridgeManifestSha256"]}
             if ibge_ok else {}}
+
+
+def volume_replay_diagnostic(directory):
+    def read_field(name):
+        path = directory / name
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > 16:
+            return b""
+        return path.read_bytes().strip()
+
+    check = read_field("volume-1k-replay-check")
+    if check not in (b"http", b"receipt", b"deliveries", b"silver", b"serving"):
+        return {}
+    result = {"lastCheck": check.decode("ascii")}
+    status = read_field("volume-1k-replay.code")
+    if len(status) == 3 and status.isdigit() and 100 <= int(status) <= 599:
+        result["httpStatus"] = int(status)
+    return result
 
 
 def main():
@@ -205,7 +243,7 @@ def main():
         "sha": sha, "runId": os.environ["GITHUB_RUN_ID"], "attempt": os.environ["GITHUB_RUN_ATTEMPT"],
         "job": os.environ["GITHUB_JOB"], "ref": os.environ["GITHUB_REF"], "event": os.environ["GITHUB_EVENT_NAME"],
         "runUrl": f'https://github.com/{os.environ["GITHUB_REPOSITORY"]}/actions/runs/{os.environ["GITHUB_RUN_ID"]}/attempts/{os.environ["GITHUB_RUN_ATTEMPT"]}',
-        "steps": steps, "measurements": measurements, "failedOrMissing": failures, "coverage": coverage,
+        "steps": steps, "volumeReplayFailure": volume_replay_diagnostic(OUT), "measurements": measurements, "failedOrMissing": failures, "coverage": coverage,
         "E2E_NUCLEO_PASS": False, "E2E_INTEGRAL_PASS": False,
     }
     (temp / "e2e-integral-dev.json").write_text(json.dumps(receipt, indent=2, ensure_ascii=False) + "\n")

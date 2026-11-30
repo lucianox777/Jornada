@@ -98,7 +98,7 @@ jobs:
           bash -n install/container-test/entrypoint.sh
           bash -n scripts/local-cluster.sh
           bash -n scripts/local-db.sh
-          cp .env.example .env
+          python3 scripts/local_env_bootstrap.py
           docker compose --env-file .env config --quiet
           rm .env
           # O start real deve exercer o bootstrap de segredo único sem valor público.

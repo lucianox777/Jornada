@@ -79,4 +79,5 @@ migrations/20261029_Linkage_NoCandidate_Literal_Guards.sql
 migrations/20261026_DT10_V9_Lower_Governed_Off.sql
 migrations/20261129_DT10_Vigencia_Cadastral.sql
 migrations/20261129_DT10_Publicacao_Vigencia_Cadastral.sql
+migrations/20261130_D8_Reenvio_Entrega.sql
 migrations/20260910_Schema_Consolidation_370.sql

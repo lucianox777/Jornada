@@ -20,7 +20,7 @@ ID = "11111111-1111-4111-8111-111111111111"
 def fixture():
     return {
         "nomeArquivoConsultado": NAME,
-        "entregasEncontradasParaOMesmoNome": 2,
+        "entregasEncontradasParaOMesmoNome": 1,
         "finalizado": True,
         "entrega": {"entregaId": ID, "gestor": "SEHAB", "nomeArquivo": NAME,
                     "status": "PROCESSADA", "payloadSha256": SHA.upper(),

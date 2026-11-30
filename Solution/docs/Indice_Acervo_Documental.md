@@ -1,3 +1,11 @@
+> **30/11, 13h45 BRT — [decisão do PO sobre a CI pós-D8](Decisao_GOV_V9_Mandato_4_2_Autonomia_20261130.md#decisão-do-po-de-3011-às-13h45-brt-sobre-a-ci-pós-d8).** Encerrada a parada do checkpoint 7283903345. Vigentes a correção de (b) e (d), a remediação ampla e a exceção exclusiva de integração da #1957. A §4.2 aguarda a aprovação integral do pós-merge.
+
+> **30/11 — [parada global no pós-merge da D8](Decisao_GOV_V9_Mandato_4_2_Autonomia_20261130.md#parada-global-no-pós-merge-da-d8-em-30112026).** Aplicação do item 8.2.1 a ocorrência posterior à decisão das 12h40. Contenção executada, evidências preservadas e resposta do PO pendente. [Checkpoint](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7283903345)
+
+> **30/11, 12h40 BRT — [credenciais efêmeras de CI e retomada D8](Decisao_GOV_V9_Mandato_4_2_Autonomia_20261130.md#decisão-do-po-de-3011-às-12h40-brt--credenciais-efêmeras-de-ci-e-retomada-d8).** DECIDIDO pelo PO. Encerrada a parada do checkpoint 7282487098. Vigentes a emenda ao item 8.2.1, os requisitos de credenciais de laboratório e pré-produção e a exigência de gates aprovados na master e na PR antes de cada squash.
+
+> **30/11 — [D8 em DEV e compatibilidade do replay](Decisao_GOV_V9_Vigencia_Cadastral_51835_20261129.md#d8-em-dev--recibo-por-gestor-e-bytes-do-zip-30112026).** DECIDIDO PELO EXECUTOR POR DELEGAÇÃO. Preservar chaves históricas e associar as novas chaves do mesmo gestor e ZIP ao recibo original.
+
 > **30/11, 11h25 BRT — [contrato aditivo da #1853 e delegação](Decisao_GOV_V9_Mandato_4_2_Autonomia_20261130.md#decisão-do-po-de-3011-às-11h25-brt--contrato-aditivo-da-1853).** DECIDIDO pelo PO. A delegação condiciona futuras adições à retrocompatibilidade e à preservação das permissões, categorias de dados e fronteiras de acesso.
 
 > **30/11 — [Inventário §4.2 e dependência D8](Relatorio_V9_Ensaio_10k_20261125.md#inventário-de-execução-42-após-a-1951).** DECIDIDO PELO EXECUTOR POR DELEGAÇÃO. Retomar M1 na #1948 e reconciliar D8 antes do aceite de replay. Primeira frente #1853 conforme decisão do PO.

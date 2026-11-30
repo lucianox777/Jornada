@@ -25,7 +25,7 @@ def rc_body(source: str) -> str:
 
 def check(source: str) -> None:
     body = rc_body(source)
-    if "JORNADA_RC_SQL_PASSWORD: Jornada_" not in body:
+    if 'local-ci-start-sql.sh" rc-evidence' not in body:
         raise AssertionError("Missing run-scoped RC SQL password")
     if "-P " in body:
         raise AssertionError("RC sqlcmd must never receive a password argument")
@@ -54,7 +54,7 @@ def self_test(source: str) -> None:
         (PREFIX + "/opt/mssql-tools18/bin/sqlcmd ",
          '/opt/mssql-tools18/bin/sqlcmd -P "' + RC_PASSWORD + '" '),
         (PREFIX + "sqlcmd ", "sqlcmd "),
-        ("JORNADA_RC_SQL_PASSWORD: Jornada_", "RC_SQL_WRONG_NAME: Jornada_"),
+        ('local-ci-start-sql.sh" rc-evidence', 'local-ci-start-sql.sh" wrong-job'),
     )
     base = rc_body(source)
     for original, replacement in mutations:

@@ -1,0 +1,33 @@
+name: Upload inspected SQL evidence
+description: Check the exact evidence paths for this job's SQL credentials before publishing.
+inputs:
+  name:
+    description: Artifact name
+    required: true
+  path:
+    description: Newline-separated files and directories relative to the checkout
+    required: true
+  retention-days:
+    description: Retention in days
+    required: true
+  if-no-files-found:
+    description: Behavior when the evidence is missing
+    default: warn
+  include-hidden-files:
+    description: Include hidden evidence files
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Inspect before upload
+      env:
+        EVIDENCE_PATHS: ${{ inputs.path }}
+      shell: bash
+      run: python3 "$GITHUB_WORKSPACE/Solution/scripts/ci-check-sql-evidence.py"
+    - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        name: ${{ inputs.name }}
+        path: ${{ inputs.path }}
+        retention-days: ${{ inputs.retention-days }}
+        if-no-files-found: ${{ inputs.if-no-files-found }}
+        include-hidden-files: ${{ inputs.include-hidden-files }}

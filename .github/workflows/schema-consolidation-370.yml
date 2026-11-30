@@ -12,6 +12,8 @@ on:
       - 'Solution/src/Jornada.Api/ApiHealth.cs'
       - 'Solution/scripts/apply-migrations.sh'
       - 'Solution/scripts/schema-manifest.py'
+      - 'Solution/scripts/schema-sqlcmd.sh'
+      - 'Solution/scripts/test-schema-ci-sqlcmd-secret-transport.py'
       - 'Solution/install/windows-production/Build-WindowsProductionBundle.ps1'
       - '.github/workflows/schema-consolidation-370.yml'
   push:
@@ -26,6 +28,8 @@ on:
       - 'Solution/src/Jornada.Api/ApiHealth.cs'
       - 'Solution/scripts/apply-migrations.sh'
       - 'Solution/scripts/schema-manifest.py'
+      - 'Solution/scripts/schema-sqlcmd.sh'
+      - 'Solution/scripts/test-schema-ci-sqlcmd-secret-transport.py'
       - 'Solution/install/windows-production/Build-WindowsProductionBundle.ps1'
       - '.github/workflows/schema-consolidation-370.yml'
   workflow_dispatch:
@@ -37,17 +41,6 @@ permissions:
 jobs:
   sqlserver-consolidated-install:
     runs-on: ubuntu-24.04
-    env:
-      JORNADA_TEST_SQL_PASSWORD: Jornada_${{ github.run_id }}_Aa9!
-    services:
-      sqlserver:
-        image: mcr.microsoft.com/mssql/server:2022-CU26-ubuntu-22.04@sha256:ba4c8329f48fb8f02e1416be6a930ebfd71268caee78aa985f3af4315e457c89
-        env:
-          ACCEPT_EULA: Y
-          MSSQL_PID: Developer
-          MSSQL_SA_PASSWORD: Jornada_${{ github.run_id }}_Aa9!
-        ports:
-          - 1433:1433
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -56,23 +49,6 @@ jobs:
 
       - name: Verify schema CI SQL credential transport without running a database
         run: python3 Solution/scripts/test-schema-ci-sqlcmd-secret-transport.py
-
-      - name: Install sqlcmd
-        run: |
-          set -euo pipefail
-          curl -sSL https://packages.microsoft.com/keys/microsoft.asc | sudo gpg --batch --yes --dearmor -o /usr/share/keyrings/microsoft-prod.gpg
-          curl -sSL https://packages.microsoft.com/config/ubuntu/24.04/prod.list | sudo tee /etc/apt/sources.list.d/mssql-release.list >/dev/null
-          sudo apt-get update -qq
-          sudo env ACCEPT_EULA=Y DEBIAN_FRONTEND=noninteractive apt-get install -y -qq mssql-tools18
-          echo '/opt/mssql-tools18/bin' >> "$GITHUB_PATH"
-
-      - name: Wait for SQL Server
-        run: |
-          for i in $(seq 1 60); do
-            SQLCMDPASSWORD="$JORNADA_TEST_SQL_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -Q 'SELECT 1' >/dev/null 2>&1 && exit 0
-            sleep 2
-          done
-          exit 1
 
       - name: Validate manifest and render flattened production DDL
         working-directory: Solution
@@ -86,39 +62,67 @@ jobs:
           grep -F '20260913_BI_Qualidade_Resolucao.sql' database/migrations/manifest.txt >/dev/null
           grep -F '20260916_Schema_Migration_Ledger.sql' database/migrations/manifest.txt >/dev/null
 
+      - name: Start private SQL Server on the ephemeral runner
+        id: start_sql
+        working-directory: Solution
+        run: |
+          set -euo pipefail
+          set +x
+          umask 077
+          MSSQL_SA_PASSWORD="Aa1!$(openssl rand -hex 32)"
+          printf '::add-mask::%s\n' "$MSSQL_SA_PASSWORD"
+          printf '%s' "$MSSQL_SA_PASSWORD" > "$RUNNER_TEMP/schema-sql-password"
+          export MSSQL_SA_PASSWORD
+          docker run --detach --network none --name "codex-schema-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --cidfile "$RUNNER_TEMP/schema-sql.cid" --env ACCEPT_EULA=Y --env MSSQL_PID=Developer \
+            --env MSSQL_SA_PASSWORD mcr.microsoft.com/mssql/server:2022-CU26-ubuntu-22.04@sha256:ba4c8329f48fb8f02e1416be6a930ebfd71268caee78aa985f3af4315e457c89 >/dev/null
+          cid=$(cat "$RUNNER_TEMP/schema-sql.cid")
+          docker exec --user 0 "$cid" mkdir -p "$PWD/.local/schema"
+          docker cp database "$cid:$PWD/database"
+          docker cp .local/schema/Jornada_Fase1_flat.sql "$cid:$PWD/.local/schema/"
+          mkdir -p "$RUNNER_TEMP/schema-bin"
+          ln -s "$PWD/scripts/schema-sqlcmd.sh" "$RUNNER_TEMP/schema-bin/sqlcmd"
+          echo "$RUNNER_TEMP/schema-bin" >> "$GITHUB_PATH"
+
+      - name: Wait for SQL Server
+        run: |
+          for i in $(seq 1 60); do
+            sqlcmd -S 127.0.0.1 -l 2 -C -Q 'SELECT 1' >/dev/null 2>&1 && exit 0
+            sleep 2
+          done
+          exit 1
+
       - name: Prove fresh install and reentry
         working-directory: Solution
         run: |
           set -euo pipefail
-          SQLCMDPASSWORD="$JORNADA_TEST_SQL_PASSWORD" sqlcmd -S localhost -U sa -C -b -Q "CREATE DATABASE JornadaSchema370;"
-          SQLCMDPASSWORD="$JORNADA_TEST_SQL_PASSWORD" sqlcmd -S localhost -U sa -C -b -d JornadaSchema370 -i database/Jornada_Fase1_v3.70.sql
-          SQLCMDPASSWORD="$JORNADA_TEST_SQL_PASSWORD" sqlcmd -S localhost -U sa -C -b -d JornadaSchema370 -i database/Jornada_Fase1_v3.70.sql
-          result=$(SQLCMDPASSWORD="$JORNADA_TEST_SQL_PASSWORD" sqlcmd -S localhost -U sa -C -b -d JornadaSchema370 -W -h -1 -Q "SET NOCOUNT ON; SELECT CONVERT(nvarchar(32),(SELECT value FROM sys.extended_properties WHERE class=0 AND name=N'Jornada.SolutionSchema'));" | tr -d '[:space:]')
+          sqlcmd -S 127.0.0.1 -C -b -Q "CREATE DATABASE JornadaSchema370;"
+          sqlcmd -S 127.0.0.1 -C -b -d JornadaSchema370 -i database/Jornada_Fase1_v3.70.sql
+          sqlcmd -S 127.0.0.1 -C -b -d JornadaSchema370 -i database/Jornada_Fase1_v3.70.sql
+          result=$(sqlcmd -S 127.0.0.1 -C -b -d JornadaSchema370 -W -h -1 -Q "SET NOCOUNT ON; SELECT CONVERT(nvarchar(32),(SELECT value FROM sys.extended_properties WHERE class=0 AND name=N'Jornada.SolutionSchema'));" | tr -d '[:space:]')
           test "$result" = '3.70'
 
       - name: Prove base 3.69 plus manifest upgrade
         working-directory: Solution
         env:
-          JORNADA_SQL_SERVER: localhost
-          JORNADA_SQL_USER: sa
+          JORNADA_SQL_SERVER: 127.0.0.1
           JORNADA_SQL_DATABASE: JornadaSchemaUpgrade369
         run: |
           set -euo pipefail
-          export JORNADA_SQL_PASSWORD="$JORNADA_TEST_SQL_PASSWORD"
-          SQLCMDPASSWORD="$JORNADA_SQL_PASSWORD" sqlcmd -S localhost -U sa -C -b -Q "CREATE DATABASE JornadaSchemaUpgrade369;"
-          SQLCMDPASSWORD="$JORNADA_SQL_PASSWORD" sqlcmd -S localhost -U sa -C -b -d JornadaSchemaUpgrade369 -i database/Jornada_Fase1.sql
+          sqlcmd -S 127.0.0.1 -C -b -Q "CREATE DATABASE JornadaSchemaUpgrade369;"
+          sqlcmd -S 127.0.0.1 -C -b -d JornadaSchemaUpgrade369 -i database/Jornada_Fase1.sql
           bash scripts/apply-migrations.sh
           bash scripts/apply-migrations.sh
-          result=$(SQLCMDPASSWORD="$JORNADA_SQL_PASSWORD" sqlcmd -S localhost -U sa -C -b -d JornadaSchemaUpgrade369 -W -h -1 -Q "SET NOCOUNT ON; SELECT CONVERT(nvarchar(32),(SELECT value FROM sys.extended_properties WHERE class=0 AND name=N'Jornada.SolutionSchema'));" | tr -d '[:space:]')
+          result=$(sqlcmd -S 127.0.0.1 -C -b -d JornadaSchemaUpgrade369 -W -h -1 -Q "SET NOCOUNT ON; SELECT CONVERT(nvarchar(32),(SELECT value FROM sys.extended_properties WHERE class=0 AND name=N'Jornada.SolutionSchema'));" | tr -d '[:space:]')
           test "$result" = '3.70'
 
       - name: Prove flattened Windows-bundle DDL
         working-directory: Solution
         run: |
           set -euo pipefail
-          SQLCMDPASSWORD="$JORNADA_TEST_SQL_PASSWORD" sqlcmd -S localhost -U sa -C -b -Q "CREATE DATABASE JornadaSchemaBundle;"
-          SQLCMDPASSWORD="$JORNADA_TEST_SQL_PASSWORD" sqlcmd -S localhost -U sa -C -b -d JornadaSchemaBundle -i .local/schema/Jornada_Fase1_flat.sql
-          result=$(SQLCMDPASSWORD="$JORNADA_TEST_SQL_PASSWORD" sqlcmd -S localhost -U sa -C -b -d JornadaSchemaBundle -W -h -1 -Q "SET NOCOUNT ON; SELECT CONVERT(nvarchar(32),(SELECT value FROM sys.extended_properties WHERE class=0 AND name=N'Jornada.SolutionSchema'));" | tr -d '[:space:]')
+          sqlcmd -S 127.0.0.1 -C -b -Q "CREATE DATABASE JornadaSchemaBundle;"
+          sqlcmd -S 127.0.0.1 -C -b -d JornadaSchemaBundle -i .local/schema/Jornada_Fase1_flat.sql
+          result=$(sqlcmd -S 127.0.0.1 -C -b -d JornadaSchemaBundle -W -h -1 -Q "SET NOCOUNT ON; SELECT CONVERT(nvarchar(32),(SELECT value FROM sys.extended_properties WHERE class=0 AND name=N'Jornada.SolutionSchema'));" | tr -d '[:space:]')
           test "$result" = '3.70'
 
       - name: Require identical schema fingerprints for all installation paths
@@ -127,7 +131,7 @@ jobs:
           set -euo pipefail
           mkdir -p .local/schema/fingerprints
           for db in JornadaSchema370 JornadaSchemaUpgrade369 JornadaSchemaBundle; do
-            SQLCMDPASSWORD="$JORNADA_TEST_SQL_PASSWORD" sqlcmd -S localhost -U sa -C -b -d "$db" -W -h -1 -i database/Jornada_Dev_DdlFingerprint.sql \
+            sqlcmd -S 127.0.0.1 -C -b -d "$db" -W -h -1 -i database/Jornada_Dev_DdlFingerprint.sql \
               | sed '/^[[:space:]]*$/d' > ".local/schema/fingerprints/$db.txt"
           done
           diff -u .local/schema/fingerprints/JornadaSchema370.txt .local/schema/fingerprints/JornadaSchemaUpgrade369.txt
@@ -167,30 +171,28 @@ jobs:
         working-directory: Solution
         run: |
           set -euo pipefail
-          SQLCMDPASSWORD="$JORNADA_TEST_SQL_PASSWORD" sqlcmd -S localhost -U sa -C -b -Q "CREATE DATABASE JornadaSchemaIncomplete;"
-          SQLCMDPASSWORD="$JORNADA_TEST_SQL_PASSWORD" sqlcmd -S localhost -U sa -C -b -d JornadaSchemaIncomplete -i database/Jornada_Fase1.sql
-          result=$(SQLCMDPASSWORD="$JORNADA_TEST_SQL_PASSWORD" sqlcmd -S localhost -U sa -C -b -d JornadaSchemaIncomplete -W -h -1 -Q "SET NOCOUNT ON; SELECT CONVERT(nvarchar(32),(SELECT value FROM sys.extended_properties WHERE class=0 AND name=N'Jornada.SolutionSchema'));" | tr -d '[:space:]')
+          sqlcmd -S 127.0.0.1 -C -b -Q "CREATE DATABASE JornadaSchemaIncomplete;"
+          sqlcmd -S 127.0.0.1 -C -b -d JornadaSchemaIncomplete -i database/Jornada_Fase1.sql
+          result=$(sqlcmd -S 127.0.0.1 -C -b -d JornadaSchemaIncomplete -W -h -1 -Q "SET NOCOUNT ON; SELECT CONVERT(nvarchar(32),(SELECT value FROM sys.extended_properties WHERE class=0 AND name=N'Jornada.SolutionSchema'));" | tr -d '[:space:]')
           test "$result" != '3.70'
 
       - name: Prove migration ledger, reentry and checksum fail-closed from v3.65
         working-directory: Solution
         env:
-          JORNADA_SQL_SERVER: localhost
-          JORNADA_SQL_USER: sa
+          JORNADA_SQL_SERVER: 127.0.0.1
           JORNADA_SQL_DATABASE: JornadaMigrationLedger
         run: |
           set -euo pipefail
-          export JORNADA_SQL_PASSWORD="$JORNADA_TEST_SQL_PASSWORD"
-          SQLCMDPASSWORD="$JORNADA_SQL_PASSWORD" sqlcmd -S localhost -U sa -C -b -Q "CREATE DATABASE JornadaMigrationLedger;"
-          SQLCMDPASSWORD="$JORNADA_SQL_PASSWORD" sqlcmd -S localhost -U sa -C -b -d JornadaMigrationLedger -i database/baselines/Jornada_Fase1_v3.65.sql
+          sqlcmd -S 127.0.0.1 -C -b -Q "CREATE DATABASE JornadaMigrationLedger;"
+          sqlcmd -S 127.0.0.1 -C -b -d JornadaMigrationLedger -i database/baselines/Jornada_Fase1_v3.65.sql
 
           bash scripts/apply-migrations.sh
           bash scripts/apply-migrations.sh
 
           expected_count=$(python3 scripts/schema-manifest.py --print-count)
-          ledger_count=$(SQLCMDPASSWORD="$JORNADA_SQL_PASSWORD" sqlcmd -S localhost -U sa -C -b -d JornadaMigrationLedger -W -h -1 -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM jornada.schema_migration;" | tr -d '[:space:]')
+          ledger_count=$(sqlcmd -S 127.0.0.1 -C -b -d JornadaMigrationLedger -W -h -1 -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM jornada.schema_migration;" | tr -d '[:space:]')
           test "$ledger_count" = "$expected_count"
-          schema=$(SQLCMDPASSWORD="$JORNADA_SQL_PASSWORD" sqlcmd -S localhost -U sa -C -b -d JornadaMigrationLedger -W -h -1 -Q "SET NOCOUNT ON; SELECT CONVERT(nvarchar(32),(SELECT value FROM sys.extended_properties WHERE class=0 AND name=N'Jornada.SolutionSchema'));" | tr -d '[:space:]')
+          schema=$(sqlcmd -S 127.0.0.1 -C -b -d JornadaMigrationLedger -W -h -1 -Q "SET NOCOUNT ON; SELECT CONVERT(nvarchar(32),(SELECT value FROM sys.extended_properties WHERE class=0 AND name=N'Jornada.SolutionSchema'));" | tr -d '[:space:]')
           test "$schema" = '3.70'
 
           probe=database/migrations/20260907_Cpf_Ancora.sql
@@ -204,11 +206,24 @@ jobs:
           test "$tamper_code" -eq 4
           grep -F 'checksum divergente para migração já aplicada' /tmp/jornada-ledger-tamper.log >/dev/null
 
+      - name: Check schema evidence before upload
+        id: artifact_check
+        if: always() && steps.start_sql.outcome == 'success'
+        run: python3 Solution/scripts/test-schema-ci-sqlcmd-secret-transport.py --artifacts
+
       - name: Upload schema equivalence evidence
-        if: always()
+        if: always() && steps.artifact_check.outcome == 'success'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: schema-370-equivalence
           path: Solution/.local/schema
           if-no-files-found: warn
           retention-days: 30
+      - name: Dispose of private SQL Server and its temporary credential
+        if: always()
+        run: |
+          set -euo pipefail
+          rm -f -- "$RUNNER_TEMP/schema-sql-password"
+          if [[ -s "$RUNNER_TEMP/schema-sql.cid" ]]; then
+            docker rm --force --volumes "$(cat "$RUNNER_TEMP/schema-sql.cid")" >/dev/null
+          fi

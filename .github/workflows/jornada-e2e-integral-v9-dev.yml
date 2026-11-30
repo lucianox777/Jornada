@@ -110,7 +110,7 @@ jobs:
           JORNADA_E2E_SEMIBLIND_DENIALS: 'true'
         run: |
           umask 077
-          /usr/bin/time -f '%U %S %M' -o "$RUNNER_TEMP/harness-resources" \
+          /usr/bin/time -q -f '%U %S %M' -o "$RUNNER_TEMP/harness-resources" \
             python3 scripts/jornada-runner.py --profile e2e --allow-reset e2e \
             >"$RUNNER_TEMP/jornada-e2e-internal.log" 2>&1
       - name: Conferir rotas efetivamente mapeadas nos dois hosts

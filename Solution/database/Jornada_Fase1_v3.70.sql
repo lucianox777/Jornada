@@ -81,4 +81,5 @@
 :r database/migrations/20261026_DT10_V9_Lower_Governed_Off.sql
 :r database/migrations/20261129_DT10_Vigencia_Cadastral.sql
 :r database/migrations/20261129_DT10_Publicacao_Vigencia_Cadastral.sql
+:r database/migrations/20261130_D8_Reenvio_Entrega.sql
 :r database/migrations/20260910_Schema_Consolidation_370.sql

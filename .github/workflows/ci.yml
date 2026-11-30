@@ -142,9 +142,9 @@ jobs:
           python3 scripts/nuget-lock-gate.py --root . --summary .local/nuget-lock-input/revalidated-summary.json
           dotnet restore Jornada.sln --locked-mode
       - name: Validate local Docker Compose contract
-        env:
-          JORNADA_SQL_SA_PASSWORD: 'Jornada_Compose_Validation_2026!Sql'
-        run: docker compose -f docker-compose.yml config >/dev/null
+        run: |
+          python3 scripts/local_env_bootstrap.py --output "$RUNNER_TEMP/render.env"
+          docker compose --env-file "$RUNNER_TEMP/render.env" -f docker-compose.yml config >/dev/null
       - name: Reject missing SQL password before creating local containers
         run: |
           set -euo pipefail
@@ -520,6 +520,10 @@ jobs:
           mkdir -p .local/security
           python3 scripts/source-sanity-gate.py --self-test | tee .local/security/source-sanity.txt
           python3 scripts/workflow-action-pin-gate.py | tee .local/security/action-pins.txt
+      - name: Check SQL credential lifecycle across Actions
+        run: |
+          /usr/bin/python3 scripts/ci-sql-credential-gate.py
+          python3 -m unittest discover -s tests/scripts -p test_ci_sql_credentials.py
       - name: Test secure local SQL credential bootstrap
         run: python3 scripts/test_local_env_bootstrap.py -v
       - name: Test SQL credentials stay out of process argv in coordination probe
@@ -722,25 +726,12 @@ jobs:
     defaults:
       run:
         working-directory: Solution
-    services:
-      sqlserver:
-        image: mcr.microsoft.com/mssql/server:2022-CU26-ubuntu-22.04@sha256:ba4c8329f48fb8f02e1416be6a930ebfd71268caee78aa985f3af4315e457c89
-        env:
-          ACCEPT_EULA: Y
-          MSSQL_PID: Developer
-          MSSQL_SA_PASSWORD: 'Jornada_${{ github.run_id }}!Sql'
-        ports:
-          - 1433:1433
-        options: >-
-          --health-cmd "SQLCMDPASSWORD=$MSSQL_SA_PASSWORD /opt/mssql-tools18/bin/sqlcmd -I -S localhost -U sa -C -Q 'SELECT 1' || exit 1"
-          --health-interval 10s --health-timeout 5s --health-retries 20
-    env:
-      JORNADA_SQL_SA_PASSWORD: 'Jornada_${{ github.run_id }}!Sql'
-      JORNADA_TEST_SQL_CONNECTION: 'Server=localhost,1433;Database=JornadaE2E;User Id=sa;Password=Jornada_${{ github.run_id }}!Sql;TrustServerCertificate=true;Encrypt=false'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+      - name: Start isolated SQL service
+        run: bash "$GITHUB_WORKSPACE/Solution/scripts/local-ci-start-sql.sh" integration-sql
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: '10.0.113'
@@ -767,12 +758,12 @@ jobs:
         run: python3 scripts/ci-built-binary-gate.py consume
       - name: Create integration database
         run: |
-          CID=$(docker ps -q --filter publish=1433 | head -1)
+          CID=$(cat "$RUNNER_TEMP/jornada-ci-sql.cid")
           test -n "$CID"
           SQLCMDPASSWORD="$JORNADA_SQL_SA_PASSWORD" docker exec -e SQLCMDPASSWORD "$CID" /opt/mssql-tools18/bin/sqlcmd -I -S localhost -U sa -C -Q "IF DB_ID('JornadaE2E') IS NULL CREATE DATABASE JornadaE2E;"
       - name: SQL runtime semantic smoke on canonical 3.70
         run: |
-          CID=$(docker ps -q --filter publish=1433 | head -1)
+          CID=$(cat "$RUNNER_TEMP/jornada-ci-sql.cid")
           test -n "$CID"
           docker exec "$CID" mkdir -p /var/opt/mssql/data/jornada/database
           docker cp database/. "$CID":/var/opt/mssql/data/jornada/database/
@@ -784,7 +775,7 @@ jobs:
       - name: Documentary Silver/Gold schema smoke on disposable SQL database (#903)
         run: |
           set -euo pipefail
-          CID=$(docker ps -q --filter publish=1433 | head -1)
+          CID=$(cat "$RUNNER_TEMP/jornada-ci-sql.cid")
           test -n "$CID"
           for migration in \
             database/migrations/20260913_Pessoa_Identificadores_Multiplos.sql \
@@ -816,7 +807,7 @@ jobs:
             --forbid-skipped --minimum-tests 1 --summary .local/test-evidence/integration/summary.json
       - name: Upload integration test evidence
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: ./.github/actions/upload-sql-evidence
         with:
           name: integration-test-evidence
           path: Solution/.local/test-evidence/integration
@@ -833,7 +824,7 @@ jobs:
             --forbid-skipped --minimum-tests 2 --summary .local/fault-injection/summary.json
       - name: Upload fault-injection evidence
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: ./.github/actions/upload-sql-evidence
         with:
           name: fault-injection-evidence
           path: Solution/.local/fault-injection
@@ -857,21 +848,7 @@ jobs:
     defaults:
       run:
         working-directory: Solution
-    services:
-      sqlserver:
-        image: mcr.microsoft.com/mssql/server:2022-CU26-ubuntu-22.04@sha256:ba4c8329f48fb8f02e1416be6a930ebfd71268caee78aa985f3af4315e457c89
-        env:
-          ACCEPT_EULA: Y
-          MSSQL_PID: Developer
-          MSSQL_SA_PASSWORD: 'Jornada_${{ github.run_id }}!HarnessSql'
-        ports:
-          - 1433:1433
-        options: >-
-          --health-cmd "SQLCMDPASSWORD=$MSSQL_SA_PASSWORD /opt/mssql-tools18/bin/sqlcmd -I -S localhost -U sa -C -Q 'SELECT 1' || exit 1"
-          --health-interval 10s --health-timeout 5s --health-retries 20
     env:
-      JORNADA_SQL_SA_PASSWORD: 'Jornada_${{ github.run_id }}!HarnessSql'
-      ConnectionStrings__Jornada: 'Server=localhost,1433;Database=JornadaHarness;User Id=sa;Password=Jornada_${{ github.run_id }}!HarnessSql;TrustServerCertificate=true;Encrypt=false'
       PipelineCoordination__HeartbeatSeconds: '2'
       PipelineCoordination__ExclusiveIntentTimeoutSeconds: '5'
       LinkageParameters__RunOnce: 'true'
@@ -884,6 +861,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+      - name: Start isolated SQL service
+        run: bash "$GITHUB_WORKSPACE/Solution/scripts/local-ci-start-sql.sh" harness-smoke
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: '10.0.113'
@@ -902,7 +881,7 @@ jobs:
       - run: dotnet build Jornada.sln --configuration Release --no-restore
       - name: Create harness database and seed canonical IBGE-weighted synthetic corpus on 3.70
         run: |
-          CID=$(docker ps -q --filter publish=1433 | head -1)
+          CID=$(cat "$RUNNER_TEMP/jornada-ci-sql.cid")
           test -n "$CID"
           docker exec "$CID" mkdir -p /var/opt/mssql/data/jornada/database
           docker cp database/. "$CID":/var/opt/mssql/data/jornada/database/
@@ -931,7 +910,7 @@ jobs:
           SQLCMDPASSWORD="$JORNADA_SQL_SA_PASSWORD" docker exec -w /var/opt/mssql/data/jornada -e SQLCMDPASSWORD "$CID" /opt/mssql-tools18/bin/sqlcmd -I -S localhost -U sa -C -b -d JornadaHarness -v SCALE_PEOPLE=5000 SCALE_PAIRED=4000 SCALE_PENDING=1000 SCALE_SEED=355 SCALE_COLLISION_MODULO=37 SCALE_BIRTH_SHIFT_MODULO=29 -i database/Jornada_Dev_SyntheticScale.sql
           SQLCMDPASSWORD="$JORNADA_SQL_SA_PASSWORD" docker exec -w /var/opt/mssql/data/jornada -e SQLCMDPASSWORD "$CID" /opt/mssql-tools18/bin/sqlcmd -I -S localhost -U sa -C -b -d JornadaHarness -v SCALE_PEOPLE=5000 SCALE_SEED=355 SCALE_COLLISION_MODULO=37 -i database/Jornada_Dev_SyntheticScale_Diversify.sql
       - name: Upload portable IBGE nominal u artifact
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: ./.github/actions/upload-sql-evidence
         with:
           name: ibge-nominal-u-portable
           path: Solution/.local/ibge-u-portable/ibge-nominal-u-portable-v1.json
@@ -1027,7 +1006,7 @@ jobs:
           },sort_keys=True))
           PY
       - name: Upload E2 demographic-primary corpus evidence
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: ./.github/actions/upload-sql-evidence
         with:
           name: e2-demographic-primary-corpus
           path: |
@@ -1060,7 +1039,7 @@ jobs:
             --seed-dir 44 .local/v9-synthetic-seed-44 \
             --output .local/v9-synthetic-multiseed-summary.json
       - name: Upload independent-seed V9 FS synthetic evidence
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: ./.github/actions/upload-sql-evidence
         with:
           name: v9-synthetic-multiseed-fs-proxy
           path: |
@@ -1078,14 +1057,14 @@ jobs:
           Processor__Operation: REBUILD_LOCAL_BLOCKING
         run: |
           dotnet run --project src/Jornada.Processor.Worker --configuration Release --no-build
-          CID=$(docker ps -q --filter publish=1433 | head -1)
+          CID=$(cat "$RUNNER_TEMP/jornada-ci-sql.cid")
           KEY_COUNT=$(SQLCMDPASSWORD="$JORNADA_SQL_SA_PASSWORD" docker exec -i -e SQLCMDPASSWORD "$CID" /opt/mssql-tools18/bin/sqlcmd -I -S localhost -U sa -C -b -d JornadaHarness -h -1 -W -Q "SET NOCOUNT ON; SELECT COUNT_BIG(*) FROM identidade.blocking_chave;" | tr -d '\r' | xargs)
           test "${KEY_COUNT:-0}" -gt 0
       - name: Generate, validate and activate model
         run: |
           export LinkageParameters__Operation=GENERATE_DRAFT
           dotnet run --project src/Jornada.Linkage.Parameters.Worker --configuration Release --no-build
-          CID=$(docker ps -q --filter publish=1433 | head -1)
+          CID=$(cat "$RUNNER_TEMP/jornada-ci-sql.cid")
           MODEL_VERSION=$(SQLCMDPASSWORD="$JORNADA_SQL_SA_PASSWORD" docker exec -i -e SQLCMDPASSWORD "$CID" /opt/mssql-tools18/bin/sqlcmd -I -S localhost -U sa -C -b -d JornadaHarness -h -1 -W -Q "SET NOCOUNT ON; SELECT TOP(1) versao FROM identidade.modelo_linkage WHERE status='RASCUNHO' ORDER BY versao DESC;" | tr -d '\r' | xargs)
           test -n "$MODEL_VERSION"
           MODEL_ID=$(SQLCMDPASSWORD="$JORNADA_SQL_SA_PASSWORD" docker exec -i -e SQLCMDPASSWORD "$CID" /opt/mssql-tools18/bin/sqlcmd -I -S localhost -U sa -C -b -d JornadaHarness -h -1 -W -Q "SET NOCOUNT ON; SELECT CONVERT(varchar(36),modelo_id) FROM identidade.modelo_linkage WHERE versao=$MODEL_VERSION;" | tr -d '\r' | xargs)
@@ -2038,7 +2017,7 @@ jobs:
       - name: Independently verify all three physical prefix3 SQL passes
         run: python3 scripts/v9-prefix3-pairwise-gate.py
       - name: Upload physical SQL active-ruleset and C1 wrong-link evidence
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: ./.github/actions/upload-sql-evidence
         with:
           name: v9-physical-sql-active-candidate-wrong-link-30k
           path: |
@@ -2062,7 +2041,7 @@ jobs:
             --requested-by CI_HARNESS --reason ci-harness-evidence
       - name: Reconcile no-candidate counter on generic synthetic smoke
         run: |
-          CID=$(docker ps -q --filter publish=1433 | head -1)
+          CID=$(cat "$RUNNER_TEMP/jornada-ci-sql.cid")
           RUN_ID=$(SQLCMDPASSWORD="$JORNADA_SQL_SA_PASSWORD" docker exec -i -e SQLCMDPASSWORD "$CID" /opt/mssql-tools18/bin/sqlcmd -I -S localhost -U sa -C -b -d JornadaHarness -h -1 -W -Q "SET NOCOUNT ON; SELECT TOP(1) CONVERT(varchar(36),linkage_run_id) FROM identidade.linkage_run WHERE solicitado_por=N'CI_HARNESS' ORDER BY iniciado_em DESC;" | tr -d '\r' | xargs)
           test -n "$RUN_ID"
           AUDIT=$(SQLCMDPASSWORD="$JORNADA_SQL_SA_PASSWORD" docker exec -i -e SQLCMDPASSWORD "$CID" /opt/mssql-tools18/bin/sqlcmd -I -S localhost -U sa -C -b -d JornadaHarness -h -1 -W -Q "SET NOCOUNT ON; WITH rr AS (SELECT r.motivo FROM identidade.linkage_resultado r JOIN silver.pessoa_observacao po ON po.pessoa_observacao_id=r.pessoa_observacao_id WHERE r.linkage_run_id='$RUN_ID' AND po.codigo_pessoa_origem LIKE N'SCALE-PEND-%'), nc AS (SELECT * FROM rr WHERE motivo LIKE N'SEM_CANDIDATO_%') SELECT CONCAT((SELECT sem_candidato_no_bloco FROM identidade.linkage_run WHERE linkage_run_id='$RUN_ID'),'|',(SELECT COUNT_BIG(*) FROM nc),'|',(SELECT COUNT_BIG(*) FROM rr));" | tr -d '\r' | xargs)
@@ -2075,15 +2054,16 @@ jobs:
           # genérico; não é conjunto rotulado independente e não deve duplicar esse gate.
       - name: Run read-only linkage evaluation smoke
         env:
-          JORNADA_EVALUATION_SQL_PASSWORD: 'Jornada_${{ github.run_id }}!HarnessSql'
           JORNADA_EVALUATION_DATABASE: 'JornadaHarness'
           JORNADA_EVALUATION_SCALE_PEOPLE: '5000'
           JORNADA_EVALUATION_SCALE_SEED: '355'
           JORNADA_EVALUATION_LABEL_COUNT: '100'
-        run: ./scripts/linkage-evaluation-smoke.sh
+        run: |
+          export JORNADA_EVALUATION_SQL_PASSWORD="$JORNADA_SQL_SA_PASSWORD"
+          ./scripts/linkage-evaluation-smoke.sh
       - name: Upload linkage evaluation smoke evidence
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: ./.github/actions/upload-sql-evidence
         with:
           name: linkage-evaluation-smoke
           path: Solution/.local/linkage-evaluation-smoke
@@ -2144,7 +2124,7 @@ jobs:
             bash scripts/dt06-upgrade-acceptance.sh
       - name: Upload DDL upgrade evidence
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: ./.github/actions/upload-sql-evidence
         with:
           name: ddl-upgrade-evidence
           path: |
@@ -2200,7 +2180,7 @@ jobs:
         run: python3 scripts/jornada-runner.py --profile e2e --allow-reset e2e
       - name: Upload E2E evidence and logs
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: ./.github/actions/upload-sql-evidence
         with:
           name: local-e2e-evidence
           path: Solution/.local/e2e
@@ -2249,7 +2229,7 @@ jobs:
         run: bash scripts/e2e-private-sql-bootstrap-runtime.sh
       - name: Upload private E2E evidence
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: ./.github/actions/upload-sql-evidence
         with:
           name: e2e-private-sql-evidence
           path: Solution/.local/e2e
@@ -2318,7 +2298,7 @@ jobs:
         run: ./scripts/local-backup-restore-drill.sh
       - name: Upload restore evidence
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: ./.github/actions/upload-sql-evidence
         with:
           name: bronze-restore-drill
           path: Solution/.local/backup-drill
@@ -2361,7 +2341,7 @@ jobs:
         run: ./scripts/local-scale.sh "${SCALE_PROFILE:-smoke}"
       - name: Upload scale evidence
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: ./.github/actions/upload-sql-evidence
         with:
           name: scale-harness-${{ github.ref_type == 'tag' && 'smoke' || inputs.scale_profile }}
           path: Solution/.local/performance
@@ -2382,23 +2362,14 @@ jobs:
       contents: read
       id-token: write
       attestations: write
-    env:
-      JORNADA_RC_SQL_PASSWORD: Jornada_${{ github.run_id }}_Rc9!
-    services:
-      sqlserver:
-        image: mcr.microsoft.com/mssql/server:2022-CU26-ubuntu-22.04@sha256:ba4c8329f48fb8f02e1416be6a930ebfd71268caee78aa985f3af4315e457c89
-        env:
-          ACCEPT_EULA: Y
-          MSSQL_PID: Developer
-          MSSQL_SA_PASSWORD: Jornada_${{ github.run_id }}_Rc9!
-        ports:
-          - 1433:1433
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
           fetch-depth: 0
           fetch-tags: true
+      - name: Start isolated SQL service
+        run: bash "$GITHUB_WORKSPACE/Solution/scripts/local-ci-start-sql.sh" rc-evidence
       - name: Resolve technical RC identity for tag or dispatch preflight
         shell: bash
         run: |
@@ -2597,7 +2568,7 @@ jobs:
           Path("Solution/.local/rc-evidence/RC_NOTES.md").write_text(text, encoding="utf-8")
           PY
       - name: Upload RC evidence as Actions backup
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: ./.github/actions/upload-sql-evidence
         with:
           name: technical-rc-evidence
           path: |
@@ -2609,7 +2580,7 @@ jobs:
           retention-days: 365
       - name: Stop RC SQL Server
         if: always()
-        run: docker ps -q --filter publish=1433 | xargs -r docker stop >/dev/null || true
+        run: if [[ -s "$RUNNER_TEMP/jornada-ci-sql.cid" ]]; then docker stop "$(cat "$RUNNER_TEMP/jornada-ci-sql.cid")" >/dev/null; fi
 
   rc-publish:
     if: github.ref_type == 'tag' && github.ref_name == 'v5.00-rc.1'
