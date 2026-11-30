@@ -17,6 +17,9 @@ concurrency:
 
 jobs:
   dev-1k:
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -53,6 +56,17 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git ls-remote --exit-code origin refs/heads/master)" = "$GITHUB_SHA"$'\t'refs/heads/master
           git diff --quiet HEAD --
+      - name: Recuperar e verificar a cópia de custódia do vencedor
+        id: custody
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          export JORNADA_V9_E2E_PRIVATE_ROOT
+          JORNADA_V9_E2E_PRIVATE_ROOT="$(mktemp -d "$RUNNER_TEMP/winner38.XXXXXXXX")"
+          printf 'JORNADA_V9_E2E_PRIVATE_ROOT=%s\n' "$JORNADA_V9_E2E_PRIVATE_ROOT" >> "$GITHUB_ENV"
+          python3 Solution/scripts/v9-winner38-custody.py runner
       - name: Contratos bidirecionais das APIs
         id: contracts
         run: |
@@ -145,10 +159,19 @@ jobs:
           done
           rm -rf -- .local/e2e/bronze .local/e2e/staging .local/e2e/packages .local/e2e/volume-1k-fixture .local/e2e/ibge-1k
           rm -f -- .env "$RUNNER_TEMP/jornada-e2e-internal.log"
+      - name: Descartar a cópia privada da tentativa
+        if: always() && steps.checkout.outcome == 'success'
+        run: |
+          set -euo pipefail
+          if [[ -n "${JORNADA_V9_E2E_PRIVATE_ROOT:-}" ]]; then
+            [[ "$JORNADA_V9_E2E_PRIVATE_ROOT" == "$RUNNER_TEMP"/winner38.???????? ]]
+            rm -rf -- "$JORNADA_V9_E2E_PRIVATE_ROOT"
+          fi
       - name: Avaliar evidências dos dois marcos
         if: always() && steps.checkout.outcome == 'success'
         env:
           ADMISSION_STEP: ${{ steps.admission.outcome }}
+          CUSTODY_STEP: ${{ steps.custody.outcome }}
           CHECKOUT_STEP: ${{ steps.checkout.outcome }}
           ISOLATION_STEP: ${{ steps.isolation.outcome }}
           HTTP_STEP: ${{ steps.http.outcome }}
