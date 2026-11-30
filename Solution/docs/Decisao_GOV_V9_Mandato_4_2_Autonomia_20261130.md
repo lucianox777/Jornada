@@ -12,6 +12,24 @@ Base da reconciliação: `b9d96daba1ef8be793c6b3807595f58c5c95b651`, squash docu
 
 **Marcos.** E2E_NUCLEO_PASS e E2E_INTEGRAL_PASS continuam pendentes. Nenhum ensaio de escala foi iniciado nesta retomada. A reconciliação completa, a Frente 2, a paridade INCREMENTAL, o projeto do passe e os orçamentos continuam abertos.
 
+## Emenda do PO de 30/11 às 10h40 BRT — redação vigente
+
+**DECIDIDO pelo Product Owner, em decisão transmitida pela supervisão.** O PO informou que a Resultado.Api não estava implantada e que não havia dados reais envolvidos. Reclassificou o achado do [checkpoint 7279924424](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7279924424) como vulnerabilidade em código DEV e encerrou a parada global. Retomar a §4.2 com a remediação da #1853 como primeira frente. Revisar Jornada.Api, Serving, busca semicega e Apoio pelo mesmo critério. A validação da correção e da cobertura segue pendente.
+
+No item 8.2 do texto original transcrito abaixo, a expressão “§9.c (segurança)” passa a “§9.c quanto a incidente (8.2.1.a)”. Aplica-se o novo item:
+
+- **8.2.1.a — Incidente.** Dado real ou PII exposto, segredo ou credencial vazados, falha em ambiente implantado ou dúvida fundamentada sobre implantação ou exposição até esclarecimento implicam parada global. Aguardar o PO para resposta a incidente, rotação de credenciais e avaliação LGPD.
+- **8.2.1.b — Vulnerabilidade em código DEV, sem implantação e sem dado real.** A missão continua. Corrigir na frente afetada com teste negativo que reprove antes, evidência local registrada, positivos de acesso legítimo, correção mínima, teste e correção no mesmo push, revisão do diff e merge protegido com checks verdes. Informar o PO no checkpoint. Commits, logs, artefatos e comentários públicos devem preservar a confidencialidade dos detalhes exploráveis até a integração. Em seguida, registrar a descrição técnica conforme GOV-DOC-01.
+- **8.2.1.c — Matéria reservada.** Escalar sem corrigir quando a remediação mudar o contrato com as Secretarias, inclusive a forma de autenticação, tocar identidade ou o vencedor #38 ou envolver outra matéria do item 5. Suspender apenas a frente afetada e prosseguir com o trabalho independente.
+
+As demais condições de 8.2 e os registros históricos da parada permanecem aplicáveis no seu contexto.
+
+## Aplicação do item 8.2.1.a na retomada
+
+**Estado operacional em 30/11, posterior à decisão das 10h40.** Uma conferência somente de leitura encontrou evidência operacional incompatível com a premissa de ausência de implantação. A dúvida fundamentada sobre o alcance aciona o novo item 8.2.1.a. O executor interrompeu a frente técnica e informou os elementos de identificação diretamente ao PO. O registro público preserva a confidencialidade da remediação.
+
+O levantamento usou metadados e inventário de processos. Não houve tráfego de teste nas APIs, consulta a entregas ou comprovação de exposição de dados. A correção da #1853, o teste local pré/pós e a revisão integral das outras fronteiras permanecem pendentes. A próxima ação depende de o PO esclarecer a classificação do ambiente e decidir o tratamento e a retomada.
+
 ## Texto integral recebido do PO
 
 MANDATO DO PO (30/11) — GOV-V9-MANDATO-4.2-AUTONOMIA-20261130
