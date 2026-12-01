@@ -86,7 +86,7 @@ def measure(root, cut):
     with (root / "progressive-state-receipt.json").open("x") as out:
         json.dump({"schema": "V9_DEV_1K_PROGRESSIVE_STATES", "before": dict(Counter(x[3] for x in before.values())),
                    "after": dict(counts), "transitions": dict(transitions), "origins": len(states), "managers": len(documents),
-                   "sha": os.environ["GITHUB_SHA"], "githubRun": os.environ["GITHUB_RUN_ID"],
+                   "sha": os.environ["JORNADA_E2E_EXACT_SHA"], "githubRun": os.environ["GITHUB_RUN_ID"],
                    "attempt": os.environ["GITHUB_RUN_ATTEMPT"]}, out)
 
 
