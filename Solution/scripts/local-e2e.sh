@@ -715,4 +715,8 @@ elif [[ "${JORNADA_E2E_HTTP_VOLUME_COUNT:-0}" != 0 &&
   exit 46
 fi
 
+if [[ "${JORNADA_E2E_APOIO_TIPO:-false}" == true ]]; then
+  source "$ROOT/scripts/e2e-apoio-tipo.sh"
+fi
+
 echo 'LOCAL E2E: OK'

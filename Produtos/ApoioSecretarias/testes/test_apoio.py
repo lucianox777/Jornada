@@ -205,6 +205,8 @@ class ApoioTestes(unittest.TestCase):
         self.assertFalse(list(self.out.glob('*.zip')))
 
     def test_envio_usar_mesmos_bytes_para_hash_e_payload(self):
+        self.config_records()
+        (self.origin / 'registros.jsonl').write_text('{"idPessoaEntrega":"P1","codigoRegistroOrigem":"AA01-1","operacao":"INCLUSAO"}\n')
         self.run_it()
         pacote = next(self.out.glob('*.zip'))
         sent = {}

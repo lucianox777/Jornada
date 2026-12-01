@@ -22,17 +22,30 @@ public sealed class IngestionDeliveryOwnershipSqlTests
         string fixture, string gestor, string code, string otherCode, AccessCredentialType type)
     {
         var connectionString = RequireDisposableConnection();
+        Guid credentialId;
+        string originalScopes;
         await using (var connection = new SqlConnection(connectionString))
         {
             await connection.OpenAsync();
             var databaseDir = Path.Combine(AppContext.BaseDirectory, "database");
             await SqlBatchRunner.ExecuteCanonicalSchemaAsync(connection, databaseDir);
             await SqlBatchRunner.ExecuteFileAsync(connection, Path.Combine(databaseDir, "Jornada_Seed_Dev.sql"));
+            await using var grant = connection.CreateCommand();
+            grant.CommandText = """
+                UPDATE controle.credencial_api SET scopes='jornada.ingestao.write jornada.ingestao.status'
+                OUTPUT inserted.credencial_id, deleted.scopes WHERE tipo_credencial=@natureza AND codigo_publico=@codigo;
+                """;
+            grant.Parameters.AddWithValue("@natureza", type.ToString());
+            grant.Parameters.AddWithValue("@codigo", code);
+            await using var row = await grant.ExecuteReaderAsync();
+            Assert.That(await row.ReadAsync(), Is.True);
+            credentialId = row.GetGuid(0);
+            originalScopes = row.GetString(1);
         }
 
         var root = Path.Combine(Path.GetTempPath(), "jornada-m1-delivery-" + Guid.NewGuid().ToString("N"));
         var key = "m1-owner-" + Guid.NewGuid().ToString("N");
-        var owner = new AccessContext(Guid.NewGuid(), type, code, gestor, code,
+        var owner = new AccessContext(credentialId, type, code, gestor, code,
             ["jornada.ingestao.write", "jornada.ingestao.status"], [code]);
         var manager = owner with { CredentialType = AccessCredentialType.GESTOR, PublicCode = gestor, TipoCodigo = null };
         var bytes = FixtureZip(fixture);
@@ -51,6 +64,18 @@ public sealed class IngestionDeliveryOwnershipSqlTests
 
         try
         {
+            var invalidPayload = bytes.Concat(new byte[] { 42 }).ToArray();
+            foreach (var invalid in new[] { manifest with { CodigoSistemaOrigem = "ORIGEM_INEXISTENTE" },
+                                           manifest with { TipoVersao = int.MaxValue } })
+            {
+                var hash = Convert.ToHexString(SHA256.HashData(invalidPayload)).ToLowerInvariant();
+                await using var stream = new MemoryStream(invalidPayload);
+                await Assert.ThatAsync(() => service.ReceivePackageAsync(owner, key, invalid, "fixture.zip",
+                    stream, stream.Length, hash, CancellationToken.None), Throws.TypeOf<IngestionContractException>());
+            }
+            await Assert.ThatAsync(() => Receive(owner with { CredentialId = Guid.NewGuid() }, invalidPayload),
+                Throws.TypeOf<IngestionAccessDeniedException>());
+            Assert.That(Directory.Exists(root) && Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories).Any(), Is.False);
             var firstWave = await Task.WhenAll(Receive(manager, bytes), Receive(manager, bytes, key + "-first"));
             var created = firstWave[0];
             Assert.That(firstWave[1], Is.EqualTo(created), "Duas primeiras submissões concorrentes devem produzir um único recibo.");
@@ -139,6 +164,10 @@ public sealed class IngestionDeliveryOwnershipSqlTests
             Assert.That(await lookup.FindDeliveryByFileAsync(manager, filename, CancellationToken.None),
                 Is.EqualTo(new ResultadoCandidate(legacyId, 2)));
 
+            Assert.That(await lookup.FindDeliveryByFileAsync(owner, filename, CancellationToken.None),
+                Is.EqualTo(new ResultadoCandidate(legacyId, 2)));
+            Assert.That(await lookup.FindDeliveryByFileAsync(deniedContexts[1], filename, CancellationToken.None), Is.Null);
+
             await using var check = new SqlConnection(connectionString);
             await check.OpenAsync();
             await using var command = check.CreateCommand();
@@ -165,11 +194,14 @@ public sealed class IngestionDeliveryOwnershipSqlTests
                 INSERT @ids SELECT e.entrega_id FROM ingestao.entrega e
                     JOIN ref.gestor g ON g.gestor_id=e.gestor_id
                     WHERE e.idempotency_key IN (@key, @key+'-first', @key+'-legacy') AND g.codigo=@gestor;
+                UPDATE controle.credencial_api SET scopes=@originalScopes WHERE credencial_id=@credential;
                 DELETE FROM ingestao.lote WHERE entrega_id IN (SELECT id FROM @ids);
                 DELETE FROM bronze.entrega_arquivo WHERE entrega_id IN (SELECT id FROM @ids);
                 DELETE FROM ingestao.entrega WHERE entrega_id IN (SELECT id FROM @ids);
                 COMMIT;
                 """;
+            command.Parameters.AddWithValue("@originalScopes", originalScopes);
+            command.Parameters.AddWithValue("@credential", credentialId);
             command.Parameters.AddWithValue("@key", key);
             command.Parameters.AddWithValue("@gestor", gestor);
             try { await command.ExecuteNonQueryAsync(); }

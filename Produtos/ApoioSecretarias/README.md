@@ -10,7 +10,7 @@
 - **FAIL-CLOSED**: pasta inteira é conferida antes de publicar qualquer ZIP ou abrir conexão; arquivo não mapeado, campo extra/faltante, schema/hash divergente, erro de linha, Pessoa ausente ou CPF sem motivo na origem bloqueiam o preparo. Os originais nunca são alterados.
 - Se tudo estiver válido, **sempre** gera arquivo determinístico 
   `ENTREGA_<GESTOR>_<SISTEMA_ORIGEM>_v2_<sha256>.zip`, com **exatamente** `manifest.json`, `pessoas.jsonl`, `registros.jsonl` na raiz.
-- `enviar=false` por padrão: somente prepara e salva. `enviar=true`: transmite o **mesmo ZIP** à API HTTPS configurada com `X-Jornada-Gestor`, `X-Jornada-Access-Key` e `Idempotency-Key: sha256:<hash>`. Não registra access key e bloqueia redirecionamento HTTP.
+- `enviar=false` por padrão: somente prepara e salva. `enviar=true`: transmite o **mesmo ZIP** à API HTTPS configurada com `X-Jornada-Beneficio` ou `X-Jornada-Servico` do recurso factual, `X-Jornada-Access-Key` e `Idempotency-Key: sha256:<hash>`. Não registra access key e bloqueia redirecionamento HTTP.
 - Relatório JSON + HTML em `saida/relatorios/` em toda execução, inclusive quando invalidada antes da geração. Falha HTTP não remove ZIP. `RECEBIDO` é confirmação HTTP e **não** `PROCESSADO`.
 
 ## Preenchimento de dataReferencia

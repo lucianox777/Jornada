@@ -41,7 +41,7 @@ class HttpClientContractTest(unittest.TestCase):
             zip_path = Path(directory) / name
             zip_path.write_bytes(payload)
             opener = FakeOpener()
-            profile = {"gestor": "SEHAB", "sistemaOrigem": "SEHAB",
+            profile = {"gestor": "SEHAB", "sistemaOrigem": "SEHAB", "natureza": "BENEFICIO", "codigoTipo": "AA01",
                        "endpoint": "https://dev.example.invalid/api/v1/ingestao/entregas"}
             with patch.object(core, "_no_redirect", return_value=opener):
                 result = core._enviar(zip_path, profile, "SYNTHETIC_KEY")
@@ -52,7 +52,8 @@ class HttpClientContractTest(unittest.TestCase):
             headers = {k.lower(): v for k, v in req.header_items()}
             self.assertEqual(headers["content-type"], "application/zip")
             self.assertEqual(headers["content-disposition"], f'attachment; filename="{name}"')
-            self.assertEqual(headers["x-jornada-gestor"], "SEHAB")
+            self.assertNotIn("x-jornada-gestor", headers)
+            self.assertEqual(headers["x-jornada-beneficio"], "AA01")
             self.assertEqual(headers["x-jornada-access-key"], "SYNTHETIC_KEY")
             self.assertEqual(headers["idempotency-key"], f"sha256:{digest}")
             self.assertEqual(result["http"], 202)
@@ -74,7 +75,7 @@ class HttpClientContractTest(unittest.TestCase):
             digest = hashlib.sha256(b"original").hexdigest()
             zip_path = Path(directory) / f"ENTREGA_SEHAB_SEHAB_v2_{digest}.zip"
             zip_path.write_bytes(b"changed after naming")
-            profile = {"gestor": "SEHAB", "sistemaOrigem": "SEHAB",
+            profile = {"gestor": "SEHAB", "sistemaOrigem": "SEHAB", "natureza": "BENEFICIO", "codigoTipo": "AA01",
                        "endpoint": "https://dev.example.invalid/api/v1/ingestao/entregas"}
             with patch.object(core, "_no_redirect") as opener:
                 with self.assertRaises(core.Falha) as ctx:
@@ -105,7 +106,7 @@ class HttpClientContractTest(unittest.TestCase):
             digest = hashlib.sha256(payload).hexdigest()
             zip_path = Path(directory) / f"ENTREGA_SEHAB_SEHAB_v2_{digest}.zip"
             zip_path.write_bytes(payload)
-            profile = {"gestor": "SEHAB", "sistemaOrigem": "SEHAB",
+            profile = {"gestor": "SEHAB", "sistemaOrigem": "SEHAB", "natureza": "BENEFICIO", "codigoTipo": "AA01",
                        "endpoint": "https://dev.example.invalid/api/v1/ingestao/entregas"}
             with patch.object(core, "_no_redirect", return_value=RejectingOpener()):
                 with self.assertRaises(core.Falha) as ctx:

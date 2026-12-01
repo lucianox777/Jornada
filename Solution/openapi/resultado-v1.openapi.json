@@ -5,6 +5,30 @@
     "version": "1.0.0",
     "description": "Contrato operacional de consulta de resultado; autoridade de acesso delegada à Jornada.Api."
   },
+  "components": {
+    "securitySchemes": {
+      "JornadaAccessKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Jornada-Access-Key"
+      },
+      "JornadaGestor": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Jornada-Gestor"
+      },
+      "JornadaBeneficio": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Jornada-Beneficio"
+      },
+      "JornadaServico": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Jornada-Servico"
+      }
+    }
+  },
   "paths": {
     "/health": {
       "get": {
@@ -18,6 +42,11 @@
     },
     "/api/v1/ingestao/resultados/{nomeArquivo}": {
       "get": {
+        "security": [
+          {"JornadaAccessKey": [], "JornadaGestor": []},
+          {"JornadaAccessKey": [], "JornadaBeneficio": []},
+          {"JornadaAccessKey": [], "JornadaServico": []}
+        ],
         "operationId": "resultadoPorNomeArquivo",
         "parameters": [
           {
