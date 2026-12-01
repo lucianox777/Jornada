@@ -92,17 +92,18 @@ class Cohort10kTests(unittest.TestCase):
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         census, truth = [], {}
-        for i, (base, dest) in enumerate((("a", "x"), ("b", "y"), ("c", "y"), ("d", None))):
-            truth[i] = dict(base=base, manager="SMS", wave=1)
+        for i, (base, dest) in enumerate((("a", "x"), ("b", "y"), ("c", "y"), ("d", None), ("e", "z"), ("e", None))):
+            truth[i] = dict(base=base, manager="SMS", wave=2 if i == 5 else 1)
             census.append(dict(observationId=i, currentUuid=dest, publishedUuid=dest, hasCpf=False,
                                currentStatus="RESOLVIDO" if dest else "NAO_RESOLVIDO",
                                currentMethod="V9", goldState=None, runResult=None, publicationReason=None))
-        identity = dict(falseFusedGoldIdentities=1, splitBaseIdentities=0, pairMetrics=dict(truePairs=0, fp=1))
+        identity = dict(falseFusedGoldIdentities=1, splitBaseIdentities=0, pairMetrics=dict(truePairs=1, fp=1))
         result = module.compare_cut(census, truth, identity, digest)
         self.assertEqual((result["completelyResolved"], result["partiallyResolved"], result["completelyUnresolved"]),
-                         (1, 0, 1))
-        self.assertEqual((result["allVersionsResolved"], result["pureAmongCovered"], result["cohesiveAmongCovered"]), (3, 1, 3))
-        self.assertEqual(result["pairMetrics"]["fpr"], 1/6)
+                         (1, 1, 1))
+        self.assertEqual((result["allVersionsResolved"], result["pureAmongCovered"], result["cohesiveAmongCovered"]), (3, 2, 4))
+        self.assertEqual(result["basesWithAnyResolvedVersion"], 4)
+        self.assertEqual(result["pairMetrics"]["fpr"], 1/14)
 
     def test_sampled_resources_include_both_endpoints(self):
         from e2e_http_resources import ResourceWindow
@@ -136,3 +137,9 @@ class Cohort10kTests(unittest.TestCase):
         for field in inputs:
             with self.subTest(corpus=field), self.assertRaises(ValueError):
                 admit(env, {**inputs, field: "different"})
+
+    def test_coverage_denominator_is_reconstructed_for_old_receipts_and_checked_when_present(self):
+        data = valid()["diagnostic"]
+        self.assertEqual(cohort.diagnostic_summary(data)["basesWithAnyResolvedVersion"], 5000)
+        with self.assertRaisesRegex(ValueError, "COVERAGE_DENOMINATOR"):
+            cohort.diagnostic_summary({**data, "basesWithAnyResolvedVersion": 4000})
