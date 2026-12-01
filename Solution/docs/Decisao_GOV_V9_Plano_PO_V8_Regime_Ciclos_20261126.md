@@ -1,4 +1,4 @@
-> **01/12/2026, decisão às 00h13 e emendas às 01h06 BRT.** O [pré-registro de recall operacional](Pre_Registro_V8_Recall_Operacional_HTTP_20261201.md) consolida os critérios experimentais, a classificação e a precedência do teto de seis horas por job para esta avaliação. Revisão e orçamento aguardam confirmação do PO antes da geração e somente após E2E_INTEGRAL_PASS. S4b(i) e #38 permanecem oficiais.
+> **01/12/2026, decisão às 00h13 e emendas às 01h06 BRT.** O [pré-registro de recall operacional](Pre_Registro_V8_Recall_Operacional_HTTP_20261201.md) consolida os critérios experimentais, a classificação e a precedência do teto de seis horas por job para esta avaliação. Revisão ajustada e orçamento confirmados pelo PO. Gerar somente após E2E_INTEGRAL_PASS e preflight de capacidade e segurança. S4b(i) e #38 permanecem oficiais.
 
 # Regime de execução por ciclos — plano PO v8, modo chat (26/11/2026)
 
