@@ -44,10 +44,12 @@ trap 'result=$?; chain_stop || exit 32; exit "$result"' EXIT
 chain_start "$PWD/src/Jornada.Api" "$root/api.log" dotnet bin/Release/net10.0/Jornada.Api.dll
 api=$chain_pid
 chain_start "$PWD/src/Jornada.Processor.Worker" "$root/processor.log" dotnet bin/Release/net10.0/Jornada.Processor.Worker.dll
+ready=false
 for _ in {1..120}; do
-  if curl -fsS http://127.0.0.1:5098/health/ready -o /dev/null 2>/dev/null; then break; fi
+  if curl -fsS http://127.0.0.1:5098/health/ready -o /dev/null 2>/dev/null; then ready=true; break; fi
   sleep 1
 done
+[[ "$ready" == true ]] || { echo HTTP_COHORT_API_READINESS_FAILED; exit 1; }
 chain_listener "$api" 5098
 chain_database full "$container" "$db" 1433
 python3 scripts/v9-e2e-1k-http.py cohort-ingest --root "$root/fixture"
