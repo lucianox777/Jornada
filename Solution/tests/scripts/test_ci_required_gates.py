@@ -812,6 +812,20 @@ class IntegralDevWorkflowTests(unittest.TestCase):
         for delta in ({"responseBytes": 1}, {"auditEvents": 0}, {"httpStatus": 200}, {"correlationId": "missing_auth"}):
             self.assertFalse(verify(receipt | {"cases": cases[:2] + [cases[2] | delta]}, "a", config))
 
+    def test_typed_apoio_requires_both_resources_and_every_measurement_in_this_attempt(self):
+        import runpy
+        verify = runpy.run_path(str(ROOT / "Solution/scripts/e2e-integral-dev-evidence.py"))["typed_apoio_receipt"]
+        receipt = dict(schema="APOIO_TIPO_HTTP_V1", sha="a", run="1", attempt="2", resources=["AA01", "CRA1"],
+                       bronzeSilverGoldServing=2, identicalReplays=2, processedStatuses=2, authorizedResults=2,
+                       scopedDenials=4)
+        self.assertTrue(verify(receipt, "a", "1", "2"))
+        for key in receipt:
+            with self.subTest(key=key):
+                self.assertFalse(verify({k: v for k, v in receipt.items() if k != key}, "a", "1", "2"))
+        for delta in ({"attempt": "1"}, {"sha": "b"}, {"run": "2"}, {"resources": ["AA01", "AA01"]},
+                      {"scopedDenials": 3}, {"bronzeSilverGoldServing": 1}):
+            self.assertFalse(verify(receipt | delta, "a", "1", "2"))
+
     def test_missing_receipts_never_approve_the_milestones(self):
         import importlib.util
         import tempfile
@@ -839,12 +853,12 @@ class IntegralDevWorkflowTests(unittest.TestCase):
                 self.assertEqual(rows[measurement]["status"], "NAO_VALIDADO")
             self.assertTrue(all(row["sha"] == sha for row in receipt["coverage"]))
             self.assertEqual({row["scope"] for row in receipt["coverage"] if row["status"] == "BLOQUEADO"},
-                             {"nucleo", "integral", "busca_semicega"})
+                             {"nucleo", "busca_semicega"})
             # #612 is residual selectivity/completeness, not mandatory-name policy;
             # #539 is the separate institution/attribute visibility gate.
             integral = [row for row in receipt["coverage"]
-                        if row.get("scope") == "integral" and row["status"] == "BLOQUEADO"]
-            self.assertEqual(len(integral), 2)
+                        if row.get("scope") == "integral" and row["status"] == "NAO_VALIDADO"]
+            self.assertEqual(len(integral), 3)
             busca = [row for row in receipt["coverage"] if row.get("scope") == "busca_semicega"]
             self.assertTrue(any("#1854/#612" in row["reason"]
                                 and "busca_completa" in row["reason"] for row in busca))

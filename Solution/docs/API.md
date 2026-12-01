@@ -444,3 +444,9 @@ O readiness SQL exige versão exata do schema por extended properties e os objet
 DECIDIDO PELO EXECUTOR POR DELEGAÇÃO (PO, 30/11, 20h15 BRT). Na seção de configuração `ApiRateLimiting`, `IngestionPermitLimit`, `StatusPermitLimit` e `FileLookupPermitLimit` controlam respectivamente envio, consulta por identificador e consulta por nome. O padrão de cada uma é 20 por minuto, com o multiplicador de borda existente. Cada 429 comunica em `Retry-After` os segundos restantes da janela que recusou a operação, arredondados para cima. Resultado.Api transmite o prazo da Jornada.Api.
 
 O Apoio, o cliente do gerador e o harness preservam a chave e os bytes em cada repetição. Fazem até quatro tentativas com até 180 segundos somados de espera por cota, adicionando jitter ao prazo recebido. Sem cabeçalho, aguardam pelo menos 60 segundos. Quando o orçamento se esgota, o envio fica para outra oportunidade. O intervalo de consulta de uma entrega ainda em processamento cresce até 30 segundos.
+
+### Ingestão por tipo de fato (#1194)
+
+Credenciais BENEFICIO/SERVICO com escopo de ingestão e concessão ativa no catálogo podem enviar fatos de seu recurso por qualquer sistema ativo do Gestor. A mesma propriedade limita status e consulta por nome, inclusive na Resultado.Api. O receptor confere o catálogo sob transação antes de gravar Bronze para o tipo. A chave de idempotência pertence ao Gestor. A configuração de envio do Apoio continua desabilitada até a validação física.
+
+**Limitação para HML.** A conferência dos digests de Pessoa e Registro localiza os schemas sob a raiz de contratos do repositório (`DevelopmentSecurityPaths` no caminho DEV). Antes de habilitar o envio por tipo em ambiente implantado, é necessária uma fonte própria de contratos que resolva as versões aprovadas no catálogo e valide os respectivos SHA-256. O ensaio descartável não valida esse pré-requisito.

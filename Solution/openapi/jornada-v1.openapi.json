@@ -180,6 +180,11 @@
     },
     "/api/v1/ingestao/entregas": {
       "post": {
+        "security": [
+          {"JornadaAccessKey": [], "JornadaGestor": []},
+          {"JornadaAccessKey": [], "JornadaBeneficio": []},
+          {"JornadaAccessKey": [], "JornadaServico": []}
+        ],
         "operationId": "jornada_post_05",
         "summary": "Recebe Entrega ZIP",
         "responses": {
@@ -233,6 +238,11 @@
     },
     "/api/v1/ingestao/entregas/{entregaId}": {
       "get": {
+        "security": [
+          {"JornadaAccessKey": [], "JornadaGestor": []},
+          {"JornadaAccessKey": [], "JornadaBeneficio": []},
+          {"JornadaAccessKey": [], "JornadaServico": []}
+        ],
         "operationId": "jornada_get_06",
         "summary": "Consulta status da Entrega",
         "responses": {
@@ -971,6 +981,11 @@
     },
     "/api/v1/ingestao/entregas/por-arquivo/{nomeArquivo}": {
       "get": {
+        "security": [
+          {"JornadaAccessKey": [], "JornadaGestor": []},
+          {"JornadaAccessKey": [], "JornadaBeneficio": []},
+          {"JornadaAccessKey": [], "JornadaServico": []}
+        ],
         "operationId": "jornada_ingestao_entrega_por_arquivo",
         "summary": "Consulta a entrega mais recente pelo nome do arquivo no gestor autorizado",
         "responses": {

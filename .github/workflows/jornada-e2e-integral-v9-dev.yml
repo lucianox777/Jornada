@@ -128,6 +128,7 @@ jobs:
           JORNADA_E2E_STATUS_POLL_SECONDS: '4'
           JORNADA_E2E_RESULTADO_API: 'true'
           JORNADA_E2E_SEMIBLIND_DENIALS: 'true'
+          JORNADA_E2E_APOIO_TIPO: 'true'
         run: |
           umask 077
           /usr/bin/time -q -f '%U %S %M' -o "$RUNNER_TEMP/harness-resources" \

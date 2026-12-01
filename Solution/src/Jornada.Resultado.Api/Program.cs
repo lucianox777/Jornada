@@ -73,7 +73,14 @@ internal sealed class ResultadoAccessVerifier(
     public async Task<JornadaAccessVerification> VerifyAsync(
         HttpContext http, PresentedAccessCredential credential, CancellationToken ct)
     {
-        if (credential.Type != AccessCredentialType.GESTOR)
+        var header = credential.Type switch
+        {
+            AccessCredentialType.GESTOR => "X-Jornada-Gestor",
+            AccessCredentialType.BENEFICIO => "X-Jornada-Beneficio",
+            AccessCredentialType.SERVICO => "X-Jornada-Servico",
+            _ => null
+        };
+        if (header is null)
             return JornadaAccessVerification.Rejected(StatusCodes.Status403Forbidden);
 
         string parsed;
@@ -86,7 +93,7 @@ internal sealed class ResultadoAccessVerifier(
         using var request = new HttpRequestMessage(
             HttpMethod.Get,
             ResultadoUrl.Combine(options.JornadaApiBaseUrl, $"api/v1/ingestao/entregas/por-arquivo/{Uri.EscapeDataString(parsed)}"));
-        request.Headers.TryAddWithoutValidation("X-Jornada-Gestor", credential.PublicCode.Trim());
+        request.Headers.TryAddWithoutValidation(header, credential.PublicCode.Trim());
         request.Headers.TryAddWithoutValidation("X-Jornada-Access-Key", credential.AccessKey);
         var correlation = Guid.TryParse(http.Request.Headers["X-Correlation-Id"].ToString(), out var supplied)
             ? supplied : Guid.NewGuid();
@@ -117,8 +124,9 @@ internal sealed class ResultadoAccessVerifier(
         http.Items[FileNameItem] = parsed;
         // A autoridade continua na Jornada.Api: este contexto não autentica serviços SQL.
         return JornadaAccessVerification.Accepted(new AccessContext(
-            Guid.Empty, AccessCredentialType.GESTOR, credential.PublicCode.Trim(),
-            credential.PublicCode.Trim(), null, ["jornada.ingestao.status"], []));
+            Guid.Empty, credential.Type, credential.PublicCode.Trim(),
+            credential.Type == AccessCredentialType.GESTOR ? credential.PublicCode.Trim() : string.Empty,
+            credential.Type == AccessCredentialType.GESTOR ? null : credential.PublicCode.Trim(), ["jornada.ingestao.status"], []));
     }
 }
 

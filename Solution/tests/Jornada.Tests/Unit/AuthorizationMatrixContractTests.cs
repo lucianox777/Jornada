@@ -35,13 +35,16 @@ public sealed class AuthorizationMatrixContractTests
         Assert.That(keys.Distinct(StringComparer.Ordinal).Count(), Is.EqualTo(keys.Length));
         var typeRoutes = routes.Where(x => x.GetProperty("allowedCredentialTypes").EnumerateArray()
             .Any(v => v.GetString() is "BENEFICIO" or "SERVICO"))
-            .Select(x => x.GetProperty("path").GetString()).ToHashSet();
+            .Select(x => x.GetProperty("method").GetString() + " " + x.GetProperty("path").GetString());
         Assert.That(typeRoutes, Is.EquivalentTo(new[]
         {
-            "/api/v1/identidade/resolver",
-            "/api/v1/identidade/candidatos",
-            "/api/v1/pessoas/{pessoaUuid}",
-            "/api/v1/pessoas/consulta"
+            "POST /api/v1/identidade/resolver",
+            "POST /api/v1/identidade/candidatos",
+            "GET /api/v1/pessoas/{pessoaUuid}",
+            "POST /api/v1/pessoas/consulta",
+            "POST /api/v1/ingestao/entregas",
+            "GET /api/v1/ingestao/entregas/{entregaId}",
+            "GET /api/v1/ingestao/entregas/por-arquivo/{nomeArquivo}"
         }));
     }
 }

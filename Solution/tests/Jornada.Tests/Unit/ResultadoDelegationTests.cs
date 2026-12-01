@@ -22,7 +22,9 @@ public sealed class ResultadoDelegationTests
     [TestCase(HttpStatusCode.Forbidden)]
     [TestCase(HttpStatusCode.NotFound)]
     [TestCase(HttpStatusCode.OK)]
-    public async Task Delegated_decision_controls_access(HttpStatusCode decision)
+    [TestCase(HttpStatusCode.OK, AccessCredentialType.BENEFICIO, "X-Jornada-Beneficio")]
+    [TestCase(HttpStatusCode.NotFound, AccessCredentialType.SERVICO, "X-Jornada-Servico")]
+    public async Task Delegated_decision_controls_access(HttpStatusCode decision, AccessCredentialType type = AccessCredentialType.GESTOR, string header = "X-Jornada-Gestor")
     {
         var delivery = Guid.NewGuid();
         var correlation = Guid.NewGuid();
@@ -34,13 +36,13 @@ public sealed class ResultadoDelegationTests
         services.AddSingleton<IJornadaAccessVerifier, ResultadoAccessVerifier>();
         services.AddHttpClient();
         services.ConfigureHttpClientDefaults(client =>
-            client.ConfigurePrimaryHttpMessageHandler(() => new Authority(decision, delivery, correlation)));
+            client.ConfigurePrimaryHttpMessageHandler(() => new Authority(decision, delivery, correlation, header)));
 
         using var provider = services.BuildServiceProvider();
         var request = new DefaultHttpContext();
         request.Request.Headers["X-Correlation-Id"] = correlation.ToString();
         request.Request.RouteValues["nomeArquivo"] = "fixture.zip";
-        var credential = new PresentedAccessCredential(AccessCredentialType.GESTOR, "TEST", Guid.NewGuid().ToString());
+        var credential = new PresentedAccessCredential(type, "TEST", Guid.NewGuid().ToString());
         var result = await provider.GetRequiredService<IJornadaAccessVerifier>()
             .VerifyAsync(request, credential, CancellationToken.None);
 
@@ -161,11 +163,11 @@ public sealed class ResultadoDelegationTests
             string payloadSha256, CancellationToken ct) => throw new NotSupportedException();
     }
 
-    private sealed class Authority(HttpStatusCode decision, Guid delivery, Guid correlation) : HttpMessageHandler
+    private sealed class Authority(HttpStatusCode decision, Guid delivery, Guid correlation, string header) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
-            Assert.That(request.Headers.GetValues("X-Jornada-Gestor").Single(), Is.EqualTo("TEST"));
+            Assert.That(request.Headers.GetValues(header).Single(), Is.EqualTo("TEST"));
             Assert.That(request.Headers.GetValues("X-Correlation-Id").Single(), Is.EqualTo(correlation.ToString()));
             var response = new HttpResponseMessage(decision);
             if (decision == HttpStatusCode.OK)

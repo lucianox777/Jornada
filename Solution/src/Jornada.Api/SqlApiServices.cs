@@ -72,6 +72,7 @@ internal sealed class SqlIdentityResolutionService(IOperationalSqlAdapter connec
 
 internal sealed class IngestionConflictException(string message) : Exception(message);
 internal sealed class IngestionContractException(string message) : Exception(message);
+internal sealed class DeliveryNotFoundException() : Exception("Entrega não encontrada.");
 internal sealed class IngestionAccessDeniedException() : Exception("Acesso à Entrega não autorizado.");
 
 internal static class BronzeStorageHttpFailureMapper
@@ -86,7 +87,7 @@ internal static class BronzeStorageHttpFailureMapper
     };
 }
 
-internal sealed class SqlIngestionService(IOperationalSqlAdapter connections, IBronzeObjectStore bronzeStore) : IIngestionService
+internal sealed class SqlIngestionService(IOperationalSqlAdapter connections, IBronzeObjectStore bronzeStore, string? contractsRoot = null) : IIngestionService
 {
     public async Task<IngestionReceipt> ReceivePackageAsync(
         AccessContext context,
@@ -129,12 +130,41 @@ internal sealed class SqlIngestionService(IOperationalSqlAdapter connections, IB
         {
             // Bronze externa e imutável: objeto primeiro, linha SQL depois. Como a chave é content-addressed,
             // retry/idempotência reutilizam o mesmo objeto. Falha SQL pode deixar somente órfão seguro para GC.
-            var bronzeObject = await bronzeStore.PutIfAbsentAsync(sha256, packageStream, packageBytes, ct);
+            // Gestor keeps its existing write order. For a type credential the catalog
+            // and replay ownership must be decided before the first durable write.
+            var bronzeObject = context.CredentialType == AccessCredentialType.GESTOR
+                ? await bronzeStore.PutIfAbsentAsync(sha256, packageStream, packageBytes, ct)
+                : null;
 
             await using var tx = (SqlTransaction)await connection.BeginTransactionAsync(IsolationLevel.Serializable, ct);
             try
             {
                 var resolved = await ResolveContextAsync(connection, tx, context, manifest, ct);
+
+                if (context.CredentialType != AccessCredentialType.GESTOR)
+                {
+                    await using var grant = connection.CreateCommand();
+                    grant.Transaction = tx;
+                    grant.CommandText = $"""
+                        SELECT gpv.pessoa_schema_ref, gpv.pessoa_schema_sha256, trv.schema_registro_ref, trv.schema_registro_sha256
+                        FROM ref.gestor_pessoa_versao gpv CROSS JOIN ref.tipo_registro_versao trv
+                        WHERE gpv.gestor_pessoa_versao_id=@personVersion AND trv.tipo_registro_versao_id=@typeVersion
+                          AND @resolvedType IN ({IngestionDeliveryOwnership.GrantedTypeIds});
+                        """;
+                    grant.Parameters.AddWithValue("@personVersion", resolved.GestorPessoaVersaoId);
+                    grant.Parameters.AddWithValue("@typeVersion", resolved.TipoRegistroVersaoId!.Value);
+                    grant.Parameters.AddWithValue("@gestor", context.GestorCodigo);
+                    grant.Parameters.AddWithValue("@resolvedType", resolved.TipoRegistroId!.Value);
+                    IngestionDeliveryOwnership.BindGrant(grant, context, "jornada.ingestao.write");
+                    await using var schemas = await grant.ExecuteReaderAsync(ct);
+                    if (!await schemas.ReadAsync(ct))
+                        throw new IngestionAccessDeniedException();
+                    if (schemas.IsDBNull(1) || schemas.IsDBNull(3))
+                        throw new IngestionContractException("Contrato de ingestão sem digest aprovado.");
+                    var root = contractsRoot ?? DevelopmentSecurityPaths.FindRepositoryRoot(AppContext.BaseDirectory);
+                    await CatalogBackedContractResolver.VerifyContractFileAsync(root, schemas.GetString(0), (byte[])schemas[1], ct);
+                    await CatalogBackedContractResolver.VerifyContractFileAsync(root, schemas.GetString(2), (byte[])schemas[3], ct);
+                }
 
                 await using (var existing = connection.CreateCommand())
                 {
@@ -173,7 +203,7 @@ internal sealed class SqlIngestionService(IOperationalSqlAdapter connections, IB
                             !IngestionDeliveryOwnership.Allows(context, reader.GetString(5),
                                 reader.IsDBNull(6) ? null : reader.GetString(6),
                                 reader.IsDBNull(7) ? null : reader.GetString(7)))
-                            throw new IngestionAccessDeniedException();
+                            throw new DeliveryNotFoundException();
 
                         var existingId = reader.GetGuid(0);
                         var existingHash = reader.GetString(1);
@@ -186,6 +216,9 @@ internal sealed class SqlIngestionService(IOperationalSqlAdapter connections, IB
 
                         if (!string.Equals(existingHash, sha256, StringComparison.Ordinal) || existingBytes != packageBytes)
                             throw new IngestionConflictException("Idempotency-Key já utilizado para conteúdo diferente.");
+
+                        if (bronzeObject is null)
+                            await bronzeStore.PutIfAbsentAsync(sha256, packageStream, packageBytes, ct);
 
                         if (requiresAlias)
                         {
@@ -205,6 +238,7 @@ internal sealed class SqlIngestionService(IOperationalSqlAdapter connections, IB
                     }
                 }
 
+                bronzeObject ??= await bronzeStore.PutIfAbsentAsync(sha256, packageStream, packageBytes, ct);
                 var entregaId = Guid.NewGuid();
                 var loteId = Guid.NewGuid();
 
@@ -335,21 +369,24 @@ internal sealed class SqlIngestionService(IOperationalSqlAdapter connections, IB
         // em instruções independentes para liberar o shared lock da Entrega antes de tocar Lote.
         await using (var command = connection.CreateCommand())
         {
-            command.CommandText = """
+            command.CommandText = $"""
                 SELECT e.entrega_id,e.status,e.recebido_em,e.ultima_atualizacao,
                        g.codigo,e.natureza,tr.codigo
                 FROM ingestao.entrega e
                 JOIN ref.gestor g ON g.gestor_id=e.gestor_id
                 LEFT JOIN ref.tipo_registro tr ON tr.tipo_registro_id=e.tipo_registro_id
                     AND tr.gestor_id=e.gestor_id AND tr.natureza=e.natureza
-                WHERE e.entrega_id=@entrega_id AND g.codigo=@gestor;
+                WHERE e.entrega_id=@entrega_id AND g.codigo=@gestor
+                  AND (@gestorScope=1 OR e.tipo_registro_id IN ({IngestionDeliveryOwnership.GrantedTypeIds}));
                 """;
+            command.Parameters.AddWithValue("@gestorScope", context.CredentialType == AccessCredentialType.GESTOR);
+            IngestionDeliveryOwnership.BindGrant(command, context, "jornada.ingestao.status");
             command.Parameters.AddWithValue("@entrega_id", entregaId);
             command.Parameters.Add(new SqlParameter("@gestor", SqlDbType.NVarChar, 30) { Value = context.GestorCodigo });
             await using var reader = await command.ExecuteReaderAsync(ct);
             if (!await reader.ReadAsync(ct)) return null;
             // Deny before returning metadata or issuing the separate Lote error query.
-            // Route authentication and scopes remain required; this does not enable Tipo.
+            // The catalog predicate and route scopes also apply to type credentials.
             if (context.CredentialType != AccessCredentialType.GESTOR &&
                 !IngestionDeliveryOwnership.Allows(context, reader.GetString(4),
                     reader.IsDBNull(5) ? null : reader.GetString(5),

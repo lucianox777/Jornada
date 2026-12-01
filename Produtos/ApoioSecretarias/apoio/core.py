@@ -347,9 +347,13 @@ def _enviar(zip_path: Path, profile: dict, access_key: str) -> dict:
     canonical = f"ENTREGA_{profile['gestor']}_{profile['sistemaOrigem']}_v2_{digest}.zip"
     if zip_path.name != canonical:
         raise Falha("ZIP_DIVERGENTE", "Nome do ZIP não corresponde ao conteúdo", zip_path.name)
+    header = {"BENEFICIO": "X-Jornada-Beneficio", "SERVICO": "X-Jornada-Servico"}.get(profile.get("natureza"))
+    code = profile.get("codigoTipo")
+    if header is None or not isinstance(code, str) or not re.fullmatch(r"[A-Z0-9]{4}", code):
+        raise Falha("RECURSO_AUSENTE", "Envio exige natureza e código do recurso factual")
     req = request.Request(endpoint, data=payload, method="POST", headers={
         "Content-Type": "application/zip", "Content-Disposition": f'attachment; filename="{canonical}"',
-        "X-Jornada-Gestor": profile["gestor"], "X-Jornada-Access-Key": access_key,
+        header: code, "X-Jornada-Access-Key": access_key,
         "Idempotency-Key": f"sha256:{digest}"})
     try:
         with open_with_retry(_no_redirect(), req, timeout=40) as resp:

@@ -8,7 +8,7 @@ class ResultadoApiBoundaryContract(unittest.TestCase):
         s = (ROOT / "src/Jornada.Resultado.Api/Program.cs").read_text()
         for marker in ['app.MapGet("/api/v1/ingestao/resultados/{nomeArquivo}"',
                        'RequireAuthorization("jornada.ingestao.status")',
-                       "credential.Type != AccessCredentialType.GESTOR",
+                       "if (header is null)",
                        "api/v1/ingestao/entregas/por-arquivo/{Uri.EscapeDataString(parsed)}",
                        "if (response.StatusCode != HttpStatusCode.OK)",
                        "http.Items[CandidateItem] = candidate;"]:
@@ -23,7 +23,7 @@ class ResultadoApiBoundaryContract(unittest.TestCase):
                         verifier.index("ReadFromJsonAsync<ResultadoCandidate>"))
         self.assertLess(verifier.index("if (response.StatusCode != HttpStatusCode.OK)"),
                         verifier.index("JornadaAccessVerification.Accepted("))
-        self.assertIn('request.Headers.TryAddWithoutValidation("X-Jornada-Gestor", credential.PublicCode.Trim())', verifier)
+        self.assertIn('request.Headers.TryAddWithoutValidation(header, credential.PublicCode.Trim())', verifier)
         self.assertIn('request.Headers.TryAddWithoutValidation("X-Jornada-Access-Key", credential.AccessKey)', verifier)
 
     def test_resultado_reads_only_authorized_delivery_id(self):
@@ -50,14 +50,14 @@ class ResultadoApiBoundaryContract(unittest.TestCase):
     def test_authorization_must_precede_detail_and_never_fallback_to_sql_identity(self):
         s = (ROOT / "src/Jornada.Resultado.Api/Program.cs").read_text()
         verifier = s[s.index("internal sealed class ResultadoAccessVerifier"):s.index("internal sealed record ResultadoOptions")]
-        self.assertLess(verifier.index("credential.Type != AccessCredentialType.GESTOR"),
+        self.assertLess(verifier.index("if (header is null)"),
                         verifier.index("new HttpRequestMessage("))
         self.assertLess(verifier.index("if (response.StatusCode != HttpStatusCode.OK)"),
                         verifier.index("http.Items[CandidateItem] = candidate;"))
         self.assertLess(verifier.index("http.Items[CandidateItem] = candidate;"),
                         verifier.index("JornadaAccessVerification.Accepted("))
         self.assertIn('request.Headers.TryAddWithoutValidation("X-Jornada-Access-Key", credential.AccessKey)', verifier)
-        self.assertIn('request.Headers.TryAddWithoutValidation("X-Jornada-Gestor", credential.PublicCode.Trim())', verifier)
+        self.assertIn('request.Headers.TryAddWithoutValidation(header, credential.PublicCode.Trim())', verifier)
         self.assertNotIn("Results.Ok(", verifier)
         route = s[s.index('app.MapGet("/api/v1/ingestao/resultados/'):s.index('if (operationalSql is not null)')]
         self.assertIn('http.HttpContext.Items[ResultadoAccessVerifier.CandidateItem]!', route)
@@ -77,7 +77,7 @@ class ResultadoApiBoundaryContract(unittest.TestCase):
         source = (ROOT / "src/Jornada.Api/IngestionApi.cs").read_text()
         handler = source[source.index('app.MapGet("/api/v1/ingestao/entregas/por-arquivo/'):]
         order = [handler.index(marker) for marker in (
-            "RequireJornadaAccessContext()", "AccessCredentialType.GESTOR", "policy.IsAllowedAsync(",
+            "RequireJornadaAccessContext()", "policy.IsAllowedAsync(",
             "lookup.FindDeliveryByFileAsync(context", "service.GetStatusAsync(context, candidate.EntregaId",
             "Results.Ok(candidate)")]
         self.assertEqual(order, sorted(order))

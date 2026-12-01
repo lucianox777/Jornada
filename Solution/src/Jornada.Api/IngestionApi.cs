@@ -84,6 +84,7 @@ public static class IngestionApi
                     var receipt = await service.ReceivePackageAsync(context, idempotencyKey, manifest, packageFileName, payload, temp.Length, temp.Sha256, ct);
                     return Results.Accepted($"/api/v1/ingestao/entregas/{receipt.EntregaId}", receipt);
                 }
+                catch (DeliveryNotFoundException) { return Results.NotFound(); }
                 catch (IngestionAccessDeniedException) { return Results.Forbid(); }
                 catch (IngestionConflictException ex) { return Results.Conflict(new { erro = ex.Message }); }
                 catch (IngestionContractException ex) { return Results.BadRequest(new { erro = ex.Message }); }
@@ -125,8 +126,7 @@ public static class IngestionApi
             IIngestionService service, CancellationToken ct) =>
         {
             var context = http.HttpContext.RequireJornadaAccessContext();
-            if (context.CredentialType != AccessCredentialType.GESTOR ||
-                !await policy.IsAllowedAsync(context, "jornada.ingestao.status", null, null, ct))
+            if (!await policy.IsAllowedAsync(context, "jornada.ingestao.status", null, null, ct))
                 return Results.Forbid();
 
             string parsed;

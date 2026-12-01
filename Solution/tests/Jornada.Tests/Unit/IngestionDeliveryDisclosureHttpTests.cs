@@ -27,11 +27,11 @@ public sealed class IngestionDeliveryDisclosureHttpTests
     [TestCase("Development", "CRA1_v2", "SMADS", "CRA1", AccessCredentialType.GESTOR, false, 202, 1)]
     [TestCase("Development", "AA01_v2", "SEHAB", "AA01", AccessCredentialType.GESTOR, true, 403, 1)]
     [TestCase("Development", "CRA1_v2", "SMADS", "CRA1", AccessCredentialType.GESTOR, true, 403, 1)]
-    [TestCase("Development", "AA01_v2", "SEHAB", "AA01", AccessCredentialType.BENEFICIO, false, 403, 0)]
-    [TestCase("Development", "CRA1_v2", "SMADS", "CRA1", AccessCredentialType.SERVICO, false, 403, 0)]
+    [TestCase("Development", "AA01_v2", "SEHAB", "AA01", AccessCredentialType.BENEFICIO, false, 202, 1)]
+    [TestCase("Development", "CRA1_v2", "SMADS", "CRA1", AccessCredentialType.SERVICO, false, 202, 1)]
     [TestCase("Production", "AA01_v2", "SEHAB", "AA01", AccessCredentialType.GESTOR, false, 403, 0)]
     [TestCase("Production", "CRA1_v2", "SMADS", "CRA1", AccessCredentialType.GESTOR, false, 403, 0)]
-    public async Task Receipt_denial_is_sanitized_and_type_permissions_remain_closed(
+    public async Task Receipt_is_scoped_to_the_authenticated_resource(
         string environment, string fixture, string gestor, string code, AccessCredentialType type,
         bool serviceDenies, int expectedStatus, int expectedCalls)
     {

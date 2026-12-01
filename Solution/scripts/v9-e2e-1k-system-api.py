@@ -151,13 +151,30 @@ def verify(root):
         run = subprocess.run(["python3", str(Path(__file__).with_name(gate))],
                              capture_output=True, timeout=60)
         require(run.returncode == 0, "SYSTEM_OPENAPI_CONTRACT_FAILED")
+    typed_reads = []
+    if os.environ.get("GITHUB_WORKFLOW") == "Jornada E2E integral V9 DEV":
+        census = HTTP.get_json(root / "sql-census.json")
+        person_id = next(str(uuid.UUID(r["currentUuid"])) for r in census
+                         if r["hasCpf"] and r["currentStatus"] == "RESOLVIDO")
+        person_route = "/api/v1/pessoas/" + person_id
+        for nature, code, header in (("BENEFICIO", "AA01", "X-Jornada-Beneficio"),
+                                    ("SERVICO", "CRA1", "X-Jornada-Servico")):
+            record = next(r for r in credentials if r["type"] == nature and r["publicCode"] == code)
+            auth = {header: code, "X-Jornada-Access-Key": record["accessKey"]}
+            status, raw = query(HTTP.API, person_route, auth)
+            require(status == 200 and isinstance(json.loads(raw), dict), "TYPED_PERSON_READ")
+            for path in (monitor_path, person_route + "/registros", person_route + "/beneficios-concedidos",
+                         person_route + "/servicos-prestados"):
+                status, raw = query(HTTP.API, path, auth)
+                require(status == 403 and not raw, "TYPED_RESOURCE_BOUNDARY")
+            typed_reads.append(code)
     with (root / "system-api-receipt.json").open("x", encoding="utf-8") as out:
         json.dump({"schema":"V9_E2E_SYSTEM_API_V1", "status":"PASS",
                    "resultadoDeliveries":len(deliveries), "resultadoLots":count_lots,
                    "resultadoNegativeCases":5, "monitorDeliveries":len(recent),
                    "monitorFullVerified":True, "monitorResidentComponents":3,
                    "semiblindDisabledNegatives":[401,403,503], "openapiContractGates":2,
-                   "semiblindEnabledVerified":False, "e2eSystemCertified":False}, out)
+                   "typedPersonAndRestrictedRoutes":typed_reads, "semiblindEnabledVerified":False, "e2eSystemCertified":False}, out)
     print("V9_E2E_RESULTADO_MONITOR_CONTRACT_PASS_NOT_INTEGRAL")
 
 

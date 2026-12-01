@@ -12,7 +12,7 @@ namespace Jornada.Tests.Integration;
 [TestFixture]
 [Category("Integration")]
 [NonParallelizable]
-public sealed class IngestionDeliveryOwnershipSqlTests
+public sealed partial class IngestionDeliveryOwnershipSqlTests
 {
     // Service/SQL regression, not a credential-authentication or HTTP acceptance test.
     // Only the two preexisting factual fixtures are used. No Runner or Processor is started.
@@ -22,17 +22,31 @@ public sealed class IngestionDeliveryOwnershipSqlTests
         string fixture, string gestor, string code, string otherCode, AccessCredentialType type)
     {
         var connectionString = RequireDisposableConnection();
+        Guid credentialId;
+        string originalScopes;
         await using (var connection = new SqlConnection(connectionString))
         {
             await connection.OpenAsync();
             var databaseDir = Path.Combine(AppContext.BaseDirectory, "database");
             await SqlBatchRunner.ExecuteCanonicalSchemaAsync(connection, databaseDir);
             await SqlBatchRunner.ExecuteFileAsync(connection, Path.Combine(databaseDir, "Jornada_Seed_Dev.sql"));
+            await using var grant = connection.CreateCommand();
+            grant.CommandText = """
+                UPDATE controle.credencial_api SET scopes='jornada.ingestao.write jornada.ingestao.status'
+                OUTPUT inserted.credencial_id, deleted.scopes WHERE tipo_credencial=@natureza AND codigo_publico=@codigo;
+                """;
+            grant.Parameters.AddWithValue("@natureza", type.ToString());
+            grant.Parameters.AddWithValue("@codigo", code);
+            await using var row = await grant.ExecuteReaderAsync();
+            Assert.That(await row.ReadAsync(), Is.True);
+            credentialId = row.GetGuid(0);
+            originalScopes = row.GetString(1);
         }
 
         var root = Path.Combine(Path.GetTempPath(), "jornada-m1-delivery-" + Guid.NewGuid().ToString("N"));
         var key = "m1-owner-" + Guid.NewGuid().ToString("N");
-        var owner = new AccessContext(Guid.NewGuid(), type, code, gestor, code,
+        var secondSource = "M1_" + Guid.NewGuid().ToString("N").ToUpperInvariant();
+        var owner = new AccessContext(credentialId, type, code, gestor, code,
             ["jornada.ingestao.write", "jornada.ingestao.status"], [code]);
         var manager = owner with { CredentialType = AccessCredentialType.GESTOR, PublicCode = gestor, TipoCodigo = null };
         var bytes = FixtureZip(fixture);
@@ -51,6 +65,76 @@ public sealed class IngestionDeliveryOwnershipSqlTests
 
         try
         {
+            var invalidPayload = bytes.Concat(new byte[] { 42 }).ToArray();
+            foreach (var invalid in new[] { manifest with { CodigoSistemaOrigem = "ORIGEM_INEXISTENTE" },
+                                           manifest with { CodigoSistemaOrigem = gestor == "SEHAB" ? "SMADS" : "SEHAB" },
+                                           manifest with { TipoVersao = int.MaxValue } })
+            {
+                var hash = Convert.ToHexString(SHA256.HashData(invalidPayload)).ToLowerInvariant();
+                await using var stream = new MemoryStream(invalidPayload);
+                await Assert.ThatAsync(() => service.ReceivePackageAsync(owner, key, invalid, "fixture.zip",
+                    stream, stream.Length, hash, CancellationToken.None), Throws.TypeOf<IngestionContractException>());
+            }
+            await Assert.ThatAsync(() => Receive(owner with { CredentialId = Guid.NewGuid() }, invalidPayload),
+                Throws.TypeOf<IngestionAccessDeniedException>());
+            Assert.That(Directory.Exists(root) && Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories).Any(), Is.False);
+            // Each denial must precede both the SQL delivery and the external Bronze object.
+            await using (var catalog = new SqlConnection(connectionString))
+            {
+                await catalog.OpenAsync();
+                foreach (var (disable, restore) in new[] {
+                    ("UPDATE ref.sistema_origem SET ativo=0 WHERE codigo=@source AND gestor_id=(SELECT gestor_id FROM ref.gestor WHERE codigo=@gestor)",
+                     "UPDATE ref.sistema_origem SET ativo=1 WHERE codigo=@source AND gestor_id=(SELECT gestor_id FROM ref.gestor WHERE codigo=@gestor)"),
+                    ("UPDATE ref.tipo_registro SET ativo=0 WHERE codigo=@code AND natureza=@nature",
+                     "UPDATE ref.tipo_registro SET ativo=1 WHERE codigo=@code AND natureza=@nature"),
+                    ("UPDATE ref.tipo_registro_versao SET status='RASCUNHO' WHERE versao=1 AND tipo_registro_id=(SELECT tipo_registro_id FROM ref.tipo_registro WHERE codigo=@code AND natureza=@nature)",
+                     "UPDATE ref.tipo_registro_versao SET status='ATIVA' WHERE versao=1 AND tipo_registro_id=(SELECT tipo_registro_id FROM ref.tipo_registro WHERE codigo=@code AND natureza=@nature)") })
+                {
+                    await using var change = catalog.CreateCommand();
+                    change.Parameters.AddWithValue("@gestor", gestor);
+                    change.Parameters.AddWithValue("@source", manifest.CodigoSistemaOrigem);
+                    change.Parameters.AddWithValue("@code", code);
+                    change.Parameters.AddWithValue("@nature", type.ToString());
+                    change.CommandText = disable;
+                    try
+                    {
+                        Assert.That(await change.ExecuteNonQueryAsync(), Is.GreaterThanOrEqualTo(1));
+                        await Assert.ThatAsync(() => Receive(owner, invalidPayload), Throws.TypeOf<IngestionContractException>());
+                        Assert.That(Directory.Exists(root) && Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories).Any(), Is.False);
+                    }
+                    finally
+                    {
+                        change.CommandText = restore;
+                        await change.ExecuteNonQueryAsync();
+                    }
+                }
+                await using var ledger = catalog.CreateCommand();
+                ledger.CommandText = "SELECT COUNT(*) FROM ingestao.entrega WHERE idempotency_key=@key;";
+                ledger.Parameters.AddWithValue("@key", key);
+                Assert.That(await ledger.ExecuteScalarAsync(), Is.EqualTo(0));
+            }
+
+            await using (var catalog = new SqlConnection(connectionString))
+            {
+                await catalog.OpenAsync();
+                await using var addSource = catalog.CreateCommand();
+                addSource.CommandText = """
+                    INSERT ref.sistema_origem(gestor_id,codigo,nome,ativo)
+                    SELECT gestor_id,@source,@source,1 FROM ref.gestor WHERE codigo=@gestor;
+                    """;
+                addSource.Parameters.AddWithValue("@gestor", gestor);
+                addSource.Parameters.AddWithValue("@source", secondSource);
+                Assert.That(await addSource.ExecuteNonQueryAsync(), Is.EqualTo(1));
+            }
+            var secondPackage = FixtureZip(fixture, secondSource);
+            var secondManifest = IngestionPackageInspector.ParseAndValidate(secondPackage);
+            var secondDigest = Convert.ToHexString(SHA256.HashData(secondPackage)).ToLowerInvariant();
+            await using (var stream = new MemoryStream(secondPackage))
+            {
+                var submitted = await service.ReceivePackageAsync(owner, key + "-source", secondManifest,
+                    $"ENTREGA_{gestor}_{secondSource}_v2_{secondDigest}.zip", stream, stream.Length, secondDigest, CancellationToken.None);
+                Assert.That(await service.GetStatusAsync(owner, submitted.EntregaId, CancellationToken.None), Is.Not.Null);
+            }
             var firstWave = await Task.WhenAll(Receive(manager, bytes), Receive(manager, bytes, key + "-first"));
             var created = firstWave[0];
             Assert.That(firstWave[1], Is.EqualTo(created), "Duas primeiras submissões concorrentes devem produzir um único recibo.");
@@ -139,6 +223,31 @@ public sealed class IngestionDeliveryOwnershipSqlTests
             Assert.That(await lookup.FindDeliveryByFileAsync(manager, filename, CancellationToken.None),
                 Is.EqualTo(new ResultadoCandidate(legacyId, 2)));
 
+            Assert.That(await lookup.FindDeliveryByFileAsync(owner, filename, CancellationToken.None),
+                Is.EqualTo(new ResultadoCandidate(legacyId, 2)));
+            Assert.That(await lookup.FindDeliveryByFileAsync(deniedContexts[1], filename, CancellationToken.None), Is.Null);
+
+            // Revocation is authoritative even while the caller retains its original authenticated context.
+            await using (var revoke = new SqlConnection(connectionString))
+            {
+                await revoke.OpenAsync();
+                await using var toggle = revoke.CreateCommand();
+                toggle.CommandText = "UPDATE controle.credencial_api SET ativo=0 WHERE credencial_id=@id;";
+                toggle.Parameters.AddWithValue("@id", credentialId);
+                await toggle.ExecuteNonQueryAsync();
+                try
+                {
+                    Assert.That(await service.GetStatusAsync(owner, created.EntregaId, CancellationToken.None), Is.Null);
+                    Assert.That(await lookup.FindDeliveryByFileAsync(owner, filename, CancellationToken.None), Is.Null);
+                    await Assert.ThatAsync(() => Receive(owner, bytes), Throws.TypeOf<IngestionAccessDeniedException>());
+                }
+                finally
+                {
+                    toggle.CommandText = "UPDATE controle.credencial_api SET ativo=1 WHERE credencial_id=@id;";
+                    await toggle.ExecuteNonQueryAsync();
+                }
+            }
+
             await using var check = new SqlConnection(connectionString);
             await check.OpenAsync();
             await using var command = check.CreateCommand();
@@ -164,12 +273,17 @@ public sealed class IngestionDeliveryOwnershipSqlTests
                 DECLARE @ids TABLE(id uniqueidentifier PRIMARY KEY);
                 INSERT @ids SELECT e.entrega_id FROM ingestao.entrega e
                     JOIN ref.gestor g ON g.gestor_id=e.gestor_id
-                    WHERE e.idempotency_key IN (@key, @key+'-first', @key+'-legacy') AND g.codigo=@gestor;
+                    WHERE e.idempotency_key IN (@key, @key+'-first', @key+'-legacy', @key+'-source') AND g.codigo=@gestor;
+                UPDATE controle.credencial_api SET scopes=@originalScopes WHERE credencial_id=@credential;
                 DELETE FROM ingestao.lote WHERE entrega_id IN (SELECT id FROM @ids);
                 DELETE FROM bronze.entrega_arquivo WHERE entrega_id IN (SELECT id FROM @ids);
                 DELETE FROM ingestao.entrega WHERE entrega_id IN (SELECT id FROM @ids);
+                DELETE FROM ref.sistema_origem WHERE codigo=@secondSource AND gestor_id=(SELECT gestor_id FROM ref.gestor WHERE codigo=@gestor);
                 COMMIT;
                 """;
+            command.Parameters.AddWithValue("@secondSource", secondSource);
+            command.Parameters.AddWithValue("@originalScopes", originalScopes);
+            command.Parameters.AddWithValue("@credential", credentialId);
             command.Parameters.AddWithValue("@key", key);
             command.Parameters.AddWithValue("@gestor", gestor);
             try { await command.ExecuteNonQueryAsync(); }
@@ -177,7 +291,7 @@ public sealed class IngestionDeliveryOwnershipSqlTests
         }
     }
 
-    private static byte[] FixtureZip(string fixture)
+    private static byte[] FixtureZip(string fixture, string? sourceCode = null, string? resourceCode = null)
     {
         using var output = new MemoryStream();
         using (var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
@@ -187,7 +301,15 @@ public sealed class IngestionDeliveryOwnershipSqlTests
             {
                 using var target = zip.CreateEntry(name, CompressionLevel.NoCompression).Open();
                 using var source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "fixtures", "ingestao", fixture, name));
-                source.CopyTo(target);
+                if (name == "manifest.json" && (sourceCode is not null || resourceCode is not null))
+                {
+                    var json = System.Text.Json.Nodes.JsonNode.Parse(source)!.AsObject();
+                    if (sourceCode is not null) json["codigoSistemaOrigem"] = sourceCode;
+                    if (resourceCode is not null) json["codigoTipo"] = resourceCode;
+                    System.Text.Json.JsonSerializer.Serialize(target, json);
+                }
+                else
+                    source.CopyTo(target);
             }
         }
         return output.ToArray();
