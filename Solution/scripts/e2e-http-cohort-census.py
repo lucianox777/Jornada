@@ -41,10 +41,16 @@ def compare_cut(census, truth, identity, publication_digest):
     complete = sum(None not in values and len(set(values)) == 1 and by_destination[values[0]] == {base}
                    for base, values in by_base.items())
     unresolved = sum(all(x is None for x in values) for values in by_base.values())
+    covered = sum(None not in values for values in by_base.values())
+    resolved_sets = {base: set(values) - {None} for base, values in by_base.items()}
+    pure = sum(bool(targets) and all(by_destination[t] == {base} for t in targets)
+               for base, targets in resolved_sets.items())
+    cohesive = sum(len(targets) == 1 for targets in resolved_sets.values())
     pairs = identity["pairMetrics"]
     negatives = comb(len(census), 2) - pairs["truePairs"]
     return dict(normalizedPublicationSha256=publication_digest(normalized), completelyResolved=complete,
-                completelyUnresolved=unresolved, partiallyResolved=len(by_base)-complete-unresolved,
+                completelyUnresolved=unresolved, partiallyResolved=len(by_base)-covered-unresolved,
+                allVersionsResolved=covered, pureAmongCovered=pure, cohesiveAmongCovered=cohesive,
                 pairMetrics=dict(**pairs, actualNegativePairs=negatives, fpr=pairs["fp"]/negatives if negatives else None),
                 fusions=identity["falseFusedGoldIdentities"], splits=identity["splitBaseIdentities"])
 

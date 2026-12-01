@@ -31,7 +31,7 @@ def valid():
                              silverMembersDigest=key, truthVersions=count, silverVersions=count,
                              lotVersions=[count], lotRecords=[0], zipBytes=4096, uncompressedBytes=8192,
                              records=0, metrics=measure(count)))
-    diagnostic = dict(normalizedPublicationSha256=digest(2), completelyResolved=4000, partiallyResolved=1000,
+    diagnostic = dict(normalizedPublicationSha256=digest(2), completelyResolved=4000, allVersionsResolved=4000, pureAmongCovered=4250, cohesiveAmongCovered=4100, partiallyResolved=1000,
                       completelyUnresolved=5000, fusions=2, splits=1, publicationPropagationErrors=0,
                       pairMetrics=dict(tp=4753, fp=14, fn=18479, truePairs=23232, predictedPairs=4767,
                                        actualNegativePairs=269177974, fpr=14/269177974, fdr=14/4767, recall=4753/23232))
@@ -100,7 +100,8 @@ class Cohort10kTests(unittest.TestCase):
         identity = dict(falseFusedGoldIdentities=1, splitBaseIdentities=0, pairMetrics=dict(truePairs=0, fp=1))
         result = module.compare_cut(census, truth, identity, digest)
         self.assertEqual((result["completelyResolved"], result["partiallyResolved"], result["completelyUnresolved"]),
-                         (1, 2, 1))
+                         (1, 0, 1))
+        self.assertEqual((result["allVersionsResolved"], result["pureAmongCovered"], result["cohesiveAmongCovered"]), (3, 1, 3))
         self.assertEqual(result["pairMetrics"]["fpr"], 1/6)
 
     def test_sampled_resources_include_both_endpoints(self):

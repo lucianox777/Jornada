@@ -51,9 +51,12 @@ def metrics(row):
 
 def diagnostic_summary(data):
     require(isinstance(data, dict) and digest(data.get("normalizedPublicationSha256")), "PUBLICATION")
-    counts = ("completelyResolved", "partiallyResolved", "completelyUnresolved", "fusions", "splits",
+    counts = ("allVersionsResolved", "partiallyResolved", "completelyUnresolved", "completelyResolved",
+              "pureAmongCovered", "cohesiveAmongCovered", "fusions", "splits",
               "publicationPropagationErrors")
-    require(all(integer(data.get(k)) for k in counts) and sum(data[k] for k in counts[:3]) == 10000,
+    require(all(integer(data.get(k)) for k in counts) and sum(data[k] for k in counts[:3]) == 10000 and
+            data["completelyResolved"] <= min(data["allVersionsResolved"], data["pureAmongCovered"], data["cohesiveAmongCovered"]) and
+            max(data["pureAmongCovered"], data["cohesiveAmongCovered"]) <= 10000 - data["completelyUnresolved"],
             "DIAGNOSTIC_CENSUS")
     pair = data.get("pairMetrics")
     numeric = ("tp", "fp", "fn", "truePairs", "predictedPairs", "actualNegativePairs")
