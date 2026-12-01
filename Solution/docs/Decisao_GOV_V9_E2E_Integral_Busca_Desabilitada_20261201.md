@@ -15,3 +15,9 @@ Após o integral, a ordem de trabalho é avaliação de recall, INCREMENTAL V9 e
 HTTP 10k, seed 355, quatro gestores, duas ondas, oito entregas, 10.000 pessoas-base e 23.204 versões. O corpus 10k cobre pessoas sem fatos. A prova de benefícios e serviços pertence à cadeia física 1k.
 
 Comparação diagnóstica com a Fase A (runs 46345330260 e 46166333738): publicação normalizada idêntica, 4.081 bases integralmente resolvidas, puras e coesas, TP 4.753, FP 14, FN 18.479, recall 4.753/23.232, FDR 14/4.767, FPR 14/269.177.974, duas fusões, zero desdobramentos e zero erros de publicação/propagação. Nenhum novo ensaio 10k requerido por esse resultado.
+
+## Cobertura física das APIs e limite de autorização
+
+**MEDIDO.** A leitura do artefato 15519486478, run 46706520594/1 no mesmo SHA do núcleo, reconciliou a cadeia 1k independente para credenciais de gestor. Foram quatro gestores, 1.957 origens, 1.769 pessoas Gold/Serving, nove fatos atribuídos consultados pela API e sete sem atribuição, além de oito entregas no monitor. SHA-256 do ZIP conferido com o GitHub: `c03fdc7d82c1e29e82802b49c15ec82fb4f46d65b8606428a0855db81238742e`. O agregador V2 exige os recibos locais do FULL e dos estados da própria tentativa. A conferência histórica é diagnóstica.
+
+**Questão reservada ao PO na #1194.** O contexto autenticado identifica credencial, recurso e Gestor. O catálogo verifica que o sistema de origem declarado está ativo e pertence ao Gestor, que pode ter vários sistemas. Para uma credencial AA01 ou CRA1 de um Gestor com dois sistemas ativos, o cadastro de ambos sob o Gestor concede ingestão nos dois ou é exigida uma concessão explícita por sistema de origem? A escolha muda a fronteira de autorização. O aceite do envio e da leitura por recurso fica pendente dessa definição e das provas físicas correspondentes.
