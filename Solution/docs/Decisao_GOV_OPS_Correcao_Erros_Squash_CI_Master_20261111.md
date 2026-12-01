@@ -1,5 +1,7 @@
 # GOV-OPS-CORRECAO-SQUASH-CI-MASTER-20261111 — protocolo permanente de correção e integração
 
+A integração corretiva isolada de gate vermelho reproduzido segue as condições decididas pelo PO na retomada da §4.3. Preservar o FAIL original, proteção nativa e validação pós-merge antes da próxima integração. [Regra e precedência](Decisao_GOV_V9_E2E_HTTP_Coorte_10k_20261201.md)
+
 **Data:** 11/11/2026 (America/Sao_Paulo). **Autoridade:** Product Owner (PO), manifestação expressa na conversa do Projeto Jornada. **Natureza:** decisão de governança/engenharia/CI. **Estado:** DECIDIDO; gatilhos master-only e regressões de CI IMPLEMENTADOS na `master` pelo squash merge [#1424](https://github.com/lucianox777/Jornada/pull/1424), commit `5559cf5a1ee00e276db7a4d615fab822f5b3bbc0`; validações específicas de SHA devem ser comprovadas separadamente. **Regra de registro:** [GOV-DOC-01](Politica_Registro_Decisoes_Discussoes.md).
 
 ## Decisão aprovada e motivo

@@ -3,6 +3,10 @@ name: Jornada E2E integral V9 DEV
 on:
   workflow_dispatch:
     inputs:
+      http_cohort_10k:
+        description: 'Executar também a coorte HTTP seed 355 pré-registrada'
+        type: boolean
+        default: false
       expected_sha:
         description: 'SHA completo da master protegida a verificar'
         required: true
@@ -167,6 +171,8 @@ jobs:
         id: full_1k
         if: success() && steps.custody.outcome == 'success' && steps.http.outcome == 'success' && steps.cleanup.outcome == 'success'
         uses: ./.github/actions/v9-dev-full-1k
+        with:
+          cohort_10k: ${{ inputs.http_cohort_10k }}
         env:
           JORNADA_RUNTIME_MODE: DEV
           DOTNET_ENVIRONMENT: Development
@@ -190,6 +196,7 @@ jobs:
         if: always() && steps.checkout.outcome == 'success'
         env:
           ADMISSION_STEP: ${{ steps.admission.outcome }}
+          HTTP_COHORT_10K_STEP: ${{ steps.full_1k.outputs.cohort_outcome }}
           FULL_1K_STEP: ${{ steps.full_1k.outcome }}
           CUSTODY_STEP: ${{ steps.custody.outcome }}
           CHECKOUT_STEP: ${{ steps.checkout.outcome }}
