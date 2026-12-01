@@ -62,7 +62,7 @@
   },
   "external_gates": [
     "HML_REPRESENTATIVE_VOLUMETRY",
-    "GTPR_PURPOSE_LEGAL_BASIS_DECISION",
+    "DEPLOYMENT_GOVERNANCE_READINESS",
     "LINKAGE_REPRESENTATIVE_STATISTICAL_VALIDATION"
   ],
   "notes": [
@@ -72,5 +72,10 @@
     "technical_rc.status describes intrinsic checkpoint content; the immutable tag/pre-release may only record the external cut event after exact-commit engineering CI and the explicit same-commit rc_evidence_preflight workflow_dispatch are green.",
     "Microsoft SQL Server is the operational relational target for Production; Fabric SQL evidence is historical compatibility evidence and is not a release gate for this candidate.",
     "schema_provenance binds the evolving post-RC candidate executable state; it does not rewrite the immutable v5.00-rc.1 tag or publish v5.00."
-  ]
+  ],
+  "governance_gates": {
+    "GTPR_PURPOSE_LEGAL_BASIS_DECISION": "ARCHITECTURALLY_SUPERSEDED",
+    "GOVERNANCE_PROFILE_CAPABILITY": "DECIDED_IMPLEMENTATION_AND_VALIDATION_PENDING",
+    "DEPLOYMENT_GOVERNANCE_READINESS": "REQUIRED_PER_DEPLOYMENT"
+  }
 }

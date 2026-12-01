@@ -12,7 +12,7 @@ def fail(msg:str)->None:
     raise SystemExit('GOVERNANCE READINESS GATE: FAIL: '+msg)
 
 def load(p:Path):
-    if not p.is_file(): fail(f'arquivo ausente: {p.relative_to(ROOT)}')
+    if not p.is_file(): fail(f'arquivo ausente: {p.name}')
     try: return json.loads(p.read_text(encoding='utf-8'))
     except Exception as e: fail(f'JSON inválido {p.name}: {e}')
 
@@ -100,13 +100,34 @@ def validate_identity(root:Path, require:bool)->dict:
     return {'states':len(states),'approved':approved}
 
 
+def deployment_readiness(path: Path, agency: str) -> dict:
+    record = load(path)
+    if not agency.strip() or record.get('agency') != agency:
+        fail('aprovação de implantação deve corresponder ao órgão esperado')
+    if record.get('status') != 'APROVADO':
+        fail('prontidão institucional da implantação pendente')
+    for key in ('approvedProfile', 'purpose', 'legalBasis', 'classification',
+                'authorizations', 'responsibilities'):
+        reference = record.get(key)
+        if not isinstance(reference, str) or not reference.strip():
+            fail(f'implantação exige referência institucional em {key}')
+    approval(record.get('approval'), 'deploymentGovernance')
+    return {'gate': 'DEPLOYMENT_GOVERNANCE_READINESS', 'approved': True, 'agency': agency}
+
+
 def main()->int:
     ap=argparse.ArgumentParser()
     ap.add_argument('--root',default=str(ROOT))
     ap.add_argument('--require-approved',action='store_true')
+    ap.add_argument('--deployment-agency', help='órgão esperado antes da operação com dados reais')
+    ap.add_argument('--deployment-approval', type=Path, help='registro institucional da implantação')
     ap.add_argument('--summary')
     ap.add_argument('--self-test',action='store_true')
     args=ap.parse_args(); root=Path(args.root).resolve()
+    if (args.deployment_agency is None) != (args.deployment_approval is None):
+        fail('informar órgão esperado e aprovação da implantação em conjunto')
+    if args.deployment_agency is not None and (not args.require_approved or args.self_test):
+        fail('prontidão da implantação exige execução estrita')
     if args.self_test:
         validate_schema(root,False); validate_retention(root,False); validate_identity(root,False)
         try:
@@ -116,6 +137,10 @@ def main()->int:
             return 0
         fail('self-test esperava rejeição em modo estrito')
     result={'schemaVersion':1,'status':'PASS','schemaApprovals':validate_schema(root,args.require_approved),'retentionDr':validate_retention(root,args.require_approved),'identityLifecycle':validate_identity(root,args.require_approved),'requireApproved':args.require_approved}
+    result['deploymentGovernance'] = (
+        deployment_readiness(args.deployment_approval, args.deployment_agency)
+        if args.deployment_approval is not None
+        else {'gate': 'DEPLOYMENT_GOVERNANCE_READINESS', 'approved': False})
     if args.summary:
         out=Path(args.summary); out.parent.mkdir(parents=True,exist_ok=True); out.write_text(json.dumps(result,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
     print(f"GOVERNANCE READINESS GATE: OK (schemas={result['schemaApprovals']['contracts']}; approved={args.require_approved})")

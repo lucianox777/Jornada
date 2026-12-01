@@ -1,3 +1,5 @@
+> **30/11, 23h05 BRT — [finalidade, compartilhamento e prontidão por implantação](Governanca_Finalidade_Acesso.md).** Decisão arquitetural da #503 superada; capacidade interna na #1968 após o aceite integral. A decisão preserva as exigências de HML e distingue a RC sintética da autorização institucional para produção.
+
 > **30/11, 20h15 BRT — [emenda ao §9.f e prioridades de produto](Decisao_GOV_V9_Mandato_4_2_Autonomia_20261130.md#decisão-do-po-de-3011-às-20h15-brt-sobre-isolamento-entre-cadeias).** Isolamento interno em DEV descartável recebe tratamento localizado nas condições aprovadas. HTTP 429 entra no caminho crítico (#1965); a renomeação do Apoio sucede o aceite integral (#1966).
 
 > **30/11, 13h45 BRT — [decisão do PO sobre a CI pós-D8](Decisao_GOV_V9_Mandato_4_2_Autonomia_20261130.md#decisão-do-po-de-3011-às-13h45-brt-sobre-a-ci-pós-d8).** Encerrada a parada do checkpoint 7283903345. Vigentes a correção de (b) e (d), a remediação ampla e a exceção exclusiva de integração da #1957. A §4.2 aguarda a aprovação integral do pós-merge.
