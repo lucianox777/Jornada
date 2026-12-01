@@ -147,8 +147,11 @@ internal sealed class CatalogBackedContractResolver(
         if (reader.IsDBNull(1))
             throw new InvalidOperationException($"Contrato ativo sem SHA-256 aprovado para {context.CredentialType}:{context.PublicCode}.");
 
-        var relative = reader.GetString(0);
-        var expected = (byte[])reader.GetValue(1);
+        return await VerifyContractFileAsync(repositoryRoot, reader.GetString(0), (byte[])reader.GetValue(1), ct);
+    }
+
+    internal static async Task<string> VerifyContractFileAsync(string repositoryRoot, string relative, byte[] expected, CancellationToken ct)
+    {
         var full = Path.GetFullPath(Path.Combine(repositoryRoot, relative.Replace('/', Path.DirectorySeparatorChar)));
         var root = Path.GetFullPath(repositoryRoot) + Path.DirectorySeparatorChar;
         if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase))

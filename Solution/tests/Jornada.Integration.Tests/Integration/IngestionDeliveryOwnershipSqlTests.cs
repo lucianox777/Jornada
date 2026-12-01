@@ -168,6 +168,27 @@ public sealed class IngestionDeliveryOwnershipSqlTests
                 Is.EqualTo(new ResultadoCandidate(legacyId, 2)));
             Assert.That(await lookup.FindDeliveryByFileAsync(deniedContexts[1], filename, CancellationToken.None), Is.Null);
 
+            // Revocation is authoritative even while the caller retains its original authenticated context.
+            await using (var revoke = new SqlConnection(connectionString))
+            {
+                await revoke.OpenAsync();
+                await using var toggle = revoke.CreateCommand();
+                toggle.CommandText = "UPDATE controle.credencial_api SET ativo=0 WHERE credencial_id=@id;";
+                toggle.Parameters.AddWithValue("@id", credentialId);
+                await toggle.ExecuteNonQueryAsync();
+                try
+                {
+                    Assert.That(await service.GetStatusAsync(owner, created.EntregaId, CancellationToken.None), Is.Null);
+                    Assert.That(await lookup.FindDeliveryByFileAsync(owner, filename, CancellationToken.None), Is.Null);
+                    await Assert.ThatAsync(() => Receive(owner, bytes), Throws.TypeOf<IngestionAccessDeniedException>());
+                }
+                finally
+                {
+                    toggle.CommandText = "UPDATE controle.credencial_api SET ativo=1 WHERE credencial_id=@id;";
+                    await toggle.ExecuteNonQueryAsync();
+                }
+            }
+
             await using var check = new SqlConnection(connectionString);
             await check.OpenAsync();
             await using var command = check.CreateCommand();

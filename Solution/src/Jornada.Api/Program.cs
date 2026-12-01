@@ -95,7 +95,8 @@ builder.Services.AddSingleton<ISemiblindIdentitySearchService, SemiblindIdentity
 builder.Services.AddSingleton<ISemiblindSearchActivationGate, SqlSyntheticDevelopmentSemiblindSearchActivationGate>();
 builder.Services.AddSingleton<IIdentityCorrectionService, SqlIdentityCorrectionService>();
 builder.Services.AddSingleton<IDeliveryFileLookup, SqlDeliveryFileLookup>();
-builder.Services.AddSingleton<IIngestionService, SqlIngestionService>();
+builder.Services.AddSingleton<IIngestionService>(sp => new SqlIngestionService(
+    sp.GetRequiredService<IOperationalSqlAdapter>(), sp.GetRequiredService<IBronzeObjectStore>(), repositoryRoot));
 builder.Services.AddSingleton<IPersonProjectionService, SqlPersonProjectionService>();
 builder.Services.AddSingleton<IPersonCanonicalResolver, SqlPersonCanonicalResolver>();
 builder.Services.AddSingleton<IRegistrosQueryService, SqlRegistrosQueryService>();

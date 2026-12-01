@@ -87,7 +87,7 @@ internal static class BronzeStorageHttpFailureMapper
     };
 }
 
-internal sealed class SqlIngestionService(IOperationalSqlAdapter connections, IBronzeObjectStore bronzeStore) : IIngestionService
+internal sealed class SqlIngestionService(IOperationalSqlAdapter connections, IBronzeObjectStore bronzeStore, string? contractsRoot = null) : IIngestionService
 {
     public async Task<IngestionReceipt> ReceivePackageAsync(
         AccessContext context,
@@ -145,12 +145,25 @@ internal sealed class SqlIngestionService(IOperationalSqlAdapter connections, IB
                 {
                     await using var grant = connection.CreateCommand();
                     grant.Transaction = tx;
-                    grant.CommandText = $"SELECT 1 WHERE @resolvedType IN ({IngestionDeliveryOwnership.GrantedTypeIds});";
+                    grant.CommandText = $"""
+                        SELECT gpv.pessoa_schema_ref, gpv.pessoa_schema_sha256, trv.schema_registro_ref, trv.schema_registro_sha256
+                        FROM ref.gestor_pessoa_versao gpv CROSS JOIN ref.tipo_registro_versao trv
+                        WHERE gpv.gestor_pessoa_versao_id=@personVersion AND trv.tipo_registro_versao_id=@typeVersion
+                          AND @resolvedType IN ({IngestionDeliveryOwnership.GrantedTypeIds});
+                        """;
+                    grant.Parameters.AddWithValue("@personVersion", resolved.GestorPessoaVersaoId);
+                    grant.Parameters.AddWithValue("@typeVersion", resolved.TipoRegistroVersaoId!.Value);
                     grant.Parameters.AddWithValue("@gestor", context.GestorCodigo);
                     grant.Parameters.AddWithValue("@resolvedType", resolved.TipoRegistroId!.Value);
                     IngestionDeliveryOwnership.BindGrant(grant, context, "jornada.ingestao.write");
-                    if (await grant.ExecuteScalarAsync(ct) is null)
+                    await using var schemas = await grant.ExecuteReaderAsync(ct);
+                    if (!await schemas.ReadAsync(ct))
                         throw new IngestionAccessDeniedException();
+                    if (schemas.IsDBNull(1) || schemas.IsDBNull(3))
+                        throw new IngestionContractException("Contrato de ingestão sem digest aprovado.");
+                    var root = contractsRoot ?? DevelopmentSecurityPaths.FindRepositoryRoot(AppContext.BaseDirectory);
+                    await CatalogBackedContractResolver.VerifyContractFileAsync(root, schemas.GetString(0), (byte[])schemas[1], ct);
+                    await CatalogBackedContractResolver.VerifyContractFileAsync(root, schemas.GetString(2), (byte[])schemas[3], ct);
                 }
 
                 await using (var existing = connection.CreateCommand())

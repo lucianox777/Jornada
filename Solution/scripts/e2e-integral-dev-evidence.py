@@ -309,6 +309,13 @@ def cohort_coverage(temp, sha, run, attempt):
     return row, summary
 
 
+def typed_apoio_receipt(proof, sha, run, attempt):
+    expected = {"schema": "APOIO_TIPO_HTTP_V1", "sha": sha, "run": run, "attempt": attempt,
+                "resources": ["AA01", "CRA1"], "bronzeSilverGoldServing": 2, "identicalReplays": 2,
+                "processedStatuses": 2, "authorizedResults": 2, "scopedDenials": 4}
+    return expected if proof == expected else {}
+
+
 def main():
     temp = Path(os.environ["RUNNER_TEMP"])
     sha = os.environ["GITHUB_SHA"]
@@ -380,6 +387,24 @@ def main():
                      "scope": "integral", "sha": sha, "status": "PASS" if api_ok else "NAO_VALIDADO",
                      "measurement": "managerApiChain", "steps": {"FULL_1K": steps["FULL_1K"]},
                      "reason": None if api_ok else "Recibos do FULL, estados ou APIs incompletos."})
+    try:
+        apoio = typed_apoio_receipt(read(OUT / "apoio-tipo.json"), sha, os.environ["GITHUB_RUN_ID"],
+                                   os.environ["GITHUB_RUN_ATTEMPT"])
+        system = read(temp / "v9-e2e-1k-aggregate/system-api-receipt.json")
+        typed_reads = system.get("typedPersonAndRestrictedRoutes") == ["AA01", "CRA1"]
+    except (ValueError, OSError):
+        apoio, typed_reads = {}, False
+    measurements["typedApoio"] = apoio
+    for requirement, passed, gates in (
+        ("ZIP do Apoio até Gold/Serving com replay, status e resultado por recurso", bool(apoio), ("APOIO", "HTTP")),
+        ("Contratos por tipo de fato e superfícies restritas na cadeia FULL V9", api_ok and typed_reads and bool(apoio),
+         ("FULL_1K", "HTTP")),
+    ):
+        passed = passed and all(steps[gate] == "success" for gate in gates)
+        coverage.append({"requirement": requirement, "scope": "integral", "sha": sha,
+                         "steps": {gate: steps[gate] for gate in gates},
+                         "status": "PASS" if passed else "NAO_VALIDADO",
+                         "reason": None if passed else "Recibo físico por tipo ausente ou incompatível."})
     blocked = {
         "busca_semicega": [
             ("Busca semicega DEV habilitada: Top 5, Nenhum destes, busca completa/incompleta, "
@@ -390,12 +415,6 @@ def main():
             ("Busca semicega: projeção restrita, visibilidade por órgão/atributo e auditoria",
              "#1854/#539/#378: faltam política institucional e prova SQL/HTTP "
              "entre órgãos com pessoa restrita; HML/PROD permanecem bloqueados."),
-        ],
-        "integral": [
-            ("ZIP do Apoio até o receptor com autorização por tipo de fato",
-             "#1855/#1194: autorização por recurso permanece pendente."),
-            ("Contratos de acesso por tipo de fato nas APIs da cadeia integral",
-             "#1851/#1194: a cobertura das projeções por gestor não comprova o contrato da credencial de tipo."),
         ],
     }
     for scope, entries in blocked.items():
