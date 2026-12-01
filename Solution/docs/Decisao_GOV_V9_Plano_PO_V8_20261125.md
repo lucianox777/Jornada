@@ -1,4 +1,4 @@
-> **01/12, 00h20 BRT — [pré-registro de recall operacional na cadeia HTTP → Gold](Pre_Registro_V8_Recall_Operacional_HTTP_20261201.md).** O PO priorizou a avaliação após E2E_INTEGRAL_PASS, antes das #1968 e #1966. Critérios propostos aguardam aprovação expressa antes de gerar massas ou executar as matrizes. A política oficial continua S4b(i).
+> **01/12/2026, decisão às 00h13 e emendas às 01h06 BRT.** O [pré-registro de recall operacional](Pre_Registro_V8_Recall_Operacional_HTTP_20261201.md) consolida os critérios experimentais, a classificação e a precedência do teto de seis horas por job para esta avaliação. Revisão e orçamento aguardam confirmação do PO antes da geração e somente após E2E_INTEGRAL_PASS. S4b(i) e #38 permanecem oficiais.
 
 # Jornada V9 — plano de ação PO v8 consolidado (25/11/2026)
 
