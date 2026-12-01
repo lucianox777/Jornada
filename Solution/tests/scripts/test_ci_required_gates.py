@@ -797,6 +797,21 @@ class IntegralDevWorkflowTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 evidence.read(receipt)
 
+    def test_disabled_search_requires_config_process_and_three_audited_empty_denials(self):
+        import runpy
+        verify = runpy.run_path(str(ROOT / "Solution/scripts/e2e-integral-dev-evidence.py"))["disabled_search_verified"]
+        config = {"SemiblindIdentitySearch": {"Enabled": False}}
+        cases = [dict(case=name, httpStatus=status, responseBytes=0, auditEvents=1, correlationId=name)
+                 for name, status in (("missing_auth", 401), ("missing_scope", 403), ("disabled", 503))]
+        receipt = dict(scope="SEMIBLIND_DEV_ACCESS_DENIALS", sha="a", processEnabled=False, cases=cases)
+        self.assertTrue(verify(receipt, "a", config))
+        for invalid in ({}, {"SemiblindIdentitySearch": {"Enabled": True}}):
+            self.assertFalse(verify(receipt, "a", invalid))
+        for delta in ({"processEnabled": True}, {"processEnabled": None}, {"sha": "b"}, {"cases": cases[:2]}):
+            self.assertFalse(verify(receipt | delta, "a", config))
+        for delta in ({"responseBytes": 1}, {"auditEvents": 0}, {"httpStatus": 200}, {"correlationId": "missing_auth"}):
+            self.assertFalse(verify(receipt | {"cases": cases[:2] + [cases[2] | delta]}, "a", config))
+
     def test_missing_receipts_never_approve_the_milestones(self):
         import importlib.util
         import tempfile
@@ -824,13 +839,15 @@ class IntegralDevWorkflowTests(unittest.TestCase):
                 self.assertEqual(rows[measurement]["status"], "NAO_VALIDADO")
             self.assertTrue(all(row["sha"] == sha for row in receipt["coverage"]))
             self.assertEqual({row["scope"] for row in receipt["coverage"] if row["status"] == "BLOQUEADO"},
-                             {"nucleo", "integral"})
+                             {"nucleo", "integral", "busca_semicega"})
             # #612 is residual selectivity/completeness, not mandatory-name policy;
             # #539 is the separate institution/attribute visibility gate.
             integral = [row for row in receipt["coverage"]
                         if row.get("scope") == "integral" and row["status"] == "BLOQUEADO"]
+            self.assertEqual(len(integral), 2)
+            busca = [row for row in receipt["coverage"] if row.get("scope") == "busca_semicega"]
             self.assertTrue(any("#1854/#612" in row["reason"]
-                                and "busca_completa" in row["reason"] for row in integral))
+                                and "busca_completa" in row["reason"] for row in busca))
             self.assertTrue(any("#1854/#539/#378" in row["reason"]
-                                and "pessoa restrita" in row["reason"] for row in integral))
+                                and "pessoa restrita" in row["reason"] for row in busca))
             self.assertFalse(any("#1348" in row["reason"] for row in integral))

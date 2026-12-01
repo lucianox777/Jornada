@@ -264,15 +264,20 @@ if [[ "${JORNADA_E2E_SEMIBLIND_DENIALS:-false}" == true ]]; then
   corr_disabled="$(check_semiblind_denial disabled 503 \
     -H 'X-Jornada-Gestor: SEHAB' -H "X-Jornada-Access-Key: $access_key")"
   semiblind_sha="$(git -C "$ROOT" rev-parse --verify HEAD)"
-  python3 - "$OUT/semiblind-denials.json" "$semiblind_sha" "$corr_no_key" "$corr_no_scope" "$corr_disabled" <<'PYTHON'
+  python3 - "$OUT/semiblind-denials.json" "$semiblind_sha" "$corr_no_key" "$corr_no_scope" "$corr_disabled" "$api_pid" <<'PYTHON'
 import json
 import sys
 from pathlib import Path
 
-path, sha, *correlations = sys.argv[1:]
+path, sha, *correlations, api_pid = sys.argv[1:]
+# Read only the activation flag into the receipt. The process environment contains secrets.
+flag = b"SemiblindIdentitySearch__Enabled=false"
+if flag not in Path(f"/proc/{api_pid}/environ").read_bytes().split(b"\0"):
+    raise SystemExit("SEMIBLIND_DISABLED_SETTING_UNVERIFIED")
 cases = zip(("missing_auth", "missing_scope", "disabled"), (401, 403, 503), correlations)
 receipt = {
     "scope": "SEMIBLIND_DEV_ACCESS_DENIALS",
+    "processEnabled": False,
     "sha": sha,
     "cases": [
         {"case": name, "httpStatus": status, "responseBytes": 0, "auditEvents": 1, "correlationId": correlation}

@@ -94,6 +94,26 @@ def verify_delivery_replays(directory, detail):
             and pipeline.get("sameManagerShaReplaySameEntrega") is True)
 
 
+def disabled_search_verified(semiblind, sha, config):
+    if (semiblind.get("sha") != sha or semiblind.get("scope") != "SEMIBLIND_DEV_ACCESS_DENIALS"
+            or config.get("SemiblindIdentitySearch", {}).get("Enabled") is not False
+            or semiblind.get("processEnabled") is not False):
+        return False
+    cases = semiblind.get("cases")
+    expected = [("missing_auth", 401), ("missing_scope", 403), ("disabled", 503)]
+    if not isinstance(cases, list) or len(cases) != len(expected):
+        return False
+    correlations = set()
+    for case, (name, status) in zip(cases, expected):
+        if (not isinstance(case, dict) or case.get("case") != name or case.get("httpStatus") != status
+                or type(case.get("responseBytes")) is not int or case["responseBytes"] != 0
+                or type(case.get("auditEvents")) is not int or case["auditEvents"] != 1
+                or not isinstance(case.get("correlationId"), str) or not case["correlationId"]):
+            return False
+        correlations.add(case["correlationId"])
+    return len(correlations) == len(expected)
+
+
 def inspect_run(directory, sha):
     counts = validate_volume(read(directory / "http-volume-1k-summary.json"), sha)
     result = read(directory / "resultado-api-evidence.json")
@@ -109,11 +129,8 @@ def inspect_run(directory, sha):
                  and type(result.get("lotesProcessados")) is int
                  and result["lotesProcessados"] >= 1
                  and result.get("resumoItensConsistente") is True)
-    cases = semiblind.get("cases", [])
-    denials = [(c.get("case"), c.get("httpStatus"), c.get("responseBytes"), c.get("auditEvents"))
-               for c in cases]
-    denied = (semiblind.get("sha") == sha and semiblind.get("scope") == "SEMIBLIND_DEV_ACCESS_DENIALS"
-              and denials == [("missing_auth", 401, 0, 1), ("missing_scope", 403, 0, 1), ("disabled", 503, 0, 1)])
+    config = read(Path(__file__).resolve().parents[1] / "src/Jornada.Api/appsettings.json")
+    denied = disabled_search_verified(semiblind, sha, config)
     ibge_ok = (
         ibge.get("schema") == "V9_E2E_IBGE_HTTP_1K_V2"
         and ibge.get("status") == "PASS" and ibge.get("commitSha") == sha
@@ -221,6 +238,33 @@ def progressive_states(directory, sha, run, attempt):
     return {"origins": origins, "before": before, "after": after}
 
 
+def manager_api_chain(directory, full, states):
+    """Join the manager-facing measurements produced on the same isolated FULL."""
+    if not full or not states:
+        return {}
+    person = read(directory / "person-census-receipt.json")
+    api = read(directory / "api-receipt.json")
+    facts = read(directory / "factual-receipt.json")
+    system = read(directory / "system-api-receipt.json")
+    schemas = [(person, "V9_E2E_PERSON_CENSUS_V1"), (api, "V9_E2E_1K_API_SAMPLE_V1"),
+               (facts, "V9_E2E_FACTUAL_V1"), (system, "V9_E2E_SYSTEM_API_V1")]
+    if any(r.get("schema") != schema or r.get("status") != "PASS" for r, schema in schemas):
+        return {}
+    attributed, pending = facts.get("attributed"), facts.get("unattributed")
+    if (type(attributed) is not int or type(pending) is not int or min(attributed, pending) <= 0
+            or attributed + pending != facts.get("facts") or facts["facts"] != 16
+            or facts.get("benefits") != 8 or facts.get("services") != 8 or facts.get("apiFacts") != attributed
+            or facts.get("truthOutsideZip") is not True or person.get("managers") != 4
+            or type(person.get("goldPeople")) is not int or person["goldPeople"] <= 0
+            or person["goldPeople"] != person.get("servingPeople") or person.get("negativeCases") != 2
+            or api.get("cpfResolveMatchesSql") is not True or api.get("associatedPersonRoutes") != 3
+            or system.get("monitorFullVerified") is not True or system.get("monitorDeliveries") != full["deliveries"]
+            or system.get("monitorResidentComponents") != 3):
+        return {}
+    return {"managers": 4, "people": person["goldPeople"], "apiFacts": attributed,
+            "unattributed": pending, "monitorDeliveries": full["deliveries"], "origins": states["origins"]}
+
+
 def repeated_full(directory, sha):
     repeat = read(directory / "repeat-receipt.json")
     runner = read(directory / "runner-receipt.json")
@@ -292,6 +336,11 @@ def main():
                 measurements["harnessProcessTree"] = {"cpuSeconds": round(cpu, 2), "maxRssKiB": int(rss)}
         except ValueError:
             failures.append("Métricas de recursos indisponíveis.")
+    try:
+        measurements["managerApiChain"] = manager_api_chain(
+            temp / "v9-e2e-1k-aggregate", measurements.get("singleFull1k"), measurements.get("progressiveStates"))
+    except (ValueError, OSError, TypeError):
+        measurements["managerApiChain"] = {}
     verified = [
         ("Despacho, ref protegida, SHA local e remoto", ("ADMISSION", "CHECKOUT"), None),
         ("Custódia 15076996165: origem, envelope, ZIP e JSON operacional verificados", ("CUSTODY",), None),
@@ -326,8 +375,13 @@ def main():
     coverage.append(cohort_row)
     if cohort_summary:
         measurements["httpCohort10k"] = cohort_summary
+    api_ok = bool(measurements["managerApiChain"]) and steps["FULL_1K"] == "success"
+    coverage.append({"requirement": "APIs de pessoa, identidade, registros, benefícios, serviços e monitor no FULL V9 (GESTOR)",
+                     "scope": "integral", "sha": sha, "status": "PASS" if api_ok else "NAO_VALIDADO",
+                     "measurement": "managerApiChain", "steps": {"FULL_1K": steps["FULL_1K"]},
+                     "reason": None if api_ok else "Recibos do FULL, estados ou APIs incompletos."})
     blocked = {
-        "integral": [
+        "busca_semicega": [
             ("Busca semicega DEV habilitada: Top 5, Nenhum destes, busca completa/incompleta, "
              "passes seletivos, fan-out/timeout sem truncamento",
              "#1854/#612: faltam SQL/HTTP sintéticos com combinações opcionais, "
@@ -336,10 +390,12 @@ def main():
             ("Busca semicega: projeção restrita, visibilidade por órgão/atributo e auditoria",
              "#1854/#539/#378: faltam política institucional e prova SQL/HTTP "
              "entre órgãos com pessoa restrita; HML/PROD permanecem bloqueados."),
+        ],
+        "integral": [
             ("ZIP do Apoio até o receptor com autorização por tipo de fato",
              "#1855/#1194: autorização por recurso permanece pendente."),
-            ("APIs de pessoa, identidade, registros, benefícios, serviços e monitor",
-             "#1851: falta a cadeia integral com estados V9 e contratos de gestores/tipos de fato."),
+            ("Contratos de acesso por tipo de fato nas APIs da cadeia integral",
+             "#1851/#1194: a cobertura das projeções por gestor não comprova o contrato da credencial de tipo."),
         ],
     }
     for scope, entries in blocked.items():
@@ -347,14 +403,15 @@ def main():
             {"requirement": requirement, "scope": scope, "sha": sha, "status": "BLOQUEADO", "reason": reason}
             for requirement, reason in entries
         )
-    nucleus = not failures and all(r["status"] == "PASS" for r in coverage if r.get("scope") != "integral")
-    integral = nucleus and all(r["status"] == "PASS" for r in coverage)
+    nucleus = not failures and all(r["status"] == "PASS" for r in coverage if r.get("scope", "nucleo") == "nucleo")
+    integral = nucleus and all(r["status"] == "PASS" for r in coverage if r.get("scope") != "busca_semicega")
     receipt = {
         "sha": sha, "runId": os.environ["GITHUB_RUN_ID"], "attempt": os.environ["GITHUB_RUN_ATTEMPT"],
         "job": os.environ["GITHUB_JOB"], "ref": os.environ["GITHUB_REF"], "event": os.environ["GITHUB_EVENT_NAME"],
         "runUrl": f'https://github.com/{os.environ["GITHUB_REPOSITORY"]}/actions/runs/{os.environ["GITHUB_RUN_ID"]}/attempts/{os.environ["GITHUB_RUN_ATTEMPT"]}',
         "ibgePostFailure": ibge_post_failure(OUT),
         "steps": steps, "volumeReplayFailure": volume_replay_diagnostic(OUT), "measurements": measurements, "failedOrMissing": failures, "coverage": coverage,
+        "acceptanceVersion": "V9_INTEGRAL_BUSCA_DESABILITADA_V2",
         "E2E_NUCLEO_PASS": nucleus, "E2E_INTEGRAL_PASS": integral,
     }
     (temp / "e2e-integral-dev.json").write_text(json.dumps(receipt, indent=2, ensure_ascii=False) + "\n")

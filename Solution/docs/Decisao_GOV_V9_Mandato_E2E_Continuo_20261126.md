@@ -855,3 +855,5 @@ Corrigir quando possível, registrar e retomar na sessão seguinte.
 ---
 
 **FIM DO MANDATO**
+
+**Precedência nas §§4.3 e 4.5.** [Decisão do PO, escopo dos dois marcos e recibo global HTTP 10k](Decisao_GOV_V9_E2E_Integral_Busca_Desabilitada_20261201.md).
