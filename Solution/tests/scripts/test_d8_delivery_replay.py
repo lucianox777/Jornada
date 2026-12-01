@@ -110,7 +110,7 @@ class DeliveryReplayTests(unittest.TestCase):
             write("runner-receipt.json", runId="fixture", mode="FULL", status="PUBLICADO", winnerSha256=model)
             write("winner-pin-receipt.json", custodyArtifactId=custody.CUSTODY_ID, winnerSha256=model,
                   custodyEnvelopeSha256=custody.CUSTODY_ENVELOPE_SHA, zipSha256=custody.pin.ZIP_SHA)
-            write("http-lineage.json", deliveries=8, sameKeyReplayDeliveries=8, sourceVersions=2349)
+            write("http-lineage.json", deliveries=8, sameKeyReplayDeliveries=8, recoveredPoisonAttempts=2, sourceVersions=2349)
             (root / "github-attempt.txt").write_text("123\n1\n")
             self.assertEqual(verify(root, sha, "123", "1")["physicalFulls"], 1)
             self.assertEqual(verify(root, sha, "123", "2"), {})

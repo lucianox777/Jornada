@@ -5,6 +5,7 @@ No identity-level material or credentials are printed or uploaded.
 import argparse
 import hashlib
 import json
+import runpy
 import os
 from pathlib import Path
 import re
@@ -69,7 +70,7 @@ def http(route, manager=None, key=None, data=None, extra=None):
         return exc.code, None
 
 
-def sql_scalar(query, attempt):
+def sql_rows(query, attempt):
     db = "JornadaV9Dev_" + attempt.hex
     container = "v9-probe-sql-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]
     require(re.fullmatch(r"v9-probe-sql-[0-9]+-[0-9]+", container), "CI_CONTAINER_INVALID")
@@ -78,7 +79,11 @@ def sql_scalar(query, attempt):
         'SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -I -S localhost -U sa -C -b -W -h -1 -d "$1" -Q "$2"',
         "sh", db, "SET NOCOUNT ON; " + query], capture_output=True, text=True, timeout=120)
     require(completed.returncode == 0, "SQL_LINEAGE_QUERY_FAILED")
-    lines = [x.strip() for x in completed.stdout.splitlines() if x.strip()]
+    return [x.strip() for x in completed.stdout.splitlines() if x.strip()]
+
+
+def sql_scalar(query, attempt):
+    lines = sql_rows(query, attempt)
     require(len(lines) == 1, "SQL_LINEAGE_SCALAR_INVALID")
     return lines[0]
 
@@ -108,6 +113,14 @@ def ingest(root, attempt, population=1000, *, after_wave=None, receipt_dir=None)
     observed = 0
     deliveries = 0
     delivery_rows = []
+    recovery = None
+    recovery_attempts = 0
+    if os.environ.get("JORNADA_E2E_PROVE_POISON") == "true":
+        require(population == 1000 and os.environ.get("GITHUB_ACTIONS") == "true"
+                and os.environ.get("JORNADA_RUNTIME_MODE") == "DEV"
+                and os.environ.get("JORNADA_E2E_V9_DEV_FULL") == "true", "RECOVERY_ADMISSION")
+        recovery = runpy.run_path(str(Path(__file__).with_name("v9-e2e-1k-recovery.py")))
+        recovery["install_fault"](lambda query: sql_scalar(query, attempt))
     for group in pre["packagesByWave"]:
         wave = group["wave"]
         for item in group["packages"]:
@@ -130,6 +143,8 @@ def ingest(root, attempt, population=1000, *, after_wave=None, receipt_dir=None)
             status, response = http(ROUTES + "/ingestao/entregas", manager, keys[manager], raw, upload_headers)
             require(status == 202 and response, "HTTP_INGESTION_NOT_ACCEPTED")
             delivery = str(uuid.UUID(response["entregaId"]))
+            if recovery and not deliveries:
+                recovery_attempts = recovery["recover"](lambda query: sql_scalar(query, attempt), delivery, sha)
             deadline = time.monotonic() + (480 if population == 1000 else 7200)
             poll_wait = 1
             while time.monotonic() < deadline:
@@ -184,7 +199,7 @@ def ingest(root, attempt, population=1000, *, after_wave=None, receipt_dir=None)
     with (destination / "http-lineage.json").open("x", encoding="utf-8") as output:
         json.dump({"schema": "V9_E2E_1K_HTTP_LINEAGE_V1", "status": "PASS",
                    "attempt": str(attempt), "sourceVersions": observed, "deliveries": deliveries,
-                   "sameKeyReplayDeliveries": deliveries,
+                   "sameKeyReplayDeliveries": deliveries, "recoveredPoisonAttempts": recovery_attempts,
                    "preflightSha256": hashlib.sha256(preflight_path.read_bytes()).hexdigest()}, output)
     print(f"V9_E2E_HTTP_PROCESSOR_LINEAGE_PASS deliveries={deliveries} versions={observed}")
 
