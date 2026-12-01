@@ -114,7 +114,7 @@ jobs:
           # Offline GitHub Actions status reporting must remain fail-closed.
           python3 -m unittest Solution/tests/scripts/test_github_actions_status_summary.py
           python3 -m unittest Solution/tests/scripts/test_v9_tf_seed43_frozen_transfer_physical.py Solution/tests/scripts/test_v9_tf_workflow_protocol.py Solution/tests/scripts/test_v9_orchestrator.py
-          python3 -m unittest Solution/tests/scripts/test_e2e_http_cohort_10k.py
+          python3 -m unittest Solution/tests/scripts/test_e2e_http_cohort_10k.py Solution/tests/scripts/test_d8_delivery_replay.py
           python3 -m unittest Solution/tests/scripts/test_ci_impact_classifier.py Solution/tests/scripts/test_dt12_branch_cleanup.py Solution/tests/scripts/test_dt12_merged_branch_cleanup.py Solution/tests/scripts/test_ci_required_gates.py Solution/tests/scripts/test_ci_watchdog.py Solution/tests/scripts/test_ci_run_profile.py Solution/tests/scripts/test_ci_built_binary_gate.py Solution/tests/scripts/test_ci_failure_checkpoint.py Solution/tests/scripts/test_nuget_product_inventory.py
           python3 Solution/scripts/test-ci-locked-nuget-cache-contract.py
       - if: needs.classify-impact.outputs.docs_only != 'true'
@@ -223,6 +223,10 @@ jobs:
           # Protect the exact jornada-ci regression from TEST cohort API changes.
           dotnet test tests/Jornada.Tests/Jornada.Tests.csproj --no-build -c Release \
             --filter 'FullyQualifiedName~V9FellegiSunterAdaptiveCalibrationAdapterTests.Source_recall_uses_eligible_observations_and_oracle_gold_collapses_duplicate_identity'
+          dotnet test tests/Jornada.Tests/Jornada.Tests.csproj --no-build -c Release \
+            --filter 'FullyQualifiedName~DeliveryQuotaHttpTests|FullyQualifiedName~ApiRateLimitingTests|FullyQualifiedName~ResultadoDelegationTests'
+          PYTHONPATH=../Produtos/ApoioSecretarias python3 -m unittest discover \
+            -s ../Produtos/ApoioSecretarias/testes -p test_http_retry.py
           # C# execution proof that TEST/VALIDATION FS grouping stay isolated.
           dotnet test tests/Jornada.Tests/Jornada.Tests.csproj --no-build -c Release \
             --filter 'FullyQualifiedName~V9BlindIncrementalIdentityGroupingTests'

@@ -9,6 +9,8 @@ internal sealed record ApiRateLimitOptions
     public int StandardPermitLimit { get; init; } = 120;
     public int IdentityPermitLimit { get; init; } = 30;
     public int IngestionPermitLimit { get; init; } = 20;
+    public int StatusPermitLimit { get; init; } = 20;
+    public int FileLookupPermitLimit { get; init; } = 20;
     public int EdgeMultiplier { get; init; } = 10;
 
     public void Validate()
@@ -16,6 +18,8 @@ internal sealed record ApiRateLimitOptions
         if (StandardPermitLimit <= 0) throw new InvalidOperationException("ApiRateLimiting:StandardPermitLimit deve ser positivo.");
         if (IdentityPermitLimit <= 0) throw new InvalidOperationException("ApiRateLimiting:IdentityPermitLimit deve ser positivo.");
         if (IngestionPermitLimit <= 0) throw new InvalidOperationException("ApiRateLimiting:IngestionPermitLimit deve ser positivo.");
+        if (StatusPermitLimit is <= 0 or > 1_000_000 || FileLookupPermitLimit is <= 0 or > 1_000_000)
+            throw new InvalidOperationException("Cotas de consulta devem estar entre 1 e 1000000.");
         if (EdgeMultiplier <= 0) throw new InvalidOperationException("ApiRateLimiting:EdgeMultiplier deve ser positivo.");
         const int maxPermitLimit = 1_000_000;
         if (StandardPermitLimit > maxPermitLimit || IdentityPermitLimit > maxPermitLimit || IngestionPermitLimit > maxPermitLimit)
@@ -38,12 +42,14 @@ internal static class ApiRateLimiting
     {
         var clientIp = http.Connection.RemoteIpAddress?.ToString() ?? "unknown";
         var partitionKey = $"{clientIp}:{bucket}";
-        return RateLimitPartition.GetFixedWindowLimiter(partitionKey, _ => new FixedWindowRateLimiterOptions
-        {
-            PermitLimit = Math.Max(permitLimit, 1),
-            Window = TimeSpan.FromMinutes(1),
-            QueueLimit = 0,
-            AutoReplenishment = true
-        });
+        return RateLimitPartition.Get(partitionKey, _ => new ObservedFixedWindowLimiter(permitLimit, TimeProvider.System));
+    }
+
+    internal static void WriteRetryAfter(HttpResponse response, RateLimitLease lease)
+    {
+        if (!lease.TryGetMetadata(MetadataName.RetryAfter, out var remaining))
+            throw new InvalidOperationException("A janela recusou a solicitação sem informar a reabertura.");
+        response.Headers.RetryAfter = Math.Max(1, Math.Ceiling(remaining.TotalSeconds))
+            .ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 }

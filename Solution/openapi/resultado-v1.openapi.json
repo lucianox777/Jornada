@@ -30,6 +30,7 @@
           }
         ],
         "responses": {
+          "429": {"description": "Cota esgotada", "headers": {"Retry-After": {"description": "Segundos até a reabertura da janela.", "required": true, "schema": {"type": "integer", "minimum": 1}}}},
           "200": {
             "description": "Detalhe da entrega autorizada"
           },

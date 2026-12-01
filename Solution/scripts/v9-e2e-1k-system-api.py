@@ -21,20 +21,16 @@ require = HTTP.require
 
 def query(base, route, headers, body=None):
     require(base in (HTTP.API, "http://127.0.0.1:5089"), "SYSTEM_API_LOOPBACK_REQUIRED")
-    for _ in range(30):
-        req = urllib.request.Request(base + route, data=body, headers=headers)
-        try:
-            with HTTP.OPENER.open(req, timeout=60) as response:
-                raw = response.read(4*1024*1024+1)
-                require(len(raw) <= 4*1024*1024, "SYSTEM_API_RESPONSE_BOUND")
-                return response.status, raw
-        except urllib.error.HTTPError as exc:
-            if exc.code != 429:
-                raw = exc.read(1024*1024+1)
-                require(len(raw) <= 1024*1024, "SYSTEM_API_NEGATIVE_BOUND")
-                return exc.code, raw
-            time.sleep(2)
-    raise ValueError("SYSTEM_API_RATE_LIMIT")
+    req = urllib.request.Request(base + route, data=body, headers=headers)
+    try:
+        with HTTP.open_with_retry(HTTP.OPENER, req, timeout=60) as response:
+            raw = response.read(4*1024*1024+1)
+            require(len(raw) <= 4*1024*1024, "SYSTEM_API_RESPONSE_BOUND")
+            return response.status, raw
+    except urllib.error.HTTPError as exc:
+        raw = exc.read(1024*1024+1)
+        require(len(raw) <= 1024*1024, "SYSTEM_API_NEGATIVE_BOUND")
+        return exc.code, raw
 
 
 def headers(manager, keys):

@@ -25,7 +25,7 @@
           "401": { "description": "Credencial ausente ou inválida." },
           "403": { "description": "Tipo de credencial ou scope não autorizado." },
           "404": { "description": "Não localizado no escopo do Gestor; não distingue inexistência de falta de propriedade." },
-          "429": { "description": "Limite de requisições excedido." },
+          "429": {"headers": {"Retry-After": {"description": "Segundos até a reabertura da janela.", "required": true, "schema": {"type": "integer", "minimum": 1}}},  "description": "Limite de requisições excedido." },
           "503": { "description": "Schema ou view de identidade progressiva indisponível.", "content": { "application/json": { "schema": { "type": "object", "properties": { "codigo": { "type": "string", "enum": ["IDENTIDADE_PROGRESSIVA_INDISPONIVEL"] } } } } } }
         }
       }

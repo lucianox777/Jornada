@@ -438,3 +438,9 @@ A semântica executável de `TELEFONE_BR_CANONICO_V2` usa como envelope removív
 Upgrade de e-mail inválido sob V2 interrompe a migração com `51087`; não há `COALESCE` para uma regra antiga. Isso mantém simetria entre upgrade e reprocessamento corrente. Para atributos `MULTI`, duas representações textuais que produzem a mesma chave de instância não são, por si, `CONFLITO_EVIDENCIA`.
 
 O readiness SQL exige versão exata do schema por extended properties e os objetos críticos, incluindo as funções canônicas V2.
+
+### Cotas da entrega e de suas consultas (#1965)
+
+DECIDIDO PELO EXECUTOR POR DELEGAÇÃO (PO, 30/11, 20h15 BRT). Na seção de configuração `ApiRateLimiting`, `IngestionPermitLimit`, `StatusPermitLimit` e `FileLookupPermitLimit` controlam respectivamente envio, consulta por identificador e consulta por nome. O padrão de cada uma é 20 por minuto, com o multiplicador de borda existente. Cada 429 comunica em `Retry-After` os segundos restantes da janela que recusou a operação, arredondados para cima. Resultado.Api transmite o prazo da Jornada.Api.
+
+O Apoio, o cliente do gerador e o harness preservam a chave e os bytes em cada repetição. Fazem até quatro tentativas com até 180 segundos somados de espera por cota, adicionando jitter ao prazo recebido. Sem cabeçalho, aguardam pelo menos 60 segundos. Quando o orçamento se esgota, o envio fica para outra oportunidade. O intervalo de consulta de uma entrega ainda em processamento cresce até 30 segundos.

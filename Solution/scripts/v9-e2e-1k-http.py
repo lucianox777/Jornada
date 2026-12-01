@@ -10,12 +10,16 @@ import runpy
 import os
 from pathlib import Path
 import re
+import sys
 import subprocess
 import time
 import urllib.error
 import urllib.request
 import uuid
 import zipfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "Produtos/ApoioSecretarias"))
+from apoio.http_retry import open_with_retry
 
 API = "http://127.0.0.1:5088"
 MANAGERS = {"SEHAB", "SMADS", "SMDET", "SMS"}
@@ -60,7 +64,7 @@ def http(route, manager=None, key=None, data=None, extra=None):
     try:
         base_url = "http://127.0.0.1:5098" if os.environ.get("JORNADA_HTTP_COHORT_PROFILE") == "clean" and os.environ.get("GITHUB_WORKFLOW") == "Jornada E2E integral V9 DEV" and os.environ.get("JORNADA_E2E_HTTP_VOLUME_COUNT") == "10000" else API
         request = urllib.request.Request(base_url + route, data=data, headers=headers)
-        with OPENER.open(request, timeout=60) as response:
+        with open_with_retry(OPENER, request, timeout=60) as response:
             raw = response.read(4 * 1024 * 1024 + 1)
             require(len(raw) <= 4 * 1024 * 1024, "HTTP_RESPONSE_BOUND")
             return response.status, json.loads(raw) if raw else None
@@ -152,16 +156,16 @@ def ingest(root, attempt, population=1000, *, after_wave=None, receipt_dir=None,
                 if recovery and not deliveries:
                     recovery_attempts = recovery["recover"](lambda query: sql_scalar(query, attempt), delivery, sha)
                 with (ResourceWindow(root) if cohort else nullcontext()) as processor:
-                    for _ in range(120 if population==1000 else 1800):
+                    deadline = time.monotonic() + (480 if population == 1000 else 7200)
+                    poll_wait = 1
+                    while time.monotonic() < deadline:
                         status, receipt = http(ROUTES + "/ingestao/entregas/" + delivery, manager, keys[manager])
-                        if status == 429:
-                            time.sleep(4)
-                            continue
                         require(status == 200 and receipt, "HTTP_STATUS_UNAVAILABLE")
                         if receipt["status"] == "PROCESSADA":
                             break
                         require(receipt["status"] not in ("REJEITADA", "QUARENTENA"), "PROCESSOR_REJECTED")
-                        time.sleep(4)
+                        time.sleep(min(poll_wait, max(0, deadline - time.monotonic())))
+                        poll_wait = min(30, 2 * poll_wait)
                     else:
                         raise ValueError("PROCESSOR_TIMEOUT")
                 sql = f"""SELECT CONCAT(COUNT_BIG(*),'|',UPPER(CONVERT(varchar(64),
@@ -184,11 +188,7 @@ def ingest(root, attempt, population=1000, *, after_wave=None, receipt_dir=None,
                     AND SUM(CASE WHEN l.status=N'PROCESSADO' THEN 1 ELSE 0 END)=COUNT_BIG(*));"""
                 require(sql_scalar(sql, attempt) == "1", "BRONZE_LINEAGE_DIVERGENCE")
                 # Same key and exact bytes must not create a second delivery or version.
-                for _ in range(30):
-                    status, replay = http(ROUTES + "/ingestao/entregas", manager, keys[manager], raw, upload_headers)
-                    if status != 429:
-                        break
-                    time.sleep(2)
+                status, replay = http(ROUTES + "/ingestao/entregas", manager, keys[manager], raw, upload_headers)
                 require(status == 202 and replay and str(uuid.UUID(replay["entregaId"])) == delivery,
                         "HTTP_IDEMPOTENCY_DIVERGENCE")
                 with zipfile.ZipFile(path) as archive:

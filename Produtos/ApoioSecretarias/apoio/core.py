@@ -16,6 +16,8 @@ from pathlib import Path
 from typing import Any
 from urllib import error, request
 
+from .http_retry import RetryDeferred, open_with_retry
+
 from jsonschema import Draft202012Validator, FormatChecker
 
 MAX_FILE = 100 * 1024 * 1024
@@ -350,9 +352,11 @@ def _enviar(zip_path: Path, profile: dict, access_key: str) -> dict:
         "X-Jornada-Gestor": profile["gestor"], "X-Jornada-Access-Key": access_key,
         "Idempotency-Key": f"sha256:{digest}"})
     try:
-        with _no_redirect().open(req, timeout=40) as resp:
+        with open_with_retry(_no_redirect(), req, timeout=40) as resp:
             status = resp.status
             value = resp.read(8192)
+    except RetryDeferred as exc:
+        raise Falha("ENVIO_ADIADO", str(exc)) from exc
     except error.HTTPError as exc:
         raise Falha("ENVIO_HTTP", f"API recusou envio, HTTP {exc.code}") from exc
     except (error.URLError, TimeoutError, OSError) as exc:
