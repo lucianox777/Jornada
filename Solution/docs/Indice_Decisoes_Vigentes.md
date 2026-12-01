@@ -1,3 +1,7 @@
+> **01/12/2026, decisão às 00h13 e emendas às 01h06 BRT.** O [pré-registro de recall operacional](Pre_Registro_V8_Recall_Operacional_HTTP_20261201.md) consolida os critérios experimentais, a classificação e a precedência do teto de seis horas por job para esta avaliação. Revisão ajustada e orçamento confirmados pelo PO. Gerar somente após E2E_INTEGRAL_PASS e preflight de capacidade e segurança. S4b(i) e #38 permanecem oficiais.
+
+> **30/11 — [censo de identidade HTTP 1k e recuperação após POISON em produção](Reconciliacao_Identidade_HTTP_1k_20261130.md).** A #1972 é bloqueio de produção. O percentual de origens INDEFINIDAS é indicador diagnóstico na §4.3.
+
 > **30/11, 23h05 BRT — [finalidade, compartilhamento e prontidão por implantação](Governanca_Finalidade_Acesso.md).** Decisão arquitetural da #503 superada; capacidade interna na #1968 após o aceite integral. A decisão preserva as exigências de HML e distingue a RC sintética da autorização institucional para produção.
 
 > **30/11, 20h15 BRT — [emenda ao §9.f e prioridades de produto](Decisao_GOV_V9_Mandato_4_2_Autonomia_20261130.md#decisão-do-po-de-3011-às-20h15-brt-sobre-isolamento-entre-cadeias).** Isolamento interno em DEV descartável recebe tratamento localizado nas condições aprovadas. HTTP 429 entra no caminho crítico (#1965); a renomeação do Apoio sucede o aceite integral (#1966).

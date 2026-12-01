@@ -1,3 +1,5 @@
+> **01/12/2026, decisão às 00h13 e emendas às 01h06 BRT.** O [pré-registro de recall operacional](Pre_Registro_V8_Recall_Operacional_HTTP_20261201.md) consolida os critérios experimentais, a classificação e a precedência do teto de seis horas por job para esta avaliação. Revisão ajustada e orçamento confirmados pelo PO. Gerar somente após E2E_INTEGRAL_PASS e preflight de capacidade e segurança. S4b(i) e #38 permanecem oficiais.
+
 # Regime de execução por ciclos — plano PO v8, modo chat (26/11/2026)
 
 > **Precedência de 26/11/2026.** O [mandato de execução contínua](Decisao_GOV_V9_Mandato_E2E_Continuo_20261126.md) substitui neste regime os trechos incompatíveis sobre executor, continuidade entre ciclos sem nova mensagem, escalada por defeito e limites expressamente modificados no anexo. Os critérios de aceitação e os demais controles continuam aplicáveis.

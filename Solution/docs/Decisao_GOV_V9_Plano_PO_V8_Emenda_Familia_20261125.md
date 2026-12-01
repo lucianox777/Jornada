@@ -1,3 +1,5 @@
+> **01/12/2026, decisão às 00h13 e emendas às 01h06 BRT.** O [pré-registro de recall operacional](Pre_Registro_V8_Recall_Operacional_HTTP_20261201.md) consolida os critérios experimentais, a classificação e a precedência do teto de seis horas por job para esta avaliação. Revisão ajustada e orçamento confirmados pelo PO. Gerar somente após E2E_INTEGRAL_PASS e preflight de capacidade e segurança. S4b(i) e #38 permanecem oficiais.
+
 # Jornada V9 — emenda familiar ao plano PO v8 (25/11/2026)
 
 **ID:** GOV-V9-PLANO-PO-V8-EMENDA-FAMILIA-20261125. **Autoridade:** Product Owner, resposta expressa “Concordo com vc, siga seu plano” à avaliação de 25/11/2026 da proposta de 20h30. **Estado:** DECIDIDO; implementação, validação e integração pendentes. GOV-DOC-01. Prevalece sobre os trechos incompatíveis do [v8](Decisao_GOV_V9_Plano_PO_V8_20261125.md), [contrato 10k](Plano_V9_Fase4_10k_20261125.md) e pré-registro anterior, sem revogar demais decisões. Não abre nova frente antes de A.
