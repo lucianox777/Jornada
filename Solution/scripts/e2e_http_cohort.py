@@ -69,8 +69,20 @@ def diagnostic_summary(data):
         rate = pair[numerator] / pair[denominator] if pair[denominator] else None
         require(name in pair and pair[name] == rate, "PAIR_RATE")
         rates[name] = rate
-    return {**{k: data[k] for k in counts}, "normalizedPublicationSha256": data["normalizedPublicationSha256"],
-            "pairMetrics": {**{k: pair[k] for k in numeric}, **rates}}
+    current = {**{k: data[k] for k in counts}, "normalizedPublicationSha256": data["normalizedPublicationSha256"],
+               "pairMetrics": {**{k: pair[k] for k in numeric}, **rates}}
+    historical = {
+        "normalizedPublicationSha256": "1ec7b2383f97f1c21ef1bde6da8af3a4d9f7f3c574b4429e5cf6b5f4e3a4d405",
+        "tp": 4753, "fp": 14, "fn": 18479, "fdr": 14/4767, "fpr": 14/269177974, "fusions": 2,
+        "publicationPropagationErrors": 0, "completelyResolved": 4081, "splits": 0,
+    }
+    values = {**current, **current["pairMetrics"]}
+    current["comparison"] = {
+        name: {"current": values[name], "phaseA": value,
+               "referenceRun": 46166333738 if name in ("completelyResolved", "splits") else 46345330260}
+        for name, value in historical.items()
+    }
+    return current
 
 
 def validate(receipt, sha, run, attempt):

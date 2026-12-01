@@ -75,17 +75,6 @@ def measure(root):
     require(len(observed) == len(set(observed)) == 23204 and digest == VERSION_DIGEST, "SILVER_VERSION_SET")
     diagnostic = compare_cut(census, truth, identity, phase.publication_digest)
     diagnostic["publicationPropagationErrors"] = 0  # truth_frame completed the strict version-by-version reconciliation.
-    pair = diagnostic["pairMetrics"]
-    historical = dict(normalizedPublicationSha256="1ec7b2383f97f1c21ef1bde6da8af3a4d9f7f3c574b4429e5cf6b5f4e3a4d405",
-                      tp=4753, fp=14, fn=18479, fdr=14/4767, fpr=14/269177974, fusions=2,
-                      publicationPropagationErrors=0)
-    observed_metrics = {**diagnostic, **pair}
-    comparison = {metric: dict(current=observed_metrics[metric], phaseA=baseline)
-                  for metric, baseline in historical.items()}
-    for metric, baseline in (("completelyResolved", 4081), ("splits", 0)):
-        comparison[metric] = dict(current=diagnostic[metric], phaseA=baseline, referenceRun=46166333738)
-    diagnostic["comparison"] = comparison
-    diagnostic["referenceRun"] = 46345330260
     return dict(baseIdentities=identity["baseIdentities"], persistentOrigins=identity["persistentOrigins"],
                 silverRowCount=len(census), matchedDistinctVersions=len(set(observed)), observedVersionsDigest=digest,
                 truthSealByWave=[x.lower() for x in identity["truthSha256ByWave"]],
