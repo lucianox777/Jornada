@@ -6,7 +6,7 @@ namespace Jornada.Tests.Unit;
 public sealed class AccessPurposeGovernanceTests
 {
     [Test]
-    public void PendingInstitutionalDecision_DoesNotBecomeFreeRequestPurposeParameter()
+    public void GovernanceProfiles_BindPurposeToCredentialAndKeepInstitutionalApprovalSeparate()
     {
         var root = FindRepositoryRoot();
         var governancePath = Path.Combine(root, "Solution", "docs", "Governanca_Finalidade_Acesso.md");
@@ -32,13 +32,11 @@ public sealed class AccessPurposeGovernanceTests
 
         Assert.Multiple((Action)(() =>
         {
-            Assert.That(governance, Does.Contain("gate de decisão institucional"));
-            Assert.That(governance, Does.Contain("Núcleo Gestor do Programa Reencontro"));
-            Assert.That(governance, Does.Contain("não fecha a **decisão institucional pendente de finalidade/base legal**"));
-            Assert.That(governance, Does.Not.Contain("decisão do CCGD"));
-            Assert.That(governance, Does.Contain("SGM/SEPE"));
-            Assert.That(governance, Does.Contain("GTPR_PURPOSE_LEGAL_BASIS_DECISION"));
-            Assert.That(governance, Does.Not.Contain("Grupo de Trabalho do Programa Reencontro"));
+            foreach (var required in new[] { "Portaria SGM nº 211/2026", "adesão", "revogação", "casa-abrigo",
+                "restrições de origem", "art. 11", "GTPR_PURPOSE_LEGAL_BASIS_DECISION", "superado arquiteturalmente",
+                "GOVERNANCE_PROFILE_CAPABILITY", "segundo perfil sintético", "sem recompilar",
+                "DEPLOYMENT_GOVERNANCE_READINESS", "por implantação", "governance-readiness-gate" })
+                Assert.That(governance, Does.Contain(required));
             Assert.That(governance, Does.Contain("credencial/contrato de projeção autorizado"));
             Assert.That(governance, Does.Contain("auditoria persistente"));
             Assert.That(apiDocs, Does.Contain("Consultas de Pessoa e Identidade não exigem `X-Jornada-Finalidade`"));

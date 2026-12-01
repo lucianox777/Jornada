@@ -1,45 +1,41 @@
 # Governança de finalidade de acesso
 
-Este documento registra um **gate de decisão institucional**. Ele não cria política pública, não resolve a **decisão institucional de finalidade, necessidade e base legal** e não autoriza ampliar ou reduzir compartilhamento municipal por inferência técnica. A governança formal do Programa Reencontro, conforme arts. 7º–9º do Decreto municipal nº 62.149/2023, é o **Núcleo Gestor do Programa Reencontro**, coordenado pela **SGM/SEPE**, com suporte de um Núcleo Técnico. Foi anunciada a publicação de **portaria que atribuirá competência ao Núcleo Gestor sobre o Projeto Jornada**. Até a publicação e conferência de seu alcance, essa competência adicional é **prevista, não vigente**; a decisão institucional de finalidade/base legal permanece pendente.
+**DECIDIDO pelo PO em 30/11/2026 às 23h05 BRT.** A decisão de produto rege a candidata. A habilitação de uma implantação exige evidência institucional própria.
 
-**Encaminhamento institucional:** **Núcleo Gestor do Programa Reencontro**, por sua coordenação **SGM/SEPE**. **Interlocução técnica:** Núcleo Técnico do Programa Reencontro. Essas referências não substituem as autorizações dos respectivos gestores de dados nem antecipam o conteúdo da portaria ainda não publicada.
+1. BASE. Perfil de referência PMSP: Portaria SGM nº 211/2026; Decreto nº 60.663/2021 e Resolução CCGD nº 2/2022 (compartilhamento como padrão); Decreto nº 59.767/2020, alterado pelo Decreto nº 65.117/2026; Portaria CGM nº 27/2026. Em qualquer perfil: LGPD, arts. 7º, 23 e 26, e art. 11 para dados sensíveis. Outros órgãos implantadores registram sua própria base normativa na configuração.
 
-**Limite funcional — RN de negócio, linha 23:** [01_Requisitos_de_Negocio_Jornada_v1.1.md](../../Documentos/Requisitos/01_Requisitos_de_Negocio_Jornada_v1.1.md): “a Jornada referencia, integra e informa; não concede benefício nem altera automaticamente o sistema finalístico”. A governança do acesso e a resolução de identidade não autorizam alteração de decisões dos sistemas de origem.
+2. FINALIDADE. A estabelecida pelo ato normativo do órgão implantador (no perfil PMSP, a Portaria SGM nº 211/2026), vinculada à credencial e à adesão do gestor consultante. Sem finalidade por requisição; sem X-Jornada-Finalidade.
 
-## Instâncias e fundamento normativo
+2-bis. PERFIL E PROTEÇÕES ESTRUTURAIS. Os itens 3 a 6 são as políticas do perfil normativo de referência PMSP, parametrizáveis em outras implantações. Nenhum perfil pode desabilitar as proteções estruturais do produto: autenticação, autorização, auditoria, revogação, sigilo estrutural do endereço de casa-abrigo e preservação das restrições de origem.
 
-- **Núcleo Gestor do Programa Reencontro** — Decreto municipal nº 62.149/2023, arts. 7º–8º: coordena planejamento e execução do Programa, sob coordenação SGM/SEPE. Receberá competência específica sobre o Projeto Jornada conforme portaria anunciada, **ainda não publicada**.
-- **Núcleo Técnico** — art. 9º do mesmo decreto e Portaria SGM/SEPE nº 2/2026: presta suporte técnico ao Núcleo Gestor; não é instância autônoma de aprovação jurídica.
-- **Integração do Programa** — art. 10 do Decreto nº 62.149/2023: a SEPE promove a integração de dados dos sistemas sobre a população em situação de rua; o dispositivo, isoladamente, não autoriza estender a finalidade a benefícios de outros públicos.
-- **CCGD** — Decreto nº 60.663/2021: instância municipal de governança de dados, separada da SEPE e do Programa Reencontro. A [Resolução SGM/CCGD nº 2/2022](https://legislacao.prefeitura.sp.gov.br/resolucao-secretaria-de-governo-municipal-sgm-ccgd-2-de-22-de-maio-de-2022) disciplina categorização, sigilo, segurança, auditabilidade e compartilhamento. O art. 11 exige permissão expressa do gestor de dados para compartilhamento específico.
+3. COMPARTILHAMENTO — COMPORTAMENTO VIGENTE CONFIRMADO. Compartilhar é o padrão; restringir é exceção definida pelo gestor de origem sobre os próprios dados, por atributo e consumidor. Não se exige autorização individual por atributo, cidadão ou requisição para o compartilhamento restrito institucionalmente habilitado; permanecem as autorizações expressas exigidas para o compartilhamento específico (item 6).
 
-**Estado institucional em 28/09/2026:** portaria de competência sobre a Jornada **anunciada, mas ainda não publicada**. Não antecipar sua vigência nem presumir base legal uniforme para todas as Secretarias; conservar o gate de finalidade/base legal **PENDENTE**.
+4. ADESÃO DO GESTOR. Registra a classificação por base de dados, aproveitando o catálogo de bases do órgão (no perfil PMSP, o Catálogo Municipal de Bases de Dados): RESTRITO como padrão, confirmado pelo gestor, e apenas as exceções. Atributos herdam a classificação da base. Revisão quando o catálogo solicitar ou anualmente, o que vier primeiro. A ausência de classificação aplicável não constitui autorização.
 
-## Estado corrente da Fase 1
+5. RESTRITO. Consulta pelos gestores habilitados, com comunicação automática ao fornecedor a partir da solicitação de acesso, painel de consumidores e auditoria de consumo. Sem aprovação manual nem aviso a cada consulta.
 
-A implementação vigente autoriza consultas por **credencial autenticada, scopes e recurso aplicável**. Não existe, no contrato corrente, parâmetro livre `X-Jornada-Finalidade`, catálogo de finalidades escolhido pelo consumidor ou allowlist de finalidade enviada em cada requisição.
+6. ESPECÍFICO. Restrição geral com exceções expressamente autorizadas pelo gestor de origem, registradas com referência ao processo administrativo e às condições por ele estabelecidas (no perfil PMSP, processo SEI, Resolução CCGD nº 2/2022, art. 11). Exceção não prevalece sobre proibição legal, sigilo estrutural ou revogação.
 
-Essa ausência é deliberada enquanto permanece pendente a decisão normativa sobre como compatibilizar compartilhamento municipal, finalidade, necessidade e base legal. Portanto, a engenharia não deve introduzir silenciosamente um motivo textual livre por chamada como novo requisito de autorização.
+7. DADOS SENSÍVEIS. Observam o art. 11 da LGPD; reaproveita-se o embasamento aprovado dentro do seu alcance, sem autorização por requisição.
 
-## Regra de mudança
+8. EMBASAMENTO. Adesões, restrições e exceções registram o embasamento — lei específica, competência legal do gestor ou ato de autorização — como referência. O sistema registra e aplica; não julga.
 
-Qualquer exigência futura de finalidade depende de deliberação institucional formal sobre o Projeto Jornada, cuja atribuição ao Núcleo Gestor está prevista em portaria **a publicar**, e deve chegar à Solution por mudança versionada de contrato, modelo e auditoria. A futura competência sobre o projeto não dispensa identificar responsabilidades legais e autorizações dos gestores de dados de cada Secretaria conforme a categoria do compartilhamento. Até essa decisão existir, a política corrente deve permanecer estável e verificável por teste.
+9. ATRIBUTOS. Definições e versões não são apagadas nem reutilizadas com outro significado. Suspensão de recebimento e de compartilhamento permanece possível. Eliminação de dados pessoais fica fora do escopo.
 
-Se a decisão institucional vier a exigir finalidade, a implementação preferencial deve evitar texto livre controlado pelo chamador. A finalidade governada deve ser vinculada à **credencial/contrato de projeção autorizado**, com identidade/versionamento persistente e trilha de auditoria capaz de demonstrar qual regra estava vigente no instante do acesso.
+10. GATES DE GOVERNANÇA. Esta decisão resolve a arquitetura do produto, não a prontidão institucional de cada implantação. A engenharia comprova que o sistema funciona; o órgão implantador comprova que está autorizado a usá-lo nas condições configuradas.
 
-Esse desenho preferencial é uma restrição de engenharia contra bypass e ambiguidade; não antecipa quais finalidades serão permitidas, quem as aprovará, qual base legal será aplicável ou se finalidade será de fato exigida.
+ a) GTPR_PURPOSE_LEGAL_BASIS_DECISION — superado arquiteturalmente; identificador e evidências históricas preservados.
 
-## Invariantes protegidas
+ b) GOVERNANCE_PROFILE_CAPABILITY — gate técnico interno do produto, fora da lista de gates externos. Comprova, com dados sintéticos, a aplicação de perfis normativos versionados (finalidade, base legal, classificação, restrição, autorização, revogação e auditoria), com o perfil de referência PMSP e um segundo perfil sintético de regras funcionalmente distintas, sem recompilar. Estado: decidido, pendente de implementação e validação (anexo).
 
-Enquanto a decisão institucional estiver pendente:
+ c) DEPLOYMENT_GOVERNANCE_READINESS — requisito externo exigível por implantação (órgão, perfil aprovado, finalidade, base legal, classificação, autorizações e responsabilidades), antes da operação com dados reais, integrado ao governance-readiness-gate existente, sem mecanismo paralelo.
 
-1. o OpenAPI não deve expor `X-Jornada-Finalidade` como parâmetro de requisição;
-2. o runtime não deve ler `X-Jornada-Finalidade` para autorizar consultas;
-3. fixtures de Development não devem criar catálogo/allowlist de finalidade;
-4. autorização continua sendo expressa por credencial, scopes, recurso e restrições versionadas de projeção;
-5. eventual evolução deve ser explícita, versionada e acompanhada de auditoria persistente — nunca uma alteração silenciosa no comportamento das APIs.
+ Nenhum desses controles bloqueia o desenvolvimento DEV, a RC técnica com dados sintéticos nem a publicação do código. Ficam preservadas as exigências atuais de homologação; HML com dados sintéticos não dispensa os gates institucionais e operacionais vigentes. Marcos: DECIDIDO, IMPLEMENTADO, VALIDADO e AUTORIZADO PARA PRODUÇÃO, este por implantação. Os gates HML_REPRESENTATIVE_VOLUMETRY e LINKAGE_REPRESENTATIVE_STATISTICAL_VALIDATION permanecem inalterados.
 
-## Limites
+A credencial/contrato de projeção autorizado vincula a consulta à adesão do gestor, com autenticação, scopes, autorização por recurso e auditoria persistente. A publicação da RC técnica com dados sintéticos conserva as exigências de HML e produção.
 
-Este registro não fecha a **decisão institucional pendente de finalidade/base legal**. Não altera DDL, OpenAPI, runtime, política de compartilhamento, Fabric, `RELEASE_INFO.txt`, tag ou release. Também não define finalidade institucional, necessidade, base legal, owner de aprovação ou SLA.
-**Rastreio de nomenclatura e compatibilidade:** [Decreto nº 62.149/2023, arts. 7º–10](https://legislacao.prefeitura.sp.gov.br/decreto-62149-de-24-de-janeiro-de-2023); [Portaria SGM/SEPE nº 2/2026 (Núcleo Técnico)](https://legislacao.prefeitura.sp.gov.br/portaria-secretaria-de-governo-municipal-sgm-sepe-2-de-15-de-setembro-de-2026/consolidado); [Decreto nº 60.663/2021](https://legislacao.prefeitura.sp.gov.br/decreto-60663-de-25-de-outubro-de-2021); [Resolução CCGD nº 2/2022](https://legislacao.prefeitura.sp.gov.br/resolucao-secretaria-de-governo-municipal-sgm-ccgd-2-de-22-de-maio-de-2022); [issue #503](https://github.com/lucianox777/Jornada/issues/503). A chave legada de máquina `GTPR_PURPOSE_LEGAL_BASIS_DECISION` permanece temporariamente como identificador técnico de gate no manifesto/RC; **não** é nome da instância competente. A referência humana é o **Núcleo Gestor do Programa Reencontro**, por sua coordenação SGM/SEPE, com interlocução técnica do Núcleo Técnico. A competência específica da Jornada aguarda publicação da portaria; a decisão de finalidade/base legal permanece pendente. Renomear chave apenas em mudança coordenada de contratos, testes e evidência RC; manter gate PENDENTE.
+A [#503](https://github.com/lucianox777/Jornada/issues/503) preserva o encaminhamento histórico. A [#1968](https://github.com/lucianox777/Jornada/issues/1968) contém o escopo e os critérios de aceite do gate técnico interno após E2E_INTEGRAL_PASS.
+
+### Evidência por implantação
+
+Antes de operar com dados reais, executar o gate existente com `--require-approved --deployment-agency <órgão esperado> --deployment-approval <registro institucional>`. O órgão esperado vem da implantação. O registro traz `agency`, `status=APROVADO`, referências para `approvedProfile`, `purpose`, `legalBasis`, `classification`, `authorizations` e `responsibilities`, e a aprovação com data, papel e evidência pelo mesmo formato dos controles existentes. A configuração institucional fica sob custódia do órgão. O resultado sem registro específico mantém `deploymentGovernance.approved=false`. As aprovações de schemas, retenção, recuperação de desastres e ciclo de vida de identidade continuam exigíveis em modo estrito.
