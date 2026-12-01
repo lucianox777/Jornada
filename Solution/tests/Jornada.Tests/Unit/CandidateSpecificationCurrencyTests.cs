@@ -39,7 +39,7 @@ public sealed class CandidateSpecificationCurrencyTests
             Assert.That(specification, Does.Contain("Identificador técnico citável:** `v5.00-candidata`"));
             Assert.That(specification, Does.Not.Match(@"Base técnica de consolidação:\*\* `master` em `[0-9a-f]{40}`"));
             Assert.That(specification, Does.Contain("O contrato cadastral `Pessoa v3` admite `nomeMae` ausente"));
-            Assert.That(specification, Does.Contain("Núcleo Gestor do Programa Reencontro"));
+            Assert.That(specification, Does.Contain("Portaria SGM nº 211/2026"));
 
             Assert.That(productionTarget, Is.EqualTo("MICROSOFT_SQL_SERVER"));
             Assert.That(readme, Does.Contain("Microsoft SQL Server como tecnologia relacional normativa e banco relacional operacional de Produção"));
@@ -48,7 +48,13 @@ public sealed class CandidateSpecificationCurrencyTests
 
             Assert.That(externalGates, Does.Not.Contain("NOMEMAE_TRANSITION"));
             Assert.That(externalGates, Does.Contain("HML_REPRESENTATIVE_VOLUMETRY"));
-            Assert.That(externalGates, Does.Contain("GTPR_PURPOSE_LEGAL_BASIS_DECISION"));
+            Assert.That(externalGates, Does.Not.Contain("GTPR_PURPOSE_LEGAL_BASIS_DECISION"));
+            Assert.That(externalGates, Does.Not.Contain("GOVERNANCE_PROFILE_CAPABILITY"));
+            Assert.That(externalGates, Does.Contain("DEPLOYMENT_GOVERNANCE_READINESS"));
+            var governance = manifest.RootElement.GetProperty("governance_gates");
+            Assert.That(governance.GetProperty("GTPR_PURPOSE_LEGAL_BASIS_DECISION").GetString(), Is.EqualTo("ARCHITECTURALLY_SUPERSEDED"));
+            Assert.That(governance.GetProperty("GOVERNANCE_PROFILE_CAPABILITY").GetString(), Is.EqualTo("DECIDED_IMPLEMENTATION_AND_VALIDATION_PENDING"));
+            Assert.That(governance.GetProperty("DEPLOYMENT_GOVERNANCE_READINESS").GetString(), Is.EqualTo("REQUIRED_PER_DEPLOYMENT"));
             Assert.That(specification, Does.Not.Contain("Grupo de Trabalho do Programa Reencontro"));
             Assert.That(externalGates, Does.Not.Contain("CCGD_PURPOSE_LEGAL_BASIS_DECISION"));
             Assert.That(externalGates, Does.Not.Contain("FABRIC_SQL_DATABASE_EXACT_HEAD_HOMOLOGATION"));

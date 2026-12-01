@@ -61,6 +61,13 @@ def inventory(root: Path, errors: list[str]) -> list[dict]:
     return rows
 
 
+GOVERNANCE_GATES = {
+    "GTPR_PURPOSE_LEGAL_BASIS_DECISION": "ARCHITECTURALLY_SUPERSEDED",
+    "GOVERNANCE_PROFILE_CAPABILITY": "DECIDED_IMPLEMENTATION_AND_VALIDATION_PENDING",
+    "DEPLOYMENT_GOVERNANCE_READINESS": "REQUIRED_PER_DEPLOYMENT"
+}
+
+
 def execute(input_root: Path, candidate_path: Path, output: Path) -> tuple[int, dict]:
     root = input_root.resolve()
     candidate_file = candidate_path.resolve()
@@ -77,12 +84,17 @@ def execute(input_root: Path, candidate_path: Path, output: Path) -> tuple[int, 
 
     expected_gates = {
         "HML_REPRESENTATIVE_VOLUMETRY",
-        "GTPR_PURPOSE_LEGAL_BASIS_DECISION",
+        "DEPLOYMENT_GOVERNANCE_READINESS",
         "LINKAGE_REPRESENTATIVE_STATISTICAL_VALIDATION",
     }
     gates = set(candidate.get("external_gates") or [])
     if not expected_gates.issubset(gates):
         errors.append("gates externos obrigatórios não estão explicitamente pendentes")
+
+    if candidate.get("governance_gates") != GOVERNANCE_GATES:
+        errors.append("estados de governança incompatíveis com a candidata")
+    if gates.intersection({"GTPR_PURPOSE_LEGAL_BASIS_DECISION", "GOVERNANCE_PROFILE_CAPABILITY"}):
+        errors.append("gate histórico ou técnico classificado como externo")
 
     source_prov_path = root / "rc-source-provenance" / "RC_SOURCE_PROVENANCE.json"
     structural_path = root / "rc-structural-provenance" / "RC_SCHEMA_PROVENANCE.json"
@@ -125,6 +137,7 @@ def execute(input_root: Path, candidate_path: Path, output: Path) -> tuple[int, 
         "candidateInfoSha256": candidate_sha,
         "structuralFingerprintSha256": declared_fp,
         "externalGates": sorted(gates),
+        "governanceGates": candidate.get("governance_gates"),
         "requiredArtifactNames": list(REQUIRED_ARTIFACTS),
         "artifactFileCount": len(rows),
         "evidenceCombinedSha256": evidence_digest,
@@ -177,9 +190,10 @@ def selftest() -> int:
                 },
                 "schema_provenance": {"structural_fingerprint_sha256": fp},
             },
+            "governance_gates": dict(GOVERNANCE_GATES),
             "external_gates": [
                 "HML_REPRESENTATIVE_VOLUMETRY",
-                "GTPR_PURPOSE_LEGAL_BASIS_DECISION",
+                "DEPLOYMENT_GOVERNANCE_READINESS",
                 "LINKAGE_REPRESENTATIVE_STATISTICAL_VALIDATION",
             ],
         }
@@ -188,6 +202,18 @@ def selftest() -> int:
         code, result = execute(inp, candidate_path, root / "out.json")
         if code != 0 or result["status"] != "PASS":
             raise AssertionError("cenário positivo falhou")
+        for key in ("GTPR_PURPOSE_LEGAL_BASIS_DECISION", "GOVERNANCE_PROFILE_CAPABILITY"):
+            candidate["external_gates"].append(key)
+            candidate_path.write_text(json.dumps(candidate), encoding="utf-8")
+            if execute(inp, candidate_path, root / "invalid.json")[0] == 0:
+                raise AssertionError("gate histórico/interno aceito como externo")
+            candidate["external_gates"].pop()
+        candidate["governance_gates"]["DEPLOYMENT_GOVERNANCE_READINESS"] = "APPROVED"
+        candidate_path.write_text(json.dumps(candidate), encoding="utf-8")
+        if execute(inp, candidate_path, root / "invalid.json")[0] == 0:
+            raise AssertionError("RC técnica aceitou aprovação institucional")
+        candidate["governance_gates"] = dict(GOVERNANCE_GATES)
+        candidate_path.write_text(json.dumps(candidate), encoding="utf-8")
         structural["actualFingerprintSha256"] = "c" * 64
         (inp / "rc-structural-provenance" / "RC_SCHEMA_PROVENANCE.json").write_text(
             json.dumps(structural), encoding="utf-8"

@@ -168,11 +168,9 @@ A falta de integração institucional não deve ser mascarada por configuração
 
 ## 12. Finalidade de acesso
 
-A decisão sobre finalidade, necessidade e base legal do compartilhamento é **gate institucional**, não escolha da engenharia. O **Núcleo Gestor do Programa Reencontro**, via coordenação SGM/SEPE, é o encaminhamento institucional da Jornada, com suporte do **Núcleo Técnico** (Decreto nº 62.149/2023, arts. 7º–10). Foi anunciada portaria que atribuirá competência ao Núcleo Gestor **sobre o Projeto Jornada**: até a publicação, a competência adicional é **prevista, não vigente**. Ela não substitui as responsabilidades e autorizações dos gestores de dados das Secretarias. Observar também o Decreto nº 60.663/2021 e a Resolução SGM/CCGD nº 2/2022; decisão de finalidade/base legal permanece pendente.
+A finalidade é a estabelecida pelo ato do órgão implantador e vinculada à credencial e à adesão. O perfil de referência PMSP adota a Portaria SGM nº 211/2026. As proteções estruturais valem em todos os perfis. A engenharia comprova a capacidade por evidências sintéticas. O órgão comprova a prontidão da sua implantação antes do uso com dados reais. A API dispensa X-Jornada-Finalidade.
 
-O contrato corrente autoriza por credencial autenticada, scopes e recurso aplicável. Não existe `X-Jornada-Finalidade` livre, catálogo escolhido pelo consumidor ou allowlist de finalidade enviada arbitrariamente em cada requisição.
-
-Se a **instância institucional competente, após confirmação com SGM/SEPE**, exigir finalidade adicional, a solução deve ser incorporada por decisão formal e preferencialmente vinculada à credencial/contrato de projeção autorizado e à auditoria, evitando uma string livre declarada pelo consumidor sem governança.
+DEPLOYMENT_GOVERNANCE_READINESS exige aprovação por implantação no governance-readiness-gate existente. GTPR_PURPOSE_LEGAL_BASIS_DECISION permanece como identificador histórico superado arquiteturalmente. GOVERNANCE_PROFILE_CAPABILITY é interno, decidido e pendente de implementação e validação. [Decisão de governança](../Solution/docs/Governanca_Finalidade_Acesso.md).
 
 ## 13. Escopo da Fase 1
 
@@ -199,7 +197,7 @@ Essa regra técnica não decide como cada sistema de origem deve governar ou qua
 Permanecem explicitamente externas ao fechamento técnico desta candidata:
 
 1. **Volumetria HML representativa:** ainda é necessária evidência legítima de capacidade e comportamento sob blocking multi-passe, concorrência e regiões/trechos serializados relevantes. Testes locais ou amostras pequenas não autorizam declarar capacidade de produção.
-2. **Finalidade/base legal (encaminhamento: Núcleo Gestor do Programa Reencontro, coordenação SGM/SEPE; chave técnica histórica `GTPR_PURPOSE_LEGAL_BASIS_DECISION`):** portaria de competência específica sobre a Jornada anunciada, **ainda não publicada**; deliberação institucional e autorizações cabíveis dos gestores de dados continuam pendentes. Não suprir o gate com cabeçalho livre ou mera previsão do ato.
+2. **Prontidão de governança por implantação.** DEPLOYMENT_GOVERNANCE_READINESS abrange órgão, perfil aprovado, finalidade, base legal, classificação, autorizações e responsabilidades.
 3. **Validação estatística representativa do linkage:** métricas de corpus sintético, smoke tests e validações locais protegem a engenharia, mas não substituem avaliação representativa necessária para concluir desempenho estatístico no universo operacional.
 
 A homologação Fabric deixa de integrar esta lista porque SQL Database in Microsoft Fabric não é alvo operacional de Produção da candidata v5.00. A validação operacional deve ocorrer sobre o ambiente Microsoft SQL Server efetivamente previsto para HML/Produção.
