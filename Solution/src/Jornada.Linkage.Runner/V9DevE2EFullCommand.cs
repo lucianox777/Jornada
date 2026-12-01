@@ -47,7 +47,9 @@ public static partial class V9DevE2EFullCommand
 
     public static async Task RunAsync(string[] args)
     {
-        var scale = args.Length == 2 && args[0] == ScaleFlag && ScaleAdmitted;
+        var cohort = args.Length == 2 && args[0] == HttpCohortFlag && args[1] is ("catalog" or "full");
+        if (cohort) await VerifyHttpCohortAdmissionAsync();
+        var scale = cohort || args.Length == 2 && args[0] == ScaleFlag && ScaleAdmitted;
         var comparison = scale && V9Phase4Matrix.SixArmAdmitted &&
             args[1] is "six-compare" or "repeat-2" or "staged-1" or "staged-2";
         var repeated = args.Length == 2 && args[0] == Flag && args[1] == "repeat"
@@ -122,7 +124,8 @@ public static partial class V9DevE2EFullCommand
         var eligible = p.GetProperty("nonCpfVersions").GetInt32();
         if (p.GetProperty("schema").GetString() != "V9_E2E_1K_WAVE_PREFLIGHT_V1"
             || p.GetProperty("status").GetString() != "PASS"
-            || p.GetProperty("baseIdentities").GetInt32() != (scale ? DiagnosticPopulation : 1000)
+            || p.GetProperty("baseIdentities").GetInt32() != (cohort ? 10000 : scale ? DiagnosticPopulation : 1000)
+            || (cohort && total != 23204)
             || total <= eligible || eligible <= 0
             || l.GetProperty("schema").GetString() != "V9_E2E_1K_HTTP_LINEAGE_V1"
             || l.GetProperty("status").GetString() != "PASS"
@@ -256,7 +259,7 @@ public static partial class V9DevE2EFullCommand
         stage = "full-run";
         var request = new ProbabilisticLinkageRunRequest(
             LinkageRunType.FULL, 9, null, null, null, 100, 1, null,
-            scale ? "V9_DEV_E2E_FULL_DIAGNOSTIC" : "V9_DEV_E2E_FULL_1K", "AFTER_PROCESSOR_IBGE_SYNTHETIC", Guid.NewGuid(), true);
+            cohort ? "V9_DEV_HTTP_COHORT_10K" : scale ? "V9_DEV_E2E_FULL_DIAGNOSTIC" : "V9_DEV_E2E_FULL_1K", "AFTER_PROCESSOR_IBGE_SYNTHETIC", Guid.NewGuid(), true);
         var matrixEnabled = Environment.GetEnvironmentVariable("JORNADA_V9_PHASE4_MATRIX") == "true";
         double[]? physicalTiming = null;
         if (matrixEnabled)

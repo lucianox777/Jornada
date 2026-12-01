@@ -1,5 +1,7 @@
 # Mandato operacional específico da IA — Jornada do Cidadão
 
+A retomada da §4.3 delega o merge corretivo de gate vermelho e a admissão técnica de escalas DEV já autorizadas. Aplicar os limites temporais, a prioridade do recall após PASS integral, a custódia, o isolamento e as reservas científicas. [Regra e precedência](Decisao_GOV_V9_E2E_HTTP_Coorte_10k_20261201.md)
+
 **ID:** GOV-OPS-MANDATO-JORNADA-RETOMADA-20261120  
 **Projeto/repositório:** Jornada do Cidadão — `lucianox777/Jornada`  
 **Autoridade:** Product Owner, restauração e continuidade entre conversas aprovadas em 20/11/2026.  

@@ -40,60 +40,69 @@ class DeliveryReplayTests(unittest.TestCase):
                 for name in first.namelist():
                     self.assertEqual(first.read(name), second.read(name))
 
-    def test_volume_replay_waits_one_window_only_on_429(self):
-        script = (SCRIPTS / "local-e2e.sh").read_text()
-        start = script.index('  post_delivery "$volume_key" "$OUT/volume-1k-replay.json"')
-        replay = script[start:script.index("  replay_failure(){", start)]
-        mocks = """
-        volume_key=fixture-key
-        post_delivery(){
-          test "$1" = fixture-key
-          test "$2" = "$OUT/volume-1k-replay.json"
-          test "$3" = "$OUT/volume-1k-replay.code"
-          if [[ -f "$OUT/calls" ]]; then echo "$SECOND" > "$3"; else echo "$FIRST" > "$3"; fi
-          echo post >> "$OUT/calls"
+    def exercise_post(self, tmp, reports, *, bridge=False, valid_id=True):
+        local = (SCRIPTS / "local-e2e.sh").read_text()
+        common = local[local.index("quota_curl(){"):local.index("json_get(){")]
+        source = (SCRIPTS / "v9-e2e-ibge-http.sh").read_text()
+        if bridge:
+            fn = source[source.index("post_ibge_delivery(){"):source.index("while IFS=" , source.index("post_ibge_delivery(){"))]
+            start = source.index('  http="$(post_ibge_delivery)"')
+            action = fn + source[start:source.index("  wait_processed", start)]
+        else:
+            start = local.index('  QUOTA_FIRST_CODE_FILE="$OUT/volume-1k-first-replay.code"')
+            action = local[start:local.index("  replay_failure(){", start)]
+        setup = """
+        API_URL=http://localhost gestor=SEHAB manager_key=fixture access_key=fixture
+        volume_key=fixture-key filename=fixture.zip package="$OUT/fixture.zip" response="$OUT/rsp"
+        zip_digest=0000000000000000000000000000000000000000000000000000000000000000
+        json_get(){ echo "$ID"; }
+        curl(){
+            printf '%s\\n' "$*" >> "$OUT/calls"
+            local n; n=$(wc -l < "$OUT/calls")
+            sed -n "${n}p" "$OUT/responses"
         }
-        sleep(){ echo "wait $1" >> "$OUT/calls"; }
+        sleep(){ echo "$1" >> "$OUT/waits"; }
         """
-        for first, second, expected in ((202, 500, 202), (403, 202, 403), (503, 202, 503),
-                                        (429, 202, 202), (429, 429, 429)):
-            with self.subTest(first=first, second=second), tempfile.TemporaryDirectory() as tmp:
-                root = Path(tmp)
-                subprocess.run(["bash", "-eu", "-c", mocks + replay], check=True,
-                               env=dict(os.environ, OUT=tmp, FIRST=str(first), SECOND=str(second)))
-                self.assertEqual((root / "calls").read_text().splitlines(),
-                                 ["post", "wait 60", "post"] if first == 429 else ["post"])
-                self.assertEqual(int((root / "volume-1k-replay.code").read_text()), expected)
+        root = Path(tmp)
+        (root / "responses").write_text("\n".join(reports) + "\n")
+        (root / "fixture.zip").write_bytes(b"synthetic")
+        result = subprocess.run(["bash", "-eu", "-c", setup + common + action], capture_output=True,
+                                env=dict(os.environ, OUT=tmp, ID="11111111-1111-1111-1111-111111111111" if valid_id else "invalid"))
+        calls = (root / "calls").read_text().splitlines()
+        self.assertEqual(len(set(calls)), 1)
+        self.assertIn("--data-binary @" + str(root / "fixture.zip"), calls[0])
+        self.assertIn("Idempotency-Key: " + ("e2e-ibge-v1-SEHAB-" if bridge else "fixture-key"), calls[0])
+        waits = root / "waits"
+        return result.returncode, len(calls), list(map(int, waits.read_text().splitlines())) if waits.exists() else []
+
+    def test_volume_replay_obeys_header_fallback_and_both_budgets(self):
+        for reports, code, delays in (
+            (["202:"], 202, []), (["403:"], 403, []), (["503:"], 503, []),
+            (["429:", "202:"], 202, [60]), (["429:7", "202:"], 202, [7]),
+            (["429:181"], 429, []), (["429:1"] * 4, 429, [1, 1, 1]),
+            (["429:"] * 3, 429, [60, 60]),
+        ):
+            with self.subTest(reports=reports), tempfile.TemporaryDirectory() as tmp:
+                exit_code, calls, waits = self.exercise_post(tmp, reports)
+                self.assertEqual((exit_code, calls, len(waits)), (0, len(reports), len(delays)))
+                self.assertTrue(all(minimum <= wait <= minimum + 3 for minimum, wait in zip(delays, waits)))
+                self.assertLessEqual(sum(waits), 180)
+                self.assertEqual(int(Path(tmp, "volume-1k-replay.code").read_text()), code)
+                self.assertEqual(Path(tmp, "volume-1k-first-replay.code").read_text().strip(), reports[0].split(":")[0])
 
     def test_bridge_bounds_retries_and_only_exports_a_known_failure(self):
-        source = (SCRIPTS / "v9-e2e-ibge-http.sh").read_text()
-        first = source.index('  http="$(post_ibge_delivery)"')
-        code = source[first:source.index("  wait_processed", first)]
-        mocks = """
-        gestor=SEHAB response=fixture
-        post_ibge_delivery(){
-            if [[ -f "$OUT/calls" ]]; then echo "$SECOND"; else echo "$FIRST"; fi
-            echo post >> "$OUT/calls"
-        }
-        sleep(){ echo "wait $1" >> "$OUT/calls"; }
-        json_get(){ echo "$ID"; }
-        """
         diagnose = module("e2e-integral-dev-evidence").ibge_post_failure
-        for first, second, valid_id, expected in ((202, 500, True, 0), (429, 202, True, 0),
-                                                  (429, 429, True, 49), (403, 202, True, 49),
-                                                  (202, 202, False, 49)):
-            with self.subTest(first=first, second=second, valid_id=valid_id), tempfile.TemporaryDirectory() as tmp:
-                root = Path(tmp)
-                env = dict(os.environ, OUT=tmp, FIRST=str(first), SECOND=str(second),
-                           ID="11111111-1111-1111-1111-111111111111" if valid_id else "invalid")
-                run = subprocess.run(["bash", "-eu", "-c", mocks + code], env=env, capture_output=True)
-                self.assertEqual(run.returncode, expected)
-                self.assertEqual((root / "calls").read_text().splitlines(),
-                                 ["post", "wait 60", "post"] if first == 429 else ["post"])
-                diagnostic = diagnose(root)
-                self.assertEqual(diagnostic, {} if expected == 0 else {
+        for reports, valid_id, expected in ((["202:"], True, 0), (["429:9", "202:"], True, 0),
+                                           (["429:1"]*4, True, 49), (["403:"], True, 49),
+                                           (["202:"], False, 49)):
+            with self.subTest(reports=reports, valid_id=valid_id), tempfile.TemporaryDirectory() as tmp:
+                exit_code, calls, waits = self.exercise_post(tmp, reports, bridge=True, valid_id=valid_id)
+                self.assertEqual((exit_code, calls), (expected, len(reports)))
+                self.assertEqual(len(waits), calls-1)
+                self.assertTrue(all(wait >= int(report.split(":")[1]) for wait, report in zip(waits, reports)))
+                self.assertEqual(diagnose(Path(tmp)), {} if expected == 0 else {
                     "manager": "SEHAB", "condition": "http" if valid_id else "receipt",
-                    "httpStatus": second if first == 429 else first})
+                    "httpStatus": int(reports[-1].split(":")[0])})
 
     def test_single_full_receipt_is_bound_to_sha_attempt_and_pinned_runner(self):
         verify = module("e2e-integral-dev-evidence").single_full_summary
