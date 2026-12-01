@@ -84,6 +84,8 @@ runs:
         run_cli() {
           dotnet run --no-build -c Release --no-launch-profile --project src/Jornada.Linkage.Runner -- --v9-dev-full-1k "$1" >"$root/runner-$1.log" 2>&1 || {
             grep -E '^V9_DEV_E2E_FAILURE stage=[a-z-]+ type=[A-Za-z0-9_-]+ code=[A-Z0-9_]+$' "$root/runner-$1.log" || true
+            grep -E '^V9_DEV_REPEAT_COUNTS fulls=[0-9]+ origins=[0-9]+ links=[0-9]+ people=[0-9]+$' "$root/runner-$1.log" || true
+            grep -E '^V9_DEV_REPEAT_TRANSITIONS changedReferences=[0-9]+ newlyResolved=[0-9]+$' "$root/runner-$1.log" || true
             echo "V9_E2E_RUNNER_STAGE_FAILED_$1"; exit 1;
           }
         }
@@ -146,10 +148,12 @@ runs:
         python3 scripts/v9-e2e-1k-system-api.py --root "$root/fixture"
         python3 scripts/v9-e2e-1k-person-census.py --root "$root/fixture"
         python3 scripts/v9-e2e-1k-acceptance.py "$root"
+        export JORNADA_V9_REPEAT_VERIFIED_1K=true
+        run_cli repeat
         # Explicit allowlist of aggregate files only. Never upload the private root.
         out="$RUNNER_TEMP/v9-e2e-1k-aggregate"
         mkdir -m 700 "$out"
-        cp "$root/selection/winner-pin-receipt.json" "$root/http-lineage.json" "$root/runner-receipt.json" "$root/identity-receipt.json" "$root/fixture/api-receipt.json" "$root/fixture/factual-receipt.json" "$root/fixture/system-api-receipt.json" "$root/fixture/person-census-receipt.json" "$root/fixture/progressive-state-receipt.json" "$root/membership-receipt.json" "$root/scalar-receipt.json" "$root/actual-graph-receipt.json" "$root/fn-receipt.json" "$root/nucleus-receipt.json" "$out/"
+        cp "$root/selection/winner-pin-receipt.json" "$root/http-lineage.json" "$root/runner-receipt.json" "$root/identity-receipt.json" "$root/fixture/api-receipt.json" "$root/fixture/factual-receipt.json" "$root/fixture/system-api-receipt.json" "$root/fixture/person-census-receipt.json" "$root/fixture/progressive-state-receipt.json" "$root/membership-receipt.json" "$root/scalar-receipt.json" "$root/actual-graph-receipt.json" "$root/fn-receipt.json" "$root/nucleus-receipt.json" "$root/repeat-receipt.json" "$out/"
         printf '%s\n' "$JORNADA_E2E_EXACT_SHA" > "$out/commit.txt"
         printf '%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$out/github-attempt.txt"
         echo 'V9_E2E_1K_PHYSICAL_NUCLEUS_PASS_NOT_INTEGRAL'

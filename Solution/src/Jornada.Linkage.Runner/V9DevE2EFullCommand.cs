@@ -50,7 +50,9 @@ public static partial class V9DevE2EFullCommand
         var scale = args.Length == 2 && args[0] == ScaleFlag && ScaleAdmitted;
         var comparison = scale && V9Phase4Matrix.SixArmAdmitted &&
             args[1] is "six-compare" or "repeat-2" or "staged-1" or "staged-2";
-        if (args.Length != 2 || (!scale && args[0] != Flag) || (!comparison && args[1] is not ("catalog" or "full" or "matrix"))
+        var repeated = args.Length == 2 && args[0] == Flag && args[1] == "repeat"
+            && Environment.GetEnvironmentVariable("JORNADA_V9_REPEAT_VERIFIED_1K") == "true";
+        if (args.Length != 2 || (!scale && args[0] != Flag) || (!repeated && !comparison && args[1] is not ("catalog" or "full" or "matrix"))
             || (scale && args[1] == "matrix")
             || Environment.GetEnvironmentVariable("JORNADA_RUNTIME_MODE") != "DEV"
             || Environment.GetEnvironmentVariable("JORNADA_E2E_V9_DEV_FULL") != "true"
@@ -130,6 +132,13 @@ public static partial class V9DevE2EFullCommand
                Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(
                    await File.ReadAllBytesAsync(Path.Combine(root, "wave-preflight-receipt.json")))))
             throw new InvalidDataException("RUNNER_V9_DEV_E2E_LINEAGE_INVALID");
+
+        if (repeated)
+        {
+            stage = "repeat-verified-full";
+            await VerifyRepeatedFullAsync(root, config, sql, attempt, boundary.Runtime.ModelId, total, eligible);
+            return;
+        }
 
         stage = "scorer";
         var loaded = await V9ConfiguredArtifactLoader.LoadAsync(config["Linkage:V9SelectionFile"]!, CancellationToken.None);
