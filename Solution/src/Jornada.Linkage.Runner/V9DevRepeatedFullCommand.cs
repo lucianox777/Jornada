@@ -84,49 +84,82 @@ public static partial class V9DevE2EFullCommand
             || second.Avaliados != eligible)
             throw new InvalidDataException("RUNNER_V9_REPEAT_PUBLICATION");
 
-        Enter("repeat-compare");
-        await using var compare = new SqlCommand("""
+        // Read each current projection once. Both directions of EXCEPT below use the same final cut.
+        // Keep the original 30-second comparison budget across materialization and comparison.
+        const int comparisonSeconds = 30;
+        using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(comparisonSeconds));
+        Enter("repeat-final-snapshot");
+        var finalSnapshots = snapshots.Replace("#", "#final_", StringComparison.Ordinal);
+        await using (var snapshot = new SqlCommand(finalSnapshots, conn))
+            await snapshot.ExecuteNonQueryAsync(budget.Token);
+
+        const string differenceSql = """
             SELECT
                 (SELECT COUNT_BIG(*) FROM identidade.linkage_run WHERE status=N'PUBLICADO'),
                 (SELECT COUNT_BIG(*) FROM (
                     SELECT pessoa_origem_id,initial_uuid,canonical_uuid,estado FROM #origens
-                    EXCEPT SELECT pessoa_origem_id,initial_uuid,canonical_uuid,estado FROM identidade.pessoa_origem_progressiva) d)
+                    EXCEPT SELECT pessoa_origem_id,initial_uuid,canonical_uuid,estado FROM #final_origens) d)
                 + (SELECT COUNT_BIG(*) FROM (
-                    SELECT pessoa_origem_id,initial_uuid,canonical_uuid,estado FROM identidade.pessoa_origem_progressiva
+                    SELECT pessoa_origem_id,initial_uuid,canonical_uuid,estado FROM #final_origens
                     EXCEPT SELECT pessoa_origem_id,initial_uuid,canonical_uuid,estado FROM #origens) d),
                 (SELECT COUNT_BIG(*) FROM (
                     SELECT pessoa_observacao_id,pessoa_uuid,status FROM #vinculos
-                    EXCEPT SELECT pessoa_observacao_id,pessoa_uuid,status FROM identidade.v_vinculo_corrente) d)
+                    EXCEPT SELECT pessoa_observacao_id,pessoa_uuid,status FROM #final_vinculos) d)
                 + (SELECT COUNT_BIG(*) FROM (
-                    SELECT pessoa_observacao_id,pessoa_uuid,status FROM identidade.v_vinculo_corrente
+                    SELECT pessoa_observacao_id,pessoa_uuid,status FROM #final_vinculos
                     EXCEPT SELECT pessoa_observacao_id,pessoa_uuid,status FROM #vinculos) d),
                 (SELECT COUNT_BIG(*) FROM (
                     SELECT pessoa_uuid,estado_identidade FROM #pessoas
-                    EXCEPT SELECT pessoa_uuid,estado_identidade FROM serving.v_pessoa) d)
+                    EXCEPT SELECT pessoa_uuid,estado_identidade FROM #final_pessoas) d)
                 + (SELECT COUNT_BIG(*) FROM (
-                    SELECT pessoa_uuid,estado_identidade FROM serving.v_pessoa
+                    SELECT pessoa_uuid,estado_identidade FROM #final_pessoas
                     EXCEPT SELECT pessoa_uuid,estado_identidade FROM #pessoas) d),
-                (SELECT COUNT_BIG(*) FROM #origens a JOIN identidade.pessoa_origem_progressiva b
+                (SELECT COUNT_BIG(*) FROM #origens a JOIN #final_origens b
                  ON b.pessoa_origem_id=a.pessoa_origem_id WHERE a.estado=N'REFERENCIA'
                  AND (b.estado<>a.estado OR b.canonical_uuid<>a.canonical_uuid OR b.canonical_uuid IS NULL)),
-                (SELECT COUNT_BIG(*) FROM #origens a JOIN identidade.pessoa_origem_progressiva b
+                (SELECT COUNT_BIG(*) FROM #origens a JOIN #final_origens b
                  ON b.pessoa_origem_id=a.pessoa_origem_id WHERE a.estado=N'INDEFINIDA' AND b.estado=N'REFERENCIA')
-            """, conn);
-        await using var reader = await compare.ExecuteReaderAsync();
-        if (!await reader.ReadAsync()) throw new InvalidDataException("RUNNER_V9_REPEAT_COMPARISON_MISSING");
-        var fulls = reader.GetInt64(0);
-        var origins = reader.GetInt64(1);
-        var links = reader.GetInt64(2);
-        var people = reader.GetInt64(3);
+            """;
+        async Task<(long Fulls, long Origins, long Links, long People, long Changed, long NewlyResolved)> Differences(
+            SqlTransaction? transaction, CancellationToken ct)
+        {
+            await using var compare = new SqlCommand(differenceSql, conn, transaction);
+            await using var reader = await compare.ExecuteReaderAsync(ct);
+            if (!await reader.ReadAsync(ct)) throw new InvalidDataException("RUNNER_V9_REPEAT_COMPARISON_MISSING");
+            return (reader.GetInt64(0), reader.GetInt64(1), reader.GetInt64(2),
+                    reader.GetInt64(3), reader.GetInt64(4), reader.GetInt64(5));
+        }
+
+        Enter("repeat-compare");
+        var (fulls, origins, links, people, changed, newlyResolved) = await Differences(null, budget.Token);
         Console.WriteLine(FormattableString.Invariant($"V9_DEV_REPEAT_COUNTS fulls={fulls} origins={origins} links={links} people={people}"));
         Console.WriteLine(FormattableString.Invariant(
-            $"V9_DEV_REPEAT_TRANSITIONS changedReferences={reader.GetInt64(4)} newlyResolved={reader.GetInt64(5)}"));
+            $"V9_DEV_REPEAT_TRANSITIONS changedReferences={changed} newlyResolved={newlyResolved}"));
         if (fulls != 2 || origins != 0 || links != 0 || people != 0)
             throw new InvalidDataException("RUNNER_V9_REPEAT_MATERIALIZED_DIVERGENCE");
+
+        // Remove different keys from the private copies. Each direction must detect one missing row.
+        Enter("repeat-negative-control");
+        await using (var tx = (SqlTransaction)await conn.BeginTransactionAsync())
+        {
+            await using var perturb = new SqlCommand("""
+                DELETE FROM #origens WHERE pessoa_origem_id=(SELECT MIN(pessoa_origem_id) FROM #origens);
+                DELETE FROM #final_origens WHERE pessoa_origem_id=(SELECT MAX(pessoa_origem_id) FROM #final_origens);
+                DELETE FROM #vinculos WHERE pessoa_observacao_id=(SELECT MIN(pessoa_observacao_id) FROM #vinculos);
+                DELETE FROM #final_vinculos WHERE pessoa_observacao_id=(SELECT MAX(pessoa_observacao_id) FROM #final_vinculos);
+                DELETE FROM #pessoas WHERE pessoa_uuid=(SELECT TOP (1) pessoa_uuid FROM #pessoas ORDER BY pessoa_uuid);
+                DELETE FROM #final_pessoas WHERE pessoa_uuid=(SELECT TOP (1) pessoa_uuid FROM #final_pessoas ORDER BY pessoa_uuid DESC);
+                """, conn, tx);
+            await perturb.ExecuteNonQueryAsync();
+            var control = await Differences(tx, CancellationToken.None);
+            if (control.Origins != 2 || control.Links != 2 || control.People != 2)
+                throw new InvalidDataException("RUNNER_V9_REPEAT_BIDIRECTIONAL_CONTROL");
+            await tx.RollbackAsync();
+        }
         Enter("repeat-receipt");
         await WriteNewAsync(root, "repeat-receipt.json", JsonSerializer.Serialize(new {
             schema = "V9_DEV_1K_REPEAT", commit = sha, attempt, firstRunId = prior, secondRunId = second.RunId,
-            fulls, origins, links, people, eligible, winnerSha256 = Winner, phaseElapsedMs = phaseTimes
+            fulls, origins, links, people, eligible, winnerSha256 = Winner, bidirectionalNegativeControl = true, comparisonBudgetSeconds = comparisonSeconds, phaseElapsedMs = phaseTimes
         }));
     }
 }
