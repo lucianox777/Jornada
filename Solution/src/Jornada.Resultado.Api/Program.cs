@@ -96,6 +96,12 @@ internal sealed class ResultadoAccessVerifier(
             .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
         if (response.StatusCode != HttpStatusCode.OK)
         {
+            if (response.StatusCode == HttpStatusCode.TooManyRequests)
+            {
+                var delay = response.Headers.RetryAfter?.Delta ?? TimeSpan.FromMinutes(1);
+                http.Response.Headers.RetryAfter = Math.Max(1, Math.Ceiling(delay.TotalSeconds))
+                    .ToString(CultureInfo.InvariantCulture);
+            }
             var status = (int)response.StatusCode;
             return JornadaAccessVerification.Rejected(status is >= 400 and <= 599
                 ? status : StatusCodes.Status502BadGateway);

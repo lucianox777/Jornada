@@ -119,7 +119,7 @@
           "403": {
             "description": "Tipo de credencial ou scope não autorizado"
           },
-          "429": {
+          "429": {"headers": {"Retry-After": {"description": "Segundos até a reabertura da janela.", "required": true, "schema": {"type": "integer", "minimum": 1}}}, 
             "description": "Rate limit excedido"
           },
           "503": {
@@ -159,7 +159,7 @@
           "403": {
             "description": "Não autorizado"
           },
-          "429": {
+          "429": {"headers": {"Retry-After": {"description": "Segundos até a reabertura da janela.", "required": true, "schema": {"type": "integer", "minimum": 1}}}, 
             "description": "Rate limit excedido"
           },
           "500": {
@@ -208,7 +208,7 @@
           "413": {
             "description": "ZIP excede 250 MiB compactados"
           },
-          "429": {
+          "429": {"headers": {"Retry-After": {"description": "Segundos até a reabertura da janela.", "required": true, "schema": {"type": "integer", "minimum": 1}}}, 
             "description": "Rate limit excedido"
           },
           "500": {
@@ -258,7 +258,7 @@
           "404": {
             "description": "Entrega não encontrada"
           },
-          "429": {
+          "429": {"headers": {"Retry-After": {"description": "Segundos até a reabertura da janela.", "required": true, "schema": {"type": "integer", "minimum": 1}}}, 
             "description": "Rate limit excedido"
           },
           "500": {
@@ -305,7 +305,7 @@
           "404": {
             "description": "Entidade inexistente ou indisponível para este contexto de acesso."
           },
-          "429": {
+          "429": {"headers": {"Retry-After": {"description": "Segundos até a reabertura da janela.", "required": true, "schema": {"type": "integer", "minimum": 1}}}, 
             "description": "Rate limit excedido"
           },
           "500": {
@@ -351,7 +351,7 @@
           "409": {
             "description": "Conflito de concorrência, integridade ou decisão governada."
           },
-          "429": {
+          "429": {"headers": {"Retry-After": {"description": "Segundos até a reabertura da janela.", "required": true, "schema": {"type": "integer", "minimum": 1}}}, 
             "description": "Rate limit excedido"
           },
           "500": {
@@ -397,7 +397,7 @@
           "409": {
             "description": "Conflito de concorrência, integridade ou decisão governada."
           },
-          "429": {
+          "429": {"headers": {"Retry-After": {"description": "Segundos até a reabertura da janela.", "required": true, "schema": {"type": "integer", "minimum": 1}}}, 
             "description": "Rate limit excedido"
           },
           "500": {
@@ -443,7 +443,7 @@
           "409": {
             "description": "Conflito de concorrência, integridade ou decisão governada."
           },
-          "429": {
+          "429": {"headers": {"Retry-After": {"description": "Segundos até a reabertura da janela.", "required": true, "schema": {"type": "integer", "minimum": 1}}}, 
             "description": "Rate limit excedido"
           },
           "500": {
@@ -500,7 +500,7 @@
           "403": {
             "description": "Não autorizado"
           },
-          "429": {
+          "429": {"headers": {"Retry-After": {"description": "Segundos até a reabertura da janela.", "required": true, "schema": {"type": "integer", "minimum": 1}}}, 
             "description": "Rate limit excedido"
           },
           "500": {
@@ -529,7 +529,7 @@
           "409": {
             "description": "Conflito de concorrência, integridade ou decisão governada."
           },
-          "429": {
+          "429": {"headers": {"Retry-After": {"description": "Segundos até a reabertura da janela.", "required": true, "schema": {"type": "integer", "minimum": 1}}}, 
             "description": "Rate limit excedido"
           },
           "500": {
@@ -586,7 +586,7 @@
           "404": {
             "description": "Entidade inexistente ou indisponível para este contexto de acesso."
           },
-          "429": {
+          "429": {"headers": {"Retry-After": {"description": "Segundos até a reabertura da janela.", "required": true, "schema": {"type": "integer", "minimum": 1}}}, 
             "description": "Rate limit excedido"
           },
           "500": {
@@ -636,7 +636,7 @@
           "404": {
             "description": "Entidade inexistente ou indisponível para este contexto de acesso."
           },
-          "429": {
+          "429": {"headers": {"Retry-After": {"description": "Segundos até a reabertura da janela.", "required": true, "schema": {"type": "integer", "minimum": 1}}}, 
             "description": "Rate limit excedido"
           },
           "500": {
@@ -685,7 +685,7 @@
           "404": {
             "description": "Entidade inexistente ou indisponível para este contexto de acesso."
           },
-          "429": {
+          "429": {"headers": {"Retry-After": {"description": "Segundos até a reabertura da janela.", "required": true, "schema": {"type": "integer", "minimum": 1}}}, 
             "description": "Rate limit excedido"
           },
           "500": {
@@ -735,7 +735,7 @@
           "404": {
             "description": "Entidade inexistente ou indisponível para este contexto de acesso."
           },
-          "429": {
+          "429": {"headers": {"Retry-After": {"description": "Segundos até a reabertura da janela.", "required": true, "schema": {"type": "integer", "minimum": 1}}}, 
             "description": "Rate limit excedido"
           },
           "500": {
@@ -785,7 +785,7 @@
           "404": {
             "description": "Entidade inexistente ou indisponível para este contexto de acesso."
           },
-          "429": {
+          "429": {"headers": {"Retry-After": {"description": "Segundos até a reabertura da janela.", "required": true, "schema": {"type": "integer", "minimum": 1}}}, 
             "description": "Rate limit excedido"
           },
           "500": {
@@ -832,7 +832,7 @@
           "404": {
             "description": "Entidade inexistente ou indisponível para este contexto de acesso."
           },
-          "429": {
+          "429": {"headers": {"Retry-After": {"description": "Segundos até a reabertura da janela.", "required": true, "schema": {"type": "integer", "minimum": 1}}}, 
             "description": "Rate limit excedido"
           },
           "500": {
@@ -896,7 +896,7 @@
           "404": {
             "description": "Não localizado no escopo do Gestor; não distingue inexistência de falta de propriedade."
           },
-          "429": {
+          "429": {"headers": {"Retry-After": {"description": "Segundos até a reabertura da janela.", "required": true, "schema": {"type": "integer", "minimum": 1}}}, 
             "description": "Limite de requisições excedido."
           },
           "500": {
@@ -957,7 +957,7 @@
           "403": {
             "description": "Não autorizado"
           },
-          "429": {
+          "429": {"headers": {"Retry-After": {"description": "Segundos até a reabertura da janela.", "required": true, "schema": {"type": "integer", "minimum": 1}}}, 
             "description": "Limite excedido"
           },
           "500": {
@@ -996,7 +996,7 @@
           "404": {
             "description": "Entrega não encontrada"
           },
-          "429": {
+          "429": {"headers": {"Retry-After": {"description": "Segundos até a reabertura da janela.", "required": true, "schema": {"type": "integer", "minimum": 1}}}, 
             "description": "Rate limit excedido"
           },
           "500": {

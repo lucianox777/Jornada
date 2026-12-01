@@ -55,6 +55,30 @@ public sealed class ApiRateLimitingTests
         Assert.Throws<InvalidOperationException>((Action)(() => new ApiRateLimitOptions { StandardPermitLimit = 1_000_001 }.Validate()));
     }
 
+    private sealed class Clock : TimeProvider
+    {
+        public long Seconds { get; set; }
+        public override long TimestampFrequency => 1;
+        public override long GetTimestamp() => Seconds;
+    }
+
+    [Test]
+    public void Rejection_advertises_the_remaining_window_and_permits_resume_at_expiry()
+    {
+        var clock = new Clock();
+        using var limiter = new ObservedFixedWindowLimiter(1, clock);
+        using var first = limiter.AttemptAcquire();
+        Assert.That(first.IsAcquired, Is.True);
+        clock.Seconds = 47;
+        using var denied = limiter.AttemptAcquire();
+        var context = new DefaultHttpContext();
+        ApiRateLimiting.WriteRetryAfter(context.Response, denied);
+        Assert.That(context.Response.Headers.RetryAfter.ToString(), Is.EqualTo("13"));
+        clock.Seconds = 60;
+        using var reopened = limiter.AttemptAcquire();
+        Assert.That(reopened.IsAcquired, Is.True);
+    }
+
     private static DefaultHttpContext Context(string remoteIp, string gestor)
     {
         var http = new DefaultHttpContext();

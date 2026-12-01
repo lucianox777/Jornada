@@ -115,6 +115,13 @@ builder.Services.AddSingleton<IConfigureOptions<ForwardedHeadersOptions>, Config
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = (context, _) =>
+    {
+        ApiRateLimiting.WriteRetryAfter(context.HttpContext.Response, context.Lease);
+        return ValueTask.CompletedTask;
+    };
+    options.AddPolicy("delivery-status", http => ApiRateLimiting.EdgeFixedWindow(http, checked(apiRateLimitOptions.StatusPermitLimit * apiRateLimitOptions.EdgeMultiplier), "STATUS"));
+    options.AddPolicy("file-lookup", http => ApiRateLimiting.EdgeFixedWindow(http, checked(apiRateLimitOptions.FileLookupPermitLimit * apiRateLimitOptions.EdgeMultiplier), "ARQUIVO"));
     // Borda pré-autenticação: teto alto por IP para absorver flood sem confiar em headers de credencial.
     // Os limites institucionais exatos são reaplicados por CredentialId após autenticação.
     options.AddPolicy("standard", http => ApiRateLimiting.EdgeFixedWindow(http, checked(apiRateLimitOptions.StandardPermitLimit * apiRateLimitOptions.EdgeMultiplier), "STANDARD"));

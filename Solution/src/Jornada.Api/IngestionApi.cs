@@ -118,7 +118,7 @@ public static class IngestionApi
             if (!await policy.IsAllowedAsync(context, "jornada.ingestao.status", null, null, ct)) return Results.Forbid();
             var result = await service.GetStatusAsync(context, entregaId, ct);
             return result is null ? Results.NotFound() : Results.Ok(result);
-        }).RequireRateLimiting("standard").RequireAuthorization("jornada.ingestao.status");
+        }).RequireRateLimiting("delivery-status").RequireAuthorization("jornada.ingestao.status");
 
         app.MapGet("/api/v1/ingestao/entregas/por-arquivo/{nomeArquivo}", async (
             HttpRequest http, string nomeArquivo, IPolicyEngine policy, IDeliveryFileLookup lookup,
@@ -137,7 +137,7 @@ public static class IngestionApi
             if (candidate is null || await service.GetStatusAsync(context, candidate.EntregaId, ct) is null)
                 return Results.NotFound();
             return Results.Ok(candidate);
-        }).RequireRateLimiting("standard").RequireAuthorization("jornada.ingestao.status");
+        }).RequireRateLimiting("file-lookup").RequireAuthorization("jornada.ingestao.status");
 
         return app;
     }
