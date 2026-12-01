@@ -1,14 +1,12 @@
-using Jornada.Contracts;
-
-using Microsoft.Data.SqlClient;
 using System.Data;
+using Jornada.Contracts;
+using Microsoft.Data.SqlClient;
 
 namespace Jornada.Api;
 
 /// <summary>
 /// Restricts disclosure of an existing Entrega to its persisted resource.
-/// This is an ownership predicate, not authentication, scope authorization,
-/// catalog/contract validation or permission to enable BENEFICIO/SERVICO.
+/// The catalog predicate checks the scoped grant. Allows checks resource ownership.
 /// Callers must keep the existing authorization policies and Gestor SQL filter.
 /// </summary>
 internal static class IngestionDeliveryOwnership

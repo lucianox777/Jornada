@@ -386,7 +386,7 @@ internal sealed class SqlIngestionService(IOperationalSqlAdapter connections, IB
             await using var reader = await command.ExecuteReaderAsync(ct);
             if (!await reader.ReadAsync(ct)) return null;
             // Deny before returning metadata or issuing the separate Lote error query.
-            // Route authentication and scopes remain required; this does not enable Tipo.
+            // The catalog predicate and route scopes also apply to type credentials.
             if (context.CredentialType != AccessCredentialType.GESTOR &&
                 !IngestionDeliveryOwnership.Allows(context, reader.GetString(4),
                     reader.IsDBNull(5) ? null : reader.GetString(5),

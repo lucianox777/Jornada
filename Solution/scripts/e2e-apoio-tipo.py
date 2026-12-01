@@ -1,10 +1,8 @@
 """Physical two-resource Apoio probe for the admitted disposable HTTP chain."""
-import hashlib
 import json
 import os
 from pathlib import Path
 import shutil
-import subprocess
 import sys
 import time
 import urllib.error
