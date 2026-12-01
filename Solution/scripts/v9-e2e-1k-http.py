@@ -3,6 +3,7 @@
 No identity-level material or credentials are printed or uploaded.
 """
 import argparse
+from contextlib import nullcontext
 import hashlib
 import json
 import runpy
@@ -57,7 +58,8 @@ def http(route, manager=None, key=None, data=None, extra=None):
         require(manager in MANAGERS and bool(key), "MANAGER_INVALID")
         headers.update({"X-Jornada-Gestor": manager, "X-Jornada-Access-Key": key})
     try:
-        request = urllib.request.Request(API + route, data=data, headers=headers)
+        base_url = "http://127.0.0.1:5098" if os.environ.get("JORNADA_HTTP_COHORT_PROFILE") == "clean" and os.environ.get("GITHUB_WORKFLOW") == "Jornada E2E integral V9 DEV" and os.environ.get("JORNADA_E2E_HTTP_VOLUME_COUNT") == "10000" else API
+        request = urllib.request.Request(base_url + route, data=data, headers=headers)
         with OPENER.open(request, timeout=60) as response:
             raw = response.read(4 * 1024 * 1024 + 1)
             require(len(raw) <= 4 * 1024 * 1024, "HTTP_RESPONSE_BOUND")
@@ -84,12 +86,16 @@ def sql_scalar(query, attempt):
     return lines[0]
 
 
-def ingest(root, attempt, population=1000, *, after_wave=None, receipt_dir=None):
+def ingest(root, attempt, population=1000, *, after_wave=None, receipt_dir=None, cohort=False):
     scale_profile = os.environ.get('JORNADA_V9_PHASE4_SCALE')
     allowed_scale_profiles = ({f'diagnostic{population//1000}k', f'optimized{population//1000}k'}
                               if population in (2000, 4000) else
                               {'optimized10k', 'diagnostic51835-10k'} if population == 10000 else set())
-    require(population == 1000 or (population in (2000,4000,10000) and os.environ.get('GITHUB_ACTIONS') == 'true'
+    if cohort:
+        from e2e_http_admission import admit
+        admit(os.environ, get_json(root.parent / "cohort-input.json"))
+        require(population == 10000 and root == Path(os.environ["JORNADA_V9_E2E_PRIVATE_ROOT"]) / "fixture", "COHORT_ROOT")
+    require(cohort or population == 1000 or (population in (2000,4000,10000) and os.environ.get('GITHUB_ACTIONS') == 'true'
             and os.environ.get('GITHUB_REPOSITORY') == 'lucianox777/Jornada'
             and os.environ.get('GITHUB_EVENT_NAME') == 'pull_request'
             and os.environ.get('JORNADA_V9_FULL_DIAGNOSTIC') == 'true'
@@ -128,60 +134,78 @@ def ingest(root, attempt, population=1000, *, after_wave=None, receipt_dir=None)
                     and DIGEST.fullmatch(sha) and DIGEST.fullmatch(source_sha)
                     and type(expected) is int and 0 < expected <= population,
                     "PACKAGE_RECEIPT_INVALID")
-            path = root / "ingestion" / f"wave-{wave:02}" / "delivery" / name
-            require(path.is_file() and not path.is_symlink() and path.stat().st_size == item["zipBytes"],
-                    "PACKAGE_SIZE_DRIFT")
-            raw = path.read_bytes()
-            require(hashlib.sha256(raw).hexdigest().upper() == sha, "PACKAGE_BYTES_DRIFT")
-            upload_headers = {"Idempotency-Key": "v9-1k-" + str(wave) + "-" + manager + "-" + sha[:18],
-                              "Content-Type": "application/zip",
-                              "Content-Disposition": "attachment; filename=" + name}
-            status, response = http(ROUTES + "/ingestao/entregas", manager, keys[manager], raw, upload_headers)
-            require(status == 202 and response, "HTTP_INGESTION_NOT_ACCEPTED")
-            delivery = str(uuid.UUID(response["entregaId"]))
-            if recovery and not deliveries:
-                recovery_attempts = recovery["recover"](lambda query: sql_scalar(query, attempt), delivery, sha)
-            for _ in range(120 if population==1000 else 1800):
-                status, receipt = http(ROUTES + "/ingestao/entregas/" + delivery, manager, keys[manager])
-                if status == 429:
-                    time.sleep(4)
-                    continue
-                require(status == 200 and receipt, "HTTP_STATUS_UNAVAILABLE")
-                if receipt["status"] == "PROCESSADA":
-                    break
-                require(receipt["status"] not in ("REJEITADA", "QUARENTENA"), "PROCESSOR_REJECTED")
-                time.sleep(4)
-            else:
-                raise ValueError("PROCESSOR_TIMEOUT")
-            sql = f"""SELECT CONCAT(COUNT_BIG(*),'|',UPPER(CONVERT(varchar(64),
-                HASHBYTES('SHA2_256',STRING_AGG(CONVERT(nvarchar(max),po.codigo_pessoa_origem+NCHAR(10)),N'')
-                WITHIN GROUP (ORDER BY po.codigo_pessoa_origem COLLATE Latin1_General_100_BIN2)),2)))
-                FROM silver.pessoa_observacao po JOIN ingestao.lote l ON l.lote_id=po.lote_id
-                WHERE l.entrega_id='{delivery}';"""
-            require(sql_scalar(sql, attempt) == f"{expected}|{source_sha}", "SILVER_SOURCE_SET_DIVERGENCE")
-            sql = f"""SELECT COUNT_BIG(*) FROM ingestao.entrega e
-                JOIN ref.gestor g ON g.gestor_id=e.gestor_id
-                JOIN bronze.entrega_arquivo b ON b.entrega_id=e.entrega_id
-                WHERE e.entrega_id='{delivery}' AND g.codigo=N'{manager}'
-                AND e.status=N'PROCESSADA' AND e.payload_sha256=b.payload_sha256
-                AND UPPER(e.payload_sha256)='{sha}' AND e.bytes_recebidos={len(raw)}
-                AND b.tamanho_bytes=e.bytes_recebidos
-                AND EXISTS(SELECT 1 FROM ingestao.lote l WHERE l.entrega_id=e.entrega_id
-                GROUP BY l.entrega_id HAVING COUNT_BIG(*)=MAX(l.lote_total)
-                AND MIN(l.lote_seq)=1 AND MAX(l.lote_seq)=MAX(l.lote_total)
-                AND SUM(CASE WHEN l.status=N'PROCESSADO' THEN 1 ELSE 0 END)=COUNT_BIG(*));"""
-            require(sql_scalar(sql, attempt) == "1", "BRONZE_LINEAGE_DIVERGENCE")
-            # Same key and exact bytes must not create a second delivery or version.
-            for _ in range(30):
-                status, replay = http(ROUTES + "/ingestao/entregas", manager, keys[manager], raw, upload_headers)
-                if status != 429:
-                    break
-                time.sleep(2)
-            require(status == 202 and replay and str(uuid.UUID(replay["entregaId"])) == delivery,
-                    "HTTP_IDEMPOTENCY_DIVERGENCE")
-            with zipfile.ZipFile(path) as archive:
-                facts = len(archive.read("registros.jsonl").splitlines())
-            delivery_rows.append({**item, "deliveryId": delivery, "facts": facts})
+            if cohort:
+                from e2e_http_resources import ResourceWindow
+            with (ResourceWindow(root) if cohort else nullcontext()) as measured:
+                path = root / "ingestion" / f"wave-{wave:02}" / "delivery" / name
+                require(path.is_file() and not path.is_symlink() and path.stat().st_size == item["zipBytes"],
+                        "PACKAGE_SIZE_DRIFT")
+                raw = path.read_bytes()
+                require(hashlib.sha256(raw).hexdigest().upper() == sha, "PACKAGE_BYTES_DRIFT")
+                upload_headers = {"Idempotency-Key": "v9-1k-" + str(wave) + "-" + manager + "-" + sha[:18],
+                                  "Content-Type": "application/zip",
+                                  "Content-Disposition": "attachment; filename=" + name}
+                with (ResourceWindow(root) if cohort else nullcontext()) as submit:
+                    status, response = http(ROUTES + "/ingestao/entregas", manager, keys[manager], raw, upload_headers)
+                require(status == 202 and response, "HTTP_INGESTION_NOT_ACCEPTED")
+                delivery = str(uuid.UUID(response["entregaId"]))
+                if recovery and not deliveries:
+                    recovery_attempts = recovery["recover"](lambda query: sql_scalar(query, attempt), delivery, sha)
+                with (ResourceWindow(root) if cohort else nullcontext()) as processor:
+                    for _ in range(120 if population==1000 else 1800):
+                        status, receipt = http(ROUTES + "/ingestao/entregas/" + delivery, manager, keys[manager])
+                        if status == 429:
+                            time.sleep(4)
+                            continue
+                        require(status == 200 and receipt, "HTTP_STATUS_UNAVAILABLE")
+                        if receipt["status"] == "PROCESSADA":
+                            break
+                        require(receipt["status"] not in ("REJEITADA", "QUARENTENA"), "PROCESSOR_REJECTED")
+                        time.sleep(4)
+                    else:
+                        raise ValueError("PROCESSOR_TIMEOUT")
+                sql = f"""SELECT CONCAT(COUNT_BIG(*),'|',UPPER(CONVERT(varchar(64),
+                    HASHBYTES('SHA2_256',STRING_AGG(CONVERT(nvarchar(max),po.codigo_pessoa_origem+NCHAR(10)),N'')
+                    WITHIN GROUP (ORDER BY po.codigo_pessoa_origem COLLATE Latin1_General_100_BIN2)),2)))
+                    FROM silver.pessoa_observacao po JOIN ingestao.lote l ON l.lote_id=po.lote_id
+                    WHERE l.entrega_id='{delivery}';"""
+                observed_sources = sql_scalar(sql, attempt)
+                require(observed_sources == f"{expected}|{source_sha}", "SILVER_SOURCE_SET_DIVERGENCE")
+                sql = f"""SELECT COUNT_BIG(*) FROM ingestao.entrega e
+                    JOIN ref.gestor g ON g.gestor_id=e.gestor_id
+                    JOIN bronze.entrega_arquivo b ON b.entrega_id=e.entrega_id
+                    WHERE e.entrega_id='{delivery}' AND g.codigo=N'{manager}'
+                    AND e.status=N'PROCESSADA' AND e.payload_sha256=b.payload_sha256
+                    AND UPPER(e.payload_sha256)='{sha}' AND e.bytes_recebidos={len(raw)}
+                    AND b.tamanho_bytes=e.bytes_recebidos
+                    AND EXISTS(SELECT 1 FROM ingestao.lote l WHERE l.entrega_id=e.entrega_id
+                    GROUP BY l.entrega_id HAVING COUNT_BIG(*)=MAX(l.lote_total)
+                    AND MIN(l.lote_seq)=1 AND MAX(l.lote_seq)=MAX(l.lote_total)
+                    AND SUM(CASE WHEN l.status=N'PROCESSADO' THEN 1 ELSE 0 END)=COUNT_BIG(*));"""
+                require(sql_scalar(sql, attempt) == "1", "BRONZE_LINEAGE_DIVERGENCE")
+                # Same key and exact bytes must not create a second delivery or version.
+                for _ in range(30):
+                    status, replay = http(ROUTES + "/ingestao/entregas", manager, keys[manager], raw, upload_headers)
+                    if status != 429:
+                        break
+                    time.sleep(2)
+                require(status == 202 and replay and str(uuid.UUID(replay["entregaId"])) == delivery,
+                        "HTTP_IDEMPOTENCY_DIVERGENCE")
+                with zipfile.ZipFile(path) as archive:
+                    facts = len(archive.read("registros.jsonl").splitlines())
+                delivery_rows.append({**item, "deliveryId": delivery, "facts": facts})
+                if cohort:
+                    lots = sql_rows(f"""SELECT CONCAT((SELECT COUNT_BIG(*) FROM silver.pessoa_observacao p WHERE p.lote_id=l.lote_id),'|',
+                        (SELECT COUNT_BIG(*) FROM silver.registro_observacao r WHERE r.lote_id=l.lote_id))
+                        FROM ingestao.lote l WHERE l.entrega_id='{delivery}' ORDER BY l.lote_seq""", attempt)
+                    parts = [tuple(map(int, line.split("|"))) for line in lots]
+                    require(parts and all(len(row) == 2 for row in parts), "SQL_LOT_CENSUS")
+                    delivery_rows[-1].update(lotVersions=[row[0] for row in parts], lotRecords=[row[1] for row in parts],
+                                             sqlSourceDigest=observed_sources.split("|")[1].lower(),
+                                             replayId=replay["entregaId"], submit=submit.receipt(expected),
+                                             processor=processor.receipt(expected))
+            if cohort:
+                delivery_rows[-1]["metrics"] = measured.receipt(expected)
             observed += expected
             deliveries += 1
             # Rate-limit bucket is scoped per credential. No raw response is logged.
@@ -204,10 +228,15 @@ def ingest(root, attempt, population=1000, *, after_wave=None, receipt_dir=None)
     print(f"V9_E2E_HTTP_PROCESSOR_LINEAGE_PASS deliveries={deliveries} versions={observed}")
 
 
-def api(root):
+def api(root, *, cohort=False):
     rows = get_json(root / "sql-census.json")
-    oracle = get_json(root / "identity-receipt.json")
-    require(oracle["status"] == "PASS", "IDENTITY_ORACLE_REQUIRED")
+    if cohort:
+        from e2e_http_admission import admit
+        admit(os.environ, get_json(root.parent / "cohort-input.json"))
+        require(get_json(root.parent / "cohort-census.json")["matchedDistinctVersions"] == 23204, "COHORT_CENSUS_REQUIRED")
+    else:
+        oracle = get_json(root / "identity-receipt.json")
+        require(oracle["status"] == "PASS", "IDENTITY_ORACLE_REQUIRED")
     keys = credentials()
     # At least one actually published association without CPF and the
     # matching deterministic CPF reference. Use only SQL-census output.
@@ -248,7 +277,7 @@ def api(root):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("mode", choices=("ingest", "api"))
+    p.add_argument("mode", choices=("ingest", "api", "cohort-ingest", "cohort-api"))
     p.add_argument("--root", type=Path, required=True)
     a = p.parse_args()
     try:
@@ -259,8 +288,10 @@ def main():
         attempt = uuid.UUID(os.environ["JORNADA_V9_DEV_ATTEMPT"])
         if a.mode == "ingest":
             ingest(a.root, attempt)
+        elif a.mode == "cohort-ingest":
+            ingest(a.root, attempt, 10000, cohort=True)
         else:
-            api(a.root)
+            api(a.root, cohort=a.mode == "cohort-api")
     except (OSError, ValueError, KeyError, TypeError, StopIteration, subprocess.SubprocessError):
         raise SystemExit("V9_E2E_HTTP_OR_API_FAILED") from None
 

@@ -122,3 +122,17 @@ class Cohort10kTests(unittest.TestCase):
         del receipt["diagnostic"]["normalizedPublicationSha256"]
         with self.assertRaisesRegex(ValueError, "PUBLICATION"):
             cohort.validate(receipt, "c"*40, "123", "1")
+
+    def test_dedicated_dispatch_rejects_each_unbound_dimension(self):
+        from e2e_http_admission import admit
+        env = json.loads(Path(cohort.__file__).with_name("e2e-http-10k-admission.json").read_bytes())
+        env.update(GITHUB_SHA="a"*40, JORNADA_E2E_EXACT_SHA="a"*40, GITHUB_WORKFLOW_SHA="a"*40)
+        inputs = dict(inputFingerprint=cohort.INPUT_FINGERPRINT, originalVersionsDigest=cohort.VERSION_DIGEST,
+                      baseIdentities=10000, versions=23204)
+        admit(env, inputs)
+        for field in env:
+            with self.subTest(environment=field), self.assertRaises(ValueError):
+                admit({**env, field: "unauthorized"}, inputs)
+        for field in inputs:
+            with self.subTest(corpus=field), self.assertRaises(ValueError):
+                admit(env, {**inputs, field: "different"})

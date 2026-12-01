@@ -1,5 +1,14 @@
 name: Jornada DEV single physical FULL 1k
 description: Run the verified two-wave HTTP, SQL, Runner and oracle pipeline on a fresh DEV database.
+inputs:
+  cohort_10k:
+    description: 'Run the admitted integral HTTP cohort after the verified 1k chain'
+    required: false
+    default: 'false'
+outputs:
+  cohort_outcome:
+    description: 'Physical 10k chain outcome'
+    value: ${{ steps.cohort.outcome }}
 runs:
   using: composite
   steps:
@@ -157,6 +166,16 @@ runs:
         printf '%s\n' "$JORNADA_E2E_EXACT_SHA" > "$out/commit.txt"
         printf '%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$out/github-attempt.txt"
         echo 'V9_E2E_1K_PHYSICAL_NUCLEUS_PASS_NOT_INTEGRAL'
+    - name: Coorte HTTP com 10.000 pessoas-base após o 1k
+      if: success() && inputs.cohort_10k == 'true'
+      id: cohort
+      working-directory: Solution
+      shell: bash
+      env:
+        JORNADA_HTTP_COHORT_SEED: '355'
+        JORNADA_HTTP_COHORT_PROFILE: clean
+        JORNADA_E2E_HTTP_VOLUME_COUNT: '10000'
+      run: bash scripts/e2e-http-cohort-run.sh
     - name: Dispose SQL from this attempt
       if: always() && steps.reserve_sql.outcome == 'success'
       shell: bash

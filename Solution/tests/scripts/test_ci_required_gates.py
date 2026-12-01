@@ -373,7 +373,9 @@ class IntegralDevWorkflowTests(unittest.TestCase):
     def test_only_manual_dispatch_on_a_read_only_hosted_runner(self):
         self.assertEqual(list(self.workflow["on"]), ["workflow_dispatch"])
         inputs = self.workflow["on"]["workflow_dispatch"]["inputs"]
-        self.assertEqual(list(inputs), ["expected_sha"])
+        self.assertEqual(set(inputs), {"expected_sha", "http_cohort_10k"})
+        self.assertEqual(inputs["http_cohort_10k"]["type"], "boolean")
+        self.assertEqual(inputs["http_cohort_10k"]["default"], "false")
         self.assertEqual(inputs["expected_sha"]["required"], "true")
         self.assertEqual(self.workflow["permissions"], {"contents": "read"})
         job = self.workflow["jobs"]["dev-1k"]

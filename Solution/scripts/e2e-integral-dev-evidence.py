@@ -346,17 +346,19 @@ def main():
             {"requirement": requirement, "scope": scope, "sha": sha, "status": "BLOQUEADO", "reason": reason}
             for requirement, reason in entries
         )
+    nucleus = not failures and all(r["status"] == "PASS" for r in coverage if r.get("scope") != "integral")
+    integral = nucleus and all(r["status"] == "PASS" for r in coverage)
     receipt = {
         "sha": sha, "runId": os.environ["GITHUB_RUN_ID"], "attempt": os.environ["GITHUB_RUN_ATTEMPT"],
         "job": os.environ["GITHUB_JOB"], "ref": os.environ["GITHUB_REF"], "event": os.environ["GITHUB_EVENT_NAME"],
         "runUrl": f'https://github.com/{os.environ["GITHUB_REPOSITORY"]}/actions/runs/{os.environ["GITHUB_RUN_ID"]}/attempts/{os.environ["GITHUB_RUN_ATTEMPT"]}',
         "ibgePostFailure": ibge_post_failure(OUT),
         "steps": steps, "volumeReplayFailure": volume_replay_diagnostic(OUT), "measurements": measurements, "failedOrMissing": failures, "coverage": coverage,
-        "E2E_NUCLEO_PASS": False, "E2E_INTEGRAL_PASS": False,
+        "E2E_NUCLEO_PASS": nucleus, "E2E_INTEGRAL_PASS": integral,
     }
     (temp / "e2e-integral-dev.json").write_text(json.dumps(receipt, indent=2, ensure_ascii=False) + "\n")
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
-        print("## E2E V9 DEV\n\n**Núcleo e sistema integral: NÃO VALIDADOS.**\n", file=summary)
+        print(f"## E2E V9 DEV\n\nE2E_NUCLEO_PASS={nucleus}; E2E_INTEGRAL_PASS={integral}\n", file=summary)
         print("| Requisito | Resultado | Evidência ou bloqueio |", file=summary)
         print("| --- | --- | --- |", file=summary)
         for row in coverage:
@@ -364,7 +366,7 @@ def main():
             print(f'| {row["requirement"]} | {row["status"]} | {detail} |', file=summary)
         if failures:
             print("\nFalhas ou evidências ausentes: " + ", ".join(failures), file=summary)
-    return 1
+    return 0 if integral else 1
 
 
 if __name__ == "__main__":
