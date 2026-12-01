@@ -83,7 +83,7 @@ runs:
         root="$JORNADA_V9_E2E_PRIVATE_ROOT"
         run_cli() {
           dotnet run --no-build -c Release --no-launch-profile --project src/Jornada.Linkage.Runner -- --v9-dev-full-1k "$1" >"$root/runner-$1.log" 2>&1 || {
-            grep -E '^V9_DEV_E2E_FAILURE stage=[a-z-]+ type=[A-Za-z0-9_-]+ code=[A-Z0-9_]+$' "$root/runner-$1.log" || true
+            grep -E '^V9_DEV_E2E_FAILURE stage=([a-z-]|v9)+ type=[A-Za-z0-9_-]+ code=[A-Z0-9_]+$' "$root/runner-$1.log" || true
             grep -E '^V9_DEV_REPEAT_COUNTS fulls=[0-9]+ origins=[0-9]+ links=[0-9]+ people=[0-9]+$' "$root/runner-$1.log" || true
             grep -E '^V9_DEV_REPEAT_TRANSITIONS changedReferences=[0-9]+ newlyResolved=[0-9]+$' "$root/runner-$1.log" || true
             echo "V9_E2E_RUNNER_STAGE_FAILED_$1"; exit 1;
