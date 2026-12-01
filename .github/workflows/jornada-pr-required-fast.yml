@@ -222,6 +222,10 @@ jobs:
           # Protect the exact jornada-ci regression from TEST cohort API changes.
           dotnet test tests/Jornada.Tests/Jornada.Tests.csproj --no-build -c Release \
             --filter 'FullyQualifiedName~V9FellegiSunterAdaptiveCalibrationAdapterTests.Source_recall_uses_eligible_observations_and_oracle_gold_collapses_duplicate_identity'
+          dotnet test tests/Jornada.Tests/Jornada.Tests.csproj --no-build -c Release \
+            --filter 'FullyQualifiedName~DeliveryQuotaHttpTests|FullyQualifiedName~ApiRateLimitingTests|FullyQualifiedName~ResultadoDelegationTests'
+          PYTHONPATH=../Produtos/ApoioSecretarias python3 -m unittest discover \
+            -s ../Produtos/ApoioSecretarias/testes -p test_http_retry.py
           # C# execution proof that TEST/VALIDATION FS grouping stay isolated.
           dotnet test tests/Jornada.Tests/Jornada.Tests.csproj --no-build -c Release \
             --filter 'FullyQualifiedName~V9BlindIncrementalIdentityGroupingTests'
