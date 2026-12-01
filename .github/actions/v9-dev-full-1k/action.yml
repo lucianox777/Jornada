@@ -102,6 +102,10 @@ runs:
         export BronzeStorage__Provider=FileSystem
         export BronzeStorage__RootPath="$root/bronze"
         export IngestionStaging__RootPath="$root/staging"
+        export JORNADA_E2E_PROVE_POISON=true
+        export Processor__MaxProcessingAttempts=2
+        export Processor__RetryBaseSeconds=1
+        export Processor__RetryMaxSeconds=1
         export Processor__PollingMilliseconds=100
         export SemiblindIdentitySearch__Enabled=false
         trap 'result=$?; chain_stop || exit 32; exit "$result"' EXIT
@@ -126,7 +130,9 @@ runs:
         chain_listener "$resultado" 5089
         python3 scripts/v9-e2e-1k-http.py ingest --root "$root/fixture"
         cp "$root/fixture/http-lineage.json" "$root/http-lineage.json"
+        python3 scripts/v9-e2e-1k-progressive-states.py before "$root/fixture"
         run_cli full
+        python3 scripts/v9-e2e-1k-progressive-states.py after "$root/fixture"
         python3 scripts/v9-e2e-1k-membership-oracle.py --root "$root"
         echo 'V9_E2E_FULL_PUBLICATION_PASS_NOT_INTEGRAL'
         python3 scripts/v9-e2e-1k-identity-census.py \
@@ -143,7 +149,7 @@ runs:
         # Explicit allowlist of aggregate files only. Never upload the private root.
         out="$RUNNER_TEMP/v9-e2e-1k-aggregate"
         mkdir -m 700 "$out"
-        cp "$root/selection/winner-pin-receipt.json" "$root/http-lineage.json" "$root/runner-receipt.json" "$root/identity-receipt.json" "$root/fixture/api-receipt.json" "$root/fixture/factual-receipt.json" "$root/fixture/system-api-receipt.json" "$root/fixture/person-census-receipt.json" "$root/membership-receipt.json" "$root/scalar-receipt.json" "$root/actual-graph-receipt.json" "$root/fn-receipt.json" "$root/nucleus-receipt.json" "$out/"
+        cp "$root/selection/winner-pin-receipt.json" "$root/http-lineage.json" "$root/runner-receipt.json" "$root/identity-receipt.json" "$root/fixture/api-receipt.json" "$root/fixture/factual-receipt.json" "$root/fixture/system-api-receipt.json" "$root/fixture/person-census-receipt.json" "$root/fixture/progressive-state-receipt.json" "$root/membership-receipt.json" "$root/scalar-receipt.json" "$root/actual-graph-receipt.json" "$root/fn-receipt.json" "$root/nucleus-receipt.json" "$out/"
         printf '%s\n' "$JORNADA_E2E_EXACT_SHA" > "$out/commit.txt"
         printf '%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$out/github-attempt.txt"
         echo 'V9_E2E_1K_PHYSICAL_NUCLEUS_PASS_NOT_INTEGRAL'

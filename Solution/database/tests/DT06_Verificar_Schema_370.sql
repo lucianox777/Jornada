@@ -2,7 +2,7 @@
 SET NOCOUNT ON;
 IF OBJECT_ID(N'jornada.schema_migration',N'U') IS NULL
     THROW 51366, 'DT06: ledger ausente.', 1;
-IF (SELECT COUNT(*) FROM jornada.schema_migration) <> 78
+IF (SELECT COUNT(*) FROM jornada.schema_migration) <> 79
     THROW 51367, 'DT06: conjunto de migrations incompleto ou inesperado.', 1;
 IF (SELECT COUNT(*) FROM jornada.schema_migration WHERE migration_name IN (
         N'migrations/20261129_DT10_Vigencia_Cadastral.sql',
@@ -12,6 +12,9 @@ IF NOT EXISTS (SELECT 1 FROM jornada.schema_migration WHERE migration_name=N'mig
     OR OBJECT_ID(N'ingestao.entrega_chave_reenvio', N'U') IS NULL
     OR NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'ingestao.entrega') AND name=N'IX_entrega_gestor_sha_recebido')
     THROW 51367, 'DT06: estrutura de reenvio da Entrega D8 ausente.', 1;
+IF OBJECT_ID(N'ingestao.sp_autorizar_recuperacao_poison_dev',N'P') IS NULL
+    OR OBJECT_ID(N'ingestao.lote_recuperacao',N'U') IS NULL
+    THROW 51367, 'DT06: recuperação governada ausente.', 1;
 IF EXISTS(SELECT 1 FROM jornada.schema_migration WHERE LEN(sha256)<>64 OR sha256 LIKE '%[^0-9a-f]%')
     THROW 51368, 'DT06: checksum inválido.', 1;
 IF COALESCE(CONVERT(nvarchar(32),(SELECT value FROM sys.extended_properties WHERE class=0 AND name=N'Jornada.SolutionSchema')),N'') <> N'3.70'
