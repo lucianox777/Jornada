@@ -220,6 +220,20 @@ def progressive_states(directory, sha, run, attempt):
             return {}
     return {"origins": origins, "before": before, "after": after}
 
+
+def repeated_full(directory, sha):
+    repeat = read(directory / "repeat-receipt.json")
+    runner = read(directory / "runner-receipt.json")
+    lineage = read(directory / "http-lineage.json")
+    if (repeat.get("schema") != "V9_DEV_1K_REPEAT" or repeat.get("commit") != sha
+            or repeat.get("attempt") != lineage.get("attempt") or not repeat.get("firstRunId")
+            or repeat["firstRunId"] != runner.get("runId") or not repeat.get("secondRunId")
+            or repeat["firstRunId"] == repeat["secondRunId"] or repeat.get("winnerSha256") != runner.get("winnerSha256")
+            or repeat.get("eligible") != runner.get("eligible") or repeat.get("fulls") != 2
+            or any(repeat.get(k) != 0 for k in ("origins", "links", "people"))):
+        return {}
+    return {"physicalFulls": 2, "eligible": repeat["eligible"], "currentStateDifferences": 0}
+
 def main():
     temp = Path(os.environ["RUNNER_TEMP"])
     sha = os.environ["GITHUB_SHA"]
@@ -232,6 +246,7 @@ def main():
             temp / "v9-e2e-1k-aggregate", sha, os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_RUN_ATTEMPT"])
         measurements["progressiveStates"] = progressive_states(
             temp / "v9-e2e-1k-aggregate", sha, os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_RUN_ATTEMPT"])
+        measurements["repeatedFull1k"] = repeated_full(temp / "v9-e2e-1k-aggregate", sha)
         if not all(measurements.values()):
             failures.append("Recibo físico ausente ou incompatível. Conferir os componentes sem valores.")
     except (ValueError, OSError, TypeError, AttributeError):
@@ -263,6 +278,8 @@ def main():
         ("ZIP sintético determinístico do Apoio sem envio", ("APOIO",), None),
         ("Estados por origem em Gold, Serving e consulta de Pessoa antes e depois do FULL",
          ("CUSTODY", "FULL_1K"), "progressiveStates"),
+        ("Segundo FULL físico e estabilidade de origens, vínculos e pessoas na mesma base",
+         ("CUSTODY", "FULL_1K"), "repeatedFull1k"),
     ]
     coverage = []
     for requirement, gates, measurement in verified:
@@ -276,8 +293,6 @@ def main():
 
     blocked = {
         "nucleo": [
-            ("FULL repetido e paridade de publicações na mesma base",
-             "Provar o segundo FULL com a cadeia de custódia e a população originais."),
             ("10k em dez entregas de 1k e métricas de desempenho",
              "#1851: depende da prova funcional V9 1k."),
         ],
