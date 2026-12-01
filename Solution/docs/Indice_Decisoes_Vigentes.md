@@ -1,3 +1,5 @@
+> **01/12 — [escala do E2E HTTP por pessoa-base completa](Decisao_GOV_V9_E2E_HTTP_Coorte_10k_20261201.md).** Na §4.3, o corpus comparável tem 10.000 bases, 23.204 versões e oito entregas nas duas ondas. Prevalece sobre a antiga exigência de dez ZIPs de 1k.
+
 > **30/11, 23h05 BRT — [finalidade, compartilhamento e prontidão por implantação](Governanca_Finalidade_Acesso.md).** Decisão arquitetural da #503 superada; capacidade interna na #1968 após o aceite integral. A decisão preserva as exigências de HML e distingue a RC sintética da autorização institucional para produção.
 
 > **30/11, 20h15 BRT — [emenda ao §9.f e prioridades de produto](Decisao_GOV_V9_Mandato_4_2_Autonomia_20261130.md#decisão-do-po-de-3011-às-20h15-brt-sobre-isolamento-entre-cadeias).** Isolamento interno em DEV descartável recebe tratamento localizado nas condições aprovadas. HTTP 429 entra no caminho crítico (#1965); a renomeação do Apoio sucede o aceite integral (#1966).

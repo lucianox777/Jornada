@@ -1,3 +1,5 @@
+> **01/12 — [escala do E2E HTTP por pessoa-base completa](Decisao_GOV_V9_E2E_HTTP_Coorte_10k_20261201.md).** Na §4.3, o corpus comparável tem 10.000 bases, 23.204 versões e oito entregas nas duas ondas. Prevalece sobre a antiga exigência de dez ZIPs de 1k.
+
 # V9 — relatório único do ensaio funcional 10k (25/11/2026)
 
 **Estado: EM EXECUÇÃO POR ETAPAS; NÃO CONCLUÍDO.** Autoridade: PO, instrução geral de 25/11/2026, GOV-DOC-01. PR #1940; #1851/#1926/#1931/#1228. Nenhuma mudança no vencedor #38, S4b(i), parâmetros, algoritmo, DT-15, ativação, HML/PROD. Nova ciência somente workflow manual com manifesto LOCKED.

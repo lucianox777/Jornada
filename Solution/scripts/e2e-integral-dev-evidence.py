@@ -234,6 +234,26 @@ def repeated_full(directory, sha):
         return {}
     return {"physicalFulls": 2, "eligible": repeat["eligible"], "currentStateDifferences": 0}
 
+def cohort_coverage(temp, sha, run, attempt):
+    title = "10.000 pessoas-base completas, 23.204 versões, duas ondas HTTP e métricas por entrega e etapa"
+    row = dict(requirement=title, scope="nucleo", sha=sha, status="BLOQUEADO",
+               reason="#1851: falta a prova HTTP da coorte seed 355 nesta tentativa.")
+    if os.environ.get("HTTP_COHORT_10K_STEP") != "success":
+        return row, {}
+    spec = importlib.util.spec_from_file_location("e2e_http_cohort", Path(__file__).with_name("e2e_http_cohort.py"))
+    cohort = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cohort)
+    try:
+        receipt = cohort.validate(read(temp / "http-cohort-10k.json"), sha, run, attempt)
+    except (ValueError, KeyError, TypeError, AttributeError, OSError, OverflowError):
+        row.update(status="NAO_VALIDADO", reason="O recibo da etapa 10k diverge do contrato da coorte.")
+        return row, {}
+    row.update(status="PASS", reason=None, measurement="httpCohort10k", steps={"HTTP_COHORT_10K": "success"})
+    summary = {"baseIdentities": receipt["baseIdentities"], "versions": receipt["matchedDistinctVersions"],
+               "deliveries": len(receipt["deliveries"]), "durationMs": receipt["durationMs"]}
+    return row, summary
+
+
 def main():
     temp = Path(os.environ["RUNNER_TEMP"])
     sha = os.environ["GITHUB_SHA"]
@@ -291,11 +311,11 @@ def main():
             "reason": None if passed else "Etapa incompleta, negativa ou sem recibo físico compatível.",
         })
 
+    cohort_row, cohort_summary = cohort_coverage(temp, sha, os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_RUN_ATTEMPT"])
+    coverage.append(cohort_row)
+    if cohort_summary:
+        measurements["httpCohort10k"] = cohort_summary
     blocked = {
-        "nucleo": [
-            ("10k em dez entregas de 1k e métricas de desempenho",
-             "#1851: depende da prova funcional V9 1k."),
-        ],
         "integral": [
             ("Busca semicega DEV habilitada: Top 5, Nenhum destes, busca completa/incompleta, "
              "passes seletivos, fan-out/timeout sem truncamento",
