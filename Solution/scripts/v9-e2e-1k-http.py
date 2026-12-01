@@ -66,7 +66,7 @@ def http(route, manager=None, key=None, data=None, extra=None):
         return exc.code, None
 
 
-def sql_scalar(query, attempt):
+def sql_rows(query, attempt):
     db = "JornadaV9Dev_" + attempt.hex
     container = "v9-probe-sql-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]
     require(re.fullmatch(r"v9-probe-sql-[0-9]+-[0-9]+", container), "CI_CONTAINER_INVALID")
@@ -75,7 +75,11 @@ def sql_scalar(query, attempt):
         'SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -I -S localhost -U sa -C -b -W -h -1 -d "$1" -Q "$2"',
         "sh", db, "SET NOCOUNT ON; " + query], capture_output=True, text=True, timeout=120)
     require(completed.returncode == 0, "SQL_LINEAGE_QUERY_FAILED")
-    lines = [x.strip() for x in completed.stdout.splitlines() if x.strip()]
+    return [x.strip() for x in completed.stdout.splitlines() if x.strip()]
+
+
+def sql_scalar(query, attempt):
+    lines = sql_rows(query, attempt)
     require(len(lines) == 1, "SQL_LINEAGE_SCALAR_INVALID")
     return lines[0]
 

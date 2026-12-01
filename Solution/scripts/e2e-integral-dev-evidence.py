@@ -204,6 +204,22 @@ def single_full_summary(directory, sha, run_id, attempt):
             "baseIdentities": 1000, "physicalFulls": 1, "recoveredPoisonAttempts": 2, "custodyArtifactId": 15076996165}
 
 
+
+def progressive_states(directory, sha, run, attempt):
+    proof = read(directory / "progressive-state-receipt.json")
+    if (proof.get("schema") != "V9_DEV_1K_PROGRESSIVE_STATES" or proof.get("sha") != sha
+            or proof.get("githubRun") != run or proof.get("attempt") != attempt or proof.get("managers") != 4):
+        return {}
+    origins = proof.get("origins")
+    before, after = proof.get("before"), proof.get("after")
+    if type(origins) is not int or origins < 1000:
+        return {}
+    for counts, required in ((before, {"PROVISORIA", "REFERENCIA"}), (after, {"INDEFINIDA", "REFERENCIA"})):
+        if (not isinstance(counts, dict) or not required <= counts.keys() <= {"PROVISORIA", "REFERENCIA", "INDEFINIDA"}
+                or not all(type(n) is int and n > 0 for n in counts.values()) or sum(counts.values()) != origins):
+            return {}
+    return {"origins": origins, "before": before, "after": after}
+
 def main():
     temp = Path(os.environ["RUNNER_TEMP"])
     sha = os.environ["GITHUB_SHA"]
@@ -213,6 +229,8 @@ def main():
     try:
         measurements = inspect_run(OUT, sha)
         measurements["singleFull1k"] = single_full_summary(
+            temp / "v9-e2e-1k-aggregate", sha, os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_RUN_ATTEMPT"])
+        measurements["progressiveStates"] = progressive_states(
             temp / "v9-e2e-1k-aggregate", sha, os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_RUN_ATTEMPT"])
         if not all(measurements.values()):
             failures.append("Recibo físico ausente ou incompatível. Conferir os componentes sem valores.")
@@ -243,6 +261,8 @@ def main():
         ("Duas ondas HTTP, FULL V9, publicação, oráculos e APIs na mesma base DEV de 1k",
          ("CUSTODY", "FULL_1K"), "singleFull1k"),
         ("ZIP sintético determinístico do Apoio sem envio", ("APOIO",), None),
+        ("Estados por origem em Gold, Serving e consulta de Pessoa antes e depois do FULL",
+         ("CUSTODY", "FULL_1K"), "progressiveStates"),
     ]
     coverage = []
     for requirement, gates, measurement in verified:
@@ -256,10 +276,8 @@ def main():
 
     blocked = {
         "nucleo": [
-            ("Estados PROVISORIA, REFERENCIA e INDEFINIDA e consultas às APIs no corte",
-             "Confrontar o resultado por estado e por observação nos casos exigidos do núcleo."),
-            ("Reprocessamento, concorrência e rollback após falha intermediária",
-             "#1851: faltam as provas do Runner na cadeia de ingestão."),
+            ("FULL repetido e paridade de publicações na mesma base",
+             "Provar o segundo FULL com a cadeia de custódia e a população originais."),
             ("10k em dez entregas de 1k e métricas de desempenho",
              "#1851: depende da prova funcional V9 1k."),
         ],

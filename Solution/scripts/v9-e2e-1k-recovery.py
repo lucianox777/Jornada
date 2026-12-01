@@ -40,6 +40,12 @@ def recover(sql, delivery, sha):
     check(sql("BEGIN TRY " + command.replace(sha, wrong_sha) +
               " SELECT 0; END TRY BEGIN CATCH SELECT ERROR_NUMBER(); END CATCH;") == "52993",
           "RECOVERY_WRONG_HASH_ACCEPTED")
+    for terminal in ("QUARENTENA", "REJEITADO"):
+        probe = (f"BEGIN TRANSACTION; UPDATE ingestao.lote SET status='{terminal}' WHERE lote_id='{lot}'; "
+                 "BEGIN TRY " + command + " ROLLBACK TRANSACTION; SELECT 0; END TRY "
+                 "BEGIN CATCH DECLARE @err INT=ERROR_NUMBER(); "
+                 "IF XACT_STATE()<>0 ROLLBACK TRANSACTION; SELECT @err; END CATCH;")
+        check(sql(probe) == "52994", "RECOVERY_TERMINAL_STATE_ACCEPTED")
     sql("BEGIN TRANSACTION; " + command + " ROLLBACK TRANSACTION; SELECT 1;")
     check(sql(f"SELECT COUNT(*) FROM ingestao.lote_recuperacao WHERE lote_id='{lot}';") == "0",
           "RECOVERY_AUDIT_NOT_ROLLED_BACK")
