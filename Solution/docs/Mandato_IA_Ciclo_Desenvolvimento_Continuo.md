@@ -140,6 +140,8 @@ Retomadas após encerramento de sessão, falha operacional ou esgotamento de cr�
 
 Verificar a disponibilidade do CLI com `gh --version` e a autenticação com `gh auth status`, preservando credenciais. Preferir git e gh no terminal. Consultar o GitHub por SHA, PR, run, tentativa e gate pertinentes, usando filtros JSON e jq. Evitar consultas repetidas por MCP, navegador ou chamadas ao modelo quando o terminal já fornecer a resposta.
 
+**Complemento decidido pelo PO em 01/12/2026.** Após cada push, aguardar os checks rápidos obrigatórios por até cinco minutos, preferencialmente pelo `gh` no terminal, sem polling pelo modelo. Se o prazo terminar com checks pendentes, executar somente trabalho independente autorizado. Ao esgotá-lo, registrar checkpoint e encerrar o ciclo. Para execuções longas, segue vigente a regra de registrar o estado e encerrar quando se esgotar o trabalho independente.
+
 Enquanto a CI executa, avançar apenas trabalho independente autorizado. Quando ele se esgotar, registrar no checkpoint o SHA, a execução pendente e o próximo passo e encerrar o ciclo, deixando o GitHub Actions executar. Usar o watchdog e o Diagnostics existentes; não criar monitores paralelos. Em falha, consultar primeiro o job e a etapa reprovados e ler apenas o trecho necessário dos logs; ampliar a investigação se as evidências exigirem. Preservar a confidencialidade e as evidências históricas.
 
 Respostas operacionais têm até dez linhas, salvo decisão reservada ao PO, falha relevante ou relatório obrigatório. Permanecem integrais os gates, a cobertura dos testes, os critérios estatísticos, a segurança, a custódia, a autonomia delegada e a GOV-DOC-01.

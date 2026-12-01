@@ -87,6 +87,7 @@
       "Jornada.Pipeline.Coordination",
       "Jornada.Contracts",
       "Jornada.Api",
+      "Jornada.Resultado.Api",
       "Jornada.Processor.Worker",
       "Jornada.Ingestion",
       "Jornada.Linkage.Parameters.Worker",
