@@ -12,6 +12,16 @@ public static partial class V9DevE2EFullCommand
     private static async Task VerifyRepeatedFullAsync(string root, IConfiguration config, OperationalSqlAdapter sql,
         Guid attempt, Guid modelId, long total, long eligible)
     {
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        var phaseTimes = new Dictionary<string, long>(StringComparer.Ordinal);
+        void Enter(string next)
+        {
+            phaseTimes[stage] = phaseTimes.GetValueOrDefault(stage) + timer.ElapsedMilliseconds;
+            stage = next;
+            timer.Restart();
+        }
+
+        Enter("repeat-first-receipt");
         using var receipt = JsonDocument.Parse(await ReadPrivateAsync(root, "nucleus-receipt.json"));
         var first = receipt.RootElement;
         var prior = first.GetProperty("runId").GetGuid();
@@ -21,6 +31,7 @@ public static partial class V9DevE2EFullCommand
             || !first.GetProperty("E2E_NUCLEO_PASS").GetBoolean() || first.GetProperty("E2E_INTEGRAL_PASS").GetBoolean())
             throw new InvalidDataException("RUNNER_V9_REPEAT_FIRST_RECEIPT_REQUIRED");
 
+        Enter("repeat-open");
         await using var conn = await sql.OpenAsync(CancellationToken.None);
         await V9DisposableAttemptDatabase.VerifyAsync(conn, attempt, CancellationToken.None);
         await using var before = new SqlCommand("""
@@ -52,23 +63,28 @@ public static partial class V9DevE2EFullCommand
             CREATE UNIQUE CLUSTERED INDEX ix_vinc ON #vinculos(pessoa_observacao_id);
             CREATE UNIQUE CLUSTERED INDEX ix_pes ON #pessoas(pessoa_uuid);
             """;
+        Enter("repeat-verify-frame");
         await before.ExecuteNonQueryAsync();
+        Enter("repeat-snapshot");
         await using (var snapshot = new SqlCommand(snapshots, conn))
             await snapshot.ExecuteNonQueryAsync();
 
         var output = Path.Combine(root, "repeat-1k");
         if (Directory.Exists(output)) throw new InvalidDataException("RUNNER_V9_REPEAT_RECEIPT_EXISTS");
         Directory.CreateDirectory(output);
+        Enter("repeat-scorer");
         var scorer = await V9ControlledDevCohortScorer.CreateAsync(config, sql, attempt, CancellationToken.None,
             effectiveEnvironment: "Development");
         var runner = CreateFullRunner(config, sql, scorer, Directory.CreateDirectory(Path.Combine(output, "runner-storage")).FullName);
         var request = new ProbabilisticLinkageRunRequest(LinkageRunType.FULL, 9, null, null, null,
             100, 1, null, "V9_DEV_E2E_FULL_1K", "AFTER_VERIFIED_FIRST_FULL", Guid.NewGuid(), true);
+        runner.DevPhaseObserver = phase => Enter("repeat-" + phase);
         var second = await runner.RunV9ControlledDevAsync(request, attempt, CancellationToken.None);
         if (second.RunId == prior || second.Status != LinkageRunStatus.PUBLICADO || second.Elegiveis != eligible
             || second.Avaliados != eligible)
             throw new InvalidDataException("RUNNER_V9_REPEAT_PUBLICATION");
 
+        Enter("repeat-compare");
         await using var compare = new SqlCommand("""
             SELECT
                 (SELECT COUNT_BIG(*) FROM identidade.linkage_run WHERE status=N'PUBLICADO'),
@@ -107,9 +123,10 @@ public static partial class V9DevE2EFullCommand
             $"V9_DEV_REPEAT_TRANSITIONS changedReferences={reader.GetInt64(4)} newlyResolved={reader.GetInt64(5)}"));
         if (fulls != 2 || origins != 0 || links != 0 || people != 0)
             throw new InvalidDataException("RUNNER_V9_REPEAT_MATERIALIZED_DIVERGENCE");
+        Enter("repeat-receipt");
         await WriteNewAsync(root, "repeat-receipt.json", JsonSerializer.Serialize(new {
             schema = "V9_DEV_1K_REPEAT", commit = sha, attempt, firstRunId = prior, secondRunId = second.RunId,
-            fulls, origins, links, people, eligible, winnerSha256 = Winner
+            fulls, origins, links, people, eligible, winnerSha256 = Winner, phaseElapsedMs = phaseTimes
         }));
     }
 }
