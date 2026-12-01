@@ -1,3 +1,5 @@
+> **01/12, 00h20 BRT — [pré-registro de recall operacional na cadeia HTTP → Gold](Pre_Registro_V8_Recall_Operacional_HTTP_20261201.md).** O PO priorizou a avaliação após E2E_INTEGRAL_PASS, antes das #1968 e #1966. Critérios propostos aguardam aprovação expressa antes de gerar massas ou executar as matrizes. A política oficial continua S4b(i).
+
 # Regime de execução por ciclos — plano PO v8, modo chat (26/11/2026)
 
 > **Precedência de 26/11/2026.** O [mandato de execução contínua](Decisao_GOV_V9_Mandato_E2E_Continuo_20261126.md) substitui neste regime os trechos incompatíveis sobre executor, continuidade entre ciclos sem nova mensagem, escalada por defeito e limites expressamente modificados no anexo. Os critérios de aceitação e os demais controles continuam aplicáveis.

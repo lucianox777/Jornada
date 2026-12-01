@@ -1,3 +1,5 @@
+> **01/12, 00h20 BRT — [pré-registro de recall operacional na cadeia HTTP → Gold](Pre_Registro_V8_Recall_Operacional_HTTP_20261201.md).** O PO priorizou a avaliação após E2E_INTEGRAL_PASS, antes das #1968 e #1966. Critérios propostos aguardam aprovação expressa antes de gerar massas ou executar as matrizes. A política oficial continua S4b(i).
+
 > **30/11 — [censo de identidade HTTP 1k e recuperação após POISON em produção](Reconciliacao_Identidade_HTTP_1k_20261130.md).** A #1972 é bloqueio de produção. O percentual de origens INDEFINIDAS é indicador diagnóstico na §4.3.
 
 > **30/11, 23h05 BRT — [finalidade, compartilhamento e prontidão por implantação](Governanca_Finalidade_Acesso.md).** Decisão arquitetural da #503 superada; capacidade interna na #1968 após o aceite integral. A decisão preserva as exigências de HML e distingue a RC sintética da autorização institucional para produção.

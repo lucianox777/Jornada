@@ -1,3 +1,5 @@
+> **01/12, 00h20 BRT — [pré-registro de recall operacional na cadeia HTTP → Gold](Pre_Registro_V8_Recall_Operacional_HTTP_20261201.md).** O PO priorizou a avaliação após E2E_INTEGRAL_PASS, antes das #1968 e #1966. Critérios propostos aguardam aprovação expressa antes de gerar massas ou executar as matrizes. A política oficial continua S4b(i).
+
 # Jornada V9 — plano de ação PO v8 consolidado (25/11/2026)
 
 **ID:** GOV-V9-PLANO-PO-V8-20261125. **Autoridade:** Product Owner, aprovação expressa "Aprovado continue" após avaliação técnica do plano v7 e recomendação de consolidação v8. **Estado:** DECIDIDO; implementação/validação/integração pendentes. GOV-DOC-01. Substitui os roteiros operacionais v4/v5/v6 e mensagens avulsas de execução; decisões arquiteturais, funcionais, estatísticas, segurança e governança permanecem salvo alteração expressa neste documento. Não revoga os contratos congelados. v6 e aditivos ficam históricos quanto ao roteiro, com seus requisitos não revogados preservados. Objetivo: decisão PO sobre S4b após FULL 10k e massas com família, sem decidir nova política.

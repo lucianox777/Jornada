@@ -1,3 +1,5 @@
+> **01/12, 00h20 BRT — [pré-registro de recall operacional na cadeia HTTP → Gold](Pre_Registro_V8_Recall_Operacional_HTTP_20261201.md).** O PO priorizou a avaliação após E2E_INTEGRAL_PASS, antes das #1968 e #1966. Critérios propostos aguardam aprovação expressa antes de gerar massas ou executar as matrizes. A política oficial continua S4b(i).
+
 # Jornada V9 — emenda familiar ao plano PO v8 (25/11/2026)
 
 **ID:** GOV-V9-PLANO-PO-V8-EMENDA-FAMILIA-20261125. **Autoridade:** Product Owner, resposta expressa “Concordo com vc, siga seu plano” à avaliação de 25/11/2026 da proposta de 20h30. **Estado:** DECIDIDO; implementação, validação e integração pendentes. GOV-DOC-01. Prevalece sobre os trechos incompatíveis do [v8](Decisao_GOV_V9_Plano_PO_V8_20261125.md), [contrato 10k](Plano_V9_Fase4_10k_20261125.md) e pré-registro anterior, sem revogar demais decisões. Não abre nova frente antes de A.
