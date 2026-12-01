@@ -5,6 +5,7 @@ No identity-level material or credentials are printed or uploaded.
 import argparse
 import hashlib
 import json
+import runpy
 import os
 from pathlib import Path
 import re
@@ -104,6 +105,14 @@ def ingest(root, attempt, population=1000, *, after_wave=None, receipt_dir=None)
     observed = 0
     deliveries = 0
     delivery_rows = []
+    recovery = None
+    recovery_attempts = 0
+    if os.environ.get("JORNADA_E2E_PROVE_POISON") == "true":
+        require(population == 1000 and os.environ.get("GITHUB_ACTIONS") == "true"
+                and os.environ.get("JORNADA_RUNTIME_MODE") == "DEV"
+                and os.environ.get("JORNADA_E2E_V9_DEV_FULL") == "true", "RECOVERY_ADMISSION")
+        recovery = runpy.run_path(str(Path(__file__).with_name("v9-e2e-1k-recovery.py")))
+        recovery["install_fault"](lambda query: sql_scalar(query, attempt))
     for group in pre["packagesByWave"]:
         wave = group["wave"]
         for item in group["packages"]:
@@ -126,6 +135,8 @@ def ingest(root, attempt, population=1000, *, after_wave=None, receipt_dir=None)
             status, response = http(ROUTES + "/ingestao/entregas", manager, keys[manager], raw, upload_headers)
             require(status == 202 and response, "HTTP_INGESTION_NOT_ACCEPTED")
             delivery = str(uuid.UUID(response["entregaId"]))
+            if recovery and not deliveries:
+                recovery_attempts = recovery["recover"](lambda query: sql_scalar(query, attempt), delivery, sha)
             for _ in range(120 if population==1000 else 1800):
                 status, receipt = http(ROUTES + "/ingestao/entregas/" + delivery, manager, keys[manager])
                 if status == 429:
@@ -184,7 +195,7 @@ def ingest(root, attempt, population=1000, *, after_wave=None, receipt_dir=None)
     with (destination / "http-lineage.json").open("x", encoding="utf-8") as output:
         json.dump({"schema": "V9_E2E_1K_HTTP_LINEAGE_V1", "status": "PASS",
                    "attempt": str(attempt), "sourceVersions": observed, "deliveries": deliveries,
-                   "sameKeyReplayDeliveries": deliveries,
+                   "sameKeyReplayDeliveries": deliveries, "recoveredPoisonAttempts": recovery_attempts,
                    "preflightSha256": hashlib.sha256(preflight_path.read_bytes()).hexdigest()}, output)
     print(f"V9_E2E_HTTP_PROCESSOR_LINEAGE_PASS deliveries={deliveries} versions={observed}")
 

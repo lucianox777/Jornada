@@ -197,10 +197,11 @@ def single_full_summary(directory, sha, run_id, attempt):
             or pin.get("winnerSha256") != "6655a82cdda7f46f95896ce0a9abe26cc17ff290665a8347adb1a13683ec68ee"
             or runner.get("winnerSha256") != pin["winnerSha256"]
             or lineage.get("deliveries") != 8 or lineage.get("sameKeyReplayDeliveries") != 8
+            or lineage.get("recoveredPoisonAttempts") != 2
             or type(lineage.get("sourceVersions")) is not int or lineage["sourceVersions"] < 1000):
         return {}
     return {"deliveries": 8, "sourceVersions": lineage["sourceVersions"],
-            "baseIdentities": 1000, "physicalFulls": 1, "custodyArtifactId": 15076996165}
+            "baseIdentities": 1000, "physicalFulls": 1, "recoveredPoisonAttempts": 2, "custodyArtifactId": 15076996165}
 
 
 def main():

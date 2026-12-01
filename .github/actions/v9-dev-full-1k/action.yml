@@ -102,6 +102,10 @@ runs:
         export BronzeStorage__Provider=FileSystem
         export BronzeStorage__RootPath="$root/bronze"
         export IngestionStaging__RootPath="$root/staging"
+        export JORNADA_E2E_PROVE_POISON=true
+        export Processor__MaxProcessingAttempts=2
+        export Processor__RetryBaseSeconds=1
+        export Processor__RetryMaxSeconds=1
         export Processor__PollingMilliseconds=100
         export SemiblindIdentitySearch__Enabled=false
         trap 'result=$?; chain_stop || exit 32; exit "$result"' EXIT
