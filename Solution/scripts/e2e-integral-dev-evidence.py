@@ -229,6 +229,7 @@ def repeated_full(directory, sha):
             or repeat.get("attempt") != lineage.get("attempt") or not repeat.get("firstRunId")
             or repeat["firstRunId"] != runner.get("runId") or not repeat.get("secondRunId")
             or repeat["firstRunId"] == repeat["secondRunId"] or repeat.get("winnerSha256") != runner.get("winnerSha256")
+            or repeat.get("bidirectionalNegativeControl") is not True or repeat.get("comparisonBudgetSeconds") != 30
             or repeat.get("eligible") != runner.get("eligible") or repeat.get("fulls") != 2
             or any(repeat.get(k) != 0 for k in ("origins", "links", "people"))):
         return {}
