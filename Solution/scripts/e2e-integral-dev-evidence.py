@@ -94,6 +94,26 @@ def verify_delivery_replays(directory, detail):
             and pipeline.get("sameManagerShaReplaySameEntrega") is True)
 
 
+def disabled_search_verified(semiblind, sha, config):
+    if (semiblind.get("sha") != sha or semiblind.get("scope") != "SEMIBLIND_DEV_ACCESS_DENIALS"
+            or config.get("SemiblindIdentitySearch", {}).get("Enabled") is not False
+            or semiblind.get("processEnabled") is not False):
+        return False
+    cases = semiblind.get("cases")
+    expected = [("missing_auth", 401), ("missing_scope", 403), ("disabled", 503)]
+    if not isinstance(cases, list) or len(cases) != len(expected):
+        return False
+    correlations = set()
+    for case, (name, status) in zip(cases, expected):
+        if (not isinstance(case, dict) or case.get("case") != name or case.get("httpStatus") != status
+                or type(case.get("responseBytes")) is not int or case["responseBytes"] != 0
+                or type(case.get("auditEvents")) is not int or case["auditEvents"] != 1
+                or not isinstance(case.get("correlationId"), str) or not case["correlationId"]):
+            return False
+        correlations.add(case["correlationId"])
+    return len(correlations) == len(expected)
+
+
 def inspect_run(directory, sha):
     counts = validate_volume(read(directory / "http-volume-1k-summary.json"), sha)
     result = read(directory / "resultado-api-evidence.json")
@@ -109,11 +129,8 @@ def inspect_run(directory, sha):
                  and type(result.get("lotesProcessados")) is int
                  and result["lotesProcessados"] >= 1
                  and result.get("resumoItensConsistente") is True)
-    cases = semiblind.get("cases", [])
-    denials = [(c.get("case"), c.get("httpStatus"), c.get("responseBytes"), c.get("auditEvents"))
-               for c in cases]
-    denied = (semiblind.get("sha") == sha and semiblind.get("scope") == "SEMIBLIND_DEV_ACCESS_DENIALS"
-              and denials == [("missing_auth", 401, 0, 1), ("missing_scope", 403, 0, 1), ("disabled", 503, 0, 1)])
+    config = read(Path(__file__).resolve().parents[1] / "src/Jornada.Api/appsettings.json")
+    denied = disabled_search_verified(semiblind, sha, config)
     ibge_ok = (
         ibge.get("schema") == "V9_E2E_IBGE_HTTP_1K_V2"
         and ibge.get("status") == "PASS" and ibge.get("commitSha") == sha
@@ -327,7 +344,7 @@ def main():
     if cohort_summary:
         measurements["httpCohort10k"] = cohort_summary
     blocked = {
-        "integral": [
+        "busca_semicega": [
             ("Busca semicega DEV habilitada: Top 5, Nenhum destes, busca completa/incompleta, "
              "passes seletivos, fan-out/timeout sem truncamento",
              "#1854/#612: faltam SQL/HTTP sintéticos com combinações opcionais, "
@@ -336,6 +353,8 @@ def main():
             ("Busca semicega: projeção restrita, visibilidade por órgão/atributo e auditoria",
              "#1854/#539/#378: faltam política institucional e prova SQL/HTTP "
              "entre órgãos com pessoa restrita; HML/PROD permanecem bloqueados."),
+        ],
+        "integral": [
             ("ZIP do Apoio até o receptor com autorização por tipo de fato",
              "#1855/#1194: autorização por recurso permanece pendente."),
             ("APIs de pessoa, identidade, registros, benefícios, serviços e monitor",
@@ -347,14 +366,15 @@ def main():
             {"requirement": requirement, "scope": scope, "sha": sha, "status": "BLOQUEADO", "reason": reason}
             for requirement, reason in entries
         )
-    nucleus = not failures and all(r["status"] == "PASS" for r in coverage if r.get("scope") != "integral")
-    integral = nucleus and all(r["status"] == "PASS" for r in coverage)
+    nucleus = not failures and all(r["status"] == "PASS" for r in coverage if r.get("scope", "nucleo") == "nucleo")
+    integral = nucleus and all(r["status"] == "PASS" for r in coverage if r.get("scope") != "busca_semicega")
     receipt = {
         "sha": sha, "runId": os.environ["GITHUB_RUN_ID"], "attempt": os.environ["GITHUB_RUN_ATTEMPT"],
         "job": os.environ["GITHUB_JOB"], "ref": os.environ["GITHUB_REF"], "event": os.environ["GITHUB_EVENT_NAME"],
         "runUrl": f'https://github.com/{os.environ["GITHUB_REPOSITORY"]}/actions/runs/{os.environ["GITHUB_RUN_ID"]}/attempts/{os.environ["GITHUB_RUN_ATTEMPT"]}',
         "ibgePostFailure": ibge_post_failure(OUT),
         "steps": steps, "volumeReplayFailure": volume_replay_diagnostic(OUT), "measurements": measurements, "failedOrMissing": failures, "coverage": coverage,
+        "acceptanceVersion": "V9_INTEGRAL_BUSCA_DESABILITADA_V2",
         "E2E_NUCLEO_PASS": nucleus, "E2E_INTEGRAL_PASS": integral,
     }
     (temp / "e2e-integral-dev.json").write_text(json.dumps(receipt, indent=2, ensure_ascii=False) + "\n")
