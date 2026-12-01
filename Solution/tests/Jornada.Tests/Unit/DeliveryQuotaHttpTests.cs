@@ -44,7 +44,7 @@ public sealed class DeliveryQuotaHttpTests
                     services.AddSingleton<IApiAuditSink, InMemoryApiAuditSink>();
                 });
             });
-            authority.UseKestrel(0);
+            authority.UseKestrel(options => options.Listen(IPAddress.Loopback, 0));
             using var api = authority.CreateClient();
             using var resultFactory = new WebApplicationFactory<ResultadoApiEntryPointMarker>();
             using var result = resultFactory.WithWebHostBuilder(builder =>
@@ -53,7 +53,7 @@ public sealed class DeliveryQuotaHttpTests
                 // Nenhum banco participa desta prova HTTP. O heartbeat só pode tentar um pipe privado inexistente.
                 builder.UseSetting("ConnectionStrings:Jornada", $"Server=np:jacota_{Guid.NewGuid():N};Integrated Security=true;Connect Timeout=1");
             });
-            result.UseKestrel(0);
+            result.UseKestrel(options => options.Listen(IPAddress.Loopback, 0));
             using var resultado = result.CreateClient();
             var key = Guid.NewGuid().ToString("N");
             foreach (var client in new[] { api, resultado })
