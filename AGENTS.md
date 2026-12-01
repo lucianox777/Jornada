@@ -24,3 +24,7 @@ Aplicar o [aditivo GOV-OPS-INTERACAO-IA-CI-ACUMULATIVA-20261119](Solution/docs/D
 
 Em cada interação operacional, após consultar o estado vivo, usar o `jornada-ci-diagnostics` correspondente ao `jornada-ci` e SHA integrado como entrada prioritária do pós-merge; confirmar `run_id`, `run_attempt`, SHA, jobs originais e demais gates exigíveis conforme [mandato Jornada](Solution/docs/Mandato_IA_Ciclo_Desenvolvimento_Continuo.md) e protocolo canônico de 13 etapas. Uma PR integrada já está fechada como `merged`; não aguardar Diagnostics para um segundo fechamento nem excluir branch automaticamente. Falha pós-CI gera incidente e correção em PR apropriada, seguida de novo squash. Não usar apenas o último diagnóstico, não criar controles paralelos e não presumir vigilância autônoma entre conversas. Decisão GOV-OPS-DIAGNOSTICS-RETOMADA-POSCI-20261120, documentação pendente de integração.
 
+
+## Economia de créditos e espera de CI
+
+Aplicar a [decisão permanente do PO de 01/12/2026](Solution/docs/Mandato_IA_Ciclo_Desenvolvimento_Continuo.md#economia-de-créditos-e-eficiência-operacional). Preferir git e gh autenticado com consultas compactas. Quando a CI for a única pendência executável, registrar checkpoint e encerrar o ciclo sem polling pelo modelo. Informes operacionais têm até dez linhas, ressalvadas as exceções do mandato.
