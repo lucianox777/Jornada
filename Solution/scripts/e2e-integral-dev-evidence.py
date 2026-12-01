@@ -251,6 +251,16 @@ def cohort_coverage(temp, sha, run, attempt):
     row.update(status="PASS", reason=None, measurement="httpCohort10k", steps={"HTTP_COHORT_10K": "success"})
     summary = {"baseIdentities": receipt["baseIdentities"], "versions": receipt["matchedDistinctVersions"],
                "deliveries": len(receipt["deliveries"]), "durationMs": receipt["durationMs"]}
+    fields = ("rows", "elapsedMs", "rowsPerSecond", "rssBytes", "diskBytes", "samples", "resourceScope")
+    summary["stageMetrics"] = {name: {k: row[k] for k in fields} for name, row in receipt["stages"].items()}
+    summary["deliveryMetrics"] = [
+        {**{k: item[k] for k in ("wave", "manager", "part", "parts", "truthVersions", "zipSha256",
+                                  "lotVersions", "lotRecords", "zipBytes", "uncompressedBytes")},
+         "metrics": {k: item["metrics"][k] for k in fields}}
+        for item in receipt["deliveries"]]
+    summary["corpusFingerprint"] = receipt["corpusFingerprint"]
+    summary["observedVersionsDigest"] = receipt["observedVersionsDigest"]
+    summary["diagnostic"] = cohort.diagnostic_summary(receipt["diagnostic"])
     return row, summary
 
 

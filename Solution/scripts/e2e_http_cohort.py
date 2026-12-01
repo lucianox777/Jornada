@@ -49,6 +49,27 @@ def metrics(row):
             math.isclose(rate, expected, rel_tol=1e-5, abs_tol=1e-4), "THROUGHPUT")
 
 
+def diagnostic_summary(data):
+    require(isinstance(data, dict) and digest(data.get("normalizedPublicationSha256")), "PUBLICATION")
+    counts = ("completelyResolved", "partiallyResolved", "completelyUnresolved", "fusions", "splits",
+              "publicationPropagationErrors")
+    require(all(integer(data.get(k)) for k in counts) and sum(data[k] for k in counts[:3]) == 10000,
+            "DIAGNOSTIC_CENSUS")
+    pair = data.get("pairMetrics")
+    numeric = ("tp", "fp", "fn", "truePairs", "predictedPairs", "actualNegativePairs")
+    require(isinstance(pair, dict) and all(integer(pair.get(k)) for k in numeric) and
+            pair["tp"] + pair["fp"] == pair["predictedPairs"] and pair["tp"] + pair["fn"] == pair["truePairs"]
+            and pair["actualNegativePairs"] + pair["truePairs"] == math.comb(23204, 2), "PAIR_DENOMINATORS")
+    rates = {}
+    for name, numerator, denominator in (("fpr", "fp", "actualNegativePairs"), ("fdr", "fp", "predictedPairs"),
+                                         ("recall", "tp", "truePairs")):
+        rate = pair[numerator] / pair[denominator] if pair[denominator] else None
+        require(name in pair and pair[name] == rate, "PAIR_RATE")
+        rates[name] = rate
+    return {**{k: data[k] for k in counts}, "normalizedPublicationSha256": data["normalizedPublicationSha256"],
+            "pairMetrics": {**{k: pair[k] for k in numeric}, **rates}}
+
+
 def validate(receipt, sha, run, attempt):
     require(isinstance(receipt, dict) and receipt.get("schema") == SCHEMA and
             re.fullmatch("[0-9a-f]{40}", sha) and run.isdecimal() and attempt.isdecimal() and
@@ -114,4 +135,5 @@ def validate(receipt, sha, run, attempt):
             require(integer(compressed, 1) and integer(expanded, 1) and
                     (compressed > MAX_COMPRESSED or expanded > MAX_UNCOMPRESSED) and
                     all(x.get("splitReason") == "ZIP_LIMIT" for x in items), "SPLIT")
+    diagnostic_summary(receipt.get("diagnostic"))
     return receipt

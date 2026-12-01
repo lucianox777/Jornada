@@ -11,7 +11,7 @@ def linux_sample(volume):
     rss = 0
     for path in Path("/proc").glob("[0-9]*/status"):
         try:
-            for line in path.read_text().splitlines():
+            for line in path.read_text(encoding="ascii", errors="replace").splitlines():
                 if line.startswith("VmRSS:"):
                     value, unit = line.split()[1:]
                     if unit != "kB":

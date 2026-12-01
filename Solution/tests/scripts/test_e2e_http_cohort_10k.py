@@ -31,7 +31,11 @@ def valid():
                              silverMembersDigest=key, truthVersions=count, silverVersions=count,
                              lotVersions=[count], lotRecords=[0], zipBytes=4096, uncompressedBytes=8192,
                              records=0, metrics=measure(count)))
-    return dict(schema=cohort.SCHEMA, sha="c"*40, run="123", attempt="1", seed=355,
+    diagnostic = dict(normalizedPublicationSha256=digest(2), completelyResolved=4000, partiallyResolved=1000,
+                      completelyUnresolved=5000, fusions=2, splits=1, publicationPropagationErrors=0,
+                      pairMetrics=dict(tp=4753, fp=14, fn=18479, truePairs=23232, predictedPairs=4767,
+                                       actualNegativePairs=269177974, fpr=14/269177974, fdr=14/4767, recall=4753/23232))
+    return dict(diagnostic=diagnostic, schema=cohort.SCHEMA, sha="c"*40, run="123", attempt="1", seed=355,
                 corpusFingerprint=cohort.INPUT_FINGERPRINT, verifiedInputFingerprint=cohort.INPUT_FINGERPRINT, generatorTrees=dict(cohort.TREES), winnerSha256=cohort.WINNER,
                 truthSealByWave=[digest(1),digest(2)], baseIdentities=10000, truthVersions=23204,
                 matchedDistinctVersions=23204, silverRowCount=23204, sqlUniqueDeliveries=8,
@@ -107,3 +111,13 @@ class Cohort10kTests(unittest.TestCase):
         measured = window.receipt(20)
         cohort.metrics(measured)
         self.assertEqual((measured["samples"], measured["rssBytes"], measured["diskBytes"]), (2, 2000, 4000))
+
+    def test_pair_denominator_and_publication_digest_are_required(self):
+        receipt = valid()
+        receipt["diagnostic"]["pairMetrics"]["actualNegativePairs"] -= 1
+        with self.assertRaisesRegex(ValueError, "PAIR_DENOMINATORS"):
+            cohort.validate(receipt, "c"*40, "123", "1")
+        receipt = valid()
+        del receipt["diagnostic"]["normalizedPublicationSha256"]
+        with self.assertRaisesRegex(ValueError, "PUBLICATION"):
+            cohort.validate(receipt, "c"*40, "123", "1")
