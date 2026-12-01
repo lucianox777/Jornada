@@ -50,7 +50,8 @@ def compare_cut(census, truth, identity, publication_digest):
     negatives = comb(len(census), 2) - pairs["truePairs"]
     return dict(normalizedPublicationSha256=publication_digest(normalized), completelyResolved=complete,
                 completelyUnresolved=unresolved, partiallyResolved=len(by_base)-covered-unresolved,
-                allVersionsResolved=covered, pureAmongCovered=pure, cohesiveAmongCovered=cohesive,
+                allVersionsResolved=covered, basesWithAnyResolvedVersion=len(by_base) - unresolved,
+                pureAmongCovered=pure, cohesiveAmongCovered=cohesive,
                 pairMetrics=dict(**pairs, actualNegativePairs=negatives, fpr=pairs["fp"]/negatives if negatives else None),
                 fusions=identity["falseFusedGoldIdentities"], splits=identity["splitBaseIdentities"])
 

@@ -58,6 +58,9 @@ def diagnostic_summary(data):
             data["completelyResolved"] <= min(data["allVersionsResolved"], data["pureAmongCovered"], data["cohesiveAmongCovered"]) and
             max(data["pureAmongCovered"], data["cohesiveAmongCovered"]) <= 10000 - data["completelyUnresolved"],
             "DIAGNOSTIC_CENSUS")
+    covered_bases = data["allVersionsResolved"] + data["partiallyResolved"]
+    reported = data.get("basesWithAnyResolvedVersion", covered_bases)
+    require(integer(reported) and reported == covered_bases, "COVERAGE_DENOMINATOR")
     pair = data.get("pairMetrics")
     numeric = ("tp", "fp", "fn", "truePairs", "predictedPairs", "actualNegativePairs")
     require(isinstance(pair, dict) and all(integer(pair.get(k)) for k in numeric) and
@@ -71,6 +74,7 @@ def diagnostic_summary(data):
         rates[name] = rate
     current = {**{k: data[k] for k in counts}, "normalizedPublicationSha256": data["normalizedPublicationSha256"],
                "pairMetrics": {**{k: pair[k] for k in numeric}, **rates}}
+    current["basesWithAnyResolvedVersion"] = covered_bases
     historical = {
         "normalizedPublicationSha256": "1ec7b2383f97f1c21ef1bde6da8af3a4d9f7f3c574b4429e5cf6b5f4e3a4d405",
         "tp": 4753, "fp": 14, "fn": 18479, "fdr": 14/4767, "fpr": 14/269177974, "fusions": 2,
