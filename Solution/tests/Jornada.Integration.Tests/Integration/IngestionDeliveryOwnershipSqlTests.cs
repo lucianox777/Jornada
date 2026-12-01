@@ -12,7 +12,7 @@ namespace Jornada.Tests.Integration;
 [TestFixture]
 [Category("Integration")]
 [NonParallelizable]
-public sealed class IngestionDeliveryOwnershipSqlTests
+public sealed partial class IngestionDeliveryOwnershipSqlTests
 {
     // Service/SQL regression, not a credential-authentication or HTTP acceptance test.
     // Only the two preexisting factual fixtures are used. No Runner or Processor is started.
@@ -291,7 +291,7 @@ public sealed class IngestionDeliveryOwnershipSqlTests
         }
     }
 
-    private static byte[] FixtureZip(string fixture, string? sourceCode = null)
+    private static byte[] FixtureZip(string fixture, string? sourceCode = null, string? resourceCode = null)
     {
         using var output = new MemoryStream();
         using (var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
@@ -301,10 +301,11 @@ public sealed class IngestionDeliveryOwnershipSqlTests
             {
                 using var target = zip.CreateEntry(name, CompressionLevel.NoCompression).Open();
                 using var source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "fixtures", "ingestao", fixture, name));
-                if (name == "manifest.json" && sourceCode is not null)
+                if (name == "manifest.json" && (sourceCode is not null || resourceCode is not null))
                 {
                     var json = System.Text.Json.Nodes.JsonNode.Parse(source)!.AsObject();
-                    json["codigoSistemaOrigem"] = sourceCode;
+                    if (sourceCode is not null) json["codigoSistemaOrigem"] = sourceCode;
+                    if (resourceCode is not null) json["codigoTipo"] = resourceCode;
                     System.Text.Json.JsonSerializer.Serialize(target, json);
                 }
                 else

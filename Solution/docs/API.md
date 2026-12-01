@@ -448,3 +448,5 @@ O Apoio, o cliente do gerador e o harness preservam a chave e os bytes em cada r
 ### Ingestão por tipo de fato (#1194)
 
 Credenciais BENEFICIO/SERVICO com escopo de ingestão e concessão ativa no catálogo podem enviar fatos de seu recurso por qualquer sistema ativo do Gestor. A mesma propriedade limita status e consulta por nome, inclusive na Resultado.Api. O receptor confere o catálogo sob transação antes de gravar Bronze para o tipo. A chave de idempotência pertence ao Gestor. A configuração de envio do Apoio continua desabilitada até a validação física.
+
+**Limitação para HML.** A conferência dos digests de Pessoa e Registro localiza os schemas sob a raiz de contratos do repositório (`DevelopmentSecurityPaths` no caminho DEV). Antes de habilitar o envio por tipo em ambiente implantado, é necessária uma fonte própria de contratos que resolva as versões aprovadas no catálogo e valide os respectivos SHA-256. O ensaio descartável não valida esse pré-requisito.

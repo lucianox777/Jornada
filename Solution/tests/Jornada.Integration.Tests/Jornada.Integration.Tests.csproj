@@ -14,6 +14,7 @@
     <ProjectReference Include="..\..\src\Jornada.Pipeline.Coordination\Jornada.Pipeline.Coordination.csproj" />
     <ProjectReference Include="..\..\src\Jornada.Contracts\Jornada.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Jornada.Api\Jornada.Api.csproj" />
+    <ProjectReference Include="..\..\src\Jornada.Resultado.Api\Jornada.Resultado.Api.csproj" />
     <ProjectReference Include="..\..\src\Jornada.Processor.Worker\Jornada.Processor.Worker.csproj" />
     <ProjectReference Include="..\..\src\Jornada.Ingestion\Jornada.Ingestion.csproj" />
     <ProjectReference Include="..\..\src\Jornada.Linkage.Parameters.Worker\Jornada.Linkage.Parameters.Worker.csproj" />
