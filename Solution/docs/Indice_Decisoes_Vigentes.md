@@ -1,5 +1,8 @@
+> **01/12 — [Envio por credencial de tipo (#1194/#1855)](Decisao_GOV_V9_E2E_Integral_Busca_Desabilitada_20261201.md#decisão-do-po-em-0112-sobre-1194-e-1855).** Qualquer sistema ativo do Gestor pode originar fatos do recurso autorizado.
+
 > **01/12 — aceite integral e marco próprio da busca semicega.** [Decisão do PO, escopo dos dois marcos e recibo global HTTP 10k](Decisao_GOV_V9_E2E_Integral_Busca_Desabilitada_20261201.md).
 
+> **01/12/2026 — [Economia de créditos e eficiência operacional](Mandato_IA_Ciclo_Desenvolvimento_Continuo.md#economia-de-créditos-e-eficiência-operacional).** Consultas compactas e checkpoint ao esgotar o trabalho independente durante a CI. Supera a espera bloqueante pelo executor.
 > **Retomada do E2E pelo PO.** [Regra permanente de merge corretivo, admissão de escalas DEV e condições da coorte 10k](Decisao_GOV_V9_E2E_HTTP_Coorte_10k_20261201.md).
 
 > **01/12 — [escala do E2E HTTP por pessoa-base completa](Decisao_GOV_V9_E2E_HTTP_Coorte_10k_20261201.md).** Na §4.3, o corpus comparável tem 10.000 bases, 23.204 versões e oito entregas nas duas ondas. Prevalece sobre a antiga exigência de dez ZIPs de 1k.
