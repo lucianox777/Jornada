@@ -328,13 +328,9 @@ def verify(root, attempt):
     require(attributed > 0 and pending > 0 and attributed + pending == len(facts),
             "FACT_ATTRIBUTION_CLASSES_MISSING")
     def get(route, manager):
-        for _ in range(30):
-            status, value = HTTP.http(route, manager, keys[manager])
-            if status != 429:
-                require(status == 200 and isinstance(value, list), "FACT_API_RESPONSE_INVALID")
-                return value
-            time.sleep(2)
-        raise ValueError("FACT_API_RATE_LIMIT")
+        status, value = HTTP.http(route, manager, keys[manager])
+        require(status == 200 and isinstance(value, list), "FACT_API_RESPONSE_INVALID")
+        return value
     checked = 0
     for (manager, code, destination), expected in groups.items():
         nature = KINDS[manager][0]

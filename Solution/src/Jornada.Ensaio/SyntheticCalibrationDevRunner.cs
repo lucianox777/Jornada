@@ -706,24 +706,28 @@ public sealed partial class SyntheticCalibrationDevRunner(
         string accessKey,
         CancellationToken cancellationToken)
     {
-        using var content = new ByteArrayContent(await File.ReadAllBytesAsync(path, cancellationToken));
-        content.Headers.ContentType = new MediaTypeHeaderValue("application/zip");
-        content.Headers.ContentDisposition = new ContentDispositionHeaderValue("attachment")
+        var snapshot = await File.ReadAllBytesAsync(path, cancellationToken);
+        HttpRequestMessage CreateRequest()
         {
-            FileName = package.FileName
-        };
+            var content = new ByteArrayContent(snapshot);
+            content.Headers.ContentType = new MediaTypeHeaderValue("application/zip");
+            content.Headers.ContentDisposition = new ContentDispositionHeaderValue("attachment")
+            {
+                FileName = package.FileName
+            };
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, settings.IngestionEndpoint)
-        {
-            Content = content
-        };
-        request.Headers.Add("X-Jornada-Gestor", package.GestorCodigo);
-        request.Headers.Add("X-Jornada-Access-Key", accessKey);
-        request.Headers.Add(
-            "Idempotency-Key",
-            $"synthetic-{package.GestorCodigo.ToLowerInvariant()}-{package.Sha256[..16].ToLowerInvariant()}");
-
-        using var response = await http.SendAsync(request, cancellationToken);
+            var request = new HttpRequestMessage(HttpMethod.Post, settings.IngestionEndpoint)
+            {
+                Content = content
+            };
+            request.Headers.Add("X-Jornada-Gestor", package.GestorCodigo);
+            request.Headers.Add("X-Jornada-Access-Key", accessKey);
+            request.Headers.Add(
+                "Idempotency-Key",
+                $"synthetic-{package.GestorCodigo.ToLowerInvariant()}-{package.Sha256[..16].ToLowerInvariant()}");
+            return request;
+        }
+        using var response = await SendWithQuotaAsync(http, CreateRequest, cancellationToken);
         var body = await response.Content.ReadAsStringAsync(cancellationToken);
         if ((int)response.StatusCode != 202)
             throw new InvalidOperationException(
@@ -743,19 +747,19 @@ public sealed partial class SyntheticCalibrationDevRunner(
     {
         var endpoint = new Uri(settings.IngestionEndpoint.ToString().TrimEnd('/') + "/" + deliveryId.ToString("D"));
         var deadline = DateTimeOffset.UtcNow + settings.DrainTimeout;
+        var interval = settings.StatusPollInterval;
+        HttpRequestMessage CreateRequest()
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, endpoint);
+            request.Headers.Add("X-Jornada-Gestor", gestor);
+            request.Headers.Add("X-Jornada-Access-Key", accessKey);
+            return request;
+        }
+
         while (DateTimeOffset.UtcNow < deadline)
         {
             processor.ThrowIfExited();
-            using var request = new HttpRequestMessage(HttpMethod.Get, endpoint);
-            request.Headers.Add("X-Jornada-Gestor", gestor);
-            request.Headers.Add("X-Jornada-Access-Key", accessKey);
-            using var response = await http.SendAsync(request, cancellationToken);
-            if ((int)response.StatusCode == 429)
-            {
-                await Task.Delay(settings.StatusPollInterval, cancellationToken);
-                continue;
-            }
-
+            using var response = await SendWithQuotaAsync(http, CreateRequest, cancellationToken, deadline);
             var body = await response.Content.ReadAsStringAsync(cancellationToken);
             if (!response.IsSuccessStatusCode)
                 throw new InvalidOperationException(
@@ -775,10 +779,38 @@ public sealed partial class SyntheticCalibrationDevRunner(
                     $"Entrega {deliveryId:D} ({gestor}) terminou em {status}; erro_codigo={errorCode}.");
             }
 
-            await Task.Delay(settings.StatusPollInterval, cancellationToken);
+            var remaining = deadline - DateTimeOffset.UtcNow;
+            if (remaining <= TimeSpan.Zero) break;
+            await Task.Delay(interval < remaining ? interval : remaining, cancellationToken);
+            interval = TimeSpan.FromSeconds(Math.Min(30, interval.TotalSeconds * 2));
         }
 
         throw new TimeoutException($"Timeout aguardando Entrega {deliveryId:D}.");
+    }
+
+    private static async Task<HttpResponseMessage> SendWithQuotaAsync(
+        HttpClient client, Func<HttpRequestMessage> createRequest, CancellationToken ct, DateTimeOffset? deadline = null)
+    {
+        var budget = TimeSpan.FromMinutes(3);
+        for (var attempt = 1; ; attempt++)
+        {
+            using var request = createRequest();
+            var response = await client.SendAsync(request, ct);
+            if ((int)response.StatusCode != 429) return response;
+            using (response)
+            {
+                var retry = response.Headers.RetryAfter;
+                var delay = retry?.Delta ?? (retry?.Date - DateTimeOffset.UtcNow) ?? TimeSpan.FromMinutes(1);
+                if (delay < TimeSpan.Zero) delay = TimeSpan.Zero;
+                if (delay > budget || attempt >= 4)
+                    throw new TimeoutException("Entrega ou consulta adiada por cota.");
+                delay += TimeSpan.FromMilliseconds(Random.Shared.Next(1, 1000));
+                if (delay > budget || (deadline.HasValue && delay >= deadline.Value - DateTimeOffset.UtcNow))
+                    throw new TimeoutException("Entrega ou consulta adiada por cota.");
+                budget -= delay;
+                await Task.Delay(delay, ct);
+            }
+        }
     }
 
     private async Task EnsureNameFrequencySnapshotAsync(

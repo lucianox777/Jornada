@@ -44,7 +44,7 @@ http_lineage_proofs="$bridge_root/http-delivery-ledger-private.jsonl"
 # The shell only receives manager, basename, digest and counts; never truth data.
 # Reserve fd 3 for the manifest; a SQL client can consume standard input.
 post_ibge_delivery(){
-  curl -sS -o "$response" -w '%{http_code}' -X POST \
+  quota_curl -o "$response" -X POST \
     "$API_URL/api/v1/ingestao/entregas" \
     -H "X-Jornada-Gestor: $gestor" -H "X-Jornada-Access-Key: $manager_key" \
     -H "Idempotency-Key: e2e-ibge-v1-$gestor-${zip_digest:0:18}" \
@@ -68,10 +68,6 @@ PYKEY
 )"
   response="$OUT/ibge-http-$gestor-response.json"
   http="$(post_ibge_delivery)"
-  if [[ "$http" == 429 ]]; then
-    sleep 60
-    http="$(post_ibge_delivery)"
-  fi
   [[ "$http" == 202 ]] || {
     printf '%s\t%s\t%s\n' "$gestor" http "$http" > "$OUT/ibge-1k-post-failure"
     echo "ERRO: ponte IBGE $gestor HTTP=$http; sem divulgar payload." >&2; exit 49;

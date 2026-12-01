@@ -114,12 +114,8 @@ def verify(root, attempt):
                 JOIN ref.gestor g ON g.gestor_id=po.gestor_id
               WHERE vc.pessoa_uuid=gp.pessoa_uuid AND vc.status=N'RESOLVIDO' AND g.codigo=N'{manager}');"""
         expected_sha = sql(q)
-        for _ in range(30):
-            status, response = HTTP.http("/api/v1/pessoas/consulta", manager, keys[manager],
-                json.dumps({"pessoaUuids":expected}).encode(), {"Content-Type":"application/json"})
-            if status != 429:
-                break
-            time.sleep(2)
+        status, response = HTTP.http("/api/v1/pessoas/consulta", manager, keys[manager],
+            json.dumps({"pessoaUuids":expected}).encode(), {"Content-Type":"application/json"})
         require(status == 200, "PERSON_BATCH_HTTP_FAILED")
         require(digest_rows(response, expected, schema["$id"]) == expected_sha, "PERSON_BATCH_GOLD_PAYLOAD_DIVERGENCE")
         all_seen.update(expected)

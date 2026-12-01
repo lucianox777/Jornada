@@ -124,9 +124,26 @@ print(match[0]['accessKey'])
 PY
 )"
 
+# O curl recebe os mesmos argumentos em cada tentativa; o corpo usa o ZIP privado da execução.
+quota_curl(){
+  local report code retry wait total=0 attempt
+  for attempt in 1 2 3 4; do
+    report="$(curl -sS -w '%{http_code}:%header{retry-after}' "$@")" || return 1
+    code="${report%%:*}"
+    [[ "$attempt" != 1 || -z "${QUOTA_FIRST_CODE_FILE:-}" ]] || echo "$code" > "$QUOTA_FIRST_CODE_FILE"
+    if [[ "$code" != 429 ]]; then printf '%s' "$code"; return 0; fi
+    retry="${report#*:}"; retry="${retry:-60}"
+    [[ "$retry" =~ ^[0-9]{1,9}$ ]] || break
+    wait=$((10#$retry + 1 + RANDOM % 3))
+    (( attempt < 4 && total + wait <= 180 )) || break
+    sleep "$wait"
+    total=$((total + wait))
+  done
+  printf '429'
+}
 post_delivery(){
   local idem="$1" body="$2" code_file="$3"
-  curl -sS -o "$body" -w '%{http_code}' -X POST "$API_URL/api/v1/ingestao/entregas" \
+  quota_curl -o "$body" -X POST "$API_URL/api/v1/ingestao/entregas" \
     -H "X-Jornada-Gestor: SEHAB" -H "X-Jornada-Access-Key: $access_key" \
     -H "Idempotency-Key: $idem" -H 'Content-Type: application/zip' \
     -H "Content-Disposition: attachment; filename=$filename" --data-binary "@$package" > "$code_file"
@@ -143,16 +160,9 @@ PY
 }
 wait_processed(){
   local id="$1" out="$2" gestor="${3:-SEHAB}" key="${4:-$access_key}" status='' code=''
-  # A rota de status pertence ao bucket autenticado INGESTAO (20 req/min por default).
-  # Polling de 1s fazia o próprio E2E esgotar o contrato de rate limit. Quatro segundos
-  # mantêm o harness abaixo do teto e 429 transitório é tratado como backpressure normal.
-  local poll_seconds="${JORNADA_E2E_STATUS_POLL_SECONDS:-4}"
-  for _ in $(seq 1 120); do
-    code="$(curl -sS -o "$out" -w '%{http_code}' "$API_URL/api/v1/ingestao/entregas/$id" -H "X-Jornada-Gestor: $gestor" -H "X-Jornada-Access-Key: $key" || true)"
-    if [[ "$code" == 429 ]]; then
-      sleep "$poll_seconds"
-      continue
-    fi
+  local poll_seconds="${JORNADA_E2E_STATUS_POLL_SECONDS:-4}" deadline=$((SECONDS + 480))
+  while (( SECONDS < deadline )); do
+    code="$(quota_curl -o "$out" "$API_URL/api/v1/ingestao/entregas/$id" -H "X-Jornada-Gestor: $gestor" -H "X-Jornada-Access-Key: $key")" || return 1
     if [[ "$code" != 200 ]]; then
       echo "ERRO: consulta de status da Entrega $id retornou HTTP $code." >&2
       [[ -f "$out" ]] && cat "$out" >&2 || true
@@ -162,6 +172,7 @@ wait_processed(){
     [[ "$status" == PROCESSADA ]] && return 0
     [[ "$status" == REJEITADA || "$status" == QUARENTENA ]] && { echo "ERRO: Entrega $id terminou $status" >&2; return 1; }
     sleep "$poll_seconds"
+    poll_seconds=$((poll_seconds < 15 ? poll_seconds * 2 : 30))
   done
   echo "ERRO: timeout aguardando Entrega $id; último status=$status" >&2; return 1
 }
@@ -640,13 +651,7 @@ if [[ "${JORNADA_E2E_HTTP_VOLUME_COUNT:-0}" == 1000 ]]; then
     echo "E2E HTTP volume: cross-layer counts mismatch (bronze=$volume_bronze silver=$volume_silver records=$volume_records processed=$volume_items gold=$volume_gold serving=$volume_serving)" >&2
     exit 44
   }
-  post_delivery "$volume_key" "$OUT/volume-1k-replay.json" "$OUT/volume-1k-replay.code"
-  # POST and polling share the ingestion quota. Respect one full window on 429.
-  cp "$OUT/volume-1k-replay.code" "$OUT/volume-1k-first-replay.code"
-  if [[ "$(cat "$OUT/volume-1k-first-replay.code")" == 429 ]]; then
-    sleep 60
-    post_delivery "$volume_key" "$OUT/volume-1k-replay.json" "$OUT/volume-1k-replay.code"
-  fi
+  QUOTA_FIRST_CODE_FILE="$OUT/volume-1k-first-replay.code" post_delivery "$volume_key" "$OUT/volume-1k-replay.json" "$OUT/volume-1k-replay.code"
   replay_failure(){
     printf '%s\n' "$1" > "$OUT/volume-1k-replay-check"
     echo "E2E HTTP volume: replay failed at $1" >&2
