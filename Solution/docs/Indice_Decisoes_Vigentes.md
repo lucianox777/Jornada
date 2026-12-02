@@ -1,3 +1,5 @@
+> **PO, 02/12.** [Autonomia temporária da série incremental 1k/10k](Decisao_GOV_V9_Regime_Incremental_20261201.md#autonomia-temporária-da-série-incremental-1k10k). Precedência sobre o encerramento por espera da #1977 durante a série. Teto cumulativo de 24 horas-runner e três tentativas 1k.
+
 > **PO, 02/12.** [Fila durável em DEV e provas por entrega](Decisao_GOV_V9_Regime_Incremental_20261201.md#fila-durável-em-dev) e [CI da candidata e espera pós-merge](Mandato_IA_Ciclo_Desenvolvimento_Continuo.md#economia-de-créditos-e-eficiência-operacional).
 
 > **PO, 01/12/2026.** [Regime incremental, aceite FULL histórico e pré-registro DEV](Decisao_GOV_V9_Regime_Incremental_20261201.md). Prevalece sobre §4.2 nos itens 2.5.a, 3.1, 3.4, 3.5 e 8.4. Recall FULL #1973 suspenso.

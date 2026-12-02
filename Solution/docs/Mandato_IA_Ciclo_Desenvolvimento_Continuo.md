@@ -148,3 +148,5 @@ Verificar a disponibilidade do CLI com `gh --version` e a autenticação com `gh
 Enquanto a CI executa, avançar apenas trabalho independente autorizado. Quando ele se esgotar, registrar no checkpoint o SHA, a execução pendente e o próximo passo e encerrar o ciclo, deixando o GitHub Actions executar. Usar o watchdog e o Diagnostics existentes; não criar monitores paralelos. Em falha, consultar primeiro o job e a etapa reprovados e ler apenas o trecho necessário dos logs; ampliar a investigação se as evidências exigirem. Preservar a confidencialidade e as evidências históricas.
 
 Respostas operacionais têm até dez linhas, salvo decisão reservada ao PO, falha relevante ou relatório obrigatório. Permanecem integrais os gates, a cobertura dos testes, os critérios estatísticos, a segurança, a custódia, a autonomia delegada e a GOV-DOC-01.
+
+Para a série incremental 1k/10k, aplicar a [exceção temporária do PO de 02/12](Decisao_GOV_V9_Regime_Incremental_20261201.md#autonomia-temporária-da-série-incremental-1k10k), inclusive orçamento, tentativas e condições de parada.

@@ -72,15 +72,28 @@ def http(route, manager=None, key=None, data=None, extra=None):
         return exc.code, None
 
 
+def check_sql_result(completed, label):
+    if completed.returncode:
+        # SQL Server can quote source values even in a conversion error. Only
+        # emit the numeric header, never the command, server or message text.
+        match = re.search(r"^Msg ([0-9]{1,10}), Level ([0-9]{1,2}), State ([0-9]{1,3})(?:,|$)",
+                          completed.stderr + "\n" + completed.stdout, re.MULTILINE)
+        detail = " msg=%s level=%s state=%s" % match.groups() if match else ""
+        raise ValueError(f"{label} exit={completed.returncode}{detail}")
+
+
 def sql_rows(query, attempt):
     db = "JornadaV9Dev_" + attempt.hex
     container = "v9-probe-sql-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]
     require(re.fullmatch(r"v9-probe-sql-[0-9]+-[0-9]+", container), "CI_CONTAINER_INVALID")
     # The password stays in the container's environment, not command arguments.
-    completed = subprocess.run(["docker", "exec", container, "sh", "-c",
-        'SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -I -S localhost -U sa -C -b -W -h -1 -d "$1" -Q "$2"',
-        "sh", db, "SET NOCOUNT ON; " + query], capture_output=True, text=True, timeout=120)
-    require(completed.returncode == 0, "SQL_LINEAGE_QUERY_FAILED")
+    try:
+        completed = subprocess.run(["docker", "exec", container, "sh", "-c",
+            'SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -I -S localhost -U sa -C -b -W -h -1 -d "$1" -Q "$2"',
+            "sh", db, "SET NOCOUNT ON; " + query], capture_output=True, text=True, timeout=120)
+    except subprocess.TimeoutExpired:
+        raise ValueError("SQL_LINEAGE_QUERY_TIMEOUT") from None
+    check_sql_result(completed, "SQL_LINEAGE_QUERY_FAILED")
     return [x.strip() for x in completed.stdout.splitlines() if x.strip()]
 
 

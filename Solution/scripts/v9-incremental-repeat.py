@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Compare two isolated executions using source-keyed, private observations at each cut."""
+from bisect import bisect_left
 from collections import defaultdict
 import hashlib
 import importlib.util
@@ -19,8 +20,11 @@ require = http.require
 # Only identity references carry the suffix Uuid. Everything else, including source
 # timestamps, scores, ranks and the ordinal that published a result, remains literal.
 TABLES = {
+    "deliveries": ("q.ordinal,e.data_referencia,CONVERT(char(27),CONVERT(datetime2(7),SWITCHOFFSET(e.data_referencia,'+00:00')),126) referenceUtc",
+                   "ingestao.v9_fila_entrega q JOIN ingestao.entrega e ON e.entrega_id=q.entrega_id"),
     "versions": ("""g.codigo gestor,p.codigo_pessoa_origem origem,p.versao_interna versao,
         p.conteudo_hash conteudo,p.source_as_of referencia,q.ordinal,
+        CONVERT(char(27),CONVERT(datetime2(7),SWITCHOFFSET(p.source_as_of,'+00:00')),126) sourceUtc,
         v.pessoa_uuid currentUuid,v.metodo_resolucao metodo,v.status estado""",
         """silver.pessoa_observacao p JOIN ref.gestor g ON g.gestor_id=p.gestor_id
         JOIN ingestao.lote l ON l.lote_id=p.lote_id JOIN ingestao.v9_fila_entrega q ON q.entrega_id=l.entrega_id
@@ -34,10 +38,12 @@ TABLES = {
         """identidade.linkage_resultado r JOIN ingestao.v9_fila_entrega q ON q.run_id=r.linkage_run_id
         JOIN silver.pessoa_observacao p ON p.pessoa_observacao_id=r.pessoa_observacao_id
         JOIN ref.gestor g ON g.gestor_id=p.gestor_id"""),
-    "gold": ("g.pessoa_uuid personUuid,g.estado_identidade goldState,s.estado_identidade servingState",
+    "gold": ("g.pessoa_uuid personUuid,g.estado_identidade goldState,s.estado_identidade servingState, CONVERT(char(27),CONVERT(datetime2(7),SWITCHOFFSET(g.atualizado_em,'+00:00')),126) clockUtc",
              "gold.pessoa g LEFT JOIN serving.v_pessoa s ON s.pessoa_uuid=g.pessoa_uuid"),
     "index": ("""b.pessoa_uuid personUuid,b.atributo,b.valor_normalizado,b.semantica_temporal,
-        b.normalizacao_versao,b.projection_fingerprint_sha256,b.vigencia_inicio,b.vigencia_fim""",
+        b.normalizacao_versao,b.projection_fingerprint_sha256,b.vigencia_inicio,b.vigencia_fim,
+        CONVERT(char(27),CONVERT(datetime2(7),SWITCHOFFSET(b.vigencia_inicio,'+00:00')),126) startUtc,
+        CONVERT(char(27),CONVERT(datetime2(7),SWITCHOFFSET(b.vigencia_fim,'+00:00')),126) endUtc""",
         "identidade.blocking_chave_v9 b"),
     "facts": ("""g.codigo gestor,r.codigo_registro_origem fato,r.versao_interna,r.conteudo_hash,r.source_as_of,
         p.codigo_pessoa_origem origem,p.versao_interna versao,r.natureza,bc.pessoa_uuid benefitUuid,
@@ -64,13 +70,58 @@ def snapshot(attempt):
     result = subprocess.run(["docker","exec","-i",container,"sh","-c",
         'SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -I -S localhost -U sa -C -b -y 0 -w 65535 -d "$1" -i /dev/stdin',
         "sh", "JornadaV9Dev_"+attempt.hex], input="\n".join(queries), capture_output=True, text=True, timeout=120)
-    require(result.returncode == 0, "INCREMENTAL_SQL_SNAPSHOT_FAILED")
+    http.check_sql_result(result, "INCREMENTAL_SQL_SNAPSHOT_FAILED")
     rows = {name: [] for name in TABLES}
     for line in result.stdout.splitlines():
         if line.strip():
             row = json.loads(line)
             rows[row.pop("dataset")].append(row)
     return rows
+
+
+def temporal_state(rows, clocks, ordinal):
+    # V9Maintenance reads the current Gold clock and the linked person's
+    # resolved source observations. BuildSnapshot only ever adds the Gold
+    # clock to stable keys and to currently projected aliases.
+    business = defaultdict(set)
+    instants = sorted({v["sourceUtc"] for v in rows["versions"]} |
+                      {e["referenceUtc"] for e in rows["deliveries"]})
+    for v in rows["versions"]:
+        if v["estado"] == "RESOLVIDO":
+            business[v["currentUuid"]].add(v["sourceUtc"])
+    current = {}
+    for person in rows["gold"]:
+        identity = person["personUuid"]
+        clock = person.pop("clockUtc")
+        previous = clocks.get(identity)
+        if previous and previous[0] != clock:
+            require(previous[0] < clock, "INCREMENTAL_GOLD_CLOCK_ORDER")
+        if not previous or previous[0] != clock:
+            clocks[identity] = (clock, ordinal)
+        current[identity] = clock
+    for row in rows["index"]:
+        identity = row["personUuid"]
+        start, end = row.pop("startUtc"), row.pop("endUtc")
+        require(identity in current, "INCREMENTAL_INDEX_WITHOUT_GOLD")
+        clock = current[identity]
+        history = business[identity]
+        if row["semantica_temporal"] == "STABLE_IDENTITY_DATUM":
+            require(start == clock and end is None, "INCREMENTAL_STABLE_PROVENANCE")
+        else:
+            require(row["semantica_temporal"] == "VERSIONED_ALIAS", "INCREMENTAL_TEMPORAL_SEMANTICS")
+            if end is not None:
+                require(start in history and end in history and start <= end, "INCREMENTAL_CLOSED_ALIAS_PROVENANCE")
+                continue
+            if start in history:
+                require(start <= clock, "INCREMENTAL_ALIAS_MINIMUM")
+                # Includes a tie with the technical clock: retain the literal.
+                continue
+            require(start == clock, "INCREMENTAL_OPEN_ALIAS_PROVENANCE")
+        # Preserve ordering and equality against every source instant at the
+        # cut. Keep all business boundaries and NULL upper endpoints verbatim.
+        rank = bisect_left(instants, clock)
+        row["vigencia_inicio"] = {"goldCut": clocks[identity][1], "sourceRank": rank,
+                                  "equalsSource": rank < len(instants) and clock == instants[rank]}
 
 
 def canonical(rows):
@@ -99,6 +150,20 @@ def canonical(rows):
 def write(path, data):
     with path.open("x") as output:
         json.dump(data, output, sort_keys=True)
+
+
+def receipt_query(ordinal, delivery, zip_sha, winner):
+    delivery = uuid.UUID(delivery)
+    require(type(ordinal) is int and ordinal > 0 and http.DIGEST.fullmatch(zip_sha)
+            and len(winner) == 64 and all(c in "0123456789abcdef" for c in winner), "INCREMENTAL_RECEIPT_INPUT")
+    return f"""SELECT COUNT(*) FROM ingestao.v9_fila_cursor c
+            JOIN ingestao.v9_fila_entrega q ON q.ordinal=c.concluido JOIN identidade.linkage_run r ON r.linkage_run_id=q.run_id
+            JOIN identidade.modelo_linkage m ON m.modelo_id=r.modelo_id
+            JOIN identidade.blocking_chave_v9_cobertura b ON b.conteudo_sha256=q.indice_sha256 COLLATE Latin1_General_100_BIN2
+            WHERE c.admitido={ordinal} AND c.concluido={ordinal} AND q.entrega_id='{delivery}'
+            AND UPPER(q.pacote_sha256) COLLATE Latin1_General_100_BIN2='{zip_sha}' AND r.publicado_em=q.publicado_em AND r.tipo_run='INCREMENTAL'
+            AND r.modelo_versao=9 AND r.status='PUBLICADO' AND r.avaliados=r.registros_elegiveis
+            AND m.snapshot_referencia='{winner}';"""
 
 
 def measure(root):
@@ -140,6 +205,7 @@ def measure(root):
     write(dest/"before-ingestion.json",plan)
     if number == 2:
         require(plan == http.get_json(root/"round-1/before-ingestion.json"), "INCREMENTAL_ROUND_INPUT_DRIFT")
+    clocks = {}
     cuts = []
     started = time.monotonic()
     truth_versions = []
@@ -150,19 +216,14 @@ def measure(root):
             result = subprocess.run(["dotnet","src/Jornada.Linkage.Runner/bin/Release/net10.0/Jornada.Linkage.Runner.dll",
                 "--v9-dev-incremental-queue","drain"],env={**os.environ,"JORNADA_V9_E2E_PRIVATE_ROOT":str(dest)},stdout=log,stderr=subprocess.STDOUT,timeout=3600)
         require(result.returncode==0,"INCREMENTAL_DRAIN_FAILED")
-        require(http.sql_scalar(f"""SELECT COUNT(*) FROM ingestao.v9_fila_cursor c
-            JOIN ingestao.v9_fila_entrega q ON q.ordinal=c.concluido JOIN identidade.linkage_run r ON r.linkage_run_id=q.run_id
-            JOIN identidade.modelo_linkage m ON m.modelo_id=r.modelo_id
-            JOIN identidade.blocking_chave_v9_cobertura b ON b.conteudo_sha256=q.indice_sha256
-            WHERE c.admitido={ordinal} AND c.concluido={ordinal} AND q.entrega_id='{uuid.UUID(item["deliveryId"])}'
-            AND q.pacote_sha256='{item["zipSha256"]}' AND r.publicado_em=q.publicado_em AND r.tipo_run='INCREMENTAL'
-            AND r.modelo_versao=9 AND r.status='PUBLICADO' AND r.avaliados=r.registros_elegiveis
-            AND m.snapshot_referencia='{plan["winner"]}';""",attempt)=="1","INCREMENTAL_RECEIPT_FAILED")
+        require(http.sql_scalar(receipt_query(ordinal, item["deliveryId"], item["zipSha256"], plan["winner"]), attempt)
+                == "1", "INCREMENTAL_RECEIPT_FAILED")
         rows = snapshot(attempt)
         truth_versions.extend((ordinal,manager,opaque) for opaque in sources[wave,manager])
         require(len(truth_versions)==observed and sorted(truth_versions)==sorted(
             (x["ordinal"],x["gestor"],x["origem"]) for x in rows["versions"]), "INCREMENTAL_VERSION_CENSUS")
         require(rows["origins"] and rows["gold"] and all(x["goldState"]==x["servingState"] for x in rows["gold"]), "INCREMENTAL_GOLD_SERVING")
+        temporal_state(rows, clocks, ordinal)
         cuts.append({"ordinal":ordinal,"wave":wave,"manager":manager,"zipSha256":item["zipSha256"],
                      "sourcesSha256":item["sourceSetSha256Utf16le"],"state":canonical(rows),
                      "elapsedSeconds":round(time.monotonic()-started,3)})
