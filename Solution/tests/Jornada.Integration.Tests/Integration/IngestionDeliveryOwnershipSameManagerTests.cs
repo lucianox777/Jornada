@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Jornada.Api;
+using Jornada.Bronze.Storage;
 using Jornada.Contracts;
 using Jornada.Ingestion;
 using Jornada.Resultado.Api;
@@ -73,8 +74,9 @@ public sealed partial class IngestionDeliveryOwnershipSqlTests
             using var api = apiFactory.WithWebHostBuilder(b =>
             {
                 b.UseEnvironment("Development");
+                b.UseSetting(WebHostDefaults.StaticWebAssetsKey, Path.Combine(root.FullName, "absent.staticwebassets.json"));
                 b.UseSetting("ConnectionStrings:Jornada", connectionString);
-                b.UseSetting("Contracts:RepositoryRoot", AppContext.BaseDirectory);
+                b.UseSetting("Contracts:RepositoryRoot", Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory));
                 b.UseSetting("DevelopmentSecurity:KeysFile", keysFile);
                 b.UseSetting("BronzeStorage:RootPath", Path.Combine(root.FullName, "bronze"));
                 b.UseSetting("IngestionStaging:RootPath", Path.Combine(root.FullName, "staging"));
@@ -84,6 +86,7 @@ public sealed partial class IngestionDeliveryOwnershipSqlTests
             using var result = resultFactory.WithWebHostBuilder(b =>
             {
                 b.UseEnvironment("Development");
+                b.UseSetting(WebHostDefaults.StaticWebAssetsKey, Path.Combine(root.FullName, "absent.staticwebassets.json"));
                 b.UseSetting("ConnectionStrings:Jornada", connectionString);
                 b.UseSetting("JornadaApiBaseUrl", "http://localhost/");
                 b.ConfigureTestServices(services => services.AddHttpClient("JornadaAuthority")
@@ -94,10 +97,9 @@ public sealed partial class IngestionDeliveryOwnershipSqlTests
             var deliveries = new Dictionary<string, Delivery>();
             foreach (var resource in resources.Values)
             {
-                var zip = FixtureZip(resource.Nature == "SERVICO" ? "CRA1_v2" : "AA01_v2", "SMADS", resource.Code);
-                var digest = IngestionPackageInspector.ComputeSha256(zip);
-                var file = $"ENTREGA_SMADS_SMADS_v2_{digest}.zip";
-                var delivery = new Delivery(resource, zip, file, "smads-test-" + resource.Code, Guid.Empty);
+                var delivery = NewDelivery(resource);
+                var digest = IngestionPackageInspector.ComputeSha256(delivery.Zip);
+                var file = delivery.Name;
                 using var accepted = await Submit(client, resource, delivery, delivery.Key);
                 Assert.That(accepted.StatusCode, Is.EqualTo(HttpStatusCode.Accepted), resource.Code);
                 var receipt = (await accepted.Content.ReadFromJsonAsync<IngestionReceipt>())!;
@@ -114,24 +116,48 @@ public sealed partial class IngestionDeliveryOwnershipSqlTests
                 Assert.That(detail.RootElement.GetProperty("entrega").GetProperty("entregaId").GetGuid(), Is.EqualTo(receipt.EntregaId));
             }
             var before = await Counts(sql);
-            foreach (var peer in new[] { "CRA1", "SB02" })
-            {
-                await VerifyCrossed(client, results, deliveries["AR01"], deliveries[peer]);
-                await VerifyCrossed(client, results, deliveries[peer], deliveries["AR01"]);
-            }
+            var bronze = Path.Combine(root.FullName, "bronze");
+            var inventory = BronzeInventory(bronze);
+            foreach (var caller in deliveries.Values)
+            foreach (var foreign in deliveries.Values.Where(d => d.Owner != caller.Owner))
+                await VerifyCrossed(client, results, sql, bronze, caller, foreign);
+            Assert.That(BronzeInventory(bronze), Is.EqualTo(inventory));
             Assert.That(await Counts(sql), Is.EqualTo(before));
         }
         finally { root.Delete(recursive: true); }
     }
 
-    private static async Task VerifyCrossed(HttpClient api, HttpClient results, Delivery caller, Delivery foreign)
+    private static Delivery NewDelivery(Resource resource)
     {
-        using var submit = await Submit(api, caller.Owner, foreign, Guid.NewGuid().ToString("N"));
+        var zip = FixtureZip(resource.Nature == "SERVICO" ? "CRA1_v2" : "AA01_v2", "ASSISTENCIA", resource.Code);
+        var context = new AccessContext(resource.CredentialId, Enum.Parse<AccessCredentialType>(resource.Nature),
+            resource.Code, "SMADS", resource.Code, ["jornada.ingestao.write", "jornada.ingestao.status"], [resource.Code]);
+        var name = IngestionPackageInspector.GetCanonicalFileName(IngestionPackageInspector.ParseAndValidate(zip),
+            context, IngestionPackageInspector.ComputeSha256(zip));
+        return new Delivery(resource, zip, name, Guid.NewGuid().ToString("N"), Guid.Empty);
+    }
+
+    private static (string Path, string Digest)[] BronzeInventory(string root) =>
+        Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal)
+            .Select(path => (Path.GetRelativePath(root, path), IngestionPackageInspector.ComputeSha256(File.ReadAllBytes(path))))
+            .ToArray();
+
+    private static async Task VerifyCrossed(HttpClient api, HttpClient results, SqlConnection sql, string bronze,
+        Delivery caller, Delivery foreign)
+    {
+        var fresh = NewDelivery(foreign.Owner);
+        var objectKey = new FileSystemBronzeObjectStore(bronze).BuildObjectKey(IngestionPackageInspector.ComputeSha256(fresh.Zip));
+        var objectPath = Path.Combine(bronze, objectKey);
+        Assert.That(File.Exists(objectPath), Is.False);
+        using var submit = await Submit(api, caller.Owner, fresh, fresh.Key);
         Assert.That(submit.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
         Assert.That(await submit.Content.ReadAsByteArrayAsync(), Is.Empty);
+        Assert.That(File.Exists(objectPath), Is.False);
+        await AssertAudited(sql, caller.Owner, submit);
         using var replay = await Submit(api, caller.Owner, caller, foreign.Key);
         Assert.That(replay.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
         Assert.That(await replay.Content.ReadAsByteArrayAsync(), Is.Empty);
+        await AssertAudited(sql, caller.Owner, replay);
         foreach (var (host, prefix, existing, missing) in new[]
         {
             (api, "/api/v1/ingestao/entregas/", foreign.Id.ToString(), Guid.NewGuid().ToString()),
@@ -145,7 +171,24 @@ public sealed partial class IngestionDeliveryOwnershipSqlTests
             Assert.That(await denied.Content.ReadAsByteArrayAsync(), Is.Empty);
             Assert.That(await absent.Content.ReadAsByteArrayAsync(), Is.Empty);
             Assert.That(denied.Headers.Location, Is.Null);
+            await AssertAudited(sql, caller.Owner, denied);
+            await AssertAudited(sql, caller.Owner, absent);
         }
+    }
+
+    private static async Task AssertAudited(SqlConnection sql, Resource caller, HttpResponseMessage response)
+    {
+        var correlation = Guid.Parse(response.Headers.GetValues("X-Correlation-Id").Single());
+        await using var cmd = sql.CreateCommand();
+        cmd.CommandText = """
+            SELECT COUNT(*) FROM controle.api_evento
+            WHERE correlation_id=@correlation AND credencial_id=@id AND metodo=@method AND status_http=@status;
+            """;
+        cmd.Parameters.AddWithValue("@correlation", correlation);
+        cmd.Parameters.AddWithValue("@id", caller.CredentialId);
+        cmd.Parameters.AddWithValue("@method", response.RequestMessage!.Method.Method);
+        cmd.Parameters.AddWithValue("@status", (int)response.StatusCode);
+        Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo(1), "Auditoria persistente da negativa");
     }
 
     private static async Task<HttpResponseMessage> Read(HttpClient client, Resource caller, string path)
