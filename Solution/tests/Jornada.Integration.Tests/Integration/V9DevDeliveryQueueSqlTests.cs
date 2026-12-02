@@ -66,6 +66,10 @@ public sealed partial class BronzeReplayInvariantTests
             }
 
             await V9DevDeliveryQueue.InstallAsync(db, attempt, default);
+            Assert.That(await ScalarCountAsync(source.ConnectionString, """
+                SELECT COUNT(*) FROM sys.columns WHERE object_id=OBJECT_ID(N'ingestao.v9_fila_entrega')
+                  AND name IN ('pacote_sha256','indice_sha256') AND collation_name='Latin1_General_100_BIN2'
+                """), Is.EqualTo(2));
             await using var peer = new SqlConnection(source.ConnectionString);
             await peer.OpenAsync();
             var store = new FileSystemBronzeObjectStore(root.FullName);
@@ -279,7 +283,7 @@ public sealed partial class BronzeReplayInvariantTests
                 SELECT COUNT(*) FROM ingestao.v9_fila_entrega q
                 JOIN identidade.linkage_run r ON r.linkage_run_id=q.run_id AND r.correlation_id=q.entrega_id
                 WHERE r.status='PUBLICADO' AND r.tipo_run='INCREMENTAL' AND r.avaliados>=1
-                  AND q.pacote_sha256=(SELECT payload_sha256 FROM ingestao.entrega WHERE entrega_id=q.entrega_id)
+                  AND q.pacote_sha256=(SELECT payload_sha256 COLLATE Latin1_General_100_BIN2 FROM ingestao.entrega WHERE entrega_id=q.entrega_id)
                   AND LEN(q.indice_sha256)=64 AND q.publicado_em=r.publicado_em
                 """),Is.EqualTo(2));
             Assert.That(await ScalarCountAsync(sql,"SELECT COUNT(*) FROM identidade.linkage_run WHERE status='PUBLICADO'"), Is.EqualTo(2));

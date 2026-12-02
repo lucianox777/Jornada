@@ -32,7 +32,7 @@ internal static class V9DevDeliveryQueue
                     ordinal bigint PRIMARY KEY, entrega_id uniqueidentifier NOT NULL REFERENCES ingestao.entrega,
                     estado_terminal varchar(12) NULL, encerrado_em datetimeoffset NULL, lotes_terminais nvarchar(max) NULL,
                     run_id uniqueidentifier NULL REFERENCES identidade.linkage_run,
-                    pacote_sha256 char(64) NULL, indice_sha256 char(64) NULL, publicado_em datetimeoffset NULL,
+                    pacote_sha256 char(64) COLLATE Latin1_General_100_BIN2 NULL, indice_sha256 char(64) COLLATE Latin1_General_100_BIN2 NULL, publicado_em datetimeoffset NULL,
                     CHECK ((run_id IS NULL AND estado_terminal IS NULL AND encerrado_em IS NULL AND lotes_terminais IS NULL AND pacote_sha256 IS NULL AND indice_sha256 IS NULL AND publicado_em IS NULL)
                         OR (run_id IS NULL AND estado_terminal IS NOT NULL AND lotes_terminais IS NOT NULL AND estado_terminal IN ('REJEITADA','QUARENTENA') AND encerrado_em IS NOT NULL
                             AND pacote_sha256 IS NOT NULL AND indice_sha256 IS NULL AND publicado_em IS NULL)

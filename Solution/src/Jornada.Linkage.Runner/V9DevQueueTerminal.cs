@@ -63,7 +63,7 @@ internal static class V9DevQueueTerminal
                     SELECT @start=admitido FROM ingestao.v9_fila_cursor WITH(UPDLOCK,HOLDLOCK) WHERE singleton=1;
                     IF EXISTS(SELECT 1 FROM inserted i WHERE NOT EXISTS(
                         SELECT 1 FROM ingestao.v9_fila_entrega q WHERE q.entrega_id=i.entrega_id
-                        AND q.estado_terminal=''QUARENTENA'' AND q.pacote_sha256=i.payload_sha256
+                        AND q.estado_terminal=''QUARENTENA'' AND q.pacote_sha256=i.payload_sha256 COLLATE Latin1_General_100_BIN2
                         AND NOT EXISTS(SELECT 1 FROM ingestao.v9_fila_entrega n WHERE n.entrega_id=q.entrega_id
                             AND n.estado_terminal IS NOT NULL AND n.ordinal>q.ordinal)
                         AND EXISTS(SELECT 1 FROM OPENJSON(q.lotes_terminais) WITH(
