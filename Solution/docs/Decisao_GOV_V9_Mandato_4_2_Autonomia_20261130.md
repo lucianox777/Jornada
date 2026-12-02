@@ -1,5 +1,7 @@
 # GOV-V9-MANDATO-4.2-AUTONOMIA-20261130
 
+> **Precedência de 01/12.** [Regime incremental, aceite FULL histórico e pré-registro DEV](Decisao_GOV_V9_Regime_Incremental_20261201.md). O aceite da cadeia FULL é histórico. A certificação operacional exige fila incremental e gabarito independente.
+
 **DECIDIDO pelo Product Owner em 30/11/2026.** O mandato abaixo complementa o [mandato de 26/11](Decisao_GOV_V9_Mandato_E2E_Continuo_20261126.md) e a [delegação de 29/11](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7266961096). O item 8 identifica os dispositivos superados, o alcance das paradas e a nova condição de conclusão. A decisão do PO é anterior à integração deste registro. Cada implementação, medição, validação e ativação requer evidência própria.
 
 ## Retomada e parada em 30/11

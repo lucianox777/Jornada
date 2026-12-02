@@ -1,5 +1,7 @@
 # Aceite integral com busca semicega desabilitada
 
+> **Precedência de 01/12.** [Regime incremental, aceite FULL histórico e pré-registro DEV](Decisao_GOV_V9_Regime_Incremental_20261201.md). O aceite da cadeia FULL é histórico. A certificação operacional exige fila incremental e gabarito independente.
+
 **DECIDIDO pelo PO em 01/12/2026.** O contrato `V9_INTEGRAL_BUSCA_DESABILITADA_V2` aplica-se prospectivamente às tentativas que o executarem. Prevalece sobre a inclusão da busca habilitada nas §§4.3 e 4.5 do mandato e nos pré-registros anteriores. Cada tentativa histórica conserva seu contrato, recibo e resultado.
 
 O integral exige configuração versionada desabilitada, desabilitação no processo que serve o ensaio e negativas físicas 401, 403 e 503, cada uma com corpo vazio e um evento SQL correlacionado. A falta de qualquer prova impede o aceite. Continuam obrigatórios os demais gates, inclusive o ZIP gerado pelo Apoio recebido e processado sob autorização por tipo de fato (#1855/#1194), e as APIs de pessoa, identidade, registros, benefícios, serviços e monitor na cadeia integral com estados V9 e os contratos de acesso respectivos.
