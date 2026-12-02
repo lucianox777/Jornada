@@ -85,7 +85,7 @@ public static partial class V9DevE2EFullCommand
                 candidatePeople = candidates.Values.Sum(values => (long)values.Count), goldRecordScores = scores.Count };
         };
         var storage = Directory.CreateDirectory(Path.Combine(output, "runner-storage")).FullName;
-        var runner = CreateFullRunner(config, runnerSql, scorer, storage);
+        var runner = V9DevRunnerSetup.CreateRunner(config, runnerSql, scorer, storage);
         var request = new ProbabilisticLinkageRunRequest(LinkageRunType.FULL, 9, null, null, null,
             100, 1, null, "V9_DEV_SIX_ARM", label, Guid.NewGuid(), true);
         var run = await V9Phase4Matrix.MeasurePhysicalFullAsync(output, sql, attempt,

@@ -87,11 +87,21 @@ internal sealed partial class SqlProcessorRepository
                 command.CommandText = """
                     DECLARE @agora DATETIMEOFFSET(7)=SYSUTCDATETIME();
                     DECLARE @reservado TABLE(lote_id UNIQUEIDENTIFIER,entrega_id UNIQUEIDENTIFIER,tentativa_count INT);
+                    DECLARE @fila_ativa bit=0, @cabeca uniqueidentifier;
+                    IF OBJECT_ID(N'ingestao.v9_fila_cursor',N'U') IS NOT NULL
+                    BEGIN
+                        SET @fila_ativa=1;
+                        EXEC sp_executesql N'SELECT @head=q.entrega_id FROM ingestao.v9_fila_cursor c
+                            JOIN ingestao.v9_fila_entrega q ON q.ordinal=c.concluido+1
+                            WHERE c.singleton=1 AND q.run_id IS NULL',
+                            N'@head uniqueidentifier OUTPUT',@head=@cabeca OUTPUT;
+                    END;
                     ;WITH candidato AS (
                         SELECT TOP(1) l.lote_id
                         FROM ingestao.lote l WITH (UPDLOCK,READPAST,ROWLOCK)
                         JOIN ingestao.entrega e ON e.entrega_id=l.entrega_id
                         WHERE l.status='PENDENTE'
+                          AND (@fila_ativa=0 OR l.entrega_id=@cabeca)
                           AND (@target_entrega_id IS NULL OR l.entrega_id=@target_entrega_id)
                           AND (l.proxima_tentativa_em IS NULL OR l.proxima_tentativa_em<=@agora)
                           AND e.status IN('RECEBIDA','VALIDANDO','PROCESSANDO')

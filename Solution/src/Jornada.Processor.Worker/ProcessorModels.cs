@@ -192,7 +192,11 @@ internal sealed class IngestionPackageParser(string repositoryRoot, ProcessorOpt
             var sourceIdentifier = identifiers.SingleOrDefault(i => i.Tipo == "CODIGO_BASE_ORIGEM");
             sourceCode ??= sourceIdentifier?.ValorNormalizado;
             if (!string.IsNullOrWhiteSpace(sourceCode) && !sourceCodes.Add(sourceCode))
-                throw new InvalidDataException($"pessoas.jsonl: codigoPessoaOrigem duplicado: {sourceCode}.");
+            {
+                var failure = new InvalidDataException($"pessoas.jsonl: codigoPessoaOrigem duplicado: {sourceCode}.");
+                failure.Data["ValidationRule"] = "CODIGO_PESSOA_ORIGEM_DUPLICADO";
+                throw failure;
+            }
 
             var cpf = legacyCpf
                 ?? identifiers.FirstOrDefault(i => i.Tipo == "CPF")?.ValorNormalizado;

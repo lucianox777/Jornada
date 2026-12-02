@@ -5,6 +5,27 @@ using Jornada.Pipeline.Coordination;
 using Jornada.Linkage.Runner;
 using Jornada.Bronze.Storage;
 
+if (args.FirstOrDefault() == V9DevQueueCommand.Flag)
+{
+    using var stop = new CancellationTokenSource();
+    Console.CancelKeyPress += (_, e) => { e.Cancel = true; stop.Cancel(); };
+    try
+    {
+        if (args.Length != 2) throw new ArgumentException("Expected install, serve or drain.");
+        await V9DevQueueCommand.RunQueueAsync(args[1], stop.Token);
+    }
+    catch (OperationCanceledException) when (stop.IsCancellationRequested) { Environment.ExitCode = 130; }
+    catch (Exception error)
+    {
+        // Only stable error identifiers are public; SQL diagnostics remain private.
+        var code = System.Text.RegularExpressions.Regex.IsMatch(error.Message, "^RUNNER_V9_[A-Z0-9_]{1,100}$")
+            ? error.Message : error.GetType().Name;
+        Console.Error.WriteLine($"V9_DEV_QUEUE_FAILURE code={code}");
+        Environment.ExitCode = 1;
+    }
+    return;
+}
+
 // Explicit disposable 1k DEV harness only; productive V9 dispatch remains denied.
 if (args.FirstOrDefault() is V9DevE2EFullCommand.Flag or V9DevE2EFullCommand.ScaleFlag or V9DevE2EFullCommand.HttpCohortFlag)
 {

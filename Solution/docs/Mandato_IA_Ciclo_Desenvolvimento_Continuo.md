@@ -142,6 +142,9 @@ Verificar a disponibilidade do CLI com `gh --version` e a autenticação com `gh
 
 **Complemento decidido pelo PO em 01/12/2026.** Após cada push, aguardar os checks rápidos obrigatórios por até cinco minutos, preferencialmente pelo `gh` no terminal, sem polling pelo modelo. Se o prazo terminar com checks pendentes, executar somente trabalho independente autorizado. Ao esgotá-lo, registrar checkpoint e encerrar o ciclo. Para execuções longas, segue vigente a regra de registrar o estado e encerrar quando se esgotar o trabalho independente.
 
+**Decisão do PO de 02/12/2026 (#1851).** Toda PR com alteração de runtime ou de teste de integração requer despacho do jornada-ci na candidata antes do merge. Confirmar o SHA, os gates aplicáveis e o TRX. Aplicar o precedente #1981 → #1983. Após cada merge, acompanhar pelo terminal os checks rápidos do pós-merge por até cinco minutos antes do checkpoint. As execuções longas seguem a regra de economia vigente.
+
+
 Enquanto a CI executa, avançar apenas trabalho independente autorizado. Quando ele se esgotar, registrar no checkpoint o SHA, a execução pendente e o próximo passo e encerrar o ciclo, deixando o GitHub Actions executar. Usar o watchdog e o Diagnostics existentes; não criar monitores paralelos. Em falha, consultar primeiro o job e a etapa reprovados e ler apenas o trecho necessário dos logs; ampliar a investigação se as evidências exigirem. Preservar a confidencialidade e as evidências históricas.
 
 Respostas operacionais têm até dez linhas, salvo decisão reservada ao PO, falha relevante ou relatório obrigatório. Permanecem integrais os gates, a cobertura dos testes, os critérios estatísticos, a segurança, a custódia, a autonomia delegada e a GOV-DOC-01.

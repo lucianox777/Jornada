@@ -41,7 +41,7 @@ public static partial class V9DevE2EFullCommand
         Environment.GetEnvironmentVariable("JORNADA_V9_FULL_DIAGNOSTIC") == "true" &&
         DiagnosticPopulation > 0;
     private static string stage = "admission";
-    private const string Winner = "6655a82cdda7f46f95896ce0a9abe26cc17ff290665a8347adb1a13683ec68ee";
+    private const string Winner = V9DevRunnerSetup.Campaign38Winner;
     private const string ReferenceCensusSha256 = "0b9a080ed9908384341d988e953bb03f4905f68152acaa09a97d2846e0d47ece";
     private const string ScaleCensusSha256 = "8b5a29d9f7ca47482b0fc3930b7607c882b3197ff55ddfd10ed8172d59aac873";
 
@@ -255,7 +255,7 @@ public static partial class V9DevE2EFullCommand
         if (Directory.Exists(storeRoot))
             throw new InvalidDataException("RUNNER_V9_DEV_E2E_ATTEMPT_REUSE");
         Directory.CreateDirectory(storeRoot);
-        var runner = CreateFullRunner(config, runnerSql, scorer, storeRoot);
+        var runner = V9DevRunnerSetup.CreateRunner(config, runnerSql, scorer, storeRoot);
         stage = "full-run";
         var request = new ProbabilisticLinkageRunRequest(
             LinkageRunType.FULL, 9, null, null, null, 100, 1, null,
@@ -398,34 +398,8 @@ public static partial class V9DevE2EFullCommand
         var model = await V9OperationalSqlModelConverter.MaterializeOnceAsync(connection, snapshot, CancellationToken.None);
         if (model.ModelId != expectedModelId || model.Active || model.Published)
             throw new InvalidDataException("RUNNER_V9_DEV_E2E_MODEL_NOT_RASCUNHO");
-        await using var anchor = new SqlCommand("""
-            INSERT identidade.modelo_linkage(
-                modelo_id,versao,status,algoritmo_versao,normalizacao_versao,
-                deduplicacao_metodo,base_referencia,snapshot_referencia,gerado_em)
-            VALUES(@id,9,N'RASCUNHO',@algo,@normalization,
-                N'V9_DEV_E2E_DISPOSABLE',N'IBGE_1K_DEV_AFTER_PROCESSOR',
-                @sha,SYSDATETIMEOFFSET());
-            SELECT @@ROWCOUNT;
-            """, connection);
-        anchor.Parameters.Add("@id", SqlDbType.UniqueIdentifier).Value = model.ModelId;
-        anchor.Parameters.Add("@algo", SqlDbType.NVarChar, 120).Value =
-            LinkageParameterCatalog.CompositeNominalDecisionEvidenceAlgorithmVersion;
-        anchor.Parameters.Add("@normalization", SqlDbType.NVarChar, 80).Value = IdentityComparison.NormalizationVersion;
-        anchor.Parameters.Add("@sha", SqlDbType.Char, 64).Value = Winner;
-        if (Convert.ToInt32(await anchor.ExecuteScalarAsync(), CultureInfo.InvariantCulture) != 1)
-            throw new InvalidDataException("RUNNER_V9_DEV_E2E_MODEL_LEDGER_INVALID");
+        await V9DevRunnerSetup.InsertDevModelAnchorAsync(connection, model.ModelId, "IBGE_1K_DEV_AFTER_PROCESSOR");
     }
-
-    private static ProbabilisticLinkageBatchRunner CreateFullRunner(IConfiguration config,
-        IOperationalSqlAdapter runnerSql, V9ControlledDevCohortScorer scorer, string storeRoot) =>
-        new(config, runnerSql, scorer,
-            new SqlPipelineCoordinator(runnerSql), new Dt05ReplaySql(runnerSql),
-            new Dt05ReplayManifestPublisher(new FileSystemBronzeObjectStore(storeRoot), storeRoot),
-            new Dt05CandidateStateSnapshotPublisher(runnerSql, storeRoot),
-            new Dt05BlockingProjectionSnapshotPublisher(runnerSql, storeRoot),
-            new Dt05HistoricalCandidateStateVerifier(storeRoot),
-            new Dt05HistoricalBlockingProjectionVerifier(storeRoot),
-            NullLogger<ProbabilisticLinkageBatchRunner>.Instance);
 
     public static async Task ReportFailureAsync(Exception error)
     {

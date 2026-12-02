@@ -6,6 +6,24 @@ using Jornada.Processor.Worker;
 
 var builder = Host.CreateApplicationBuilder(args);
 
+if (builder.Configuration.GetValue<bool>("Linkage:V9DevDeliveryQueue"))
+{
+    if (!builder.Environment.IsDevelopment() || Environment.GetEnvironmentVariable("JORNADA_RUNTIME_MODE") != "DEV"
+        || !Guid.TryParse(Environment.GetEnvironmentVariable("JORNADA_V9_DEV_ATTEMPT"), out var attempt))
+        throw new InvalidOperationException("PROCESSOR_V9_QUEUE_DEV_REQUIRED");
+    var sql = new OperationalSqlAdapter(builder.Configuration.GetConnectionString("Jornada")
+        ?? throw new InvalidOperationException("PROCESSOR_V9_QUEUE_SQL_REQUIRED"));
+    await using var db = await sql.OpenAsync(CancellationToken.None);
+    await V9DisposableAttemptDatabase.VerifyAsync(db, attempt, CancellationToken.None);
+    await using var ready = db.CreateCommand();
+    ready.CommandText = """
+        SELECT COUNT(*) FROM ingestao.v9_fila_cursor WHERE singleton=1
+          AND EXISTS(SELECT 1 FROM sys.triggers WHERE object_id=OBJECT_ID('ingestao.tr_v9_fila_admissao') AND is_disabled=0);
+        """;
+    if ((int)(await ready.ExecuteScalarAsync())! != 1)
+        throw new InvalidOperationException("PROCESSOR_V9_QUEUE_NOT_INSTALLED");
+}
+
 var options = new ProcessorOptions
 {
     PollingMilliseconds = builder.Configuration.GetValue<int?>("Processor:PollingMilliseconds") ?? 1000,
