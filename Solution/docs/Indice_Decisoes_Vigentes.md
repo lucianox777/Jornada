@@ -1,3 +1,5 @@
+> **PO, 02/12.** [Recibos de REJEITADA e QUARENTENA, nova chegada, controle da série de medições e pré-requisito de DDL em produção](Decisao_GOV_V9_Regime_Incremental_20261201.md#entregas-terminais-ordem-e-governança-da-série).
+
 > **PO, 02/12.** [Fila durável em DEV e provas por entrega](Decisao_GOV_V9_Regime_Incremental_20261201.md#fila-durável-em-dev) e [CI da candidata e espera pós-merge](Mandato_IA_Ciclo_Desenvolvimento_Continuo.md#economia-de-créditos-e-eficiência-operacional).
 
 > **PO, 01/12/2026.** [Regime incremental, aceite FULL histórico e pré-registro DEV](Decisao_GOV_V9_Regime_Incremental_20261201.md). Prevalece sobre §4.2 nos itens 2.5.a, 3.1, 3.4, 3.5 e 8.4. Recall FULL #1973 suspenso.
