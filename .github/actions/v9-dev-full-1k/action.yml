@@ -1,6 +1,10 @@
 name: Jornada DEV single physical FULL 1k
 description: Run the verified two-wave HTTP, SQL, Runner and oracle pipeline on a fresh DEV database.
 inputs:
+  incremental_round:
+    description: 'Número da base limpa no despacho incremental 1k'
+    required: false
+    default: '0'
   cohort_10k:
     description: 'Run the admitted integral HTTP cohort after the verified 1k chain'
     required: false
@@ -15,15 +19,22 @@ runs:
     - name: Bind the fresh DEV database to the checked out source and sealed selection
       shell: bash
       env:
+        ROUND: ${{ inputs.incremental_round }}
         EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
       run: |
         set -euo pipefail
         [[ "$GITHUB_REPOSITORY" == lucianox777/Jornada && "$(git rev-parse HEAD)" == "$EXPECTED" ]]
         root="$JORNADA_V9_E2E_PRIVATE_ROOT"
         [[ -d "$root" && ! -L "$root" && "$root" == "$RUNNER_TEMP/"* ]]
-        [[ -s "$root/selection/selection.json" && ! -e "$root/fixture" ]]
+        [[ -s "$root/selection/selection.json" ]]
+        [[ "$ROUND" =~ ^[012]$ ]]
+        if [[ "$ROUND" == 2 ]]; then
+          [[ -s "$root/round-1/cuts.json" && -s "$root/fixture/delivery-preflight-receipt.json" ]]
+        else
+          [[ ! -e "$root/fixture" ]]
+        fi
         attempt="${JORNADA_V9_DEV_ATTEMPT:-}"
-        if [[ -z "$attempt" ]]; then attempt="$(python3 -c 'import uuid; print(uuid.uuid4())')"; fi
+        if [[ -z "$attempt" || "$ROUND" != 0 ]]; then attempt="$(python3 -c 'import uuid; print(uuid.uuid4())')"; fi
         [[ "$attempt" =~ ^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$ ]]
         {
           echo "JORNADA_V9_DEV_ATTEMPT=$attempt"
@@ -33,6 +44,7 @@ runs:
           echo "JORNADA_E2E_EXACT_SHA=$EXPECTED"
         } >> "$GITHUB_ENV"
     - name: Prepare private waves and catalog-only seed
+      if: inputs.incremental_round != '2'
       working-directory: Solution
       shell: bash
       run: |
@@ -83,7 +95,15 @@ runs:
         conn="${ConnectionStrings__Jornada/Database=JornadaHarness;/Database=$db;}"
         printf '::add-mask::%s\n' "$conn"
         printf 'ConnectionStrings__Jornada=%s\n' "$conn" >> "$GITHUB_ENV"
+    - name: Processar, publicar e medir oito pacotes na fila incremental
+      if: inputs.incremental_round != '0'
+      shell: bash
+      working-directory: Solution
+      env:
+        INCREMENTAL_ROUND: ${{ inputs.incremental_round }}
+      run: bash scripts/v9-incremental-repeat.sh
     - name: Execute HTTP to Processor to FULL to Gold to oracle to API
+      if: inputs.incremental_round == '0'
       working-directory: Solution
       shell: bash
       run: |
