@@ -90,7 +90,7 @@ def sql_scalar(query, attempt):
     return lines[0]
 
 
-def ingest(root, attempt, population=1000, *, after_wave=None, receipt_dir=None, cohort=False):
+def ingest(root, attempt, population=1000, *, after_delivery=None, manager_order=None, after_wave=None, receipt_dir=None, cohort=False):
     scale_profile = os.environ.get('JORNADA_V9_PHASE4_SCALE')
     allowed_scale_profiles = ({f'diagnostic{population//1000}k', f'optimized{population//1000}k'}
                               if population in (2000, 4000) else
@@ -129,7 +129,10 @@ def ingest(root, attempt, population=1000, *, after_wave=None, receipt_dir=None,
         recovery["install_fault"](lambda query: sql_scalar(query, attempt))
     for group in pre["packagesByWave"]:
         wave = group["wave"]
-        for item in group["packages"]:
+        packages = group["packages"]
+        if manager_order is not None:
+            packages = sorted(packages, key=lambda item: manager_order.index(item["manager"]))
+        for item in packages:
             manager, name = item["manager"], item["fileName"]
             expected = item["versions"]
             sha = item["zipSha256"]
@@ -208,6 +211,8 @@ def ingest(root, attempt, population=1000, *, after_wave=None, receipt_dir=None,
                 delivery_rows[-1]["metrics"] = measured.receipt(expected)
             observed += expected
             deliveries += 1
+            if after_delivery is not None:
+                after_delivery(deliveries, wave, delivery_rows[-1], observed)
             # Rate-limit bucket is scoped per credential. No raw response is logged.
         if after_wave is not None:
             after_wave(wave, observed)
