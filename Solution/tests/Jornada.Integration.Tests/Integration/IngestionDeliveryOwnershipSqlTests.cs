@@ -32,8 +32,7 @@ public sealed partial class IngestionDeliveryOwnershipSqlTests
             await SqlBatchRunner.ExecuteFileAsync(connection, Path.Combine(databaseDir, "Jornada_Seed_Dev.sql"));
             await using var grant = connection.CreateCommand();
             grant.CommandText = """
-                UPDATE controle.credencial_api SET scopes='jornada.ingestao.write jornada.ingestao.status'
-                OUTPUT inserted.credencial_id, deleted.scopes WHERE tipo_credencial=@natureza AND codigo_publico=@codigo;
+                SELECT credencial_id, scopes FROM controle.credencial_api WHERE tipo_credencial=@natureza AND codigo_publico=@codigo;
                 """;
             grant.Parameters.AddWithValue("@natureza", type.ToString());
             grant.Parameters.AddWithValue("@codigo", code);
@@ -45,14 +44,15 @@ public sealed partial class IngestionDeliveryOwnershipSqlTests
 
         var root = Path.Combine(Path.GetTempPath(), "jornada-m1-delivery-" + Guid.NewGuid().ToString("N"));
         var key = "m1-owner-" + Guid.NewGuid().ToString("N");
-        var secondSource = "M1_" + Guid.NewGuid().ToString("N").ToUpperInvariant();
+        var secondSource = "M1" + Guid.NewGuid().ToString("N").ToUpperInvariant();
         var owner = new AccessContext(credentialId, type, code, gestor, code,
             ["jornada.ingestao.write", "jornada.ingestao.status"], [code]);
         var manager = owner with { CredentialType = AccessCredentialType.GESTOR, PublicCode = gestor, TipoCodigo = null };
         var bytes = FixtureZip(fixture);
         var manifest = IngestionPackageInspector.ParseAndValidate(bytes);
         var store = new FileSystemBronzeObjectStore(root);
-        var service = new SqlIngestionService(new OperationalSqlAdapter(connectionString), store);
+        var service = new SqlIngestionService(new OperationalSqlAdapter(connectionString), store,
+            Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory));
 
         async Task<IngestionReceipt> Receive(AccessContext context, byte[] payload, string? requestKey = null)
         {
@@ -65,9 +65,17 @@ public sealed partial class IngestionDeliveryOwnershipSqlTests
 
         try
         {
+            await using (var grantConnection = new SqlConnection(connectionString))
+            {
+                await grantConnection.OpenAsync();
+                await using var grant = grantConnection.CreateCommand();
+                grant.CommandText = "UPDATE controle.credencial_api SET scopes='jornada.ingestao.write jornada.ingestao.status' WHERE credencial_id=@id;";
+                grant.Parameters.AddWithValue("@id", credentialId);
+                Assert.That(await grant.ExecuteNonQueryAsync(), Is.EqualTo(1));
+            }
             var invalidPayload = bytes.Concat(new byte[] { 42 }).ToArray();
             foreach (var invalid in new[] { manifest with { CodigoSistemaOrigem = "ORIGEM_INEXISTENTE" },
-                                           manifest with { CodigoSistemaOrigem = gestor == "SEHAB" ? "SMADS" : "SEHAB" },
+                                           manifest with { CodigoSistemaOrigem = gestor == "SEHAB" ? "ASSISTENCIA" : "SEHAB" },
                                            manifest with { TipoVersao = int.MaxValue } })
             {
                 var hash = Convert.ToHexString(SHA256.HashData(invalidPayload)).ToLowerInvariant();
@@ -269,12 +277,12 @@ public sealed partial class IngestionDeliveryOwnershipSqlTests
             await connection.OpenAsync();
             await using var command = connection.CreateCommand();
             command.CommandText = """
+                UPDATE controle.credencial_api SET scopes=@originalScopes WHERE credencial_id=@credential;
                 BEGIN TRANSACTION;
                 DECLARE @ids TABLE(id uniqueidentifier PRIMARY KEY);
                 INSERT @ids SELECT e.entrega_id FROM ingestao.entrega e
                     JOIN ref.gestor g ON g.gestor_id=e.gestor_id
                     WHERE e.idempotency_key IN (@key, @key+'-first', @key+'-legacy', @key+'-source') AND g.codigo=@gestor;
-                UPDATE controle.credencial_api SET scopes=@originalScopes WHERE credencial_id=@credential;
                 DELETE FROM ingestao.lote WHERE entrega_id IN (SELECT id FROM @ids);
                 DELETE FROM bronze.entrega_arquivo WHERE entrega_id IN (SELECT id FROM @ids);
                 DELETE FROM ingestao.entrega WHERE entrega_id IN (SELECT id FROM @ids);
@@ -300,13 +308,25 @@ public sealed partial class IngestionDeliveryOwnershipSqlTests
             foreach (var name in new[] { "manifest.json", "pessoas.jsonl", "registros.jsonl" })
             {
                 using var target = zip.CreateEntry(name, CompressionLevel.NoCompression).Open();
-                using var source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "fixtures", "ingestao", fixture, name));
+                var inputFixture = resourceCode is not null && name == "pessoas.jsonl" ? "CRA1_v2" : fixture;
+                using var source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "fixtures", "ingestao", inputFixture, name));
                 if (name == "manifest.json" && (sourceCode is not null || resourceCode is not null))
                 {
                     var json = System.Text.Json.Nodes.JsonNode.Parse(source)!.AsObject();
                     if (sourceCode is not null) json["codigoSistemaOrigem"] = sourceCode;
                     if (resourceCode is not null) json["codigoTipo"] = resourceCode;
                     System.Text.Json.JsonSerializer.Serialize(target, json);
+                }
+                else if (name == "registros.jsonl" && resourceCode is not null)
+                {
+                    // Each factual fixture has one person and one linked record.
+                    using var reader = new StreamReader(source);
+                    using var writer = new StreamWriter(target);
+                    var record = System.Text.Json.Nodes.JsonNode.Parse(reader.ReadLine()!)!.AsObject();
+                    Assert.That(reader.ReadLine(), Is.Null);
+                    record["idPessoaEntrega"] = "PESSOA-CRAS001";
+                    record["codigoRegistroOrigem"] = resourceCode + "-2026-001";
+                    writer.WriteLine(record.ToJsonString());
                 }
                 else
                     source.CopyTo(target);
