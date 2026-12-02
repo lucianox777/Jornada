@@ -41,7 +41,7 @@ public static partial class V9DevE2EFullCommand
         Environment.GetEnvironmentVariable("JORNADA_V9_FULL_DIAGNOSTIC") == "true" &&
         DiagnosticPopulation > 0;
     private static string stage = "admission";
-    private const string Winner = V9ControlledDevSelection.Campaign38Winner;
+    private const string Winner = V9DevRunnerSetup.Campaign38Winner;
     private const string ReferenceCensusSha256 = "0b9a080ed9908384341d988e953bb03f4905f68152acaa09a97d2846e0d47ece";
     private const string ScaleCensusSha256 = "8b5a29d9f7ca47482b0fc3930b7607c882b3197ff55ddfd10ed8172d59aac873";
 
@@ -255,7 +255,7 @@ public static partial class V9DevE2EFullCommand
         if (Directory.Exists(storeRoot))
             throw new InvalidDataException("RUNNER_V9_DEV_E2E_ATTEMPT_REUSE");
         Directory.CreateDirectory(storeRoot);
-        var runner = V9ControlledDevSelection.CreateRunner(config, runnerSql, scorer, storeRoot);
+        var runner = V9DevRunnerSetup.CreateRunner(config, runnerSql, scorer, storeRoot);
         stage = "full-run";
         var request = new ProbabilisticLinkageRunRequest(
             LinkageRunType.FULL, 9, null, null, null, 100, 1, null,
@@ -398,7 +398,7 @@ public static partial class V9DevE2EFullCommand
         var model = await V9OperationalSqlModelConverter.MaterializeOnceAsync(connection, snapshot, CancellationToken.None);
         if (model.ModelId != expectedModelId || model.Active || model.Published)
             throw new InvalidDataException("RUNNER_V9_DEV_E2E_MODEL_NOT_RASCUNHO");
-        await V9ControlledDevSelection.InsertDevModelAnchorAsync(connection, model.ModelId, "IBGE_1K_DEV_AFTER_PROCESSOR");
+        await V9DevRunnerSetup.InsertDevModelAnchorAsync(connection, model.ModelId, "IBGE_1K_DEV_AFTER_PROCESSOR");
     }
 
     public static async Task ReportFailureAsync(Exception error)

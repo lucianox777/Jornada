@@ -14,7 +14,7 @@ internal static class V9DevQueueCommand
     internal static bool QueueEnabled(IConfiguration config, Guid attempt, string winner) =>
         Environment.GetEnvironmentVariable("JORNADA_RUNTIME_MODE") == "DEV" &&
         Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") == "Development" &&
-        config.GetValue<bool>("Linkage:V9DevDeliveryQueue") && winner == V9ControlledDevSelection.Campaign38Winner &&
+        config.GetValue<bool>("Linkage:V9DevDeliveryQueue") && winner == V9DevRunnerSetup.Campaign38Winner &&
         Guid.TryParse(Environment.GetEnvironmentVariable("JORNADA_V9_DEV_ATTEMPT"), out var configured)
         && attempt != Guid.Empty && configured == attempt &&
         config[V9BlockingMaintenanceGate.AttemptSetting] == attempt.ToString("D") &&
@@ -26,12 +26,12 @@ internal static class V9DevQueueCommand
         var config = Host.CreateApplicationBuilder(Array.Empty<string>()).Configuration;
         if (operation is not ("install" or "drain" or "serve") ||
             !Guid.TryParse(Environment.GetEnvironmentVariable("JORNADA_V9_DEV_ATTEMPT"), out var attempt) ||
-            !QueueEnabled(config, attempt, V9ControlledDevSelection.Campaign38Winner))
+            !QueueEnabled(config, attempt, V9DevRunnerSetup.Campaign38Winner))
             throw new InvalidOperationException("RUNNER_V9_QUEUE_DEV_ADMISSION_REQUIRED");
         var sql = new OperationalSqlAdapter(config.GetConnectionString("Jornada")
             ?? throw new InvalidOperationException("RUNNER_V9_QUEUE_SQL_REQUIRED"));
         var boundary = await V9ControlledDevSelection.VerifyAsync(config, sql, attempt, ct);
-        if (boundary.Runtime.WinnerSha256 != V9ControlledDevSelection.Campaign38Winner)
+        if (boundary.Runtime.WinnerSha256 != V9DevRunnerSetup.Campaign38Winner)
             throw new InvalidOperationException("RUNNER_V9_QUEUE_WINNER_MISMATCH");
         await using var db = await sql.OpenAsync(ct);
         if (operation == "install")
@@ -53,7 +53,7 @@ internal static class V9DevQueueCommand
                       AND CONVERT(char(64),HASHBYTES('SHA2_256',payload_fitted),2)=UPPER(@sha);
                     """, db);
                 model.Parameters.AddWithValue("@id", boundary.Runtime.ModelId);
-                model.Parameters.AddWithValue("@sha", V9ControlledDevSelection.Campaign38Winner);
+                model.Parameters.AddWithValue("@sha", V9DevRunnerSetup.Campaign38Winner);
                 if ((int)(await model.ExecuteScalarAsync(ct))! == 0)
                     await V9OperationalSqlModelConverter.MaterializeOnceAsync(db, loaded.Snapshot, ct);
                 model.CommandText = """
@@ -61,7 +61,7 @@ internal static class V9DevQueueCommand
                         AND status='RASCUNHO' AND snapshot_referencia=@sha;
                     """;
                 if ((int)(await model.ExecuteScalarAsync(ct))! == 0)
-                    await V9ControlledDevSelection.InsertDevModelAnchorAsync(db, boundary.Runtime.ModelId, "V9_DEV_INCREMENTAL_QUEUE");
+                    await V9DevRunnerSetup.InsertDevModelAnchorAsync(db, boundary.Runtime.ModelId, "V9_DEV_INCREMENTAL_QUEUE");
             }
             finally
             {
@@ -96,7 +96,7 @@ internal static class V9DevQueueCommand
             }
 
             var scorer = await V9ControlledDevCohortScorer.CreateAsync(config, sql, attempt, ct, effectiveEnvironment: "Development");
-            var runner = V9ControlledDevSelection.CreateRunner(config, sql, scorer, root);
+            var runner = V9DevRunnerSetup.CreateRunner(config, sql, scorer, root);
             var request = new ProbabilisticLinkageRunRequest(LinkageRunType.INCREMENTAL, 9, null, null, null,
                 100, 1, null, "V9_DEV_QUEUE", "PACKAGE_PROCESSED", delivery, true);
             try { await runner.RunV9ControlledDevAsync(request, attempt, ct); }

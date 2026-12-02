@@ -75,7 +75,7 @@ public static partial class V9DevE2EFullCommand
         Enter("repeat-scorer");
         var scorer = await V9ControlledDevCohortScorer.CreateAsync(config, sql, attempt, CancellationToken.None,
             effectiveEnvironment: "Development");
-        var runner = V9ControlledDevSelection.CreateRunner(config, sql, scorer, Directory.CreateDirectory(Path.Combine(output, "runner-storage")).FullName);
+        var runner = V9DevRunnerSetup.CreateRunner(config, sql, scorer, Directory.CreateDirectory(Path.Combine(output, "runner-storage")).FullName);
         var request = new ProbabilisticLinkageRunRequest(LinkageRunType.FULL, 9, null, null, null,
             100, 1, null, "V9_DEV_E2E_FULL_1K", "AFTER_VERIFIED_FIRST_FULL", Guid.NewGuid(), true);
         runner.DevPhaseObserver = phase => Enter("repeat-" + phase);
