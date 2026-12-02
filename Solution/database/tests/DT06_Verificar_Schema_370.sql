@@ -53,3 +53,8 @@ IF EXISTS(
     THROW 51374, 'DT06: trigger append-only DT-15 desabilitada.', 1;
 SELECT N'DT06_VERIFY_OK' AS resultado, (SELECT COUNT(*) FROM jornada.schema_migration) AS migrations;
 GO
+
+IF OBJECT_ID(N'silver.pessoa_confirmacao_cadastral',N'U') IS NULL OR OBJECT_ID(N'silver.pessoa_vigencia_legado',N'U') IS NULL
+   OR OBJECT_ID(N'silver.fn_vigencia_pessoa_cadastral',N'IF') IS NULL
+    THROW 51379,'DT06: confirmacao cadastral duravel A7 ausente.',1;
+GO

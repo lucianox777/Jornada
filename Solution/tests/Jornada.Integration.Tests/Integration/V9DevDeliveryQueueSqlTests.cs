@@ -18,7 +18,18 @@ public sealed partial class BronzeReplayInvariantTests
 {
     [Test]
     [NonParallelizable]
-    public async Task Durable_head_survives_reopen_and_two_processors_cannot_reserve_next_delivery()
+    public Task Durable_head_survives_reopen_and_two_processors_cannot_reserve_next_delivery() => ExerciseQueueAsync(null);
+
+    [TestCase("REJEITADA")]
+    [TestCase("QUARENTENA")]
+    [NonParallelizable]
+    public Task Terminal_receipt_preserves_D8_and_late_arrival_from_same_source(string status) => ExerciseQueueAsync(status);
+
+    [Test]
+    [NonParallelizable]
+    public Task Rejected_delivery_with_partial_index_effect_keeps_cursor() => ExerciseQueueAsync("REJEITADA", true);
+
+    private static async Task ExerciseQueueAsync(string? terminal, bool partialIndex = false)
     {
         var attempt = Guid.NewGuid();
         var source = new SqlConnectionStringBuilder(RequireIntegrationConnection()) { InitialCatalog = "master", Pooling = false };
@@ -60,6 +71,15 @@ public sealed partial class BronzeReplayInvariantTests
             var store = new FileSystemBronzeObjectStore(root.FullName);
             var receiver = new SqlIngestionService(new OperationalSqlAdapter(source.ConnectionString), store);
             var context = new AccessContext(Guid.NewGuid(), AccessCredentialType.GESTOR, "SEHAB", "SEHAB", null, ["jornada.ingestao.write"], []);
+            var packets = new Dictionary<string, byte[]>();
+            async Task<IngestionReceipt> Receive(string key, byte[] bytes)
+            {
+                var sha = IngestionPackageInspector.ComputeSha256(bytes);
+                using var zip = new MemoryStream(bytes);
+                var manifest = IngestionPackageInspector.ParseAndValidate(bytes);
+                return await receiver.ReceivePackageAsync(context, key, manifest,
+                    IngestionPackageInspector.GetCanonicalFileName(manifest, context, sha), zip, zip.Length, sha, default);
+            }
             async Task<Guid> Admit(string origin)
             {
                 using var zip = new MemoryStream();
@@ -74,16 +94,24 @@ public sealed partial class BronzeReplayInvariantTests
                             var person = JsonNode.Parse(await File.ReadAllTextAsync(file))!.AsObject();
                             person.Remove("atributosTransversais");
                             person["sourceTransactionId"] = origin + "-A";
-                            person["codigoPessoaOrigem"] = origin + "-A";
-                            person["cpf"] = origin == "QUEUE-001" ? "11144477735" : "70819234532";
+                            person["codigoPessoaOrigem"] = terminal is null ? origin + "-A" : "SAME-SOURCE";
+                            if (terminal is not null && origin == "QUEUE-002") person["nomeMae"] = "Maria da Silva";
+                            person["cpf"] = terminal is not null || origin == "QUEUE-001" ? "11144477735" : "70819234532";
                             using var writer = new StreamWriter(target);
                             writer.WriteLine(person.ToJsonString());
                             person["sourceTransactionId"] = origin + "-B";
                             person["idPessoaEntrega"] = origin + "-B";
-                            person["codigoPessoaOrigem"] = origin;
+                            person["codigoPessoaOrigem"] = terminal == "REJEITADA" && origin == "QUEUE-001" ? "SAME-SOURCE" : origin;
                             person["cpf"] = null;
                             person["cpfAusenteMotivo"] = "NAO_INFORMADO_ORIGEM";
                             writer.WriteLine(person.ToJsonString());
+                        }
+                        else if (terminal is not null && Path.GetFileName(file) == "manifest.json")
+                        {
+                            var payload = JsonNode.Parse(await File.ReadAllTextAsync(file))!.AsObject();
+                            payload["dataReferencia"] = origin == "QUEUE-002" ? "2026-09-02T00:00:00-03:00" : "2026-09-01T00:00:00-03:00";
+                            using var writer = new StreamWriter(target);
+                            writer.Write(payload.ToJsonString());
                         }
                         else
                         {
@@ -92,21 +120,88 @@ public sealed partial class BronzeReplayInvariantTests
                         }
                     }
                 }
-                var bytes = zip.ToArray();
-                var sha = IngestionPackageInspector.ComputeSha256(bytes);
-                var manifest = IngestionPackageInspector.ParseAndValidate(bytes);
-                zip.Position = 0;
-                var receipt = await receiver.ReceivePackageAsync(context, origin, manifest,
-                    IngestionPackageInspector.GetCanonicalFileName(manifest, context, sha), zip, zip.Length, sha, default);
-                return receipt.EntregaId;
+                packets[origin] = zip.ToArray();
+                return (await Receive(origin, packets[origin])).EntregaId;
             }
             var first = await Admit("QUEUE-001");
             var second = await Admit("QUEUE-002");
-            var options = new ProcessorOptions();
+            var options = new ProcessorOptions { MaxProcessingAttempts = terminal is null ? 5 : 1 };
             IngestionProcessor Worker() => new(new SqlProcessorRepositoryAdapter(CreateRepository(source.ConnectionString)),
                 new IngestionPackageParser(AppContext.BaseDirectory, options), store,
                 new SqlProcessorPipelineCoordinatorAdapter(new SqlPipelineCoordinator(source.ConnectionString)),
                 new ProcessorRuntimeIdentity(Guid.NewGuid().ToString("N")), options, NullLogger<IngestionProcessor>.Instance);
+            if (terminal is not null)
+            {
+                if (terminal == "QUARENTENA")
+                    await Execute(db,"CREATE TRIGGER silver.tr_test_rollback ON silver.pessoa_observacao AFTER INSERT AS THROW 52996,'TEST_ROLLBACK',1;");
+                Assert.That(await Worker().ProcessNextAsync(first, default), Is.True);
+                if (terminal == "QUARENTENA") await Execute(db,"DROP TRIGGER silver.tr_test_rollback");
+                if (partialIndex)
+                {
+                    await Execute(db,"""
+                        INSERT identidade.blocking_chave_v9_cobertura(normalizacao_versao,projection_schema_version,
+                            projection_fingerprint_sha256,conteudo_sha256)
+                        VALUES('TEST','V9_CALIBRATION_BLOCKING_PROJECTION_V1',REPLICATE('a',64),REPLICATE('b',64));
+                        """);
+                    var partial = Assert.ThrowsAsync<SqlException>((Func<Task>)(() => V9DevQueueTerminal.CloseAsync(db,first,default)));
+                    Assert.That(partial!.Number, Is.EqualTo(52968));
+                    Assert.That(await V9DevDeliveryQueue.HeadAsync(db,false,default),Is.EqualTo(first));
+                    Assert.That(await Worker().ProcessNextAsync(second,default),Is.False);
+                    return;
+                }
+                await Task.WhenAll(V9DevQueueTerminal.CloseAsync(db,first,default),V9DevQueueTerminal.CloseAsync(peer,first,default));
+                var replay = await Receive("QUEUE-001",packets["QUEUE-001"]);
+                var alias = await Receive("QUEUE-001-ALIAS",packets["QUEUE-001"]);
+                Assert.That(alias,Is.EqualTo(replay));
+                Assert.That(replay.EntregaId,Is.EqualTo(first));
+                Assert.That(replay.Status,Is.EqualTo(terminal));
+                Assert.That(await ScalarCountAsync(source.ConnectionString,$"""
+                    SELECT COUNT(*) FROM ingestao.v9_fila_entrega WHERE entrega_id='{first}' AND ordinal=1
+                    AND estado_terminal='{terminal}' AND run_id IS NULL AND encerrado_em IS NOT NULL
+                    AND ISJSON(lotes_terminais)=1 AND pacote_sha256='{IngestionPackageInspector.ComputeSha256(packets["QUEUE-001"])}'
+                    """),Is.EqualTo(1));
+                Assert.That(await ScalarCountAsync(source.ConnectionString,"SELECT CONVERT(int,MAX(admitido)) FROM ingestao.v9_fila_cursor"), Is.EqualTo(2));
+                Guid late;
+                if (terminal == "QUARENTENA")
+                {
+                    var sha = IngestionPackageInspector.ComputeSha256(packets["QUEUE-001"]);
+                    var authorize = $"""
+                        DECLARE @lot uniqueidentifier=(SELECT lote_id FROM ingestao.lote WHERE entrega_id='{first}');
+                        EXEC ingestao.sp_autorizar_recuperacao_poison_dev '{first}',@lot,1,'{sha}',N'fixture corrigida';
+                        """;
+                    await Execute(db,authorize);
+                    await Execute(db,authorize);
+                    late = first;
+                }
+                else
+                {
+                    late = await Admit("QUEUE-003");
+                    Assert.That(late,Is.Not.EqualTo(first));
+                    Assert.ThrowsAsync<IngestionConflictException>((Func<Task>)(async () => await Receive("QUEUE-001",packets["QUEUE-003"])));
+                }
+                Assert.That(await ScalarCountAsync(source.ConnectionString,$"SELECT COUNT(*) FROM ingestao.v9_fila_entrega WHERE ordinal=3 AND entrega_id='{late}'"),Is.EqualTo(1));
+                Assert.That(await V9DevDeliveryQueue.HeadAsync(db,false,default),Is.EqualTo(second));
+                Assert.That(await Worker().ProcessNextAsync(late,default),Is.False);
+                Assert.That(await Worker().ProcessNextAsync(second,default),Is.True);
+                // Processed Silver can never be certified as a rejection or a clean terminal cut.
+                var refusal = Assert.ThrowsAsync<SqlException>((Func<Task>)(() => V9DevQueueTerminal.CloseAsync(db,second,default)));
+                Assert.That(refusal!.Number,Is.EqualTo(52968));
+                Assert.That(await V9DevDeliveryQueue.HeadAsync(db,true,default),Is.EqualTo(second));
+                if (Environment.GetEnvironmentVariable("JORNADA_TEST_QUEUE_SELECTION") is string pin)
+                {
+                    await VerifyQueuePublicationAsync(source.ConnectionString,db,attempt,pin,root.FullName,late,Worker());
+                    Assert.That(await ScalarCountAsync(source.ConnectionString,"""
+                        SELECT COUNT(*) FROM silver.pessoa_origem o
+                        CROSS APPLY silver.fn_vigencia_pessoa_cadastral(o.pessoa_origem_id,NULL) c
+                        JOIN silver.pessoa_observacao p ON p.pessoa_observacao_id=c.pessoa_observacao_id
+                        JOIN identidade.pessoa_origem_progressiva i ON i.pessoa_origem_id=o.pessoa_origem_id
+                        JOIN identidade.v_vinculo_corrente v ON v.pessoa_observacao_id=p.pessoa_observacao_id
+                        WHERE o.codigo_pessoa_origem='SAME-SOURCE' AND c.estado='VIGENTE'
+                          AND p.nome_mae='Maria da Silva' AND i.estado='REFERENCIA' AND i.canonical_uuid=v.pessoa_uuid
+                        """),Is.EqualTo(1));
+                }
+                return;
+            }
             Assert.That(await Worker().ProcessNextAsync(second, default), Is.False);
             var results = await Task.WhenAll(Worker().ProcessNextAsync(default), Worker().ProcessNextAsync(default));
             Assert.That(results.Count(x => x), Is.EqualTo(1));
