@@ -2,8 +2,12 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using Jornada.Bronze.Storage;
 using Jornada.Contracts;
+using Jornada.Api;
+using Jornada.Ingestion;
 using Jornada.Operational.Sql;
 using Jornada.Processor.Worker;
+using Jornada.Pipeline.Coordination;
+using Microsoft.Extensions.Logging;
 using Microsoft.Data.SqlClient;
 
 namespace Jornada.Tests.Integration;
@@ -113,7 +117,50 @@ public sealed class BronzeReplayInvariantTests
         await repository.PersistValidatedAsync(batch, package, CancellationToken.None);
     }
 
-    private static byte[] BuildFixtureZip()
+    [Test]
+    public async Task Duplicate_source_code_rejects_whole_package_before_silver()
+    {
+        var connection = RequireIntegrationConnection();
+        await PrepareDatabaseAsync(connection);
+        var directory = Directory.CreateTempSubdirectory("jornada-duplicate-");
+        try
+        {
+            var bytes = BuildFixtureZip(duplicateSource: true);
+            var sha = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+            var store = new FileSystemBronzeObjectStore(directory.FullName);
+            using var payload = new MemoryStream(bytes);
+            var context = new AccessContext(Guid.NewGuid(), AccessCredentialType.GESTOR, "SEHAB", "SEHAB",
+                null, ["jornada.ingestao.write"], []);
+            var manifest = IngestionPackageInspector.ParseAndValidate(bytes);
+            var receiver = new SqlIngestionService(new OperationalSqlAdapter(connection), store);
+            var receipt = await receiver.ReceivePackageAsync(context, Guid.NewGuid().ToString("N"), manifest,
+                IngestionPackageInspector.GetCanonicalFileName(manifest, context, sha), payload, bytes.Length,
+                sha, CancellationToken.None);
+            var delivery = receipt.EntregaId;
+            var lot = await ScalarGuidAsync(connection, "SELECT lote_id FROM ingestao.lote WHERE entrega_id=@id", ("@id", delivery));
+
+            using var logs = LoggerFactory.Create(b => b.AddConsole());
+            var options = new ProcessorOptions();
+            var worker = new IngestionProcessor(new SqlProcessorRepositoryAdapter(CreateRepository(connection)),
+                new IngestionPackageParser(AppContext.BaseDirectory, options), store,
+                new SqlProcessorPipelineCoordinatorAdapter(new SqlPipelineCoordinator(connection)),
+                new ProcessorRuntimeIdentity("duplicate-source-test"), options, logs.CreateLogger<IngestionProcessor>());
+            Assert.That(await worker.ProcessNextAsync(delivery, CancellationToken.None), Is.True);
+            Assert.That(await ScalarCountAsync(connection, """
+                SELECT COUNT(*) FROM ingestao.entrega e JOIN ingestao.lote l ON l.entrega_id=e.entrega_id
+                WHERE e.entrega_id=@delivery AND e.status='REJEITADA' AND l.lote_id=@lot
+                  AND l.status='REJEITADO' AND l.erro_codigo='PACOTE_OU_CONTRATO_INVALIDO' AND l.tentativa_count=1
+                """, ("@delivery", delivery), ("@lot", lot)), Is.EqualTo(1));
+            Assert.That(await ScalarCountAsync(connection, """
+                SELECT (SELECT COUNT(*) FROM silver.pessoa_observacao WHERE lote_id=@lot)
+                     + (SELECT COUNT(*) FROM silver.registro_observacao WHERE lote_id=@lot)
+                     + (SELECT COUNT(*) FROM ingestao.item_processado WHERE lote_id=@lot)
+                """, ("@lot", lot)), Is.Zero);
+        }
+        finally { directory.Delete(true); }
+    }
+
+    private static byte[] BuildFixtureZip(bool duplicateSource = false)
     {
         var fixtureRoot = Path.Combine(AppContext.BaseDirectory, "fixtures", "ingestao", "AA01_v2");
         using var output = new MemoryStream();
@@ -125,7 +172,17 @@ public sealed class BronzeReplayInvariantTests
                 entry.LastWriteTime = new DateTimeOffset(2026, 8, 27, 12, 0, 0, TimeSpan.Zero);
                 using var target = entry.Open();
                 using var source = File.OpenRead(Path.Combine(fixtureRoot, name));
-                source.CopyTo(target);
+                if (duplicateSource && name == "pessoas.jsonl")
+                {
+                    using var reader = new StreamReader(source);
+                    var person = System.Text.Json.Nodes.JsonNode.Parse(reader.ReadLine()!)!.AsObject();
+                    person["codigoPessoaOrigem"] = "DUP-001";
+                    using var writer = new StreamWriter(target);
+                    writer.WriteLine(person.ToJsonString());
+                    person["idPessoaEntrega"] = "OUTRA-LINHA";
+                    writer.WriteLine(person.ToJsonString());
+                }
+                else source.CopyTo(target);
             }
         }
         return output.ToArray();
