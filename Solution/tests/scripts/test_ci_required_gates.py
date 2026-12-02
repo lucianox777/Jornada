@@ -373,7 +373,8 @@ class IntegralDevWorkflowTests(unittest.TestCase):
     def test_only_manual_dispatch_on_a_read_only_hosted_runner(self):
         self.assertEqual(list(self.workflow["on"]), ["workflow_dispatch"])
         inputs = self.workflow["on"]["workflow_dispatch"]["inputs"]
-        self.assertEqual(set(inputs), {"expected_sha", "http_cohort_10k"})
+        self.assertEqual(set(inputs), {"expected_sha", "http_cohort_10k", "incremental_1k"})
+        self.assertEqual((inputs["incremental_1k"]["type"], inputs["incremental_1k"]["default"]), ("boolean", "false"))
         self.assertEqual(inputs["http_cohort_10k"]["type"], "boolean")
         self.assertEqual(inputs["http_cohort_10k"]["default"], "false")
         self.assertEqual(inputs["expected_sha"]["required"], "true")
@@ -418,9 +419,10 @@ class IntegralDevWorkflowTests(unittest.TestCase):
         env = {"GITHUB_REPOSITORY": "lucianox777/Jornada", "GITHUB_EVENT_NAME": "workflow_dispatch",
                "GITHUB_REF": "refs/heads/master", "GITHUB_REF_TYPE": "branch", "GITHUB_REF_PROTECTED": "true",
                "GITHUB_ACTOR": "lucianox777", "GITHUB_TRIGGERING_ACTOR": "lucianox777",
-               "GITHUB_REPOSITORY_OWNER": "lucianox777", "GITHUB_SHA": sha, "EXPECTED_SHA": sha}
+               "GITHUB_REPOSITORY_OWNER": "lucianox777", "GITHUB_SHA": sha, "EXPECTED_SHA": sha, "INCREMENTAL": "false", "HTTP_10K": "false"}
         script = self.steps[0]["run"]
         self.assertEqual(subprocess.run(["bash", "-c", script], env=env).returncode, 0)
+        self.assertNotEqual(subprocess.run(["bash","-c",script], env={**env,"INCREMENTAL":"true","HTTP_10K":"true"}).returncode, 0)
         for key, value in [("GITHUB_REF", "refs/heads/feature"), ("GITHUB_REF_TYPE", "tag"),
                            ("GITHUB_EVENT_NAME", "push"), ("GITHUB_REF_PROTECTED", "false"),
                            ("EXPECTED_SHA", "b" * 40), ("EXPECTED_SHA", "abc"),
@@ -452,7 +454,11 @@ class IntegralDevWorkflowTests(unittest.TestCase):
             self.assertNotEqual(verify(sha), 0)
 
     def test_artifact_is_exact_receipt_and_physical_failure_is_not_ignored(self):
-        upload, = [s for s in self.steps if "upload-artifact@" in s.get("uses", "")]
+        repeat, upload = [s for s in self.steps if "upload-artifact@" in s.get("uses", "")]
+        self.assertEqual(repeat["with"]["path"], "${{ runner.temp }}/v9-incremental-repeat.json")
+        self.assertEqual(repeat["with"]["if-no-files-found"], "error")
+        self.assertIn("!inputs.incremental_1k", upload["if"])
+        self.assertIn("inputs.incremental_1k", repeat["if"])
         self.assertEqual(upload["with"]["path"], "${{ runner.temp }}/e2e-integral-dev.json")
         self.assertEqual(upload["with"]["if-no-files-found"], "error")
         self.assertTrue(all("continue-on-error" not in step for step in self.steps))
