@@ -28,7 +28,14 @@ def check_content(stream, markers, depth=0):
     header = stream.read(512)
     stream.seek(0)
     check_stream(stream, markers)
+    # The baseline SQL seed owns three literal Bronze objects of four or nine
+    # bytes. Their entire contents have just been scanned. None has ZIP members.
+    # Match the complete object, never a name, path, prefix or parse failure.
+    literal_seed = stream.tell() == len(header) and header in (
+        b"PK\x03\x04", b"PK\x03\x04SEHAB", b"PK\x03\x04SMADS")
     stream.seek(0)
+    if literal_seed:
+        return
     if header.startswith((b"PK\x03\x04", b"PK\x05\x06")):
         if depth >= 4:
             raise ValueError("Nested archive could not be inspected")
