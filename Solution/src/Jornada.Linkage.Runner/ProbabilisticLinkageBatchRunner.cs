@@ -186,9 +186,10 @@ public sealed class ProbabilisticLinkageBatchRunner(
             || request.Mode is not (LinkageRunType.FULL or LinkageRunType.INCREMENTAL)
             || request.ReplaySourceRunId is not null)
             throw new InvalidOperationException("RUNNER_V9_DEV_ADAPTER_NOT_CONFIGURED");
-        // R1 is approved for FULL first. The same existing interface remains
-        // available for the subsequent governed INCREMENTAL implementation.
-        if (request.Mode != LinkageRunType.FULL)
+        var incremental = request.Mode == LinkageRunType.INCREMENTAL;
+        if (incremental && (request.CorrelationId == Guid.Empty || request.GestorCodigo is not null
+            || request.PessoaObservacaoId is not null || request.MaxRecords is not null || request.Since is not null
+            || !V9DevQueueCommand.QueueEnabled(configuration, disposableAttemptId, devScorer.WinnerSha256)))
             throw new InvalidOperationException("RUNNER_V9_DEV_INCREMENTAL_R1_PENDING");
 
         DevPhaseObserver?.Invoke("full-admission");
@@ -203,7 +204,7 @@ public sealed class ProbabilisticLinkageBatchRunner(
         var enabled = configuration.GetValue<bool>(V9BlockingMaintenanceGate.EnabledSetting);
         var diagnostic = configuration.GetValue<bool>(V9ControlledDevCohortScorer.DiagnosticFixtureSetting);
         var maintenance = (devScorer as V9ControlledDevCohortScorer)?.Maintenance;
-        if (enabled == diagnostic || (enabled != (maintenance is not null))
+        if ((incremental && !enabled) || enabled == diagnostic || (enabled != (maintenance is not null))
             || (maintenance is not null && maintenance.AttemptId != disposableAttemptId))
             throw new InvalidOperationException("RUNNER_V9_BLOCKING_EXPLICIT_PATH_REQUIRED");
         if (enabled && configuration.GetValue("LinkageReplay:CaptureBronzeSources", false))
@@ -285,6 +286,21 @@ public sealed class ProbabilisticLinkageBatchRunner(
             // Synchronization itself occurs inside the scoring SNAPSHOT.
             await using var db = await operationalSql.OpenAsync(workCt);
             await using var tx = (SqlTransaction)await db.BeginTransactionAsync(IsolationLevel.Serializable, workCt);
+            if (controlledDev && request.Mode == LinkageRunType.INCREMENTAL)
+            {
+                if (await V9DevDeliveryQueue.HeadAsync(db, true, workCt, tx) != request.CorrelationId)
+                    throw new InvalidOperationException("RUNNER_V9_QUEUE_HEAD_NOT_READY");
+                // The exclusive corpus lease is now ours. Fence only the unfinished run of
+                // this same head; its staged results stay in the ledger, unpublished.
+                await using var recover = new SqlCommand("""
+                    UPDATE identidade.linkage_run SET status='FALHOU', finalizado_em=SYSDATETIMEOFFSET(),
+                        erro_resumo='V9_QUEUE_PREVIOUS_EXECUTOR_DISCONNECTED'
+                    WHERE correlation_id=@delivery AND modelo_versao=9 AND tipo_run='INCREMENTAL'
+                      AND solicitado_por='V9_DEV_QUEUE' AND status IN ('PREPARANDO','EXECUTANDO');
+                    """, db, tx);
+                recover.Parameters.AddWithValue("@delivery", request.CorrelationId);
+                await recover.ExecuteNonQueryAsync(workCt);
+            }
             await maintenance.VerifyIntegrityAsync(db, tx, workCt);
             await tx.CommitAsync(workCt);
         }
@@ -492,7 +508,8 @@ public sealed class ProbabilisticLinkageBatchRunner(
             var finished = DateTimeOffset.UtcNow;
             if (controlledDev) DevPhaseObserver?.Invoke("full-publication");
             var status = request.Publish
-                ? await PublishAsync(runId, eligible, evaluated, finished, workCt, maintenance)
+                ? await PublishAsync(runId, eligible, evaluated, finished, workCt, maintenance,
+                    controlledDev && request.Mode == LinkageRunType.INCREMENTAL ? request.CorrelationId : null)
                 : await CompleteWithoutPublicationAsync(runId, eligible, evaluated, finished, workCt);
 
             var publishedAt = status == LinkageRunStatus.PUBLICADO ? finished : (DateTimeOffset?)null;
@@ -1169,7 +1186,7 @@ public sealed class ProbabilisticLinkageBatchRunner(
 
     private async Task<LinkageRunStatus> PublishAsync(
         Guid runId, long eligible, long evaluated, DateTimeOffset finished, CancellationToken ct,
-        V9ControlledDevBlockingMaintenance? maintenance = null)
+        V9ControlledDevBlockingMaintenance? maintenance = null, Guid? queuedDelivery = null)
     {
         await using var connection = await operationalSql.OpenAsync(ct);
         await using var transaction = (SqlTransaction)await connection.BeginTransactionAsync(IsolationLevel.Serializable, ct);
@@ -1297,6 +1314,12 @@ public sealed class ProbabilisticLinkageBatchRunner(
             {
                 DevPhaseObserver?.Invoke("publish-blocking-v9-maintenance");
                 await maintenance.RefreshAsync(connection, transaction, ct);
+                if (queuedDelivery is Guid delivery)
+                {
+                    await maintenance.VerifyCoverageAsync(connection, transaction, ct);
+                    await V9DevDeliveryQueue.ReceiptAsync(connection, transaction, delivery, runId,
+                        maintenance.ProjectionFingerprintSha256, ct);
+                }
                 DevPhaseObserver?.Invoke("publish-commit");
             }
 

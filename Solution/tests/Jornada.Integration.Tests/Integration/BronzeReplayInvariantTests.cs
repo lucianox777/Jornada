@@ -14,7 +14,7 @@ namespace Jornada.Tests.Integration;
 
 [TestFixture]
 [Category("Integration")]
-public sealed class BronzeReplayInvariantTests
+public sealed partial class BronzeReplayInvariantTests
 {
     private const string FixtureCpf = "70819234532";
     private const string FixtureRecord = "E2E-AA01-2026-000001";
@@ -139,13 +139,14 @@ public sealed class BronzeReplayInvariantTests
             var delivery = receipt.EntregaId;
             var lot = await ScalarGuidAsync(connection, "SELECT lote_id FROM ingestao.lote WHERE entrega_id=@id", ("@id", delivery));
 
-            using var logs = LoggerFactory.Create(b => b.AddConsole());
+            var log = new ValidationLog();
             var options = new ProcessorOptions();
             var worker = new IngestionProcessor(new SqlProcessorRepositoryAdapter(CreateRepository(connection)),
                 new IngestionPackageParser(AppContext.BaseDirectory, options), store,
                 new SqlProcessorPipelineCoordinatorAdapter(new SqlPipelineCoordinator(connection)),
-                new ProcessorRuntimeIdentity("duplicate-source-test"), options, logs.CreateLogger<IngestionProcessor>());
+                new ProcessorRuntimeIdentity("duplicate-source-test"), options, log);
             Assert.That(await worker.ProcessNextAsync(delivery, CancellationToken.None), Is.True);
+            Assert.That(log.Rejections, Is.EqualTo(new[] { (delivery, lot, "PESSOAS", "CODIGO_PESSOA_ORIGEM_DUPLICADO") }));
             Assert.That(await ScalarCountAsync(connection, """
                 SELECT COUNT(*) FROM ingestao.entrega e JOIN ingestao.lote l ON l.entrega_id=e.entrega_id
                 WHERE e.entrega_id=@delivery AND e.status='REJEITADA' AND l.lote_id=@lot
@@ -158,6 +159,21 @@ public sealed class BronzeReplayInvariantTests
                 """, ("@lot", lot)), Is.Zero);
         }
         finally { directory.Delete(true); }
+    }
+
+    private sealed class ValidationLog : ILogger<IngestionProcessor>
+    {
+        public List<(Guid, Guid, string, string)> Rejections { get; } = [];
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel level) => true;
+
+        public void Log<TState>(LogLevel level, EventId id, TState state, Exception? error, Func<TState, Exception?, string> format)
+        {
+            if (level != LogLevel.Warning || state is not IEnumerable<KeyValuePair<string, object?>> values) return;
+            var fields = values.ToDictionary();
+            if (fields.TryGetValue("ValidationRule", out var value) && value is string rule)
+                Rejections.Add(((Guid)fields["EntregaId"]!, (Guid)fields["LoteId"]!, (string)fields["ValidationStage"]!, rule));
+        }
     }
 
     private static byte[] BuildFixtureZip(bool duplicateSource = false)

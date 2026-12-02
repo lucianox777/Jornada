@@ -86,8 +86,8 @@ internal sealed class IngestionProcessor(
             // A mensagem pode incorporar identificadores fornecidos pela origem. Registre
             // somente uma classificação estável da etapa, nunca o texto da exceção.
             logger.LogWarning(
-                "Entrega {EntregaId} rejeitada durante validação. Lote={LoteId}. Motivo=PACOTE_OU_CONTRATO_INVALIDO Etapa={ValidationStage}",
-                batch.EntregaId, batch.LoteId, ClassifyValidationStage(ex, validationPhase));
+                "Entrega {EntregaId} rejeitada durante validação. Lote={LoteId}. Motivo=PACOTE_OU_CONTRATO_INVALIDO Etapa={ValidationStage} Regra={ValidationRule}",
+                batch.EntregaId, batch.LoteId, ClassifyValidationStage(ex, validationPhase), ex.Data["ValidationRule"]);
             return true;
         }
         catch (BronzeObjectIntegrityException ex)

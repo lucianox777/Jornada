@@ -1,3 +1,5 @@
+> **PO, 02/12.** [Fila durável em DEV e provas por entrega](Decisao_GOV_V9_Regime_Incremental_20261201.md#fila-durável-em-dev) e [CI da candidata e espera pós-merge](Mandato_IA_Ciclo_Desenvolvimento_Continuo.md#economia-de-créditos-e-eficiência-operacional).
+
 > **PO, 01/12/2026.** [Regime incremental, aceite FULL histórico e pré-registro DEV](Decisao_GOV_V9_Regime_Incremental_20261201.md). Prevalece sobre §4.2 nos itens 2.5.a, 3.1, 3.4, 3.5 e 8.4. Recall FULL #1973 suspenso.
 
 > **01/12 — [Complemento à economia de créditos da #1977](Mandato_IA_Ciclo_Desenvolvimento_Continuo.md#economia-de-créditos-e-eficiência-operacional).** Após cada push, a espera pelos checks rápidos obrigatórios tem limite de cinco minutos. Para execuções longas, permanece a regra de checkpoint.
