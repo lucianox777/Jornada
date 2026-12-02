@@ -1,4 +1,6 @@
 import gzip
+import io
+import tarfile
 import importlib.util
 import os
 import re
@@ -57,6 +59,21 @@ fi
                              "Bootstrap fixture wrote a generated value to the test transcript")
             self.assertFalse((Path(tmp) / "jornada-ci-sql-markers").exists(),
                              "Bootstrap fixture registered values in the enclosing job")
+
+    def test_restore_seed_objects_are_fully_scanned_raw_inside_bronze_backup(self):
+        for suffix in (b"", b"SEHAB", b"SMADS"):
+            blob = b"PK\x03\x04" + suffix
+            backup = io.BytesIO()
+            with tarfile.open(fileobj=backup, mode="w:gz") as tar:
+                entry = tarfile.TarInfo("bronze/seed.zip")
+                entry.size = len(blob)
+                tar.addfile(entry, io.BytesIO(blob))
+            for data in (blob, backup.getvalue()):
+                evidence.check_content(io.BytesIO(data), {b"synthetic-test-marker"})
+                with self.assertRaisesRegex(ValueError, "SQL credential"):
+                    evidence.check_content(io.BytesIO(data), {blob})
+            with self.assertRaises(zipfile.BadZipFile):
+                evidence.check_content(io.BytesIO(blob + b"x"), {b"synthetic-test-marker"})
 
     def test_evidence_rejects_markers_in_raw_and_compressed_content(self):
         marker = b"synthetic-ci-marker"
