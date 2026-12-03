@@ -109,9 +109,9 @@ internal sealed partial class SqlProcessorRepository
             connection, tx, batch.SistemaOrigemId, person.CodigoPessoaOrigem,
             manifest.CodigoBasePessoaOrigem, identifiers, ct);
         long? pessoaOrigemId = origin?.PessoaOrigemId;
-        var latest = pessoaOrigemId.HasValue
-            ? await GetLatestPersonVersionAsync(connection, tx, pessoaOrigemId.Value, ct)
-            : null;
+        var (latest, lastAllocated) = pessoaOrigemId.HasValue
+            ? await GetCurrentPersonVersionAsync(connection, tx, pessoaOrigemId.Value, ct)
+            : (null, 0);
         if (latest is not null && pessoaOrigemId.HasValue
             && string.Equals(latest.ConteudoHash, person.ConteudoHash, StringComparison.Ordinal))
         {
@@ -124,7 +124,7 @@ internal sealed partial class SqlProcessorRepository
             return retransmitted;
         }
 
-        var internalVersion = (latest?.VersaoInterna ?? 0) + 1;
+        var internalVersion = checked(lastAllocated + 1);
         var nomeCmp = IdentityComparison.NormalizeText(person.NomeCompleto);
         var maeCmp = IdentityComparison.NormalizeText(person.NomeMae);
         long observationId;
@@ -339,7 +339,7 @@ internal sealed partial class SqlProcessorRepository
             await TouchPersonOriginAsync(connection, tx, pessoaOrigemId.Value, batch.DataReferencia, ct);
         await RecordProcessedItemAsync(connection, tx, batch, "PESSOA", pessoaOrigemId, null,
             person.IdPessoaEntrega,
-            latest is null ? "INCLUIDO" : "VERSIONADO", internalVersion, person.ConteudoHash, ct);
+            lastAllocated == 0 ? "INCLUIDO" : "VERSIONADO", internalVersion, person.ConteudoHash, ct);
 
         return new ProcessedPerson(observationId, pessoaOrigemId, batch.SistemaOrigemId, person.CodigoPessoaOrigem, person.Cpf, person.CpfAusenteMotivo, uuid, ToAssignmentState(resolutionStatus), selectedGeography.ReferenciaTerritorialObservacaoId, selectedGeography.NaturezaReferenciaTerritorial, selectedGeography.SubprefeituraId, selectedGeography.DistritoId);
     }
@@ -740,9 +740,24 @@ internal sealed partial class SqlProcessorRepository
         await using var command = connection.CreateCommand();
         command.Transaction = tx;
         command.CommandText = """
+            IF @classe='PESSOA' AND @pessoa IS NOT NULL AND EXISTS(
+                SELECT 1 FROM ingestao.item_processado i WITH(UPDLOCK,HOLDLOCK)
+                JOIN silver.pessoa_confirmacao_cadastral c ON c.lote_id=i.lote_id AND c.codigo_entrega=i.codigo_origem
+                WHERE i.lote_id=@lote AND i.classe_item=@classe AND i.codigo_origem=@codigo
+                  AND i.pessoa_origem_id=@pessoa AND i.conteudo_hash=@hash AND i.versao_interna=@versao
+                  AND i.data_referencia=@ref AND c.pessoa_origem_id=@pessoa AND c.data_referencia=@ref AND c.conteudo_hash=@hash)
+                RETURN;
             INSERT ingestao.item_processado(
                 lote_id,classe_item,pessoa_origem_id,registro_origem_id,codigo_origem,resultado,versao_interna,conteudo_hash,data_referencia)
             VALUES(@lote,@classe,@pessoa,@registro,@codigo,@resultado,@versao,@hash,@ref);
+            IF @classe='PESSOA' AND @pessoa IS NOT NULL
+            BEGIN
+                INSERT silver.pessoa_confirmacao_cadastral(pessoa_origem_id,pessoa_observacao_id,lote_id,codigo_entrega,conteudo_hash,data_referencia)
+                SELECT @pessoa,p.pessoa_observacao_id,@lote,@codigo,@hash,@ref
+                FROM silver.pessoa_observacao p
+                WHERE p.pessoa_origem_id=@pessoa AND p.versao_interna=@versao AND p.conteudo_hash=@hash;
+                IF @@ROWCOUNT<>1 THROW 52966,'A7_CONFIRMACAO_SEM_VERSAO',1;
+            END;
             """;
         command.Parameters.AddWithValue("@lote", batch.LoteId);
         command.Parameters.Add(new SqlParameter("@classe", SqlDbType.NVarChar, 20) { Value = itemClass });
@@ -774,22 +789,30 @@ internal sealed partial class SqlProcessorRepository
             : null;
     }
 
-    private static async Task<PersonVersionState?> GetLatestPersonVersionAsync(
+    private static async Task<(PersonVersionState? Current, int LastAllocated)> GetCurrentPersonVersionAsync(
         SqlConnection connection, SqlTransaction tx, long pessoaOrigemId, CancellationToken ct)
     {
         await using var command = connection.CreateCommand();
         command.Transaction = tx;
         command.CommandText = """
-            SELECT TOP(1) pessoa_observacao_id,versao_interna,conteudo_hash
-            FROM silver.pessoa_observacao WITH (UPDLOCK,HOLDLOCK)
-            WHERE pessoa_origem_id=@origem
-            ORDER BY versao_interna DESC;
+            -- Imported pre-A7 origins can also appear after schema installation.
+            -- Record the legacy boundary before the first new confirmation.
+            IF NOT EXISTS(SELECT 1 FROM silver.pessoa_confirmacao_cadastral WHERE pessoa_origem_id=@origem)
+               AND EXISTS(SELECT 1 FROM silver.pessoa_observacao WHERE pessoa_origem_id=@origem)
+               AND NOT EXISTS(SELECT 1 FROM silver.pessoa_vigencia_legado WITH(UPDLOCK,HOLDLOCK) WHERE pessoa_origem_id=@origem)
+                INSERT silver.pessoa_vigencia_legado(pessoa_origem_id,limite_anterior)
+                SELECT pessoa_origem_id,ultima_referencia_recebida FROM silver.pessoa_origem WHERE pessoa_origem_id=@origem;
+            SELECT a.ultima,p.pessoa_observacao_id,p.versao_interna,p.conteudo_hash
+            FROM (SELECT COALESCE(MAX(versao_interna),0) AS ultima
+                  FROM silver.pessoa_observacao WITH(UPDLOCK,HOLDLOCK) WHERE pessoa_origem_id=@origem) a
+            CROSS APPLY silver.fn_vigencia_pessoa_cadastral(@origem,NULL) vigente
+            LEFT JOIN silver.pessoa_observacao p ON p.pessoa_observacao_id=vigente.pessoa_observacao_id;
             """;
         command.Parameters.AddWithValue("@origem", pessoaOrigemId);
         await using var reader = await command.ExecuteReaderAsync(ct);
-        return await reader.ReadAsync(ct)
-            ? new PersonVersionState(reader.GetInt64(0), reader.GetInt32(1), reader.GetString(2))
-            : null;
+        if (!await reader.ReadAsync(ct)) throw new InvalidDataException("A7_ESTADO_CADASTRAL_AUSENTE");
+        var current = reader.IsDBNull(1) ? null : new PersonVersionState(reader.GetInt64(1), reader.GetInt32(2), reader.GetString(3));
+        return (current,reader.GetInt32(0));
     }
 
     private static async Task<ProcessedPerson> LoadProcessedPersonAsync(

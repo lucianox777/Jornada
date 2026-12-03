@@ -1469,7 +1469,7 @@ public sealed class ProcessorRepositoryTests
         var key = "VIG-" + Guid.NewGuid().ToString("N");
         var january = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
         var person = new ParsedPerson(
-            key, key, new string('a', 64), null, null, "SEM_CPF",
+            key, key, new string('a', 64), null, "11144477735", null,
             "Pessoa Sintetica", new DateOnly(1980, 1, 1), "Mae Sintetica", [], []);
         var updated = person with { NomeMae = "Outra Filiacao", ConteudoHash = new string('b', 64) };
         var deliveries = new[]
@@ -1477,11 +1477,15 @@ public sealed class ProcessorRepositoryTests
             (Person: person, Date: january, Version: 1, Result: "INCLUIDO", Silver: 1),
             (Person: person, Date: january.AddDays(20), Version: 1, Result: "RETRANSMITIDO", Silver: 0),
             (Person: updated, Date: january.AddDays(10), Version: 2, Result: "VERSIONADO", Silver: 1),
-            (Person: person with { SourceTransactionId = "OUTRA-ENTREGA" }, Date: january.AddDays(20), Version: 3, Result: "VERSIONADO", Silver: 1)
+            (Person: person with { SourceTransactionId = "OUTRA-ENTREGA" }, Date: january.AddDays(20), Version: 1, Result: "RETRANSMITIDO", Silver: 0),
+            (Person: updated, Date: january.AddDays(20), Version: 3, Result: "VERSIONADO", Silver: 1),
+            (Person: person, Date: january.AddDays(21), Version: 4, Result: "VERSIONADO", Silver: 1)
         };
 
         await using var connection = new SqlConnection(connectionString);
         await connection.OpenAsync();
+        Guid? established = null;
+        long? historicalCut = null;
         foreach (var delivery in deliveries)
         {
             await CreatePendingFactualBatchCloneAsync(connectionString, key, delivery.Date);
@@ -1514,7 +1518,96 @@ public sealed class ProcessorRepositoryTests
             Assert.That(reader.GetDateTimeOffset(3), Is.EqualTo(delivery.Date));
             Assert.That(reader.GetInt32(4), Is.EqualTo(delivery.Silver));
             Assert.That(await reader.ReadAsync(), Is.False);
+            await reader.DisposeAsync();
+            using var state = connection.CreateCommand();
+            state.CommandText = """
+                SELECT v.estado,p.versao_interna,o.ultima_referencia_recebida,i.canonical_uuid,
+                    (SELECT MAX(confirmacao_id) FROM silver.pessoa_confirmacao_cadastral c WHERE c.pessoa_origem_id=o.pessoa_origem_id),
+                    original.estado,hp.versao_interna
+                FROM silver.pessoa_origem o CROSS APPLY silver.fn_vigencia_pessoa_cadastral(o.pessoa_origem_id,NULL) v
+                LEFT JOIN silver.pessoa_observacao p ON p.pessoa_observacao_id=v.pessoa_observacao_id
+                CROSS APPLY silver.fn_vigencia_pessoa_cadastral(o.pessoa_origem_id,@corte) original
+                LEFT JOIN silver.pessoa_observacao hp ON hp.pessoa_observacao_id=original.pessoa_observacao_id
+                JOIN identidade.pessoa_origem_progressiva i ON i.pessoa_origem_id=o.pessoa_origem_id
+                WHERE o.codigo_pessoa_origem=@key;
+                """;
+            state.Parameters.AddWithValue("@key", key);
+            state.Parameters.Add("@corte", System.Data.SqlDbType.BigInt).Value = (object?)historicalCut ?? DBNull.Value;
+            await using var current = await state.ExecuteReaderAsync();
+            Assert.That(await current.ReadAsync(), Is.True);
+            Assert.That(current.GetString(0), Is.EqualTo(delivery.Version == 3 ? "EMPATE_CONTRADITORIO" : "VIGENTE"));
+            Assert.That(current.IsDBNull(1) ? null : (int?)current.GetInt32(1),
+                Is.EqualTo(delivery.Version == 3 ? null : (int?)(delivery.Version == 4 ? 4 : 1)));
+            established ??= current.GetGuid(3);
+            Assert.That(current.GetGuid(3), Is.EqualTo(established));
+            historicalCut ??= current.GetInt64(4);
+            Assert.That((current.GetString(5),current.GetInt32(6)),Is.EqualTo(("VIGENTE",1)));
+
         }
+    }
+
+    [TestCase("QUARENTENA")]
+    [TestCase("REJEITADA")]
+    public async Task A7_late_recovery_or_corrected_resubmission_preserves_newer_reference(string terminal)
+    {
+        var cs = RequireIntegrationConnection();
+        await PrepareDatabaseAsync(cs);
+        var repository = CreateRepository(cs);
+        var key = "A7-" + Guid.NewGuid().ToString("N");
+        var older = new DateTimeOffset(2026,9,1,9,0,0,TimeSpan.FromHours(-3));
+        var newer = older.AddDays(1);
+        var earlyId = await CreatePendingFactualBatchCloneAsync(cs, key, older, isolatedSystem:true);
+        var lateId = await CreatePendingFactualBatchCloneAsync(cs, key, newer, templateDelivery:earlyId);
+        async Task<ReservedBatch> Reserve(Guid id) =>
+            await repository.ReserveNextAsync(key,TimeSpan.FromMinutes(2),id,default)
+            ?? throw new InvalidOperationException("A7_LOTE_INDISPONIVEL");
+        var early = await Reserve(earlyId);
+        if (terminal == "REJEITADA")
+            await repository.MarkRejectedAsync(early,"PACOTE_OU_CONTRATO_INVALIDO",default);
+        else
+            await repository.ScheduleRetryOrPoisonAsync(early,"FALHA_PROCESSAMENTO",1,TimeSpan.Zero,TimeSpan.Zero,default);
+        var current = await Reserve(lateId);
+        async Task Persist(ReservedBatch batch, string mother, char hash)
+        {
+            var p = new ParsedPerson(key,key,new string(hash,64),null,"11144477735",null,
+                "Maria da Silva",new DateOnly(1982,4,10),mother,[],[]);
+            var manifest = new IngestionPackageManifest(2,batch.PessoaSchemaVersao,batch.CodigoSistemaOrigem,
+                batch.Natureza,batch.CodigoTipo,batch.TipoVersao,batch.DataReferencia);
+            await repository.PersistValidatedAsync(batch,new ParsedPackage(manifest,[p],[]),default);
+        }
+        await Persist(current,"Ana de Souza",'a');
+        await using var db = new SqlConnection(cs);
+        await db.OpenAsync();
+        using var state = db.CreateCommand();
+        state.CommandText = """
+            SELECT i.canonical_uuid FROM silver.pessoa_origem o
+            CROSS APPLY silver.fn_vigencia_pessoa_cadastral(o.pessoa_origem_id,NULL) c
+            JOIN silver.pessoa_observacao p ON p.pessoa_observacao_id=c.pessoa_observacao_id
+            JOIN identidade.pessoa_origem_progressiva i ON i.pessoa_origem_id=o.pessoa_origem_id
+            WHERE o.codigo_pessoa_origem=@key AND c.estado='VIGENTE' AND c.data_referencia=@newer
+              AND p.conteudo_hash=REPLICATE('a',64) AND i.estado='REFERENCIA';
+            """;
+        state.Parameters.AddWithValue("@key",key);
+        state.Parameters.AddWithValue("@newer",newer);
+        var reference = await state.ExecuteScalarAsync();
+        Assert.That(reference,Is.TypeOf<Guid>());
+        if (terminal=="QUARENTENA")
+        {
+            using var authorize = db.CreateCommand();
+            authorize.CommandText = """
+                IF NOT EXISTS(SELECT 1 FROM sys.extended_properties WHERE class=0 AND name='Jornada.EnvironmentProfile')
+                    EXEC sys.sp_addextendedproperty N'Jornada.EnvironmentProfile',N'Development';
+                DECLARE @sha char(64)=(SELECT payload_sha256 FROM ingestao.entrega WHERE entrega_id=@id);
+                EXEC ingestao.sp_autorizar_recuperacao_poison_dev @id,@lot,1,@sha,N'fixture A7 corrigida';
+                """;
+            authorize.Parameters.AddWithValue("@id",earlyId);
+            authorize.Parameters.AddWithValue("@lot",early.LoteId);
+            await authorize.ExecuteNonQueryAsync();
+        }
+        else
+            earlyId=await CreatePendingFactualBatchCloneAsync(cs,key+"-corrigido",older,templateDelivery:earlyId);
+        await Persist(await Reserve(earlyId),"Filiacao anterior",'b');
+        Assert.That(await state.ExecuteScalarAsync(),Is.EqualTo(reference));
     }
 
     [TestCase("Z", "A", "3")]
@@ -1584,10 +1677,33 @@ public sealed class ProcessorRepositoryTests
         await DeliverAsync(person with { NomeMae = "Outra Mae", ConteudoHash = new string('b', 64) }, 11);
         var original = await AssertCutAsync("VIGENTE_NO_RUN", 3, 1, onlyVersion: 1);
         await AssertCutAsync("VIGENTE_FORA_DO_RUN", 3, 1, onlyVersion: 2);
-        await DeliverAsync(person, 21, lastConfirmation);
+        // Fixture histórica anterior a A7: duas observações físicas confirmaram o
+        // mesmo conteúdo na máxima. O Processor atual já deduplica esse caso.
+        await DeliverAsync(person with { ConteudoHash = new string('f', 64) }, 21, lastConfirmation);
+        using (var legacy = connection.CreateCommand())
+        {
+            legacy.CommandText = """
+                SET XACT_ABORT ON;
+                BEGIN TRANSACTION;
+                UPDATE p SET conteudo_hash=@hash FROM silver.pessoa_observacao p
+                WHERE codigo_pessoa_origem=@origem AND versao_interna=3;
+                IF @@ROWCOUNT<>1 THROW 52989,'Fixture historica sem observacao duplicada.',1;
+                UPDATE i SET conteudo_hash=@hash FROM ingestao.item_processado i
+                JOIN silver.pessoa_origem o ON o.pessoa_origem_id=i.pessoa_origem_id
+                WHERE o.codigo_pessoa_origem=@origem AND i.versao_interna=3 AND i.classe_item='PESSOA';
+                IF @@ROWCOUNT<>1 THROW 52989,'Fixture historica sem recibo duplicado.',1;
+                UPDATE c SET conteudo_hash=@hash FROM silver.pessoa_confirmacao_cadastral c
+                JOIN silver.pessoa_observacao p ON p.pessoa_observacao_id=c.pessoa_observacao_id
+                WHERE p.codigo_pessoa_origem=@origem AND p.versao_interna=3;
+                IF @@ROWCOUNT<>1 THROW 52989,'Fixture historica sem confirmacao duplicada.',1;
+                COMMIT;
+                """;
+            legacy.Parameters.AddWithValue("@hash", person.ConteudoHash);
+            legacy.Parameters.AddWithValue("@origem", key);
+            await legacy.ExecuteNonQueryAsync();
+        }
         await AssertCutAsync("VIGENTE_NO_RUN", 4, 2);
-        // A retransmissão dá mais recibos à v3. A v1 continua necessária
-        // tanto para cobertura quanto para consenso da decisão e do destino.
+        // A retransmissão não dispensa nenhuma das duas versões históricas na máxima.
         await DeliverAsync(person, 21, "ZZ-RETRANSMISSAO");
         await AssertCutAsync("VIGENTE_FORA_DO_RUN", 5, 2, onlyVersion: 3);
         var tied = await AssertCutAsync("VIGENTE_NO_RUN", 5, 2);

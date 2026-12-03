@@ -10,6 +10,7 @@ internal static class V9DevDeliveryQueue
 {
     internal static async Task InstallAsync(SqlConnection db, Guid attempt, CancellationToken ct)
     {
+        await V9DevQueueTerminal.EnableTrackingAsync(db, attempt, ct);
         await using var tx = (SqlTransaction)await db.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         await V9DisposableAttemptDatabase.VerifyAsync(db, attempt, ct, tx);
         await using var init = new SqlCommand("""
@@ -28,11 +29,15 @@ internal static class V9DevDeliveryQueue
                     concluido bigint NOT NULL, CHECK(concluido>=0 AND concluido<=admitido));
                 INSERT ingestao.v9_fila_cursor VALUES(1,0,0);
                 CREATE TABLE ingestao.v9_fila_entrega(
-                    ordinal bigint PRIMARY KEY, entrega_id uniqueidentifier NOT NULL UNIQUE REFERENCES ingestao.entrega,
+                    ordinal bigint PRIMARY KEY, entrega_id uniqueidentifier NOT NULL REFERENCES ingestao.entrega,
+                    estado_terminal varchar(12) NULL, encerrado_em datetimeoffset NULL, lotes_terminais nvarchar(max) NULL,
                     run_id uniqueidentifier NULL REFERENCES identidade.linkage_run,
-                    pacote_sha256 char(64) NULL, indice_sha256 char(64) NULL, publicado_em datetimeoffset NULL,
-                    CHECK ((run_id IS NULL AND pacote_sha256 IS NULL AND indice_sha256 IS NULL AND publicado_em IS NULL)
-                        OR (run_id IS NOT NULL AND pacote_sha256 IS NOT NULL AND indice_sha256 IS NOT NULL AND publicado_em IS NOT NULL)));
+                    pacote_sha256 char(64) COLLATE Latin1_General_100_BIN2 NULL, indice_sha256 char(64) COLLATE Latin1_General_100_BIN2 NULL, publicado_em datetimeoffset NULL,
+                    CHECK ((run_id IS NULL AND estado_terminal IS NULL AND encerrado_em IS NULL AND lotes_terminais IS NULL AND pacote_sha256 IS NULL AND indice_sha256 IS NULL AND publicado_em IS NULL)
+                        OR (run_id IS NULL AND estado_terminal IS NOT NULL AND lotes_terminais IS NOT NULL AND estado_terminal IN ('REJEITADA','QUARENTENA') AND encerrado_em IS NOT NULL
+                            AND pacote_sha256 IS NOT NULL AND indice_sha256 IS NULL AND publicado_em IS NULL)
+                        OR (run_id IS NOT NULL AND estado_terminal IS NULL AND encerrado_em IS NULL AND lotes_terminais IS NULL AND pacote_sha256 IS NOT NULL AND indice_sha256 IS NOT NULL AND publicado_em IS NOT NULL)));
+                CREATE UNIQUE INDEX ux_v9_fila_entrega_aberta ON ingestao.v9_fila_entrega(entrega_id) WHERE estado_terminal IS NULL;
                 CREATE UNIQUE INDEX ux_v9_fila_run ON ingestao.v9_fila_entrega(run_id) WHERE run_id IS NOT NULL;
                 EXEC(N'CREATE TRIGGER ingestao.tr_v9_fila_admissao ON ingestao.entrega AFTER INSERT AS
                 BEGIN
@@ -58,6 +63,7 @@ internal static class V9DevDeliveryQueue
                THROW 52962,'V9_QUEUE_ADMISSION_DISABLED',1;
             """, db, tx);
         await init.ExecuteNonQueryAsync(ct);
+        await V9DevQueueTerminal.InstallGuardsAsync(db, tx, ct);
         await tx.CommitAsync(ct);
     }
 
@@ -92,6 +98,7 @@ internal static class V9DevDeliveryQueue
               AND r.avaliados=r.registros_elegiveis AND b.projection_fingerprint_sha256=@fingerprint
               AND b.conteudo_sha256 IS NOT NULL;
             IF @@ROWCOUNT<>1 THROW 52963,'V9_QUEUE_RECEIPT_REJECTED',1;
+            INSERT ingestao.v9_fila_limite(ordinal) SELECT concluido+1 FROM ingestao.v9_fila_cursor WHERE singleton=1;
             UPDATE ingestao.v9_fila_cursor SET concluido=concluido+1 WHERE singleton=1;
             IF @@ROWCOUNT<>1 THROW 52962,'V9_QUEUE_CURSOR_MISSING',1;
             """, db, tx);
