@@ -43,7 +43,7 @@ def read_truth(fixture):
     return oracle
 
 
-def measure(root, order):
+def measure(root, order, diagnostic=None):
     pre = http.get_json(root / "cohort-input.json")
     admit(os.environ, pre)
     fixture = root / "fixture"
@@ -72,6 +72,8 @@ def measure(root, order):
         manager = item["manager"]
         require(sequence[ordinal-1]==(wave,manager) and item["zipSha256"].lower()==packages[wave,manager]["zipSha256"], "ORDINAL")
         methods = ",".join("'" + value + "'" for value in sorted(protected))
+        if diagnostic:
+            diagnostic.mark(ordinal, "head")
         expected_ids = {int(i) for i in http.sql_rows("""SELECT p.pessoa_observacao_id FROM silver.pessoa_observacao p
             LEFT JOIN identidade.v_vinculo_corrente v ON v.pessoa_observacao_id=p.pessoa_observacao_id
             WHERE p.cpf IS NULL AND (v.pessoa_observacao_id IS NULL OR v.status IN ('NAO_RESOLVIDO','CONFLITO')
@@ -83,16 +85,28 @@ def measure(root, order):
             observation, target = row.split("|")
             require(int(observation) not in anchors, "DUPLICATE_PROTECTED_VERSION")
             anchors[int(observation)] = str(uuid.UUID(target))
-        with ResourceWindow(folder) as timing, (folder/f"drain-{ordinal}.log").open("xb") as log:
-            subprocess.run(["dotnet","tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll",
-                            item["deliveryId"],str(ordinal)],stdout=log,stderr=log,check=True,
-                           env={**os.environ,"JORNADA_V9_E2E_PRIVATE_ROOT":str(folder)},timeout=3600)
+        if diagnostic:
+            diagnostic.mark(ordinal, "drain")
+        try:
+            with ResourceWindow(folder) as timing, (folder/f"drain-{ordinal}.log").open("xb") as log:
+                subprocess.run(["dotnet","tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll",
+                                item["deliveryId"],str(ordinal)],stdout=log,stderr=log,check=True,
+                               env={**os.environ,"JORNADA_V9_E2E_PRIVATE_ROOT":str(folder)},timeout=3600)
+        finally:
+            if diagnostic:
+                diagnostic.read_probe(folder/f"phases-{ordinal}.log")
+        if diagnostic:
+            diagnostic.mark(ordinal, "publication_receipt")
         require(http.sql_scalar(repeat["receipt_query"](ordinal,item["deliveryId"],item["zipSha256"],WINNER),attempt)=="1", "PUBLICATION")
+        if diagnostic:
+            diagnostic.mark(ordinal, "snapshot")
         rows=repeat["snapshot"](attempt,order_census=True)
         require(len(rows["versions"])==observed and len(rows["deliveries"])==ordinal and not rows["facts"], "CENSUS")
         gold={r["personUuid"]:r["goldState"] for r in rows["gold"]}
         require(all(r["goldState"]==r["servingState"] for r in rows["gold"]), "GOLD_SERVING")
         sql_run=http.sql_scalar(f"SELECT run_id FROM ingestao.v9_fila_entrega WHERE ordinal={ordinal}",attempt)
+        if diagnostic:
+            diagnostic.mark(ordinal, "witness")
         with (folder/f"rank-{ordinal}.json").open() as stream:
             witness=json.load(stream)
         require(uuid.UUID(witness["run"])==uuid.UUID(sql_run) and uuid.UUID(witness["delivery"])==uuid.UUID(item["deliveryId"]) and witness["cut"]==ordinal,"SCORE_RUN")
@@ -131,6 +145,8 @@ def measure(root, order):
                 require(destinations[k] is None or by_key[k]["metodo"] in protected,"UNPROTECTED_ABSTENTION")
             else:
                 require(target==destinations[k] and origins[k[:2]]["canonicalUuid"]==target,"DESTINATION")
+        if diagnostic:
+            diagnostic.mark(ordinal, "population")
         quality,fused,split=metrics(bases,destinations)
         trajectory=pending_census(ordinal,admissions,decisions,next_pending,groups,pending)
         revisited={k for k in decisions if admissions[k] < ordinal}
@@ -149,15 +165,26 @@ def measure(root, order):
         touched = dict(resident=len(gold_state), inserted=len(inserted), updated=len(updated), removed=len(removed))
         previous_gold.clear()
         previous_gold.update(gold_state)
+        if diagnostic:
+            diagnostic.count(ordinal, priorPendingReevaluated=trajectory["priorPendingReevaluated"],
+                             referencesConsulted=len({p for r in witness["sources"] for p in r["candidates"]}),
+                             affectedIdentities=len(inserted)+len(updated)+len(removed))
+            diagnostic.scorer[ordinal]=phase_times
+            diagnostic.mark(ordinal,"index_count")
         index_rows = int(http.sql_scalar("SELECT COUNT_BIG(*) FROM identidade.blocking_chave_v9",attempt))
         require(index_rows > 0, "INDEX_COVERAGE")
+        if diagnostic:
+            diagnostic.mark(ordinal, "cut_receipt")
         affected.append(dict(fused=sorted(fused),split=sorted(split)))
         cuts.append(dict(ordinal=ordinal,wave=wave,manager=manager,zipSha256=item["zipSha256"],quality=quality,
                          pending=trajectory, protectedVerified=len(anchors), goldIdentities=touched, indexRows=index_rows, workload=workload, scorerTiming=phase_times, referencesConsulted=len({p for r in witness["sources"] for p in r["candidates"]}),
                          goldRecordScoreRows=len(witness["gold"]),silverDirectionalScoreRows=len(witness["silver"]),
                          newVersions=item["versions"],linkage=timing.receipt(len(decisions)),http=item["submit"],processor=item["processor"]))
         emit(folder/f"aggregate-cut-{ordinal}.json",cuts[-1])
-    http.ingest(fixture,attempt,10000,cohort=True,manager_order={i:order_by_wave[i-1] for i in (1,2)},after_delivery=published,receipt_dir=folder)
+        if diagnostic:
+            diagnostic.completed=ordinal
+            diagnostic.mark(ordinal, "cut_receipt")
+    http.ingest(fixture,attempt,10000,cohort=True,manager_order={i:order_by_wave[i-1] for i in (1,2)},after_delivery=published,receipt_dir=folder,diagnostic=diagnostic)
     require(len(cuts)==8 and cuts[-1]["quality"]["people"]==10000 and cuts[-1]["quality"]["versions"]==23204,"FINAL_CENSUS")
     emit(folder/"affected-private.json",affected)
     result = dict(plan=plan, cuts=cuts)
@@ -220,7 +247,16 @@ if __name__=="__main__":
     private=Path(os.environ["JORNADA_V9_E2E_PRIVATE_ROOT"])
     try:
         if sys.argv[1]=="consolidate":
-            consolidate(private)
+            if os.getenv("JORNADA_ORDER_A_DIAGNOSTIC") == "true":
+                from incremental_order_diagnostic import publish
+                publish(private)
+            else:
+                consolidate(private)
+        elif os.getenv("JORNADA_ORDER_A_DIAGNOSTIC") == "true":
+            require(sys.argv[1] == "A", "DIAGNOSTIC_SCOPE")
+            from incremental_order_diagnostic import Diagnostic
+            with Diagnostic(private, private) as diagnostic:
+                measure(private,"A", diagnostic)
         else:
             measure(private,sys.argv[1])
     except Exception as error:
