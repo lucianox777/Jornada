@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+"""Measure a single registered order inside a job sharing the eight ZIPs across three clean databases."""
+from collections import defaultdict
+import hashlib
+import json
+import os
+import math
+import re
+from pathlib import Path
+import runpy
+import subprocess
+import sys
+import uuid
+
+from e2e_http_admission import admit
+from e2e_http_cohort import INPUT_FINGERPRINT, VERSION_DIGEST, WINNER
+from e2e_http_resources import ResourceWindow
+from incremental_order_census import ORDERS, metrics, pending_census, require
+
+repeat = runpy.run_path(str(Path(__file__).with_name("v9-incremental-repeat.py")))
+http = repeat["http"]
+protected = runpy.run_path(str(Path(__file__).with_name("v9-e2e-1k-identity-census.py")))["PROTECTED"]
+
+
+def emit(path, value):
+    with path.open("x") as out:
+        json.dump(value, out, sort_keys=True, allow_nan=False)
+
+
+def read_truth(fixture):
+    oracle = {}
+    for wave in (1, 2):
+        folder = fixture / "ingestion" / f"wave-{wave:02}" / "delivery"
+        raw = (folder / "bridge-truth.jsonl").read_bytes()
+        seal = http.get_json(folder / "bridge-manifest.json")["truthSidecar"]
+        require(seal["allowedForScoring"] is False and hashlib.sha256(raw).hexdigest().upper()==seal["sha256"], "TRUTH_SEAL")
+        for line in raw.splitlines():
+            row = json.loads(line)
+            k = (row["GestorCodigo"], row["OpaquePersonId"], wave)
+            require(k not in oracle, "DUPLICATE_VERSION")
+            oracle[k] = row["BasePersonId"]
+    require(len(oracle)==23204 and len(set(oracle.values()))==10000, "TRUTH_POPULATION")
+    return oracle
+
+
+def measure(root, order):
+    pre = http.get_json(root / "cohort-input.json")
+    admit(os.environ, pre)
+    fixture = root / "fixture"
+    number = "ABC".index(order) + 1
+    folder = root / f"round-{number}"
+    attempt = uuid.UUID(os.environ["JORNADA_V9_DEV_ATTEMPT"])
+    http.API = f"http://127.0.0.1:{5088+number}"
+    require(os.environ["ASPNETCORE_URLS"] == http.API and os.environ["INCREMENTAL_ROUND"]==str(number), "LISTENER")
+    oracle = read_truth(fixture)
+    packages = {(p["wave"],p["manager"]):p for p in pre["deliveries"]}
+    order_by_wave = ORDERS[order]
+    sequence = [(w,g) for w in (1,2) for g in order_by_wave[w-1]]
+    require(set(sequence)==set(packages) and len(sequence)==8, "PLAN")
+    require(http.sql_scalar("SELECT CONCAT(admitido,'|',concluido) FROM ingestao.v9_fila_cursor",attempt)=="0|0"
+            and all(not rows for rows in repeat["snapshot"](attempt).values()), "INITIAL_STATE")
+    plan = dict(order=order, sha=os.environ["GITHUB_SHA"], attempt=str(attempt), winner=WINNER,
+                corpus=pre["inputFingerprint"], truth=pre["originalVersionsDigest"],
+                packages=[dict(wave=w, manager=g, zipSha256=packages[w,g]["zipSha256"]) for w,g in sequence])
+    emit(folder/"order-plan.json",plan)
+    pending = set()
+    established = {}
+    previous_gold = {}
+    cuts = []
+    affected = []
+    def published(ordinal, wave, item, observed):
+        manager = item["manager"]
+        require(sequence[ordinal-1]==(wave,manager) and item["zipSha256"].lower()==packages[wave,manager]["zipSha256"], "ORDINAL")
+        methods = ",".join("'" + value + "'" for value in sorted(protected))
+        expected_ids = {int(i) for i in http.sql_rows("""SELECT p.pessoa_observacao_id FROM silver.pessoa_observacao p
+            LEFT JOIN identidade.v_vinculo_corrente v ON v.pessoa_observacao_id=p.pessoa_observacao_id
+            WHERE p.cpf IS NULL AND (v.pessoa_observacao_id IS NULL OR v.status IN ('NAO_RESOLVIDO','CONFLITO')
+                  OR v.metodo_resolucao='PENDENTE_PROBABILISTICO')""", attempt)}
+        before = http.sql_rows(f"""SELECT CONCAT(pessoa_observacao_id,'|',LOWER(CONVERT(char(36),pessoa_uuid)))
+            FROM identidade.v_vinculo_corrente WHERE status='RESOLVIDO' AND metodo_resolucao IN ({methods})""", attempt)
+        anchors = {}
+        for row in before:
+            observation, target = row.split("|")
+            require(int(observation) not in anchors, "DUPLICATE_PROTECTED_VERSION")
+            anchors[int(observation)] = str(uuid.UUID(target))
+        with ResourceWindow(folder) as timing, (folder/f"drain-{ordinal}.log").open("xb") as log:
+            subprocess.run(["dotnet","tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll",
+                            item["deliveryId"],str(ordinal)],stdout=log,stderr=log,check=True,
+                           env={**os.environ,"JORNADA_V9_E2E_PRIVATE_ROOT":str(folder)},timeout=3600)
+        require(http.sql_scalar(repeat["receipt_query"](ordinal,item["deliveryId"],item["zipSha256"],WINNER),attempt)=="1", "PUBLICATION")
+        rows=repeat["snapshot"](attempt,order_census=True)
+        require(len(rows["versions"])==observed and len(rows["deliveries"])==ordinal and not rows["facts"], "CENSUS")
+        gold={r["personUuid"]:r["goldState"] for r in rows["gold"]}
+        require(all(r["goldState"]==r["servingState"] for r in rows["gold"]), "GOLD_SERVING")
+        sql_run=http.sql_scalar(f"SELECT run_id FROM ingestao.v9_fila_entrega WHERE ordinal={ordinal}",attempt)
+        with (folder/f"rank-{ordinal}.json").open() as stream:
+            witness=json.load(stream)
+        require(uuid.UUID(witness["run"])==uuid.UUID(sql_run) and uuid.UUID(witness["delivery"])==uuid.UUID(item["deliveryId"]) and witness["cut"]==ordinal,"SCORE_RUN")
+        def key(row):return (row["gestor"],row["origem"],row["versao"])
+        by_key={key(r):r for r in rows["versions"]}
+        keys_by_id={r["probeId"]:key(r) for r in rows["versions"]}
+        admissions={k:r["ordinal"] for k,r in by_key.items()}
+        source_key=lambda k:(k[0],k[1],sequence[admissions[k]-1][0])
+        bases={k:oracle[source_key(k)] for k in by_key}
+        expected={k for k in oracle if (k[2],k[0]) in sequence[:ordinal]}
+        require(len(keys_by_id)==len(by_key)==len(expected)==observed and {source_key(k) for k in by_key}==expected,"TRUTH_JOIN")
+        destinations={}
+        next_pending=set()
+        for k,r in by_key.items():
+            target=r["currentUuid"] if r["estado"]=="RESOLVIDO" else None
+            require(target is None or gold.get(target)=="REFERENCIA","MISSING_GOLD")
+            if k in established:require(target==established[k],"ESTABLISHED_REFERENCE_CHANGED")
+            if target and r["metodo"] in protected:established[k]=target
+            if not r["hasCpf"] and (target is None or r["metodo"]=="PENDENTE_PROBABILISTICO"):next_pending.add(k)
+            destinations[k]=target
+        require(all(i in keys_by_id and (destinations[keys_by_id[i]] or "").lower()==u for i,u in anchors.items()),
+                "PROTECTED_REFERENCE_CHANGED_DURING_PUBLICATION")
+        decisions={key(r):r for r in rows["decisions"] if r["ordinal"]==ordinal}
+        groups={keys_by_id[r["source"]]:r["group"] for r in witness["sources"]}
+        require(len(groups)==len(witness["sources"])==len(decisions) and expected_ids=={r["source"] for r in witness["sources"]},"SCORED_COUNT")
+        phase_times=http.get_json(folder/f"timing-{ordinal}.json")
+        require(set(phase_times)=={"readMs","snapshotMs","groupingMs","scoringMs","translationMs"} and
+                all(type(v) in (float,int) and math.isfinite(v) and v>=0 for v in phase_times.values()),"PHASE_TIMING")
+        origins={(r["gestor"],r["origem"]):r for r in rows["origins"]}
+        require(len(origins)==len(rows["origins"]),"DUPLICATE_ORIGIN")
+        for k,r in decisions.items():
+            target=r["publishedUuid"]
+            require(r["resultado_publicacao"] in ("INDEFINIDA","NOVA_IDENTIDADE","ASSOCIACAO_EXISTENTE") and
+                    ((r["resultado_publicacao"]=="INDEFINIDA")==(target is None)),"PUBLICATION_STATE")
+            if target is None:
+                require(destinations[k] is None or by_key[k]["metodo"] in protected,"UNPROTECTED_ABSTENTION")
+            else:
+                require(target==destinations[k] and origins[k[:2]]["canonicalUuid"]==target,"DESTINATION")
+        quality,fused,split=metrics(bases,destinations)
+        trajectory=pending_census(ordinal,admissions,decisions,next_pending,groups,pending)
+        revisited={k for k in decisions if admissions[k] < ordinal}
+        pending.clear();pending.update(next_pending)
+        workload={}
+        for label, eligible in (("new",set(decisions)-revisited),("prior",revisited)):
+            ids={i for i,k in keys_by_id.items() if k in eligible}
+            workload[label]=dict(eligible=len(ids),candidateReferenceIncidences=sum(len(r["candidates"]) for r in witness["sources"] if r["source"] in ids),
+                                 distinctGoldReferences=len({p for r in witness["sources"] if r["source"] in ids for p in r["candidates"]}),
+                                 goldEvidenceRows=sum(r["source"] in ids for r in witness["gold"]),
+                                 silverDirectionalRows=sum(r["source"] in ids for r in witness["silver"]))
+        gold_state = {r["personUuid"]:(r["goldState"],r["clockUtc"]) for r in rows["gold"]}
+        inserted = gold_state.keys() - previous_gold.keys()
+        updated = {u for u in gold_state.keys() & previous_gold.keys() if gold_state[u] != previous_gold[u]}
+        removed = previous_gold.keys() - gold_state.keys()
+        touched = dict(resident=len(gold_state), inserted=len(inserted), updated=len(updated), removed=len(removed))
+        previous_gold.clear()
+        previous_gold.update(gold_state)
+        index_rows = int(http.sql_scalar("SELECT COUNT_BIG(*) FROM identidade.blocking_chave_v9",attempt))
+        require(index_rows > 0, "INDEX_COVERAGE")
+        affected.append(dict(fused=sorted(fused),split=sorted(split)))
+        cuts.append(dict(ordinal=ordinal,wave=wave,manager=manager,zipSha256=item["zipSha256"],quality=quality,
+                         pending=trajectory, protectedVerified=len(anchors), goldIdentities=touched, indexRows=index_rows, workload=workload, scorerTiming=phase_times, referencesConsulted=len({p for r in witness["sources"] for p in r["candidates"]}),
+                         goldRecordScoreRows=len(witness["gold"]),silverDirectionalScoreRows=len(witness["silver"]),
+                         newVersions=item["versions"],linkage=timing.receipt(len(decisions)),http=item["submit"],processor=item["processor"]))
+        emit(folder/f"aggregate-cut-{ordinal}.json",cuts[-1])
+    http.ingest(fixture,attempt,10000,cohort=True,manager_order={i:order_by_wave[i-1] for i in (1,2)},after_delivery=published,receipt_dir=folder)
+    require(len(cuts)==8 and cuts[-1]["quality"]["people"]==10000 and cuts[-1]["quality"]["versions"]==23204,"FINAL_CENSUS")
+    emit(folder/"affected-private.json",affected)
+    emit(folder/"order.json",dict(plan=plan,cuts=cuts))
+
+
+def consolidate(root):
+    from itertools import combinations
+    meta = dict(schema="V9_DEV_INCREMENTAL_10K_ORDERS_V1", run=os.environ["GITHUB_RUN_ID"],
+                attempt=os.environ["GITHUB_RUN_ATTEMPT"], sha=os.environ["GITHUB_SHA"])
+    path = Path(os.environ["RUNNER_TEMP"])/"v9-incremental-orders.json"
+    states = {order:os.environ[f"ORDER_{order}_OUTCOME"] for order in ORDERS}
+    if any(state != "success" for state in states.values()):
+        partial = []
+        for number, order in enumerate(ORDERS, 1):
+            folder = root/f"round-{number}"
+            cuts = [http.get_json(file) for file in sorted(folder.glob("aggregate-cut-*.json"))]
+            require([c["ordinal"] for c in cuts] == list(range(1, len(cuts)+1)), "PARTIAL_CUT_SEQUENCE")
+            partial.append(dict(order=order, outcome=states[order], cuts=cuts))
+        emit(path, dict(**meta, measured=False, rounds=partial, comparisons=[]))
+        return
+    rounds=[http.get_json(root/f"round-{i}/order.json") for i in range(1,4)]
+    impacts=[http.get_json(root/f"round-{i}/affected-private.json") for i in range(1,4)]
+    require([r["plan"]["order"] for r in rounds]==list("ABC") and len({r["plan"]["attempt"] for r in rounds})==3,"DISTINCT_ORDERS")
+    def packages(r):return {(p["wave"],p["manager"]):p["zipSha256"] for p in r["plan"]["packages"]}
+    require(all(packages(r)==packages(rounds[0]) and len(packages(r))==8 and r["plan"]["sha"]==os.environ["GITHUB_SHA"] for r in rounds),"SHARED_INPUT")
+    for round_, changed in zip(rounds, impacts):
+        plan, cuts = round_["plan"], round_["cuts"]
+        require((plan["corpus"],plan["truth"],plan["winner"])==(INPUT_FINGERPRINT,VERSION_DIGEST,WINNER), "SCIENTIFIC_PINS")
+        require(len(cuts)==len(changed)==len(plan["packages"])==8, "COMPLETE_CUTS")
+        require(cuts[-1]["quality"]["people"]==10000 and cuts[-1]["quality"]["versions"]==23204, "FINAL_COVERAGE")
+        expected=[(wave,g) for wave in (1,2) for g in ORDERS[plan["order"]][wave-1]]
+        for ordinal,(cut,package,pair,people) in enumerate(zip(cuts,plan["packages"],expected,changed),1):
+            require(cut["ordinal"]==ordinal and pair==(cut["wave"],cut["manager"])==(package["wave"],package["manager"]) and
+                    cut["zipSha256"].lower()==package["zipSha256"] and re.fullmatch(r"[0-9a-f]{64}",package["zipSha256"]), "CUT_BINDING")
+            q=cut["quality"]
+            require(q["tp"]+q["fp"]==q["predictedPairs"] and q["tp"]+q["fn"]==q["truePairs"] and
+                    min(q["tp"],q["fp"],q["fn"])>=0 and len(set(people["split"]))==q["splitBases"] and
+                    len(set(people["fused"]))==q["fusedBases"], "QUALITY_COUNTS")
+            require(all(all(cut[stage][field]>0 for field in ("samples","elapsedMs","rssBytes","diskBytes"))
+                        for stage in ("http","processor","linkage")), "MISSING_STAGE_METRICS")
+    differences=[]
+    for a,b in combinations(range(3),2):
+        for cut in (4,8):
+            # Equal admitted corpora at wave boundaries; intermediate stocks differ.
+            delta={field:rounds[b]["cuts"][cut-1]["quality"][field]-rounds[a]["cuts"][cut-1]["quality"][field]
+                   for field in ("tp","fp","fn","fusedGold","splitBases","resolved")}
+            changes={}
+            for field in ("fused","split"):
+                left,right=[set(impacts[i][cut-1][field]) for i in (a,b)]
+                changes[field]=dict(onlyFirst=len(left-right),onlySecond=len(right-left),both=len(left&right))
+            differences.append(dict(first="ABC"[a],second="ABC"[b],cut=cut,delta=delta,affected=changes))
+    emit(path, dict(**meta, measured=True, rounds=rounds, comparisons=differences))
+
+
+if __name__=="__main__":
+    private=Path(os.environ["JORNADA_V9_E2E_PRIVATE_ROOT"])
+    try:
+        if sys.argv[1]=="consolidate":
+            consolidate(private)
+        else:
+            measure(private,sys.argv[1])
+    except Exception as error:
+        code = str(error)
+        # Keys and parser errors can contain a private source version.
+        if not re.fullmatch(r"[A-Z][A-Z0-9_]{2,90}",code):
+            code="INCREMENTAL_ORDER_PRIVATE_STEP_FAILED"
+        raise SystemExit(code) from None
