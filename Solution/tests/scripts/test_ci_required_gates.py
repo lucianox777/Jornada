@@ -373,7 +373,7 @@ class IntegralDevWorkflowTests(unittest.TestCase):
     def test_only_manual_dispatch_on_a_read_only_hosted_runner(self):
         self.assertEqual(list(self.workflow["on"]), ["workflow_dispatch"])
         inputs = self.workflow["on"]["workflow_dispatch"]["inputs"]
-        self.assertEqual(set(inputs), {"expected_sha", "http_cohort_10k", "incremental_1k", "incremental_rank_diagnostic", "incremental_10k_orders"})
+        self.assertEqual(set(inputs), {"expected_sha", "http_cohort_10k", "incremental_1k", "incremental_rank_diagnostic", "incremental_10k_orders", "incremental_order_a_diagnostic"})
         self.assertEqual((inputs["incremental_rank_diagnostic"]["type"], inputs["incremental_rank_diagnostic"]["default"]), ("boolean", "false"))
         self.assertEqual((inputs["incremental_1k"]["type"], inputs["incremental_1k"]["default"]), ("boolean", "false"))
         self.assertEqual(inputs["http_cohort_10k"]["type"], "boolean")
@@ -476,10 +476,15 @@ class IntegralDevWorkflowTests(unittest.TestCase):
         def admitted(**overrides):
             return subprocess.run(["bash", "-c", self.steps[0]["run"]], env={**env, **overrides}).returncode == 0
         self.assertTrue(admitted())
+        self.assertTrue(admitted(JORNADA_ORDER_A_DIAGNOSTIC="true"))
+        self.assertFalse(admitted(JORNADA_ORDER_A_DIAGNOSTIC="true", ORDERS="false"))
+        self.assertEqual(self.workflow["on"]["workflow_dispatch"]["inputs"]["incremental_order_a_diagnostic"]["default"], "false")
         for key in ("INCREMENTAL", "HTTP_10K", "JORNADA_RANK_DIAGNOSTIC"):
             self.assertFalse(admitted(**{key:"true"}))
         orders=[s for s in self.steps if "incremental_order" in s.get("with", {})]
         self.assertEqual([(s["with"]["incremental_order"],s["with"]["incremental_round"]) for s in orders], list(zip("ABC","123")))
+        for s in orders[1:]:
+            self.assertIn("!inputs.incremental_order_a_diagnostic",s["if"])
         for s in orders:
             self.assertIn("steps.custody.outcome == 'success'", s["if"])
             self.assertEqual(s["timeout-minutes"], "98")

@@ -116,7 +116,7 @@ def sql_scalar(query, attempt):
     return lines[0]
 
 
-def ingest(root, attempt, population=1000, *, after_delivery=None, manager_order=None, after_wave=None, receipt_dir=None, cohort=False):
+def ingest(root, attempt, population=1000, *, after_delivery=None, manager_order=None, after_wave=None, receipt_dir=None, cohort=False, diagnostic=None):
     scale_profile = os.environ.get('JORNADA_V9_PHASE4_SCALE')
     allowed_scale_profiles = ({f'diagnostic{population//1000}k', f'optimized{population//1000}k'}
                               if population in (2000, 4000) else
@@ -163,6 +163,9 @@ def ingest(root, attempt, population=1000, *, after_delivery=None, manager_order
         for item in packages:
             manager, name = item["manager"], item["fileName"]
             expected = item["versions"]
+            ordinal = deliveries + 1
+            if diagnostic:
+                diagnostic.mark(ordinal, "package", expected)
             sha = item["zipSha256"]
             source_sha = item["sourceSetSha256Utf16le"]
             require(manager in MANAGERS and name == Path(name).name and name.endswith(".zip")
@@ -180,12 +183,19 @@ def ingest(root, attempt, population=1000, *, after_delivery=None, manager_order
                 upload_headers = {"Idempotency-Key": "v9-1k-" + str(wave) + "-" + manager + "-" + sha[:18],
                                   "Content-Type": "application/zip",
                                   "Content-Disposition": "attachment; filename=" + name}
+                if diagnostic:
+                    from incremental_order_diagnostic import PROCESSOR_SQL
+                    diagnostic.mark(ordinal, "processor_sql_sample")
+                    diagnostic.sql_sample(sql_rows(PROCESSOR_SQL, attempt), before=True)
+                    diagnostic.mark(ordinal, "submit")
                 with (ResourceWindow(root) if cohort else nullcontext()) as submit:
                     status, response = http(ROUTES + "/ingestao/entregas", manager, keys[manager], raw, upload_headers)
                 require(status == 202 and response, "HTTP_INGESTION_NOT_ACCEPTED")
                 delivery = str(uuid.UUID(response["entregaId"]))
                 if recovery and not deliveries:
                     recovery_attempts = recovery["recover"](lambda query: sql_scalar(query, attempt), delivery, sha)
+                if diagnostic:
+                    diagnostic.mark(ordinal, "status")
                 with (ResourceWindow(root) if cohort else nullcontext()) as processor:
                     deadline = time.monotonic() + (480 if population == 1000 else 7200)
                     poll_wait = 1
@@ -194,11 +204,23 @@ def ingest(root, attempt, population=1000, *, after_delivery=None, manager_order
                         require(status == 200 and receipt, "HTTP_STATUS_UNAVAILABLE")
                         if receipt["status"] == "PROCESSADA":
                             break
+                        if diagnostic and receipt["status"] in ("REJEITADA","QUARENTENA"):
+                            reason = sql_scalar(f"""SELECT CASE
+                                WHEN EXISTS (SELECT 1 FROM ingestao.lote WHERE entrega_id='{delivery}'
+                                    AND erro_codigo='LEASE_EXPIRADO_MAX_TENTATIVAS') THEN 'lease_expired'
+                                WHEN EXISTS (SELECT 1 FROM ingestao.lote WHERE entrega_id='{delivery}'
+                                    AND erro_codigo='PACOTE_OU_CONTRATO_INVALIDO') THEN 'contract' ELSE 'other' END""", attempt)
+                            if reason in ("contract","lease_expired"):
+                                diagnostic.failure = dict(ordinal=ordinal,phase="processor",error=reason)
                         require(receipt["status"] not in ("REJEITADA", "QUARENTENA"), "PROCESSOR_REJECTED")
                         time.sleep(min(poll_wait, max(0, deadline - time.monotonic())))
                         poll_wait = min(30, 2 * poll_wait)
                     else:
                         raise ValueError("PROCESSOR_TIMEOUT")
+                if diagnostic:
+                    diagnostic.mark(ordinal, "processor_sql_sample")
+                    diagnostic.sql_sample(sql_rows(PROCESSOR_SQL, attempt), before=False)
+                    diagnostic.mark(ordinal, "lineage")
                 sql = f"""SELECT CONCAT(COUNT_BIG(*),'|',UPPER(CONVERT(varchar(64),
                     HASHBYTES('SHA2_256',STRING_AGG(CONVERT(nvarchar(max),po.codigo_pessoa_origem+NCHAR(10)),N'')
                     WITHIN GROUP (ORDER BY po.codigo_pessoa_origem COLLATE Latin1_General_100_BIN2)),2)))
@@ -219,6 +241,8 @@ def ingest(root, attempt, population=1000, *, after_delivery=None, manager_order
                     AND SUM(CASE WHEN l.status=N'PROCESSADO' THEN 1 ELSE 0 END)=COUNT_BIG(*));"""
                 require(sql_scalar(sql, attempt) == "1", "BRONZE_LINEAGE_DIVERGENCE")
                 # Same key and exact bytes must not create a second delivery or version.
+                if diagnostic:
+                    diagnostic.mark(ordinal, "replay")
                 status, replay = http(ROUTES + "/ingestao/entregas", manager, keys[manager], raw, upload_headers)
                 require(status == 202 and replay and str(uuid.UUID(replay["entregaId"])) == delivery,
                         "HTTP_IDEMPOTENCY_DIVERGENCE")
@@ -226,6 +250,8 @@ def ingest(root, attempt, population=1000, *, after_delivery=None, manager_order
                     facts = len(archive.read("registros.jsonl").splitlines())
                 delivery_rows.append({**item, "deliveryId": delivery, "facts": facts})
                 if cohort:
+                    if diagnostic:
+                        diagnostic.mark(ordinal, "lot_census")
                     lots = sql_rows(f"""SELECT CONCAT((SELECT COUNT_BIG(*) FROM silver.pessoa_observacao p WHERE p.lote_id=l.lote_id),'|',
                         (SELECT COUNT_BIG(*) FROM silver.registro_observacao r WHERE r.lote_id=l.lote_id))
                         FROM ingestao.lote l WHERE l.entrega_id='{delivery}' ORDER BY l.lote_seq""", attempt)
@@ -244,6 +270,8 @@ def ingest(root, attempt, population=1000, *, after_delivery=None, manager_order
             # Rate-limit bucket is scoped per credential. No raw response is logged.
         if after_wave is not None:
             after_wave(wave, observed)
+    if diagnostic:
+        diagnostic.mark(deliveries, "final_census")
     require(observed == pre["sourceVersions"]
             and int(sql_scalar("SELECT COUNT_BIG(*) FROM silver.pessoa_observacao;", attempt)) == observed,
             "SILVER_COMPLETE_CENSUS_DIVERGENCE")

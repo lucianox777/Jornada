@@ -33,8 +33,27 @@ internal static class IncrementalRankProbe
             || root.Parent?.LinkTarget != null || root.Parent?.Name.StartsWith("winner38.", StringComparison.Ordinal) != true
             || root.Parent.Parent?.FullName != Env("RUNNER_TEMP"))
             throw new InvalidOperationException("INCREMENTAL_PROBE_PRIVATE_ROOT");
+        var diagnostics = Env("JORNADA_ORDER_A_DIAGNOSTIC") == "true" && Env("JORNADA_INCREMENTAL_ORDER") == "A"
+            ? new IncrementalDiagnosticPhases(Path.Combine(root.FullName, $"phases-{cut}.log")) : null;
+        diagnostics?.Record("ok");
+        try
+        {
+            await DrainAsync(config, attempt, delivery, cut, root, diagnostics);
+            diagnostics?.Record("ok");
+        }
+        catch (Exception ex)
+        {
+            diagnostics?.Record(IncrementalDiagnosticPhases.Classify(ex));
+            throw;
+        }
+    }
+
+    private static async Task DrainAsync(IConfiguration config, Guid attempt, Guid delivery, int cut,
+        DirectoryInfo root, IncrementalDiagnosticPhases? diagnostics)
+    {
         var sql = new OperationalSqlAdapter(config.GetConnectionString("Jornada")!);
         var scorer = await V9ControlledDevCohortScorer.CreateAsync(config, sql, attempt, default, "Development");
+        if (diagnostics != null) scorer.DiagnosticPhaseObserver = diagnostics.Phase;
         if (scorer.WinnerSha256 != V9DevRunnerSetup.Campaign38Winner)
             throw new InvalidOperationException("INCREMENTAL_PROBE_WINNER");
         await using var db = await sql.OpenAsync(default);
@@ -42,7 +61,7 @@ internal static class IncrementalRankProbe
             || await V9DevDeliveryQueue.HeadAsync(db, true, default) != delivery)
             throw new InvalidOperationException("INCREMENTAL_PROBE_HEAD");
         Guid observed = Guid.Empty;
-        if (Env("JORNADA_INCREMENTAL_ORDER") is "A" or "B" or "C")
+        if (Environment.GetEnvironmentVariable("JORNADA_INCREMENTAL_ORDER") is "A" or "B" or "C")
         {
             scorer.DiagnosticTimingObserver = (read, snapshot, grouping, scoring, translation) =>
             {
@@ -70,6 +89,7 @@ internal static class IncrementalRankProbe
             });
         };
         var runner = V9DevRunnerSetup.CreateRunner(config, sql, scorer, root.FullName);
+        if (diagnostics != null) runner.DevPhaseObserver = diagnostics.Phase;
         var request = new ProbabilisticLinkageRunRequest(LinkageRunType.INCREMENTAL, 9, null, null, null,
             100, 1, null, "V9_DEV_QUEUE", "PACKAGE_PROCESSED", delivery, true);
         var result = await runner.RunV9ControlledDevAsync(request, attempt, default);

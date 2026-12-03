@@ -15,6 +15,10 @@ on:
         description: 'Medir as ordens A, B e C do incremental nos mesmos oito ZIPs'
         type: boolean
         default: false
+      incremental_order_a_diagnostic:
+        description: 'Diagnosticar somente A, sem avaliar aceite (requer incremental_10k_orders)'
+        type: boolean
+        default: false
       incremental_rank_diagnostic:
         description: 'Observar o ranking nas duas bases incrementais 1k sem avaliar aceite'
         type: boolean
@@ -40,6 +44,7 @@ jobs:
     timeout-minutes: ${{ inputs.incremental_10k_orders && 360 || 120 }}
     env:
       JORNADA_INCREMENTAL_RANK_WITNESS: ${{ (inputs.incremental_1k || inputs.incremental_10k_orders) && 'true' || 'false' }}
+      JORNADA_ORDER_A_DIAGNOSTIC: ${{ inputs.incremental_order_a_diagnostic && 'true' || 'false' }}
       JORNADA_RANK_DIAGNOSTIC: ${{ inputs.incremental_rank_diagnostic && 'true' || 'false' }}
       COMPOSE_PROJECT_NAME: jornada-e2e-${{ github.run_id }}-${{ github.run_attempt }}
       JORNADA_SQL_CONTAINER_NAME: jornada-e2e-${{ github.run_id }}-${{ github.run_attempt }}-sql
@@ -62,6 +67,7 @@ jobs:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
         run: |
           set -euo pipefail
+          [[ "${JORNADA_ORDER_A_DIAGNOSTIC:-false}" != true || "${ORDERS:-false}" == true ]]
           [[ "${JORNADA_RANK_DIAGNOSTIC:-false}" != true || "$INCREMENTAL" == true ]]
           [[ "$INCREMENTAL" != true || "$HTTP_10K" == false ]]
           [[ "${ORDERS:-false}" != true || ( "$INCREMENTAL" == false && "$HTTP_10K" == false && "${JORNADA_RANK_DIAGNOSTIC:-false}" == false ) ]]
@@ -297,7 +303,7 @@ jobs:
       - name: Publicar recibo agregado da ordem A
         id: receipt_a
         timeout-minutes: 2
-        if: success() && inputs.incremental_10k_orders && steps.order_a.outcome == 'success'
+        if: success() && inputs.incremental_10k_orders && !inputs.incremental_order_a_diagnostic && steps.order_a.outcome == 'success'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: incremental-order-A-10k-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -307,7 +313,7 @@ jobs:
       - name: Executar ordem incremental B em uma base limpa
         id: order_b
         timeout-minutes: 98
-        if: success() && inputs.incremental_10k_orders && steps.custody.outcome == 'success' && steps.receipt_a.outcome == 'success'
+        if: success() && inputs.incremental_10k_orders && steps.custody.outcome == 'success' && !inputs.incremental_order_a_diagnostic && steps.receipt_a.outcome == 'success'
         uses: ./.github/actions/v9-dev-full-1k
         with:
           incremental_round: '2'
@@ -339,7 +345,7 @@ jobs:
       - name: Executar ordem incremental C em uma base limpa
         id: order_c
         timeout-minutes: 98
-        if: success() && inputs.incremental_10k_orders && steps.custody.outcome == 'success' && steps.receipt_b.outcome == 'success'
+        if: success() && inputs.incremental_10k_orders && steps.custody.outcome == 'success' && !inputs.incremental_order_a_diagnostic && steps.receipt_b.outcome == 'success'
         uses: ./.github/actions/v9-dev-full-1k
         with:
           incremental_round: '3'
@@ -382,7 +388,7 @@ jobs:
         if: always() && inputs.incremental_10k_orders && steps.order_summary.outcome == 'success'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: incremental-orders-10k-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: ${{ inputs.incremental_order_a_diagnostic && 'incremental-diagnostic-A-10k' || 'incremental-orders-10k' }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/v9-incremental-orders.json
           if-no-files-found: error
           retention-days: 30

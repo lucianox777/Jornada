@@ -1,3 +1,5 @@
+> **PO, 03/12.** [Diagnóstico exclusivo da ordem A](Decisao_GOV_V9_Regime_Incremental_20261201.md#diagnóstico-exclusivo-da-ordem-a-após-três-cortes). Uma execução sem aceite, seguida de classificação da causa e nova previsão antes de A/B/C. Mantidos congelamento, custódia e teto de 24 horas.
+
 > **PO, 03/12.** [Pausa das atualizações ordinárias de versão do Dependabot](Decisao_GOV_OPS_Pausa_Dependabot_20261203.md). Limite zero em NuGet e GitHub Actions, mantendo alertas e atualizações de segurança.
 
 > **PO, 03/12.** [Precedência do congelamento e despacho incremental das três ordens](Decisao_GOV_V9_Regime_Incremental_20261201.md#instrumento-das-três-ordens-incrementais). Runtime, modelo, corpus, gabarito e critérios congelados. Instrumento e workflow adaptáveis mediante justificativa, gates e registro.
