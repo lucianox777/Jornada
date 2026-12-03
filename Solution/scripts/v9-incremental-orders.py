@@ -74,17 +74,26 @@ def measure(root, order, diagnostic=None):
         methods = ",".join("'" + value + "'" for value in sorted(protected))
         if diagnostic:
             diagnostic.mark(ordinal, "head")
-        expected_ids = {int(i) for i in http.sql_rows("""SELECT p.pessoa_observacao_id FROM silver.pessoa_observacao p
-            LEFT JOIN identidade.v_vinculo_corrente v ON v.pessoa_observacao_id=p.pessoa_observacao_id
+        precheck = repeat["current_links_sql"]() + f"""
+            SELECT CONCAT('eligible|',p.pessoa_observacao_id)
+            FROM silver.pessoa_observacao p LEFT JOIN #current v ON v.pessoa_observacao_id=p.pessoa_observacao_id
             WHERE p.cpf IS NULL AND (v.pessoa_observacao_id IS NULL OR v.status IN ('NAO_RESOLVIDO','CONFLITO')
-                  OR v.metodo_resolucao='PENDENTE_PROBABILISTICO')""", attempt)}
-        before = http.sql_rows(f"""SELECT CONCAT(pessoa_observacao_id,'|',LOWER(CONVERT(char(36),pessoa_uuid)))
-            FROM identidade.v_vinculo_corrente WHERE status='RESOLVIDO' AND metodo_resolucao IN ({methods})""", attempt)
+                  OR v.metodo_resolucao='PENDENTE_PROBABILISTICO')
+            UNION ALL
+            SELECT CONCAT('protected|',pessoa_observacao_id,'|',LOWER(CONVERT(char(36),pessoa_uuid)))
+            FROM #current WHERE status='RESOLVIDO' AND metodo_resolucao IN ({methods}); COMMIT;"""
+        rows = http.sql_rows(precheck, attempt)
+        expected_ids = set()
         anchors = {}
-        for row in before:
-            observation, target = row.split("|")
-            require(int(observation) not in anchors, "DUPLICATE_PROTECTED_VERSION")
-            anchors[int(observation)] = str(uuid.UUID(target))
+        for row in rows:
+            tag, *fields = row.split("|")
+            if tag == "eligible" and len(fields) == 1:
+                expected_ids.add(int(fields[0]))
+            else:
+                require(tag == "protected" and len(fields) == 2, "PRECHECK_ROW")
+                observation, target = fields
+                require(int(observation) not in anchors, "DUPLICATE_PROTECTED_VERSION")
+                anchors[int(observation)] = str(uuid.UUID(target))
         if diagnostic:
             diagnostic.mark(ordinal, "drain")
         try:

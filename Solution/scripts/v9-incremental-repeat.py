@@ -62,20 +62,29 @@ def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
+def current_links_sql():
+    return Path(__file__).with_name("incremental-current-links.sql").read_text(encoding="utf-8")
+
+
 def snapshot(attempt, *, diagnostic=False, order_census=False):
     # sqlcmd must neither truncate nor wrap an individual JSON row.
     queries = ["SET NOCOUNT ON;"]
+    if order_census:
+        queries.append(current_links_sql())
     for name, (columns, source) in TABLES.items():
         if order_census and name == "index":
             # The queue receipt verifies the committed index digest after every package.
             continue
         if order_census and name == "versions":
+            source = source.replace("identidade.v_vinculo_corrente v", "#current v")
             columns += ",p.pessoa_observacao_id probeId,CONVERT(bit,CASE WHEN p.cpf IS NULL THEN 0 ELSE 1 END) hasCpf"
         if diagnostic and name == "versions":
             columns += ",p.pessoa_observacao_id probeId,p.cpf,p.cpf_ausente_motivo,p.nome_completo,p.nome_mae,p.data_nascimento"
         if diagnostic and name == "gold":
             columns += ",g.cpf,g.status_cpf,g.nome_completo,g.nome_mae,g.data_nascimento,g.fontes_distintas,g.estado_concordancia,g.completude_nucleo"
         queries.append(f"SELECT (SELECT '{name}' AS dataset,{columns} FOR JSON PATH,INCLUDE_NULL_VALUES,WITHOUT_ARRAY_WRAPPER) FROM {source};")
+    if order_census:
+        queries.append("COMMIT;")
     container = f"v9-probe-sql-{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}"
     result = subprocess.run(["docker","exec","-i",container,"sh","-c",
         'SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -I -S localhost -U sa -C -b -y 0 -w 65535 -d "$1" -i /dev/stdin',
