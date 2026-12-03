@@ -83,4 +83,5 @@
 :r database/migrations/20261129_DT10_Publicacao_Vigencia_Cadastral.sql
 :r database/migrations/20261130_D8_Reenvio_Entrega.sql
 :r database/migrations/20261130_Recuperacao_Lote_Poison.sql
+:r database/migrations/20261203_Gold_Recomposicao_Por_UUID.sql
 :r database/migrations/20260910_Schema_Consolidation_370.sql
