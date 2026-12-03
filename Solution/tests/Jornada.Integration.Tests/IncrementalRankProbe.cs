@@ -23,7 +23,7 @@ internal static class IncrementalRankProbe
         var attempt = Guid.ParseExact(Env("JORNADA_V9_DEV_ATTEMPT")!, "D");
         if (args.Length != 2 || !Guid.TryParseExact(args[0], "D", out var delivery)
             || !int.TryParse(args[1], out var cut) || cut is < 1 or > 8
-            || Env("JORNADA_RANK_DIAGNOSTIC") != "true" || Env("GITHUB_REF_PROTECTED") != "true"
+            || Env("JORNADA_INCREMENTAL_RANK_WITNESS") != "true" || Env("GITHUB_REF_PROTECTED") != "true"
             || Env("GITHUB_REPOSITORY") != "lucianox777/Jornada" || Env("GITHUB_REF") != "refs/heads/master"
             || Env("GITHUB_EVENT_NAME") != "workflow_dispatch" || Env("RUNNER_ENVIRONMENT") != "github-hosted"
             || !V9DevQueueCommand.QueueEnabled(config, attempt, V9DevRunnerSetup.Campaign38Winner))

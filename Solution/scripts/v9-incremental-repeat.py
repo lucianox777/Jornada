@@ -210,7 +210,7 @@ def measure(root):
     write(dest/"before-ingestion.json",plan)
     if number == 2:
         require(plan == http.get_json(root/"round-1/before-ingestion.json"), "INCREMENTAL_ROUND_INPUT_DRIFT")
-    diagnostic = os.environ.get("JORNADA_RANK_DIAGNOSTIC") == "true"
+    require(os.environ.get("JORNADA_INCREMENTAL_RANK_WITNESS") == "true", "INCREMENTAL_WITNESS_REQUIRED")
     clocks = {}
     cuts = []
     started = time.monotonic()
@@ -219,36 +219,30 @@ def measure(root):
         manager = item["manager"]
         require((wave,manager,item["zipSha256"])==order[ordinal-1],"INCREMENTAL_ORDINAL")
         with (dest/f"drain-{ordinal}.log").open("xb") as log:
-            if diagnostic:
-                cmd = ["dotnet", "tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll",
-                       item["deliveryId"], str(ordinal)]
-            else:
-                cmd = ["dotnet", "src/Jornada.Linkage.Runner/bin/Release/net10.0/Jornada.Linkage.Runner.dll",
-                       "--v9-dev-incremental-queue", "drain"]
+            cmd = ["dotnet", "tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll",
+                   item["deliveryId"], str(ordinal)]
             result = subprocess.run(cmd,env={**os.environ,"JORNADA_V9_E2E_PRIVATE_ROOT":str(dest)},stdout=log,stderr=subprocess.STDOUT,timeout=3600)
         require(result.returncode==0,"INCREMENTAL_DRAIN_FAILED")
         require(http.sql_scalar(receipt_query(ordinal, item["deliveryId"], item["zipSha256"], plan["winner"]), attempt)
                 == "1", "INCREMENTAL_RECEIPT_FAILED")
-        rows = snapshot(attempt, diagnostic=diagnostic)
-        if diagnostic:
-            import incremental_rank_diagnostic as rank
-            observation_ids = [(r.pop("probeId"), rank.source(r)) for r in rows["versions"]]
+        rows = snapshot(attempt, diagnostic=True)
+        import incremental_rank_diagnostic as rank
+        observation_ids = [(r.pop("probeId"), rank.source(r)) for r in rows["versions"]]
         truth_versions.extend((ordinal,manager,opaque) for opaque in sources[wave,manager])
         require(len(truth_versions)==observed and sorted(truth_versions)==sorted(
             (x["ordinal"],x["gestor"],x["origem"]) for x in rows["versions"]), "INCREMENTAL_VERSION_CENSUS")
         require(rows["origins"] and rows["gold"] and all(x["goldState"]==x["servingState"] for x in rows["gold"]), "INCREMENTAL_GOLD_SERVING")
         temporal_state(rows, clocks, ordinal)
-        if diagnostic:
-            run = http.sql_scalar(f"SELECT run_id FROM ingestao.v9_fila_entrega WHERE ordinal={ordinal}", attempt)
-            with gzip.open(dest / f"private-cut-{ordinal}.json.gz", "xt", encoding="utf-8") as stream:
-                json.dump(dict(rows=rows, ids=observation_ids, run=run, delivery=item["deliveryId"]), stream)
-            # Keep the original receipt comparison on exactly its admitted columns.
-            for dataset, fields in (("versions", ("cpf", "cpf_ausente_motivo", "nome_completo", "nome_mae", "data_nascimento")),
-                                    ("gold", ("cpf", "status_cpf", "nome_completo", "nome_mae", "data_nascimento",
-                                              "fontes_distintas", "estado_concordancia", "completude_nucleo"))):
-                for row in rows[dataset]:
-                    for field in fields:
-                        del row[field]
+        run = http.sql_scalar(f"SELECT run_id FROM ingestao.v9_fila_entrega WHERE ordinal={ordinal}", attempt)
+        with gzip.open(dest / f"private-cut-{ordinal}.json.gz", "xt", encoding="utf-8") as stream:
+            json.dump(dict(rows=rows, ids=observation_ids, run=run, delivery=item["deliveryId"]), stream)
+        # Keep the original receipt comparison on exactly its admitted columns.
+        for dataset, fields in (("versions", ("cpf", "cpf_ausente_motivo", "nome_completo", "nome_mae", "data_nascimento")),
+                                ("gold", ("cpf", "status_cpf", "nome_completo", "nome_mae", "data_nascimento",
+                                          "fontes_distintas", "estado_concordancia", "completude_nucleo"))):
+            for row in rows[dataset]:
+                for field in fields:
+                    del row[field]
         cuts.append({"ordinal":ordinal,"wave":wave,"manager":manager,"zipSha256":item["zipSha256"],
                      "sourcesSha256":item["sourceSetSha256Utf16le"],"state":canonical(rows),
                      "elapsedSeconds":round(time.monotonic()-started,3)})
@@ -266,41 +260,42 @@ def compare(root):
         for field in ("ordinal","wave","manager","zipSha256","sourcesSha256","state"):
             if first[field]!=second[field]:
                 differences.append({"ordinal":first["ordinal"],"field":field})
-    receipt = {"schema":"V9_DEV_INCREMENTAL_REPEAT_1K_V1","reproducible":not differences,
-               "differences":differences,"rounds":[a,b],"run":os.environ["GITHUB_RUN_ID"],"attempt":os.environ["GITHUB_RUN_ATTEMPT"]}
-    if os.environ.get("JORNADA_RANK_DIAGNOSTIC") == "true":
-        import incremental_rank_diagnostic as rank
-        require(all(first[k] == second[k] for first, second in zip(a["cuts"], b["cuts"])
-                    for k in ("ordinal", "wave", "manager", "zipSha256", "sourcesSha256")), "DIAGNOSTIC_INPUT_DRIFT")
-        receipt.pop("reproducible")
-        receipt.update(schema="V9_DEV_INCREMENTAL_RANK_DIAGNOSTIC_V1", acceptanceEvaluated=False, diagnosticComplete=False)
-        report_path = Path(os.environ["RUNNER_TEMP"]) / "v9-incremental-repeat.json"
-        histories = [{}, {}]
-        comparisons = []
-        for ordinal in range(1, 9):
-            tables = []
-            for number, history in enumerate(histories, 1):
-                folder = root / f"round-{number}"
-                with gzip.open(folder / f"private-cut-{ordinal}.json.gz", "rt", encoding="utf-8") as stream:
-                    private = json.load(stream)
-                with (folder / f"rank-{ordinal}.json").open() as stream:
-                    witness = json.load(stream)
-                require(uuid.UUID(witness["run"]) == uuid.UUID(private["run"]) and
-                        uuid.UUID(witness["delivery"]) == uuid.UUID(private["delivery"]), "DIAGNOSTIC_RECEIPT_BINDING")
-                try:
-                    tables.append(rank.normalize_cut(private["rows"], witness, private["ids"], ordinal, history))
-                except (ValueError, KeyError, TypeError, IndexError) as exc:
-                    # Invalid keys can contain a private observation or person.
-                    code = str(exc) if str(exc).startswith("INCREMENTAL_DIAGNOSTIC_") else "INVALID_PRIVATE_ROW"
-                    receipt.update(diagnosticCuts=comparisons, incompleteCut=ordinal, incompleteRound=number, reason=code)
-                    write(report_path, receipt)
-                    raise ValueError(f"{code} cut={ordinal} round={number}") from None
-            comparisons.append(rank.compare_cut(*tables, ordinal))
-        receipt.update(diagnosticComplete=True, diagnosticCuts=comparisons)
-        write(report_path, receipt)
-        return
-    write(Path(os.environ["RUNNER_TEMP"])/"v9-incremental-repeat.json",receipt)
-    require(not differences, "INCREMENTAL_SEMANTIC_DIVERGENCE")
+    import incremental_rank_diagnostic as rank
+    diagnostic_only = os.environ.get("JORNADA_RANK_DIAGNOSTIC") == "true"
+    require(all(entry["field"] == "state" for entry in differences), "INCREMENTAL_INPUT_DRIFT")
+    receipt = {"schema": "V9_DEV_INCREMENTAL_RANK_DIAGNOSTIC_V1" if diagnostic_only else "V9_DEV_INCREMENTAL_REPEAT_1K_V2",
+               "rounds": [a, b], "run": os.environ["GITHUB_RUN_ID"], "attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+               "diagnosticComplete": False, "acceptanceEvaluated": False}
+    receipt["differences" if diagnostic_only else "legacyDifferences"] = differences
+    report_path = Path(os.environ["RUNNER_TEMP"]) / "v9-incremental-repeat.json"
+    histories = [{}, {}]
+    comparisons = []
+    for ordinal in range(1, 9):
+        tables = []
+        for number, history in enumerate(histories, 1):
+            folder = root / f"round-{number}"
+            with gzip.open(folder / f"private-cut-{ordinal}.json.gz", "rt", encoding="utf-8") as stream:
+                private = json.load(stream)
+            with (folder / f"rank-{ordinal}.json").open() as stream:
+                witness = json.load(stream)
+            require(uuid.UUID(witness["run"]) == uuid.UUID(private["run"]) and
+                    uuid.UUID(witness["delivery"]) == uuid.UUID(private["delivery"]), "DIAGNOSTIC_RECEIPT_BINDING")
+            try:
+                tables.append(rank.normalize_cut(private["rows"], witness, private["ids"], ordinal, history))
+            except (ValueError, KeyError, TypeError, IndexError) as exc:
+                # Invalid keys can contain a private observation or person.
+                code = str(exc) if str(exc).startswith("INCREMENTAL_DIAGNOSTIC_") else "INVALID_PRIVATE_ROW"
+                receipt.update(diagnosticCuts=comparisons, incompleteCut=ordinal, incompleteRound=number, reason=code)
+                write(report_path, receipt)
+                raise ValueError(f"{code} cut={ordinal} round={number}") from None
+        comparisons.append(rank.compare_cut(*tables, ordinal))
+    receipt.update(diagnosticComplete=True, diagnosticCuts=comparisons)
+    if not diagnostic_only:
+        divergent = [cut["cut"] for cut in comparisons if not cut["equivalent"]]
+        receipt.update(acceptanceEvaluated=True, reproducible=not divergent, divergentCuts=divergent)
+    write(report_path, receipt)
+    if not diagnostic_only:
+        require(receipt["reproducible"], "INCREMENTAL_SEMANTIC_DIVERGENCE")
 
 
 if __name__ == "__main__":

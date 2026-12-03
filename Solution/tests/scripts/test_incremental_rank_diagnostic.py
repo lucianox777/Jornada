@@ -1,10 +1,19 @@
 from copy import deepcopy
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+import gzip
+import json
+import os
+import runpy
+import uuid
 import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import incremental_rank_diagnostic as rank
+
+compare_receipt = runpy.run_path(str(Path(rank.__file__).with_name("v9-incremental-repeat.py")))["compare"]
 
 
 def fixture(p="a", q="b", scores=("0.1234567890123456789012345678",) * 2):
@@ -69,3 +78,43 @@ class IncrementalRankTests(unittest.TestCase):
         diff = rank.compare_cut(a, prepare(rows, witness), 2)
         self.assertFalse(diff["equivalent"])
         self.assertEqual(diff["tables"]["candidates"]["different"], 1)
+
+    def test_acceptance_receipt_requires_all_eight_semantic_comparisons(self):
+        for change in ("exactTie", "publishedLink", "partition", "distinctScores"):
+            with self.subTest(change=change), TemporaryDirectory() as directory:
+                root = Path(directory)
+                for number in (1, 2):
+                    folder = root / f"round-{number}"
+                    folder.mkdir()
+                    cuts = []
+                    for ordinal in range(1, 9):
+                        rows, witness = fixture("a" if number == 1 else "c", "b")
+                        decision = rows["decisions"][0]
+                        decision["ordinal"] = ordinal
+                        if number == 2 and ordinal == 2:
+                            if change == "publishedLink":
+                                decision["publishedUuid"] = "b"
+                            elif change == "partition":
+                                rows["versions"][0]["currentUuid"] = "b"
+                            elif change == "distinctScores":
+                                witness["gold"][0]["odds"] = "0.12345678901234567890123456789"
+                                decision.update(firstUuid="c", secondUuid="b")
+                        run, delivery = str(uuid.uuid4()), str(uuid.uuid4())
+                        witness.update(cut=ordinal, run=run, delivery=delivery)
+                        (folder / f"rank-{ordinal}.json").write_text(json.dumps(witness))
+                        with gzip.open(folder / f"private-cut-{ordinal}.json.gz", "wt") as stream:
+                            ids = [(i, rank.source(row)) for i, row in enumerate(rows["versions"], 1)]
+                            json.dump(dict(run=run, delivery=delivery, ids=ids, rows=rows), stream)
+                        cuts.append(dict(ordinal=ordinal, wave=1, manager="G", zipSha256="zip", sourcesSha256="set", state=number))
+                    (folder / "cuts.json").write_text(json.dumps(dict(attempt=number, cuts=cuts, plan={})))
+                with patch.dict(os.environ, RUNNER_TEMP=directory, GITHUB_RUN_ID="1", GITHUB_RUN_ATTEMPT="1",
+                                JORNADA_RANK_DIAGNOSTIC="false"):
+                    if change == "exactTie":
+                        compare_receipt(root)
+                    else:
+                        with self.assertRaisesRegex(ValueError, "INCREMENTAL_SEMANTIC_DIVERGENCE"):
+                            compare_receipt(root)
+                receipt = json.loads((root / "v9-incremental-repeat.json").read_text())
+                self.assertTrue(receipt["acceptanceEvaluated"] and receipt["diagnosticComplete"])
+                self.assertEqual(receipt["reproducible"], change == "exactTie")
+                self.assertEqual(receipt["divergentCuts"], [] if change == "exactTie" else [2])
