@@ -42,6 +42,16 @@ internal static class IncrementalRankProbe
             || await V9DevDeliveryQueue.HeadAsync(db, true, default) != delivery)
             throw new InvalidOperationException("INCREMENTAL_PROBE_HEAD");
         Guid observed = Guid.Empty;
+        if (Env("JORNADA_INCREMENTAL_ORDER") is "A" or "B" or "C")
+        {
+            scorer.DiagnosticTimingObserver = (read, snapshot, grouping, scoring, translation) =>
+            {
+                using var output = new FileStream(Path.Combine(root.FullName, $"timing-{cut}.json"),
+                    FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                JsonSerializer.Serialize(output, new { readMs = read, snapshotMs = snapshot, groupingMs = grouping,
+                    scoringMs = scoring, translationMs = translation });
+            };
+        }
         scorer.DiagnosticObserver = (run, ids, edges, groups, directions, scores, candidates) =>
         {
             if (observed != Guid.Empty || ids.Count != groups.Count || ids.Count != candidates.Count)

@@ -56,14 +56,27 @@ def credentials():
     return result
 
 
+def request_base_url():
+    cohort = (os.environ.get("JORNADA_HTTP_COHORT_PROFILE") == "clean"
+              and os.environ.get("GITHUB_WORKFLOW") == "Jornada E2E integral V9 DEV"
+              and os.environ.get("JORNADA_E2E_HTTP_VOLUME_COUNT") == "10000")
+    order = os.environ.get("JORNADA_INCREMENTAL_ORDER")
+    if order:
+        ports = {"A": 5089, "B": 5090, "C": 5091}
+        require(cohort and order in ports, "ORDER_HTTP_SCOPE")
+        expected = f"http://127.0.0.1:{ports[order]}"
+        require(API == expected == os.environ.get("ASPNETCORE_URLS"), "ORDER_HTTP_LISTENER")
+        return expected
+    return "http://127.0.0.1:5098" if cohort else API
+
+
 def http(route, manager=None, key=None, data=None, extra=None):
     headers = dict(extra or {})
     if manager is not None:
         require(manager in MANAGERS and bool(key), "MANAGER_INVALID")
         headers.update({"X-Jornada-Gestor": manager, "X-Jornada-Access-Key": key})
     try:
-        base_url = "http://127.0.0.1:5098" if os.environ.get("JORNADA_HTTP_COHORT_PROFILE") == "clean" and os.environ.get("GITHUB_WORKFLOW") == "Jornada E2E integral V9 DEV" and os.environ.get("JORNADA_E2E_HTTP_VOLUME_COUNT") == "10000" else API
-        request = urllib.request.Request(base_url + route, data=data, headers=headers)
+        request = urllib.request.Request(request_base_url() + route, data=data, headers=headers)
         with open_with_retry(OPENER, request, timeout=60) as response:
             raw = response.read(4 * 1024 * 1024 + 1)
             require(len(raw) <= 4 * 1024 * 1024, "HTTP_RESPONSE_BOUND")
@@ -144,7 +157,9 @@ def ingest(root, attempt, population=1000, *, after_delivery=None, manager_order
         wave = group["wave"]
         packages = group["packages"]
         if manager_order is not None:
-            packages = sorted(packages, key=lambda item: manager_order.index(item["manager"]))
+            managers = manager_order[wave] if isinstance(manager_order, dict) else manager_order
+            require(len(managers) == len(MANAGERS) and set(managers) == MANAGERS, "PACKAGE_MANAGER_ORDER")
+            packages = sorted(packages, key=lambda item: managers.index(item["manager"]))
         for item in packages:
             manager, name = item["manager"], item["fileName"]
             expected = item["versions"]

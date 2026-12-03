@@ -1,0 +1,106 @@
+from pathlib import Path
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+from incremental_order_census import ORDERS, metrics, pending_census
+
+
+class IncrementalOrdersTests(unittest.TestCase):
+    def test_version_denominators_and_affected_people(self):
+        bases = dict(a=1,b=1,c=2,d=3,e=1)
+        scores, fused, split = metrics(bases, dict(a="x",b="x",c="x",d=None,e="y"))
+        self.assertEqual((scores["tp"],scores["fp"],scores["fn"]), (1,2,2))
+        self.assertEqual((scores["predictedPairs"],scores["truePairs"]), (3,3))
+        self.assertEqual((fused,split), ({1,2},{1}))
+        self.assertEqual((scores["fdr"],scores["recall"]), (2/3,1/3))
+        none,_,_ = metrics(dict(a=1), dict(a=None))
+        self.assertIsNone(none["recall"])
+        self.assertIsNone(none["fdr"])
+        with self.assertRaisesRegex(ValueError,"ORACLE_COVERAGE"):
+            metrics(bases,dict(a="x"))
+
+    def test_prior_pending_can_resolve_inside_a_new_cross_manager_group(self):
+        a,b=("SMS","old",1),("SMADS","new",1)
+        result=pending_census(2,{a:1,b:2},{a,b},{b},{a:5,b:5},{a})
+        self.assertEqual([result[k] for k in ("entered","exited","balance","priorReevaluated","priorResolved",
+                                             "mixedGroups","mixedAcrossManagers")], [1]*7)
+        self.assertEqual(result["oldestAgePackages"],0)
+        reentry=pending_census(2,{a:1,b:2},{a,b},{a,b},{a:5,b:5},set())
+        self.assertEqual(reentry["returnedToPending"],1)
+        self.assertEqual(reentry["priorPendingReevaluated"],0)
+
+    def test_orders_keep_wave_boundaries_and_c_changes_between_waves(self):
+        for waves in ORDERS.values():
+            self.assertEqual(len(waves),2)
+            self.assertTrue(all(set(w)=={"SEHAB","SMADS","SMDET","SMS"} and len(w)==4 for w in waves))
+        self.assertEqual(ORDERS["B"][0],ORDERS["A"][0][::-1])
+        self.assertEqual(ORDERS["C"],(("SMADS","SMS","SEHAB","SMDET"),("SMDET","SEHAB","SMS","SMADS")))
+
+    def test_consolidation_requires_all_physical_orders_and_identical_zip_set(self):
+        import hashlib
+        import json
+        import os
+        import runpy
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from e2e_http_cohort import INPUT_FINGERPRINT, VERSION_DIGEST, WINNER
+
+        consolidate=runpy.run_path(str(Path(__file__).resolve().parents[2]/"scripts/v9-incremental-orders.py"))["consolidate"]
+        for fault in ("none","partial","zip","metrics","duplicate-attempt"):
+            with self.subTest(fault=fault), TemporaryDirectory() as tmp:
+                root=Path(tmp)
+                env=dict(RUNNER_TEMP=tmp,GITHUB_SHA="f"*40,GITHUB_RUN_ID="1",GITHUB_RUN_ATTEMPT="1")
+                for i,order in enumerate("ABC",1):
+                    folder=root/f"round-{i}"
+                    folder.mkdir()
+                    env[f"ORDER_{order}_OUTCOME"]="failure" if fault=="partial" and order=="C" else "success"
+                    cuts,packages=[],[]
+                    for wave in (1,2):
+                        for gestor in ORDERS[order][wave-1]:
+                            ordinal=len(cuts)+1
+                            sha=hashlib.sha256(f"{wave}{gestor}".encode()).hexdigest()
+                            if fault=="zip" and order=="B" and ordinal==1:sha="f"*64
+                            package=dict(wave=wave,manager=gestor,zipSha256=sha)
+                            packages.append(package)
+                            cost=dict(samples=2,elapsedMs=3,rssBytes=4,diskBytes=5)
+                            q=dict(people=10000,versions=23204,tp=8,fp=1,fn=2,predictedPairs=9,truePairs=10,
+                                   fusedGold=1, fusedBases=2, splitBases=1,resolved=1000)
+                            cut=dict(**package,ordinal=ordinal,quality=q,http=cost,processor=cost,linkage=cost)
+                            if fault=="metrics" and order=="A" and ordinal==3:cut["linkage"]={**cost,"samples":0}
+                            cuts.append(cut)
+                            if fault!="partial" or order!="C" or ordinal<=2:
+                                (folder/f"aggregate-cut-{ordinal}.json").write_text(json.dumps(cut))
+                    plan=dict(order=order,attempt="1" if fault=="duplicate-attempt" else str(i),sha=env["GITHUB_SHA"],
+                              corpus=INPUT_FINGERPRINT,truth=VERSION_DIGEST,winner=WINNER,packages=packages)
+                    (folder/"order.json").write_text(json.dumps(dict(plan=plan,cuts=cuts)))
+                    (folder/"affected-private.json").write_text(json.dumps([dict(fused=["private1","private2"],split=["private1"])]*8))
+                with patch.dict(os.environ,env):
+                    if fault in ("zip","metrics","duplicate-attempt"):
+                        with self.assertRaises(ValueError):consolidate(root)
+                    else:
+                        consolidate(root)
+                        raw=(root/"v9-incremental-orders.json").read_text()
+                        self.assertNotIn("private1",raw)
+                        receipt=json.loads(raw)
+                        self.assertEqual(receipt["measured"],fault=="none")
+                        if fault=="none":
+                            self.assertEqual(len(receipt["comparisons"]),6)
+                        else:
+                            self.assertEqual(len(receipt["rounds"][2]["cuts"]),2)
+                            self.assertEqual(receipt["comparisons"],[])
+
+    def test_cohort_requests_use_only_the_listener_proved_for_the_order(self):
+        import runpy
+        import os
+        from unittest.mock import patch
+        http=runpy.run_path(str(Path(__file__).resolve().parents[2]/"scripts/v9-incremental-repeat.py"))["http"]
+        env=dict(JORNADA_HTTP_COHORT_PROFILE="clean",GITHUB_WORKFLOW="Jornada E2E integral V9 DEV",
+                 JORNADA_E2E_HTTP_VOLUME_COUNT="10000",JORNADA_INCREMENTAL_ORDER="")
+        with patch.dict(os.environ,env):
+            self.assertEqual(http.request_base_url(),"http://127.0.0.1:5098")
+            for order,port in zip("ABC",(5089,5090,5091)):
+                expected=f"http://127.0.0.1:{port}"
+                with patch.dict(os.environ,JORNADA_INCREMENTAL_ORDER=order,ASPNETCORE_URLS=expected):
+                    with self.assertRaisesRegex(ValueError,"ORDER_HTTP_LISTENER"):http.request_base_url()
+                    with patch.object(http,"API",expected):self.assertEqual(http.request_base_url(),expected)

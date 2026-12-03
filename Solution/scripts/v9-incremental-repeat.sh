@@ -2,7 +2,11 @@
 set -euo pipefail
 umask 077
 [[ "$GITHUB_ACTIONS" == true && "$GITHUB_REF_PROTECTED" == true && "$GITHUB_REF" == refs/heads/master ]]
-[[ "$INCREMENTAL_ROUND" =~ ^[12]$ && "$JORNADA_E2E_HTTP_VOLUME_COUNT" == 1000 ]]
+case "${JORNADA_INCREMENTAL_ORDER:-}" in
+  "") [[ "$INCREMENTAL_ROUND" =~ ^[12]$ && "$JORNADA_E2E_HTTP_VOLUME_COUNT" == 1000 ]] ;;
+  A|B|C) [[ "$JORNADA_E2E_HTTP_VOLUME_COUNT" == 10000 && "$JORNADA_INCREMENTAL_ORDER:$INCREMENTAL_ROUND" =~ ^(A:1|B:2|C:3)$ ]] ;;
+  *) exit 2 ;;
+esac
 root="$JORNADA_V9_E2E_PRIVATE_ROOT"
 round="$root/round-$INCREMENTAL_ROUND"
 mkdir -m 700 "$round"
@@ -12,7 +16,9 @@ chain_ports=("$port")
 chain_port_free "$port"
 chain_database full "v9-probe-sql-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$JORNADA_V9_DEV_ATTEMPT_DB" 1433
 runner=src/Jornada.Linkage.Runner/bin/Release/net10.0/Jornada.Linkage.Runner.dll
-dotnet "$runner" --v9-dev-full-1k catalog >"$round/catalog.log" 2>&1
+catalog=--v9-dev-full-1k
+if [[ -n "${JORNADA_INCREMENTAL_ORDER:-}" ]]; then catalog=--v9-dev-integral-http-10k; fi
+dotnet "$runner" "$catalog" catalog >"$round/catalog.log" 2>&1
 dotnet "$runner" --v9-dev-incremental-queue install >"$round/install.log" 2>&1
 contracts=config/contracts/gestores/SEHAB
 support=tests/fixtures/external-contracts/gestores/SEHAB
@@ -30,4 +36,8 @@ for _ in {1..120}; do
 done
 [[ -s "$round/ready.json" ]]
 chain_listener "$api" "$port"
-python3 scripts/v9-incremental-repeat.py measure
+if [[ -n "${JORNADA_INCREMENTAL_ORDER:-}" ]]; then
+  python3 scripts/v9-incremental-orders.py "$JORNADA_INCREMENTAL_ORDER"
+else
+  python3 scripts/v9-incremental-repeat.py measure
+fi

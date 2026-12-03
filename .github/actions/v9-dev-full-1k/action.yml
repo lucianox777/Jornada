@@ -5,6 +5,10 @@ inputs:
     description: 'Número da base limpa no despacho incremental 1k'
     required: false
     default: '0'
+  incremental_order:
+    description: 'Ordem pré-registrada A, B ou C para a coorte incremental'
+    required: false
+    default: ''
   cohort_10k:
     description: 'Run the admitted integral HTTP cohort after the verified 1k chain'
     required: false
@@ -20,6 +24,7 @@ runs:
       shell: bash
       env:
         ROUND: ${{ inputs.incremental_round }}
+        ORDER: ${{ inputs.incremental_order }}
         EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
       run: |
         set -euo pipefail
@@ -27,11 +32,17 @@ runs:
         root="$JORNADA_V9_E2E_PRIVATE_ROOT"
         [[ -d "$root" && ! -L "$root" && "$root" == "$RUNNER_TEMP/"* ]]
         [[ -s "$root/selection/selection.json" ]]
-        [[ "$ROUND" =~ ^[012]$ ]]
-        if [[ "$ROUND" == 2 ]]; then
+        if [[ -n "$ORDER" ]]; then
+          [[ "$ORDER:$ROUND" =~ ^(A:1|B:2|C:3)$ && "$JORNADA_E2E_HTTP_VOLUME_COUNT" == 10000 ]]
+          if [[ "$ROUND" == 1 ]]; then
+            [[ ! -e "$root/fixture" ]]
+          else
+            [[ -s "$root/round-$((ROUND-1))/order.json" && -s "$root/fixture/delivery-preflight-receipt.json" ]]
+          fi
+        elif [[ "$ROUND" == 2 ]]; then
           [[ -s "$root/round-1/cuts.json" && -s "$root/fixture/delivery-preflight-receipt.json" ]]
         else
-          [[ ! -e "$root/fixture" ]]
+          [[ "$ROUND" =~ ^[01]$ && ! -e "$root/fixture" ]]
         fi
         attempt="${JORNADA_V9_DEV_ATTEMPT:-}"
         if [[ -z "$attempt" || "$ROUND" != 0 ]]; then attempt="$(python3 -c 'import uuid; print(uuid.uuid4())')"; fi
@@ -44,7 +55,7 @@ runs:
           echo "JORNADA_E2E_EXACT_SHA=$EXPECTED"
         } >> "$GITHUB_ENV"
     - name: Prepare private waves and catalog-only seed
-      if: inputs.incremental_round != '2'
+      if: inputs.incremental_order == '' && inputs.incremental_round != '2'
       working-directory: Solution
       shell: bash
       run: |
@@ -56,6 +67,15 @@ runs:
         python3 scripts/v9-e2e-1k-factual.py prepare --root "$root/fixture"
         cp "$root/fixture/delivery-preflight-receipt.json" "$root/wave-preflight-receipt.json"
         cp scripts/v9-e2e-1k-identity-census.sql "$root/census.sql"
+    - name: Preparar uma vez os oito ZIPs das três ordens na raiz privada
+      if: inputs.incremental_order == 'A'
+      working-directory: Solution
+      shell: bash
+      run: |
+        set -euo pipefail
+        umask 077
+        python3 scripts/e2e-http-cohort-driver.py generation
+        python3 scripts/v9-e2e-1k-catalog-seed.py --seed database/Jornada_Seed_Dev.sql --output "$JORNADA_V9_E2E_PRIVATE_ROOT/catalog.sql"
     - name: Reserve SQL container name on the hosted runner
       id: reserve_sql
       shell: bash
@@ -101,6 +121,7 @@ runs:
       working-directory: Solution
       env:
         INCREMENTAL_ROUND: ${{ inputs.incremental_round }}
+        JORNADA_INCREMENTAL_ORDER: ${{ inputs.incremental_order }}
       run: bash scripts/v9-incremental-repeat.sh
     - name: Execute HTTP to Processor to FULL to Gold to oracle to API
       if: inputs.incremental_round == '0'

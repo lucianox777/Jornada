@@ -373,7 +373,7 @@ class IntegralDevWorkflowTests(unittest.TestCase):
     def test_only_manual_dispatch_on_a_read_only_hosted_runner(self):
         self.assertEqual(list(self.workflow["on"]), ["workflow_dispatch"])
         inputs = self.workflow["on"]["workflow_dispatch"]["inputs"]
-        self.assertEqual(set(inputs), {"expected_sha", "http_cohort_10k", "incremental_1k", "incremental_rank_diagnostic"})
+        self.assertEqual(set(inputs), {"expected_sha", "http_cohort_10k", "incremental_1k", "incremental_rank_diagnostic", "incremental_10k_orders"})
         self.assertEqual((inputs["incremental_rank_diagnostic"]["type"], inputs["incremental_rank_diagnostic"]["default"]), ("boolean", "false"))
         self.assertEqual((inputs["incremental_1k"]["type"], inputs["incremental_1k"]["default"]), ("boolean", "false"))
         self.assertEqual(inputs["http_cohort_10k"]["type"], "boolean")
@@ -382,7 +382,8 @@ class IntegralDevWorkflowTests(unittest.TestCase):
         self.assertEqual(self.workflow["permissions"], {"contents": "read"})
         job = self.workflow["jobs"]["dev-1k"]
         self.assertEqual(job["runs-on"], "ubuntu-latest")
-        self.assertLessEqual(int(job["timeout-minutes"]), 360)
+        self.assertEqual(job["timeout-minutes"], "${{ inputs.incremental_10k_orders && 360 || 120 }}")
+        self.assertEqual((inputs["incremental_10k_orders"]["type"], inputs["incremental_10k_orders"]["default"]), ("boolean", "false"))
         self.assertEqual(self.steps[0]["id"], "admission")
         self.assertEqual(self.steps[1]["with"]["ref"], "${{ github.sha }}")
         self.assertEqual(self.steps[1]["with"]["persist-credentials"], "false")
@@ -466,8 +467,47 @@ class IntegralDevWorkflowTests(unittest.TestCase):
             git("commit", "-q", "--allow-empty", "-m", "advanced")
             self.assertNotEqual(verify(sha), 0)
 
+    def test_order_dispatch_is_exclusive_and_uses_three_clean_databases(self):
+        env = dict(GITHUB_REPOSITORY="lucianox777/Jornada", GITHUB_EVENT_NAME="workflow_dispatch", GITHUB_REF="refs/heads/master",
+                   GITHUB_REF_TYPE="branch", GITHUB_REF_PROTECTED="true", GITHUB_ACTOR="lucianox777",
+                   GITHUB_TRIGGERING_ACTOR="lucianox777", GITHUB_REPOSITORY_OWNER="lucianox777", GITHUB_SHA="a"*40,
+                   EXPECTED_SHA="a"*40, INCREMENTAL="false", HTTP_10K="false", JORNADA_RANK_DIAGNOSTIC="false", ORDERS="true")
+        import subprocess
+        def admitted(**overrides):
+            return subprocess.run(["bash", "-c", self.steps[0]["run"]], env={**env, **overrides}).returncode == 0
+        self.assertTrue(admitted())
+        for key in ("INCREMENTAL", "HTTP_10K", "JORNADA_RANK_DIAGNOSTIC"):
+            self.assertFalse(admitted(**{key:"true"}))
+        orders=[s for s in self.steps if "incremental_order" in s.get("with", {})]
+        self.assertEqual([(s["with"]["incremental_order"],s["with"]["incremental_round"]) for s in orders], list(zip("ABC","123")))
+        for s in orders:
+            self.assertIn("steps.custody.outcome == 'success'", s["if"])
+            self.assertEqual(s["timeout-minutes"], "98")
+            self.assertEqual(s["env"]["JORNADA_E2E_HTTP_VOLUME_COUNT"], "10000")
+
     def test_artifact_is_exact_receipt_and_physical_failure_is_not_ignored(self):
-        repeat, upload = [s for s in self.steps if "upload-artifact@" in s.get("uses", "")]
+        repeat, a, b, c, orders, upload = [s for s in self.steps if "upload-artifact@" in s.get("uses", "")]
+        for letter, step, following in zip("ABC", [a,b,c], ["order_b","order_c","order_summary"]):
+            ids = [x.get("id") for x in self.steps]
+            self.assertLess(ids.index("order_"+letter.lower()), self.steps.index(step))
+            self.assertLess(self.steps.index(step), ids.index(following))
+            self.assertIn("steps.order_"+letter.lower()+".outcome == 'success'", step["if"])
+            self.assertEqual(step["with"]["path"], "${{ runner.temp }}/v9-incremental-order-"+letter+".json")
+            self.assertEqual(step["with"]["if-no-files-found"], "error")
+            if following != "order_summary":
+                self.assertIn("steps."+step["id"]+".outcome == 'success'", self.steps[ids.index(following)]["if"])
+        # Enumerate the reachable steps independently of their timeout declarations.
+        active = [s for s in self.steps if "if" not in s or
+                  ("inputs.incremental_10k_orders" in s["if"] and "!inputs.incremental_10k_orders" not in s["if"]) or
+                  s["name"] == "Descartar a cópia privada da tentativa"]
+        import re
+        budgets = [re.fullmatch(r"(?:\$\{\{ inputs.incremental_10k_orders && )?(\d+)(?: \|\| 120 \}\})?", s["timeout-minutes"])
+                   for s in active]
+        self.assertTrue(all(budgets))
+        self.assertEqual(sum(int(limit[1]) for limit in budgets), 330)
+        self.assertEqual(orders["with"]["path"], "${{ runner.temp }}/v9-incremental-orders.json")
+        self.assertEqual(orders["if"], "always() && inputs.incremental_10k_orders && steps.order_summary.outcome == 'success'")
+        self.assertEqual(orders["with"]["if-no-files-found"], "error")
         self.assertEqual(repeat["with"]["path"], "${{ runner.temp }}/v9-incremental-repeat.json")
         self.assertEqual(repeat["with"]["if-no-files-found"], "error")
         self.assertIn("!inputs.incremental_1k", upload["if"])

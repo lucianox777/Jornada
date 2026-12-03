@@ -62,10 +62,15 @@ def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-def snapshot(attempt, *, diagnostic=False):
+def snapshot(attempt, *, diagnostic=False, order_census=False):
     # sqlcmd must neither truncate nor wrap an individual JSON row.
     queries = ["SET NOCOUNT ON;"]
     for name, (columns, source) in TABLES.items():
+        if order_census and name == "index":
+            # The queue receipt verifies the committed index digest after every package.
+            continue
+        if order_census and name == "versions":
+            columns += ",p.pessoa_observacao_id probeId,CONVERT(bit,CASE WHEN p.cpf IS NULL THEN 0 ELSE 1 END) hasCpf"
         if diagnostic and name == "versions":
             columns += ",p.pessoa_observacao_id probeId,p.cpf,p.cpf_ausente_motivo,p.nome_completo,p.nome_mae,p.data_nascimento"
         if diagnostic and name == "gold":
