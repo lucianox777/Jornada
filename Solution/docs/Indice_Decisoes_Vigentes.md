@@ -1,3 +1,5 @@
+> **PO, 03/12.** [Recomposição Gold por UUID e diagnóstico SQL da cabeça](Decisao_GOV_V9_Regime_Incremental_20261201.md#recomposição-escalar-gold-e-diagnóstico-da-cabeça-da-fila). O reinício no 1k exige runtime e schema admitidos. Mantidos os limites e os critérios.
+
 > **PO, 03/12.** [Diagnóstico exclusivo da ordem A](Decisao_GOV_V9_Regime_Incremental_20261201.md#diagnóstico-exclusivo-da-ordem-a-após-três-cortes). Uma execução sem aceite, seguida de classificação da causa e nova previsão antes de A/B/C. Mantidos congelamento, custódia e teto de 24 horas.
 
 > **PO, 03/12.** [Pausa das atualizações ordinárias de versão do Dependabot](Decisao_GOV_OPS_Pausa_Dependabot_20261203.md). Limite zero em NuGet e GitHub Actions, mantendo alertas e atualizações de segurança.

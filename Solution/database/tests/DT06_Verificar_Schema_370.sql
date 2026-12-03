@@ -2,7 +2,7 @@
 SET NOCOUNT ON;
 IF OBJECT_ID(N'jornada.schema_migration',N'U') IS NULL
     THROW 51366, 'DT06: ledger ausente.', 1;
-IF (SELECT COUNT(*) FROM jornada.schema_migration) <> 79
+IF (SELECT COUNT(*) FROM jornada.schema_migration) <> 80
     THROW 51367, 'DT06: conjunto de migrations incompleto ou inesperado.', 1;
 IF (SELECT COUNT(*) FROM jornada.schema_migration WHERE migration_name IN (
         N'migrations/20261129_DT10_Vigencia_Cadastral.sql',
@@ -15,6 +15,24 @@ IF NOT EXISTS (SELECT 1 FROM jornada.schema_migration WHERE migration_name=N'mig
 IF OBJECT_ID(N'ingestao.sp_autorizar_recuperacao_poison_dev',N'P') IS NULL
     OR OBJECT_ID(N'ingestao.lote_recuperacao',N'U') IS NULL
     THROW 51367, 'DT06: recuperação governada ausente.', 1;
+IF NOT EXISTS (SELECT 1 FROM jornada.schema_migration WHERE migration_name=N'migrations/20261203_Gold_Recomposicao_Por_UUID.sql')
+   OR OBJECT_ID(N'identidade.fn_observacoes_resolvidas_por_uuid',N'IF') IS NULL
+   OR NOT EXISTS (SELECT 1 FROM sys.sql_expression_dependencies WHERE referencing_id=OBJECT_ID(N'identidade.sp_recompor_gold_pessoa')
+                   AND referenced_id=OBJECT_ID(N'identidade.fn_observacoes_resolvidas_por_uuid'))
+   OR EXISTS (
+       SELECT 1 FROM (VALUES
+         (N'identidade.pessoa_origem_progressiva',N'canonical_uuid',N'IX_progressiva_canonical_referencia'),
+         (N'identidade.linkage_resultado',N'pessoa_uuid_publicado',N'IX_linkage_resultado_destino_publicado'),
+         (N'identidade.identity_map',N'pessoa_uuid',N'IX_identity_map_cpf_vigente_por_pessoa'),
+         (N'identidade.linkage_resultado',N'pessoa_observacao_id',N'IX_identidade_linkage_resultado_corrente'),
+         (N'identidade.pessoa_origem_progressiva',N'initial_uuid',NULL)
+       ) esperado(objeto,coluna,nome)
+       WHERE NOT EXISTS (
+         SELECT 1 FROM sys.indexes i JOIN sys.index_columns ic ON ic.object_id=i.object_id AND ic.index_id=i.index_id
+         WHERE i.object_id=OBJECT_ID(esperado.objeto) AND i.is_disabled=0 AND i.is_hypothetical=0 AND ic.key_ordinal=1
+           AND COL_NAME(ic.object_id,ic.column_id)=esperado.coluna
+           AND (i.name=esperado.nome OR (esperado.nome IS NULL AND i.is_unique=1 AND i.has_filter=0))))
+    THROW 51367, 'DT06: recomposicao Gold por UUID ou indice de acesso ausente.', 1;
 IF EXISTS(SELECT 1 FROM jornada.schema_migration WHERE LEN(sha256)<>64 OR sha256 LIKE '%[^0-9a-f]%')
     THROW 51368, 'DT06: checksum inválido.', 1;
 IF COALESCE(CONVERT(nvarchar(32),(SELECT value FROM sys.extended_properties WHERE class=0 AND name=N'Jornada.SolutionSchema')),N'') <> N'3.70'
