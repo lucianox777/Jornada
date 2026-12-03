@@ -1,4 +1,4 @@
-> **PO, 02/12.** [Diagnóstico da repetição 1k após a segunda tentativa](Decisao_GOV_V9_Regime_Incremental_20261201.md#diagnóstico-de-reprodutibilidade-após-a-segunda-tentativa-1k). Até cinco tentativas totais justificadas, incluindo diagnóstico, sob o teto cumulativo de 24 horas.
+> **PO, 02/12.** [Diagnóstico da repetição 1k após a segunda tentativa](Decisao_GOV_V9_Regime_Incremental_20261201.md#diagnóstico-de-reprodutibilidade-após-a-segunda-tentativa-1k). Até cinco tentativas totais justificadas, incluindo diagnóstico, sob o teto cumulativo de 24 horas. O recibo de aceite V2 verifica os vínculos e as partições separadamente dos grupos de LogOdds exatos.
 
 > **PO, 02/12.** [Autonomia temporária da série incremental 1k/10k](Decisao_GOV_V9_Regime_Incremental_20261201.md#autonomia-temporária-da-série-incremental-1k10k). Precedência sobre o encerramento por espera da #1977 durante a série. Teto cumulativo de 24 horas-runner e três tentativas 1k.
 
