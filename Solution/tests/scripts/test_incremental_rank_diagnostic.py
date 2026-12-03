@@ -5,13 +5,15 @@ from unittest.mock import patch
 import gzip
 import json
 import os
+import runpy
 import uuid
 import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import incremental_rank_diagnostic as rank
-from test_v9_incremental_receipt import incremental
+
+compare_receipt = runpy.run_path(str(Path(rank.__file__).with_name("v9-incremental-repeat.py")))["compare"]
 
 
 def fixture(p="a", q="b", scores=("0.1234567890123456789012345678",) * 2):
@@ -108,10 +110,10 @@ class IncrementalRankTests(unittest.TestCase):
                 with patch.dict(os.environ, RUNNER_TEMP=directory, GITHUB_RUN_ID="1", GITHUB_RUN_ATTEMPT="1",
                                 JORNADA_RANK_DIAGNOSTIC="false"):
                     if change == "exactTie":
-                        incremental.compare(root)
+                        compare_receipt(root)
                     else:
                         with self.assertRaisesRegex(ValueError, "INCREMENTAL_SEMANTIC_DIVERGENCE"):
-                            incremental.compare(root)
+                            compare_receipt(root)
                 receipt = json.loads((root / "v9-incremental-repeat.json").read_text())
                 self.assertTrue(receipt["acceptanceEvaluated"] and receipt["diagnosticComplete"])
                 self.assertEqual(receipt["reproducible"], change == "exactTie")
