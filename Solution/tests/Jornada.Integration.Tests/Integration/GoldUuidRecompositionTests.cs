@@ -46,8 +46,10 @@ public sealed class GoldUuidRecompositionTests
         await SqlBatchRunner.ExecuteFileAsync(first, Path.Combine(db, "Jornada_Seed_Dev.sql"));
 
         var currentLink = await ScalarAsync(first, "SELECT OBJECT_DEFINITION(OBJECT_ID(N'identidade.v_vinculo_corrente'))");
-        var viewHeader = new Regex(@"^\s*CREATE(?:\s+OR\s+ALTER)?\s+VIEW\s+identidade\.v_vinculo_corrente\s+AS", RegexOptions.IgnoreCase);
-        Assert.That(viewHeader.IsMatch(currentLink), Is.True);
+        // OBJECT_DEFINITION preserves the comments preceding the canonical view declaration.
+        var viewHeader = new Regex(@"^[ \t]*CREATE(?:\s+OR\s+ALTER)?\s+VIEW\s+identidade\.v_vinculo_corrente\s+AS\b",
+            RegexOptions.IgnoreCase | RegexOptions.Multiline);
+        Assert.That(viewHeader.Matches(currentLink), Has.Count.EqualTo(1));
         await ExecuteAsync(first, viewHeader.Replace(currentLink, "CREATE PROCEDURE #CurrentLinkBeforePerformance AS", 1));
         if (attempt is Guid id)
         {

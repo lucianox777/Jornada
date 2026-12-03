@@ -30,23 +30,24 @@ WHERE b.ativo=1 AND (
     )
 )
 UNION ALL
-SELECT CAST(NULL AS BIGINT),obs.pessoa_observacao_id,p.pessoa_uuid_publicado,N'LINKAGE_PROBABILISTICO',
-       p.score_publicacao,p.status_publicacao,p.motivo_publicacao,p.modelo_id,p.linkage_run_id,p.publicado_em
-FROM silver.pessoa_observacao obs
-CROSS APPLY (
-    SELECT TOP(1) r.pessoa_uuid_publicado,
-           CASE WHEN r.resultado_publicacao=N'ASSOCIACAO_EXISTENTE' AND r.status=N'RESOLVIDO'
-                   AND r.pessoa_uuid_resolvido=r.pessoa_uuid_publicado THEN r.score_melhor END AS score_publicacao,
-           r.status_publicacao,r.motivo_publicacao,r.modelo_id,r.linkage_run_id,r.publicado_em
-    FROM identidade.linkage_resultado r WITH (FORCESEEK (IX_identidade_linkage_resultado_corrente (pessoa_observacao_id)))
-    JOIN identidade.linkage_run lr ON lr.linkage_run_id=r.linkage_run_id
-    WHERE r.pessoa_observacao_id=obs.pessoa_observacao_id AND lr.status=N'PUBLICADO'
-      AND r.resultado_publicacao IS NOT NULL AND r.status_publicacao IS NOT NULL AND r.publicado_em IS NOT NULL
+SELECT CAST(NULL AS BIGINT),r.pessoa_observacao_id,r.pessoa_uuid_publicado,N'LINKAGE_PROBABILISTICO',
+       CASE WHEN r.resultado_publicacao=N'ASSOCIACAO_EXISTENTE' AND r.status=N'RESOLVIDO'
+                 AND r.pessoa_uuid_resolvido=r.pessoa_uuid_publicado THEN r.score_melhor END,
+       r.status_publicacao,r.motivo_publicacao,r.modelo_id,r.linkage_run_id,r.publicado_em
+FROM identidade.linkage_resultado r
+-- A chave única (run, observação) identifica a linha corrente. Ao buscar por pessoa,
+-- o índice de destino encontra linhas candidatas. A publicação vencedora de cada
+-- observação é escolhida entre todos os destinos, inclusive conflitos e abstenções.
+WHERE r.linkage_run_id=(
+    SELECT TOP (1) history.linkage_run_id
+    FROM identidade.linkage_resultado history WITH (FORCESEEK (IX_identidade_linkage_resultado_corrente (pessoa_observacao_id)))
+    JOIN identidade.linkage_run lr ON lr.linkage_run_id=history.linkage_run_id
+    WHERE history.pessoa_observacao_id=r.pessoa_observacao_id AND lr.status=N'PUBLICADO'
+      AND history.resultado_publicacao IS NOT NULL AND history.status_publicacao IS NOT NULL AND history.publicado_em IS NOT NULL
     ORDER BY lr.publicado_em DESC,lr.iniciado_em DESC,lr.linkage_run_id DESC
-) p
-WHERE NOT EXISTS (
+) AND NOT EXISTS (
     SELECT 1 FROM identidade.vinculo_fonte b
-    WHERE b.pessoa_observacao_id=obs.pessoa_observacao_id AND b.ativo=1 AND
+    WHERE b.pessoa_observacao_id=r.pessoa_observacao_id AND b.ativo=1 AND
       b.metodo_resolucao IN(N'CPF_DETERMINISTICO',N'UUID_JORNADA_RETROALIMENTACAO',N'CORRECAO_GOVERNADA',N'CONFLITO_GOVERNADO')
 );
 GO
