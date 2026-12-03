@@ -5,6 +5,10 @@
     <!-- Massa real é uma suíte opcional explícita; o CI obrigatório de integração não a contabiliza como skip. -->
     <VSTestTestCaseFilter>TestCategory!=ExternalRealData</VSTestTestCaseFilter>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(IncrementalRankProbe)' == 'true'">
+    <DefineConstants>$(DefineConstants);INCREMENTAL_RANK_PROBE</DefineConstants>
+    <StartupObject>Jornada.Tests.Integration.IncrementalRankProbe</StartupObject>
+  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Jornada.Operational.Sql\Jornada.Operational.Sql.csproj" />
     <PackageReference Include="Testcontainers.MsSql" Version="4.15.0" />

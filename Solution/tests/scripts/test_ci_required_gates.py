@@ -373,7 +373,8 @@ class IntegralDevWorkflowTests(unittest.TestCase):
     def test_only_manual_dispatch_on_a_read_only_hosted_runner(self):
         self.assertEqual(list(self.workflow["on"]), ["workflow_dispatch"])
         inputs = self.workflow["on"]["workflow_dispatch"]["inputs"]
-        self.assertEqual(set(inputs), {"expected_sha", "http_cohort_10k", "incremental_1k"})
+        self.assertEqual(set(inputs), {"expected_sha", "http_cohort_10k", "incremental_1k", "incremental_rank_diagnostic"})
+        self.assertEqual((inputs["incremental_rank_diagnostic"]["type"], inputs["incremental_rank_diagnostic"]["default"]), ("boolean", "false"))
         self.assertEqual((inputs["incremental_1k"]["type"], inputs["incremental_1k"]["default"]), ("boolean", "false"))
         self.assertEqual(inputs["http_cohort_10k"]["type"], "boolean")
         self.assertEqual(inputs["http_cohort_10k"]["default"], "false")
@@ -430,6 +431,18 @@ class IntegralDevWorkflowTests(unittest.TestCase):
                            ("GITHUB_TRIGGERING_ACTOR", "other")]:
             with self.subTest(key=key, value=value):
                 self.assertNotEqual(subprocess.run(["bash", "-c", script], env={**env, key: value}).returncode, 0)
+
+    def test_rank_diagnostic_requires_incremental_1k_and_excludes_10k(self):
+        import os
+        import subprocess
+        script = self.steps[0]["run"]
+        env = dict(os.environ, GITHUB_REPOSITORY="lucianox777/Jornada", GITHUB_REPOSITORY_OWNER="lucianox777",
+                   GITHUB_ACTOR="lucianox777", GITHUB_TRIGGERING_ACTOR="lucianox777",
+                   GITHUB_EVENT_NAME="workflow_dispatch", GITHUB_REF="refs/heads/master", GITHUB_REF_TYPE="branch",
+                   GITHUB_REF_PROTECTED="true", EXPECTED_SHA="a"*40, GITHUB_SHA="a"*40, JORNADA_RANK_DIAGNOSTIC="true")
+        for incremental, ten_k, allowed in [("true", "false", True), ("false", "false", False), ("true", "true", False)]:
+            result = subprocess.run(["bash", "-c", script], env=dict(env, INCREMENTAL=incremental, HTTP_10K=ten_k))
+            self.assertEqual(result.returncode == 0, allowed)
 
     def test_checkout_guard_rejects_a_master_that_moved(self):
         import os

@@ -1,0 +1,70 @@
+#if INCREMENTAL_RANK_PROBE
+using System.Globalization;
+using System.Text.Json;
+using Jornada.Contracts;
+using Jornada.Linkage.Runner;
+using Jornada.Operational.Sql;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Configuration;
+
+namespace Jornada.Tests.Integration;
+
+// Dedicated measurement entry point. The scorer and transaction that publish the
+// head are the admitted Runner binaries. Its existing read-only observer receives
+// the actual DECIMAL scores before SQL rounds the persisted summary.
+internal static class IncrementalRankProbe
+{
+    private static string? Exact(decimal? value) => value?.ToString("G29", CultureInfo.InvariantCulture);
+
+    public static async Task Main(string[] args)
+    {
+        string? Env(string key) => Environment.GetEnvironmentVariable(key);
+        var config = Host.CreateApplicationBuilder(Array.Empty<string>()).Configuration;
+        var attempt = Guid.ParseExact(Env("JORNADA_V9_DEV_ATTEMPT")!, "D");
+        if (args.Length != 2 || !Guid.TryParseExact(args[0], "D", out var delivery)
+            || !int.TryParse(args[1], out var cut) || cut is < 1 or > 8
+            || Env("JORNADA_RANK_DIAGNOSTIC") != "true" || Env("GITHUB_REF_PROTECTED") != "true"
+            || Env("GITHUB_REPOSITORY") != "lucianox777/Jornada" || Env("GITHUB_REF") != "refs/heads/master"
+            || Env("GITHUB_EVENT_NAME") != "workflow_dispatch" || Env("RUNNER_ENVIRONMENT") != "github-hosted"
+            || !V9DevQueueCommand.QueueEnabled(config, attempt, V9DevRunnerSetup.Campaign38Winner))
+            throw new InvalidOperationException("INCREMENTAL_PROBE_ADMISSION");
+        var root = new DirectoryInfo(Env("JORNADA_V9_E2E_PRIVATE_ROOT")!);
+        if (root.Name != "round-" + Env("INCREMENTAL_ROUND") || !root.Exists || root.LinkTarget != null
+            || root.Parent?.LinkTarget != null || root.Parent?.Name.StartsWith("winner38.", StringComparison.Ordinal) != true
+            || root.Parent.Parent?.FullName != Env("RUNNER_TEMP"))
+            throw new InvalidOperationException("INCREMENTAL_PROBE_PRIVATE_ROOT");
+        var sql = new OperationalSqlAdapter(config.GetConnectionString("Jornada")!);
+        var scorer = await V9ControlledDevCohortScorer.CreateAsync(config, sql, attempt, default, "Development");
+        if (scorer.WinnerSha256 != V9DevRunnerSetup.Campaign38Winner)
+            throw new InvalidOperationException("INCREMENTAL_PROBE_WINNER");
+        await using var db = await sql.OpenAsync(default);
+        if (await V9DevDeliveryQueue.HeadAsync(db, false, default) != delivery
+            || await V9DevDeliveryQueue.HeadAsync(db, true, default) != delivery)
+            throw new InvalidOperationException("INCREMENTAL_PROBE_HEAD");
+        Guid observed = Guid.Empty;
+        scorer.DiagnosticObserver = (run, ids, edges, groups, directions, scores, candidates) =>
+        {
+            if (observed != Guid.Empty || ids.Count != groups.Count || ids.Count != candidates.Count)
+                throw new InvalidDataException("INCREMENTAL_PROBE_COVERAGE");
+            observed = run;
+            var path = Path.Combine(root.FullName, $"rank-{cut}.json");
+            using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            JsonSerializer.Serialize(file, new {
+                run, delivery, cut, edges,
+                sources = ids.Select((source, i) => new { source, group = groups[i + 1],
+                    candidates = candidates[source].Select(c => c.PessoaUuid) }),
+                silver = directions.Select(s => new { source = ids[s.Source - 1], target = ids[s.Target - 1],
+                    odds = Exact(s.LogOdds), posterior = Exact(s.Posterior) }),
+                gold = scores.Select(s => new { source = s.Source, record = s.Record, person = s.Person,
+                    odds = Exact(s.LogOdds), posterior = Exact(s.Posterior) })
+            });
+        };
+        var runner = V9DevRunnerSetup.CreateRunner(config, sql, scorer, root.FullName);
+        var request = new ProbabilisticLinkageRunRequest(LinkageRunType.INCREMENTAL, 9, null, null, null,
+            100, 1, null, "V9_DEV_QUEUE", "PACKAGE_PROCESSED", delivery, true);
+        var result = await runner.RunV9ControlledDevAsync(request, attempt, default);
+        if (observed == Guid.Empty || result.RunId != observed || await V9DevDeliveryQueue.HeadAsync(db, false, default) != null)
+            throw new InvalidDataException("INCREMENTAL_PROBE_PUBLICATION");
+    }
+}
+#endif
