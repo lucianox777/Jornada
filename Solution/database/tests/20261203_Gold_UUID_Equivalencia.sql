@@ -63,6 +63,15 @@ IF NOT EXISTS (SELECT 1 FROM @actual WHERE p=@second AND obs=@corrected)
 DECLARE @cols nvarchar(max)=(SELECT STRING_AGG(CONVERT(nvarchar(max),QUOTENAME(name)),',') WITHIN GROUP(ORDER BY column_id)
  FROM sys.columns WHERE object_id=OBJECT_ID(N'gold.pessoa') AND name<>N'atualizado_em');
 DECLARE @capture nvarchar(max)=N'SELECT @json=(SELECT '+@cols+N' FROM gold.pessoa ORDER BY pessoa_uuid FOR JSON PATH, INCLUDE_NULL_VALUES)';
+-- Compare the complete relation, including nulls and duplicate rows, on precisely the same history.
+SELECT TOP (0) vinculo_id,pessoa_observacao_id,pessoa_uuid,metodo_resolucao,score,status,motivo,modelo_id,linkage_run_id,resolvido_em INTO #old_current FROM identidade.v_vinculo_corrente;
+INSERT #old_current EXEC #CurrentLinkBeforePerformance;
+SELECT vinculo_id,pessoa_observacao_id,pessoa_uuid,metodo_resolucao,score,status,motivo,modelo_id,linkage_run_id,resolvido_em,COUNT_BIG(*) AS copies INTO #old_groups FROM #old_current GROUP BY vinculo_id,pessoa_observacao_id,pessoa_uuid,metodo_resolucao,score,status,motivo,modelo_id,linkage_run_id,resolvido_em;
+SELECT vinculo_id,pessoa_observacao_id,pessoa_uuid,metodo_resolucao,score,status,motivo,modelo_id,linkage_run_id,resolvido_em,COUNT_BIG(*) AS copies INTO #new_groups FROM identidade.v_vinculo_corrente GROUP BY vinculo_id,pessoa_observacao_id,pessoa_uuid,metodo_resolucao,score,status,motivo,modelo_id,linkage_run_id,resolvido_em;
+IF EXISTS (SELECT * FROM #old_groups EXCEPT SELECT * FROM #new_groups)
+    OR EXISTS (SELECT * FROM #new_groups EXCEPT SELECT * FROM #old_groups)
+    THROW 52981,'Relacao de vinculos correntes diverge da view original.',1;
+
 DECLARE @before nvarchar(max),@reference nvarchar(max),@candidate nvarchar(max);
 EXEC sp_executesql @capture,N'@json nvarchar(max) OUTPUT',@before OUTPUT;
 SAVE TRANSACTION original;

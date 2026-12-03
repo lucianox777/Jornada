@@ -13,11 +13,60 @@ public sealed class GoldUuidRecompositionTests
     {
         var connectionString = Environment.GetEnvironmentVariable("JORNADA_TEST_SQL_CONNECTION")
             ?? throw new InvalidOperationException("Integration SQL fixture missing.");
+        await VerifyContractAsync(connectionString, null);
+    }
+
+    [Test]
+    public async Task Incremental_publication_preserves_current_links_names_replay_and_locking()
+    {
+        var id = Guid.NewGuid();
+        var options = new SqlConnectionStringBuilder(Environment.GetEnvironmentVariable("JORNADA_TEST_SQL_CONNECTION")
+            ?? throw new InvalidOperationException("Integration SQL fixture missing.")) { InitialCatalog = "master", Pooling = false };
+        await using var master = new SqlConnection(options.ConnectionString);
+        await master.OpenAsync();
+        var name = "JornadaV9Dev_" + id.ToString("N");
+        await ExecuteAsync(master, $"CREATE DATABASE [{name}]");
+        try
+        {
+            options.InitialCatalog = name;
+            await VerifyContractAsync(options.ConnectionString, id);
+        }
+        finally
+        {
+            await ExecuteAsync(master, $"ALTER DATABASE [{name}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{name}]");
+        }
+    }
+
+    private static async Task VerifyContractAsync(string connectionString, Guid? attempt)
+    {
         await using var first = new SqlConnection(connectionString);
         await first.OpenAsync();
         var db = Path.Combine(AppContext.BaseDirectory, "database");
         await SqlBatchRunner.ExecuteCanonicalSchemaAsync(first, db);
         await SqlBatchRunner.ExecuteFileAsync(first, Path.Combine(db, "Jornada_Seed_Dev.sql"));
+
+        var currentLink = await ScalarAsync(first, "SELECT OBJECT_DEFINITION(OBJECT_ID(N'identidade.v_vinculo_corrente'))");
+        // OBJECT_DEFINITION preserves the comments preceding the canonical view declaration.
+        var viewHeader = new Regex(@"^[ \t]*CREATE(?:\s+OR\s+ALTER)?\s+VIEW\s+identidade\.v_vinculo_corrente\s+AS\b",
+            RegexOptions.IgnoreCase | RegexOptions.Multiline);
+        Assert.That(viewHeader.Matches(currentLink), Has.Count.EqualTo(1));
+        await ExecuteAsync(first, viewHeader.Replace(currentLink, "CREATE PROCEDURE #CurrentLinkBeforePerformance AS", 1));
+        if (attempt is Guid id)
+        {
+            var installer = await File.ReadAllTextAsync(Path.Combine(db, "Jornada_Dev_Incremental_Publicacao.sql"));
+            // This fixture uses the same SQLCMD files and GO boundaries as the administrator.
+            var includes = new Regex(@"^:r database/(migrations/[A-Za-z0-9_]+\.sql)\s*$", RegexOptions.Multiline);
+            var expanded = includes.Replace(installer, match => File.ReadAllText(Path.Combine(db, match.Groups[1].Value)));
+            expanded = Regex.Replace(expanded, @"^:on error exit\s*$", "", RegexOptions.Multiline | RegexOptions.IgnoreCase);
+            var batches = Regex.Split(expanded, @"^\s*GO\s*$", RegexOptions.Multiline | RegexOptions.IgnoreCase)
+                .Where(part => !string.IsNullOrWhiteSpace(part)).ToArray();
+            var denied = Assert.ThrowsAsync<SqlException>((Func<Task>)(() => ExecuteAsync(first, batches[0])));
+            Assert.That(denied!.Number, Is.EqualTo(52993));
+            await ExecuteAsync(first, $"EXEC sys.sp_addextendedproperty N'Jornada.EnvironmentProfile',N'Development'; " +
+                $"EXEC sys.sp_addextendedproperty N'Jornada.V9.DevAttempt',N'{id:D}';");
+            foreach (var batchToApply in batches)
+                await ExecuteAsync(first, batchToApply);
+        }
 
         // Compile the exact pre-migration batch under a second name in this test database.
         const string definition = "CREATE OR ALTER PROCEDURE identidade.sp_recompor_gold_pessoa";

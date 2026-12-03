@@ -91,6 +91,8 @@ runs:
       shell: bash
       run: bash Solution/scripts/v9-tf-start-disposable-sql.sh
     - name: Fresh schema with C07 resident identity
+      env:
+        INCREMENTAL_ROUND: ${{ inputs.incremental_round }}
       working-directory: Solution
       shell: bash
       run: |
@@ -114,6 +116,9 @@ runs:
           run_sql "$db" database/migrations/20261113_V9_Operational_Frozen_Model_Conversion.sql
           run_sql "$db" database/migrations/20261124_V9_Blocking_Chave_Isolada.sql
           sql "$db" "EXEC sys.sp_addextendedproperty @name=N'Jornada.EnvironmentProfile',@value=N'Development'; EXEC sys.sp_addextendedproperty @name=N'Jornada.V9.DevAttempt',@value=N'$JORNADA_V9_DEV_ATTEMPT';"
+          if [[ "$INCREMENTAL_ROUND" != 0 ]]; then
+            run_sql "$db" database/Jornada_Dev_Incremental_Publicacao.sql
+          fi
         } >"$JORNADA_V9_E2E_PRIVATE_ROOT/schema.log" 2>&1
         [[ "$ConnectionStrings__Jornada" == *'Database=JornadaHarness;'* ]]
         conn="${ConnectionStrings__Jornada/Database=JornadaHarness;/Database=$db;}"
