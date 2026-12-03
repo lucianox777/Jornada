@@ -482,11 +482,29 @@ class IntegralDevWorkflowTests(unittest.TestCase):
         self.assertEqual([(s["with"]["incremental_order"],s["with"]["incremental_round"]) for s in orders], list(zip("ABC","123")))
         for s in orders:
             self.assertIn("steps.custody.outcome == 'success'", s["if"])
-            self.assertEqual(s["timeout-minutes"], "120")
+            self.assertEqual(s["timeout-minutes"], "98")
             self.assertEqual(s["env"]["JORNADA_E2E_HTTP_VOLUME_COUNT"], "10000")
 
     def test_artifact_is_exact_receipt_and_physical_failure_is_not_ignored(self):
-        repeat, orders, upload = [s for s in self.steps if "upload-artifact@" in s.get("uses", "")]
+        repeat, a, b, c, orders, upload = [s for s in self.steps if "upload-artifact@" in s.get("uses", "")]
+        for letter, step, following in zip("ABC", [a,b,c], ["order_b","order_c","order_summary"]):
+            ids = [x.get("id") for x in self.steps]
+            self.assertLess(ids.index("order_"+letter.lower()), self.steps.index(step))
+            self.assertLess(self.steps.index(step), ids.index(following))
+            self.assertIn("steps.order_"+letter.lower()+".outcome == 'success'", step["if"])
+            self.assertEqual(step["with"]["path"], "${{ runner.temp }}/v9-incremental-order-"+letter+".json")
+            self.assertEqual(step["with"]["if-no-files-found"], "error")
+            if following != "order_summary":
+                self.assertIn("steps."+step["id"]+".outcome == 'success'", self.steps[ids.index(following)]["if"])
+        # Enumerate the reachable steps independently of their timeout declarations.
+        active = [s for s in self.steps if "if" not in s or
+                  ("inputs.incremental_10k_orders" in s["if"] and "!inputs.incremental_10k_orders" not in s["if"]) or
+                  s["name"] == "Descartar a cópia privada da tentativa"]
+        import re
+        budgets = [re.fullmatch(r"(?:\$\{\{ inputs.incremental_10k_orders && )?(\d+)(?: \|\| 120 \}\})?", s["timeout-minutes"])
+                   for s in active]
+        self.assertTrue(all(budgets))
+        self.assertEqual(sum(int(limit[1]) for limit in budgets), 330)
         self.assertEqual(orders["with"]["path"], "${{ runner.temp }}/v9-incremental-orders.json")
         self.assertEqual(orders["if"], "always() && inputs.incremental_10k_orders && steps.order_summary.outcome == 'success'")
         self.assertEqual(orders["with"]["if-no-files-found"], "error")

@@ -160,7 +160,11 @@ def measure(root, order):
     http.ingest(fixture,attempt,10000,cohort=True,manager_order={i:order_by_wave[i-1] for i in (1,2)},after_delivery=published,receipt_dir=folder)
     require(len(cuts)==8 and cuts[-1]["quality"]["people"]==10000 and cuts[-1]["quality"]["versions"]==23204,"FINAL_CENSUS")
     emit(folder/"affected-private.json",affected)
-    emit(folder/"order.json",dict(plan=plan,cuts=cuts))
+    result = dict(plan=plan, cuts=cuts)
+    emit(folder/"order.json", result)
+    emit(Path(os.environ["RUNNER_TEMP"]) / f"v9-incremental-order-{order}.json",
+         dict(schema="V9_DEV_INCREMENTAL_10K_ORDER_V1", run=os.environ["GITHUB_RUN_ID"],
+              attempt=os.environ["GITHUB_RUN_ATTEMPT"], **result))
 
 
 def consolidate(root):
@@ -176,7 +180,7 @@ def consolidate(root):
             cuts = [http.get_json(file) for file in sorted(folder.glob("aggregate-cut-*.json"))]
             require([c["ordinal"] for c in cuts] == list(range(1, len(cuts)+1)), "PARTIAL_CUT_SEQUENCE")
             partial.append(dict(order=order, outcome=states[order], cuts=cuts))
-        emit(path, dict(**meta, measured=False, rounds=partial, comparisons=[]))
+        emit(path, dict(**meta, measured=False, costMeasurement="INCOMPLETE", rounds=partial, comparisons=[]))
         return
     rounds=[http.get_json(root/f"round-{i}/order.json") for i in range(1,4)]
     impacts=[http.get_json(root/f"round-{i}/affected-private.json") for i in range(1,4)]

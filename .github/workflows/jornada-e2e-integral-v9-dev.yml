@@ -54,6 +54,7 @@ jobs:
     steps:
       - name: Autorizar despacho antes de obter código
         id: admission
+        timeout-minutes: ${{ inputs.incremental_10k_orders && 1 || 120 }}
         env:
           INCREMENTAL: ${{ inputs.incremental_1k }}
           HTTP_10K: ${{ inputs.http_cohort_10k }}
@@ -70,11 +71,13 @@ jobs:
           [[ "$GITHUB_REF_TYPE" == branch && "$GITHUB_REF_PROTECTED" == true ]]
           [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        timeout-minutes: ${{ inputs.incremental_10k_orders && 3 || 120 }}
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
       - name: Conferir checkout e HEAD remoto
         id: checkout
+        timeout-minutes: ${{ inputs.incremental_10k_orders && 2 || 120 }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
@@ -82,6 +85,7 @@ jobs:
           git diff --quiet HEAD --
       - name: Recuperar e verificar a cópia de custódia do vencedor
         id: custody
+        timeout-minutes: ${{ inputs.incremental_10k_orders && 3 || 120 }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -105,9 +109,11 @@ jobs:
           "$RUNNER_TEMP/apoio-venv/bin/pip" install -r Produtos/ApoioSecretarias/requirements.txt
           "$RUNNER_TEMP/apoio-venv/bin/python" Produtos/ApoioSecretarias/testes/test_cli_zip_e2e.py
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        timeout-minutes: ${{ inputs.incremental_10k_orders && 3 || 120 }}
         with:
           dotnet-version: '10.0.113'
       - name: Preparar restore bloqueado
+        timeout-minutes: ${{ inputs.incremental_10k_orders && 5 || 120 }}
         working-directory: Solution
         run: ./scripts/nuget-lock-bootstrap.sh
       - name: Reservar infraestrutura descartável da tentativa
@@ -211,6 +217,7 @@ jobs:
           Linkage__V9BlockingMaintenance__DiagnosticLegacyFixture: 'false'
           LinkageReplay__CaptureBronzeSources: 'false'
       - name: Compilar o runtime admitido para a repetição incremental
+        timeout-minutes: ${{ inputs.incremental_10k_orders && 7 || 120 }}
         if: inputs.incremental_1k || inputs.incremental_10k_orders
         working-directory: Solution
         run: |
@@ -267,7 +274,7 @@ jobs:
           retention-days: 30
       - name: Executar ordem incremental A em uma base limpa
         id: order_a
-        timeout-minutes: 120
+        timeout-minutes: 98
         if: success() && inputs.incremental_10k_orders && steps.custody.outcome == 'success'
         uses: ./.github/actions/v9-dev-full-1k
         with:
@@ -287,10 +294,20 @@ jobs:
           Linkage__V9BlockingMaintenance__DiagnosticLegacyFixture: 'false'
           LinkageReplay__CaptureBronzeSources: 'false'
           Linkage__V9DevDeliveryQueue: 'true'
+      - name: Publicar recibo agregado da ordem A
+        id: receipt_a
+        timeout-minutes: 2
+        if: success() && inputs.incremental_10k_orders && steps.order_a.outcome == 'success'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: incremental-order-A-10k-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/v9-incremental-order-A.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Executar ordem incremental B em uma base limpa
         id: order_b
-        timeout-minutes: 120
-        if: success() && inputs.incremental_10k_orders && steps.custody.outcome == 'success'
+        timeout-minutes: 98
+        if: success() && inputs.incremental_10k_orders && steps.custody.outcome == 'success' && steps.receipt_a.outcome == 'success'
         uses: ./.github/actions/v9-dev-full-1k
         with:
           incremental_round: '2'
@@ -309,10 +326,20 @@ jobs:
           Linkage__V9BlockingMaintenance__DiagnosticLegacyFixture: 'false'
           LinkageReplay__CaptureBronzeSources: 'false'
           Linkage__V9DevDeliveryQueue: 'true'
+      - name: Publicar recibo agregado da ordem B
+        id: receipt_b
+        timeout-minutes: 2
+        if: success() && inputs.incremental_10k_orders && steps.order_b.outcome == 'success'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: incremental-order-B-10k-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/v9-incremental-order-B.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Executar ordem incremental C em uma base limpa
         id: order_c
-        timeout-minutes: 120
-        if: success() && inputs.incremental_10k_orders && steps.custody.outcome == 'success'
+        timeout-minutes: 98
+        if: success() && inputs.incremental_10k_orders && steps.custody.outcome == 'success' && steps.receipt_b.outcome == 'success'
         uses: ./.github/actions/v9-dev-full-1k
         with:
           incremental_round: '3'
@@ -331,15 +358,27 @@ jobs:
           Linkage__V9BlockingMaintenance__DiagnosticLegacyFixture: 'false'
           LinkageReplay__CaptureBronzeSources: 'false'
           Linkage__V9DevDeliveryQueue: 'true'
+      - name: Publicar recibo agregado da ordem C
+        id: receipt_c
+        timeout-minutes: 2
+        if: success() && inputs.incremental_10k_orders && steps.order_c.outcome == 'success'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: incremental-order-C-10k-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/v9-incremental-order-C.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Consolidar os cortes e as diferenças de qualidade entre ordens
         id: order_summary
-        if: always() && inputs.incremental_10k_orders && (steps.order_a.outcome == 'success' || steps.order_a.outcome == 'failure')
+        timeout-minutes: 2
+        if: always() && inputs.incremental_10k_orders && steps.order_a.outcome != 'skipped' && steps.custody.outcome == 'success'
         env:
           ORDER_A_OUTCOME: ${{ steps.order_a.outcome }}
           ORDER_B_OUTCOME: ${{ steps.order_b.outcome }}
           ORDER_C_OUTCOME: ${{ steps.order_c.outcome }}
         run: python3 Solution/scripts/v9-incremental-orders.py consolidate
       - name: Publicar recibo agregado das três ordens
+        timeout-minutes: 2
         if: always() && inputs.incremental_10k_orders && steps.order_summary.outcome == 'success'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
@@ -348,6 +387,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Descartar a cópia privada da tentativa
+        timeout-minutes: ${{ inputs.incremental_10k_orders && 2 || 120 }}
         if: always() && steps.checkout.outcome == 'success'
         run: |
           set -euo pipefail
