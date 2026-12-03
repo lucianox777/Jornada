@@ -1,3 +1,5 @@
+> **PO, 03/12.** [Pausa das atualizações ordinárias de versão do Dependabot](Decisao_GOV_OPS_Pausa_Dependabot_20261203.md). Limite zero em NuGet e GitHub Actions, mantendo alertas e atualizações de segurança.
+
 > **PO, 03/12.** [Precedência do congelamento e despacho incremental das três ordens](Decisao_GOV_V9_Regime_Incremental_20261201.md#instrumento-das-três-ordens-incrementais). Runtime, modelo, corpus, gabarito e critérios congelados. Instrumento e workflow adaptáveis mediante justificativa, gates e registro.
 
 > **PO, 02/12.** [Diagnóstico da repetição 1k após a segunda tentativa](Decisao_GOV_V9_Regime_Incremental_20261201.md#diagnóstico-de-reprodutibilidade-após-a-segunda-tentativa-1k). Até cinco tentativas totais justificadas, incluindo diagnóstico, sob o teto cumulativo de 24 horas. O recibo de aceite V2 verifica os vínculos e as partições separadamente dos grupos de LogOdds exatos. Reprodutibilidade 1k validada na tentativa 47027921648/1, oito cortes equivalentes.
