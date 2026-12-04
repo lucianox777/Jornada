@@ -3,7 +3,6 @@ using System.Data;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
-using Jornada.Bronze.Storage;
 using Jornada.Contracts;
 using Jornada.Operational.Sql;
 using Jornada.Linkage.Parameters.Worker;
@@ -314,7 +313,6 @@ public static class V9GoldHarnessCommand
                     runtime.ProjectionSchemaVersion, runtime.ProjectionFingerprintSha256)
             }, lowerNonMatchThreshold, captureTrainEvidence, holdout is not null);
             var trainingEvidence = new List<V9GoldTrainPhysicalEvidence>();
-            var bronzeRoot = Path.Combine(output, "bronze");
             // The external 30k holdout uses canonical publication SQL on a disposable
             // LocalDB. Its G2 publication exceeded the default 900s command timeout
             // (physical run 40212632707). A second run 40225343759 exhausted 3600s in Gold recompose phase 2/4. Raise ONLY this experiment's SQL command
@@ -326,10 +324,7 @@ public static class V9GoldHarnessCommand
                     ["ProbabilisticLinkage:CommandTimeoutSeconds"] = "10800"
                 }).Build();
             var runner = new ProbabilisticLinkageBatchRunner(harnessConfiguration, sql, preview,
-                new SqlPipelineCoordinator(sql), new Dt05ReplaySql(sql),
-                new Dt05ReplayManifestPublisher(new FileSystemBronzeObjectStore(bronzeRoot), bronzeRoot),
-                new Dt05CandidateStateSnapshotPublisher(sql, bronzeRoot), new Dt05BlockingProjectionSnapshotPublisher(sql, bronzeRoot),
-                new Dt05HistoricalCandidateStateVerifier(bronzeRoot), new Dt05HistoricalBlockingProjectionVerifier(bronzeRoot),
+                new SqlPipelineCoordinator(sql),
                 NullLogger<ProbabilisticLinkageBatchRunner>.Instance);
             var truthByObservation = new Dictionary<long, Source>();
             var outcomes = new Dictionary<long, Outcome>();

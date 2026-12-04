@@ -14,7 +14,7 @@ sealed record CommandDefinition(string Id,string Title,string Description,string
     // Apenas "silver" usa o switch Processor:RunOnce do worker.
     public string ExecutionMode=>Id switch{
         "silver"=>"RUN_ONCE",
-        "linkage" or "replay" or "blocking" or "bronze-verify-all" or "bronze-verify-latest"=>"ONE_SHOT",
+        "linkage" or "blocking" or "bronze-verify-all" or "bronze-verify-latest"=>"ONE_SHOT",
         "infrastructure"=>"SEQUENCE",
         _=>"INTERACTIVE"
     };
@@ -149,7 +149,6 @@ static class CommandCatalog
         new("pipeline-status","Ver status da última ingestão","Consulta o recibo da última Entrega sem acionar processamento.","pwsh","-NoProfile -File scripts/dev-console-operations.ps1 -Action pipeline-status",".local/dev-console/last-ingestion-status.json",["ingestion"],"Ação auxiliar da Ingestão."){Visible=false},
         new("bronze-verify-latest","Verificar integridade da última Entrega","Executa Jornada.Bronze.Verify filtrado pelo entrega_id registrado pela Console DEV.","pwsh","-NoProfile -File scripts/dev-console-operations.ps1 -Action bronze-verify-latest",".local/dev-console/last-bronze-verify.json",["ingestion"],"Ação auxiliar do cartão Bronze."){Visible=false},
         new("blocking","Blocking incremental · completar ausentes","Completa somente a projeção física ausente da massa sintética. Chaves já materializadas não são reprocessadas; a inclusão de Gold sintética já executa esta ação automaticamente.","pwsh","-NoProfile -File scripts/dev-console-operations.ps1 -Action blocking",null,["infra-corpus"],"Ação explícita de recuperação de pendências. Para reconciliação integral, use a etapa 1.5."){Surface="tools",Stage="Modelo e massa"},
-        new("replay","Executar replay do último run","One shot: executa uma única operação REPLAY do último linkage PUBLICADO elegível, sem publicar o resultado.","pwsh","-NoProfile -File scripts/dev-console-operations.ps1 -Action replay-latest",null,["linkage"],"Ação auxiliar do cartão Linkage."){Visible=false}
     ];
 }
 

@@ -247,12 +247,7 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
                 configuration, sql, attempt, CancellationToken.None);
             var runner = new ProbabilisticLinkageBatchRunner(
                 configuration, sql, scorer,
-                new SqlPipelineCoordinator(sql), new Dt05ReplaySql(sql),
-                new Dt05ReplayManifestPublisher(new FileSystemBronzeObjectStore(temp), temp),
-                new Dt05CandidateStateSnapshotPublisher(sql, temp),
-                new Dt05BlockingProjectionSnapshotPublisher(sql, temp),
-                new Dt05HistoricalCandidateStateVerifier(temp),
-                new Dt05HistoricalBlockingProjectionVerifier(temp),
+                new SqlPipelineCoordinator(sql),
                 NullLogger<ProbabilisticLinkageBatchRunner>.Instance);
             var request = new ProbabilisticLinkageRunRequest(
                 LinkageRunType.FULL, 9, null, null, null, 100, 1, null,
@@ -972,12 +967,7 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
         return new ProbabilisticLinkageBatchRunner(
             configuration, sql, scorer,
             new SqlPipelineCoordinator(sql,
-                exclusiveIntentTimeout: exclusiveIntentTimeout), new Dt05ReplaySql(sql),
-            new Dt05ReplayManifestPublisher(new FileSystemBronzeObjectStore(temp), temp),
-            new Dt05CandidateStateSnapshotPublisher(sql, temp),
-            new Dt05BlockingProjectionSnapshotPublisher(sql, temp),
-            new Dt05HistoricalCandidateStateVerifier(temp),
-            new Dt05HistoricalBlockingProjectionVerifier(temp),
+                exclusiveIntentTimeout: exclusiveIntentTimeout),
             NullLogger<ProbabilisticLinkageBatchRunner>.Instance);
     }
 

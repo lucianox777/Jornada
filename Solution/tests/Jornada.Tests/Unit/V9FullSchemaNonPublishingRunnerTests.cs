@@ -110,12 +110,7 @@ public sealed class V9FullSchemaNonPublishingRunnerTests
             // Passing this attempt off as TEST/production parity is forbidden.
             ProbabilisticLinkageBatchRunner BuildRunner(IProbabilisticIdentityLinkage scorer) =>
                 new(new ConfigurationBuilder().Build(), sql, scorer,
-                    new SqlPipelineCoordinator(sql), new Dt05ReplaySql(sql),
-                    new Dt05ReplayManifestPublisher(new FileSystemBronzeObjectStore(root), root),
-                    new Dt05CandidateStateSnapshotPublisher(sql, root),
-                    new Dt05BlockingProjectionSnapshotPublisher(sql, root),
-                    new Dt05HistoricalCandidateStateVerifier(root),
-                    new Dt05HistoricalBlockingProjectionVerifier(root),
+                    new SqlPipelineCoordinator(sql),
                     NullLogger<ProbabilisticLinkageBatchRunner>.Instance);
 
             static ProbabilisticLinkageRunRequest Request(int batchSize = 100) =>

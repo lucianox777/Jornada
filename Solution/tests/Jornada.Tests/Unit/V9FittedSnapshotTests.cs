@@ -1483,7 +1483,7 @@ public sealed class V9FittedSnapshotTests
         // makes this SQL smoke fail rather than publish.
         var productionRunner = new ProbabilisticLinkageBatchRunner(
             null!, new Jornada.Operational.Sql.OperationalSqlAdapter(connectionString),
-            null!, null!, null!, null!, null!, null!, null!, null!, null!);
+            null!, null!, null!);
         foreach (var size in new[] { 1, 2, 3, 4 })
         {
             var summary = await productionRunner.RehearseV9NonPublishingSyntheticTestAsync(
@@ -1537,7 +1537,7 @@ public sealed class V9FittedSnapshotTests
             connectionString) { InitialCatalog = "master" }.ConnectionString;
         var wrongDatabaseRunner = new ProbabilisticLinkageBatchRunner(
             null!, new Jornada.Operational.Sql.OperationalSqlAdapter(nonHarnessString),
-            null!, null!, null!, null!, null!, null!, null!, null!, null!);
+            null!, null!, null!);
         Assert.ThrowsAsync<InvalidOperationException>((Func<Task>)(async () =>
             await wrongDatabaseRunner.RehearseV9NonPublishingSyntheticTestAsync(
                 receipt.ModelId, receipt.SourceSnapshotSha256,

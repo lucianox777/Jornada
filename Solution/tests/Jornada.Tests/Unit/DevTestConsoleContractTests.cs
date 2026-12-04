@@ -127,7 +127,7 @@ public sealed class DevTestConsoleContractTests
             Assert.That(program,Does.Contain("executionState=ExecutionState(x)"));
             // C2.2: modos finitos não são confundidos com o default residente de workers.
             Assert.That(runtime,Does.Contain("\"silver\"=>\"RUN_ONCE\""));
-            Assert.That(runtime,Does.Contain("\"linkage\" or \"replay\""));
+            Assert.That(runtime,Does.Not.Contain("\"linkage\" or \"replay\""));
             Assert.That(runtime,Does.Contain("\"ONE_SHOT\""));
             Assert.That(program,Does.Contain("executionMode=x.ExecutionMode"));
             Assert.That(program,Does.Contain("order=Array.IndexOf(CommandCatalog.All,x)"));
@@ -307,8 +307,8 @@ public sealed class DevTestConsoleContractTests
             Assert.That(page,Does.Contain("<b>Bloqueado:</b>"));
             Assert.That(page,Does.Contain("c.disabledReason"));
             Assert.That(page,Does.Contain("Visualizar identidade"));
-            Assert.That(page,Does.Contain("Replay do último run"));
-            Assert.That(page,Does.Contain("5.3 · Replay do último run"));
+            Assert.That(page,Does.Not.Contain("Replay do último run"));
+            Assert.That(page,Does.Not.Contain("5.3 · Replay do último run"));
             Assert.That(runtime,Does.Contain("Blocking integral · reconciliar"));
             Assert.That(runtime,Does.Contain("Blocking incremental · completar ausentes"));
             Assert.That(page,Does.Not.Contain("Reconstruir blocking"));
@@ -372,7 +372,7 @@ public sealed class DevTestConsoleContractTests
             Assert.That(runtime,Does.Contain("dev-console-operations.ps1 -Action blocking"));
             Assert.That(runtime,Does.Contain("dev-console-operations.ps1 -Action calibrate"));
             Assert.That(runtime,Does.Contain("dev-console-operations.ps1 -Action linkage"));
-            Assert.That(runtime,Does.Contain("dev-console-operations.ps1 -Action replay-latest"));
+            Assert.That(runtime,Does.Not.Contain("dev-console-operations.ps1 -Action replay-latest"));
             Assert.That(runtime,Does.Not.Contain("new(\"report\""));
             Assert.That(runtime,Does.Not.Contain("Garantir modelo bootstrap inicial (IBGE)"));
             Assert.That(runtime,Does.Not.Contain("dev-console-operations.ps1 -Action calibrate-initial"));
@@ -586,7 +586,7 @@ public sealed class DevTestConsoleContractTests
             Assert.That(opsScript,Does.Contain("ESTADO GERAL: OK"));
             Assert.That(opsScript,Does.Contain("execução one-shot"));
             Assert.That(opsScript,Does.Not.Contain("[string[]]$Args"));
-            Assert.That(opsScript,Does.Contain("--mode','REPLAY"));
+            Assert.That(opsScript,Does.Not.Contain("--mode','REPLAY"));
             Assert.That(opsScript,Does.Contain("JOIN ingestao.lote l ON l.lote_id=po.lote_id"));
             Assert.That(opsScript,Does.Contain("WHERE l.entrega_id='$entregaId' AND po.cpf IS NULL"));
             Assert.That(opsScript,Does.Contain("if($value -eq 'NULL'){return ''}"));

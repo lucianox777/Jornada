@@ -300,12 +300,6 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
                 var scorer = await V9ControlledDevCohortScorer.CreateAsync(config, sql, attempt,
                     CancellationToken.None, effectiveEnvironment: "Development");
                 return new ProbabilisticLinkageBatchRunner(config, sql, scorer, new SqlPipelineCoordinator(sql),
-                    new Dt05ReplaySql(sql),
-                    new Dt05ReplayManifestPublisher(new FileSystemBronzeObjectStore(temp), temp),
-                    new Dt05CandidateStateSnapshotPublisher(sql, temp),
-                    new Dt05BlockingProjectionSnapshotPublisher(sql, temp),
-                    new Dt05HistoricalCandidateStateVerifier(temp),
-                    new Dt05HistoricalBlockingProjectionVerifier(temp),
                     NullLogger<ProbabilisticLinkageBatchRunner>.Instance);
             }
 

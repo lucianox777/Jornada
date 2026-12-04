@@ -103,7 +103,7 @@ internal static class V9DevQueueCommand
             }
 
             var scorer = await V9ControlledDevCohortScorer.CreateAsync(config, sql, attempt, ct, effectiveEnvironment: "Development");
-            var runner = V9DevRunnerSetup.CreateRunner(config, sql, scorer, root);
+            var runner = V9DevRunnerSetup.CreateRunner(config, sql, scorer);
             var request = new ProbabilisticLinkageRunRequest(LinkageRunType.INCREMENTAL, 9, null, null, null,
                 100, 1, null, "V9_DEV_QUEUE", "PACKAGE_PROCESSED", delivery, true);
             try { await runner.RunV9ControlledDevAsync(request, attempt, ct); }

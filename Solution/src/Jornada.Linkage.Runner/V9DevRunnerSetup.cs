@@ -1,5 +1,4 @@
 using Jornada.Contracts;
-using Jornada.Bronze.Storage;
 using Jornada.Pipeline.Coordination;
 using Microsoft.Extensions.Logging.Abstractions;
 using System.Globalization;
@@ -36,13 +35,8 @@ internal static class V9DevRunnerSetup
     }
 
     internal static ProbabilisticLinkageBatchRunner CreateRunner(IConfiguration config,
-        IOperationalSqlAdapter runnerSql, V9ControlledDevCohortScorer scorer, string storeRoot) =>
+        IOperationalSqlAdapter runnerSql, V9ControlledDevCohortScorer scorer) =>
         new(config, runnerSql, scorer,
-            new SqlPipelineCoordinator(runnerSql), new Dt05ReplaySql(runnerSql),
-            new Dt05ReplayManifestPublisher(new FileSystemBronzeObjectStore(storeRoot), storeRoot),
-            new Dt05CandidateStateSnapshotPublisher(runnerSql, storeRoot),
-            new Dt05BlockingProjectionSnapshotPublisher(runnerSql, storeRoot),
-            new Dt05HistoricalCandidateStateVerifier(storeRoot),
-            new Dt05HistoricalBlockingProjectionVerifier(storeRoot),
+            new SqlPipelineCoordinator(runnerSql),
             NullLogger<ProbabilisticLinkageBatchRunner>.Instance);
 }

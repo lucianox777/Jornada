@@ -251,11 +251,12 @@ public static partial class V9DevE2EFullCommand
                 rankReason = membership.ExpectedRanks[i].Reason
             }).ToArray();
         };
-        var storeRoot = Path.Combine(root, "runner-storage");
-        if (Directory.Exists(storeRoot))
+        // Keep the attempt single-use even though the Runner no longer needs a snapshot store.
+        var attemptMarker = Path.Combine(root, "runner-storage");
+        if (Directory.Exists(attemptMarker))
             throw new InvalidDataException("RUNNER_V9_DEV_E2E_ATTEMPT_REUSE");
-        Directory.CreateDirectory(storeRoot);
-        var runner = V9DevRunnerSetup.CreateRunner(config, runnerSql, scorer, storeRoot);
+        Directory.CreateDirectory(attemptMarker);
+        var runner = V9DevRunnerSetup.CreateRunner(config, runnerSql, scorer);
         stage = "full-run";
         var request = new ProbabilisticLinkageRunRequest(
             LinkageRunType.FULL, 9, null, null, null, 100, 1, null,

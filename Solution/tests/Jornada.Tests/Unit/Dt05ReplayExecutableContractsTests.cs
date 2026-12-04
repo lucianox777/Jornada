@@ -12,16 +12,11 @@ public sealed class Dt05ReplayExecutableContractsTests
     }
 
     [Test]
-    public void Schema_v3_preserves_v2_executable_contract_identities()
+    public void Historical_schema_preserves_executable_contract_identities()
     {
         var root = Root();
         var migration = File.ReadAllText(Path.Combine(root, "database", "migrations",
             "20261002_Linkage_Replay_Executable_Contracts_DT05.sql"));
-        var publisher = File.ReadAllText(Path.Combine(root, "src", "Jornada.Linkage.Runner",
-            "Dt05ReplayManifestPublisher.cs"));
-        var runner = File.ReadAllText(Path.Combine(root, "src", "Jornada.Linkage.Runner",
-            "ProbabilisticLinkageBatchRunner.cs"));
-
         Assert.Multiple((Action)(() =>
         {
             Assert.That(migration, Does.Contain("schema_version IN(1,2)"));
@@ -30,11 +25,6 @@ public sealed class Dt05ReplayExecutableContractsTests
             Assert.That(migration, Does.Contain("resolution_catalog_version"));
             Assert.That(migration, Does.Contain("projection_schema_version"));
             Assert.That(migration, Does.Contain("projection_fingerprint_sha256"));
-            Assert.That(publisher, Does.Contain("schema_version = 3"));
-            Assert.That(runner, Does.Contain("IdentityComparison.NormalizationVersion"));
-            Assert.That(runner, Does.Contain("PersonResolutionContractCatalog.CatalogVersion"));
-            Assert.That(runner, Does.Contain("PersonResolutionProjectionContract.ValidateSupported"));
-            Assert.That(runner, Does.Contain("modelo sem identidade exata da projeção"));
         }));
     }
 }

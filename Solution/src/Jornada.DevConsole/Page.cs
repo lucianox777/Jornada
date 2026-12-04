@@ -529,7 +529,7 @@ async function loadCommands(surface='flow'){
     if(c.id==='zip')return ['zip','ingestion','pipeline-status'];
     if(c.id==='bronze')return ['bronze-verify-latest'];
     if(c.id==='silver')return ['silver','pipeline-status'];
-    if(c.id==='linkage')return ['linkage','replay'];
+    if(c.id==='linkage')return ['linkage'];
     if(c.id==='gold'||c.id==='semiblind')return [];
     if(c.id==='configuration')return ['contract-bundle'];
     if(c.id==='gold-synthetic')return ['gold-synthetic'];
@@ -569,8 +569,7 @@ async function loadCommands(surface='flow'){
     }else if(c.id==='linkage'){
       const disabled=c.disabled?' disabled aria-disabled="true" title="'+esc(c.disabledReason||'Execute 4.1 até concluir Silver')+'"':'';
       actions=actionRow(child(1),'Executar Linkage Runner','One shot · dispara uma única invocação do Runner para o universo elegível da última Entrega.','<button class="primary" type="button"'+disabled+' onclick="startCommand(\'linkage\',\'5.1 · Executar Linkage Runner\')">Executar one shot</button>','linkage')
-        +actionRow(child(2),'Visualizar identidade','Abre os vínculos correntes e seus métodos de resolução sem executar novo linkage.','<button class="secondary" type="button" onclick="openLayerDialog(\'identity\')">Visualizar identidade</button>',null,true)
-        +actionRow(child(3),'Replay do último run','One shot · repete a avaliação do último run publicado sem publicar um novo resultado.','<button class="secondary" type="button" onclick="startCommand(\'replay\',\'5.3 · Replay do último run\')">Executar replay</button>','replay');
+        +actionRow(child(2),'Visualizar identidade','Abre os vínculos correntes e seus métodos de resolução sem executar novo linkage.','<button class="secondary" type="button" onclick="openLayerDialog(\'identity\')">Visualizar identidade</button>',null,true);
     }else if(c.id==='gold'){
       actions=actionRow(child(1),'Visualizar Gold','Inspeciona o estado canônico publicado das Pessoas.','<button class="primary" type="button" onclick="openLayerDialog(\'gold\')">Visualizar Gold</button>',null,true);
     }else if(c.id==='semiblind'){
