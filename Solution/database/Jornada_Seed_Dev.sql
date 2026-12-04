@@ -258,7 +258,7 @@ IF NOT EXISTS(SELECT 1 FROM identidade.parametro_linkage WHERE modelo_id=@model)
 IF @cpf_late_fixture=1
 BEGIN
  INSERT identidade.linkage_ruleset(ruleset_id,modelo_id,ruleset_versao,algoritmo_versao,fingerprint_sha256,projection_schema_version,projection_fingerprint_sha256)
- VALUES(@model,@model,N'DT05_E2E_DYNAMIC_BLOCKING_V1',N'FELLEGI_SUNTER_ANCHORED_V1','fe51862ad53a3487666571cefd9ed563438b3bde0745b180335ae26c81da66a0',
+ VALUES(@model,@model,N'DT05_E2E_DYNAMIC_BLOCKING_V1',N'FELLEGI_SUNTER_ANCHORED_V1','43e5db30d034da321362dd8521020298b6a906dd93412f945824baddfb9f49ca',
         N'PERSON_RESOLUTION_PROJECTION_V2','d186f28c51e18802f7c2df5b8b192b6278d28874833c8d824d483608aa3abbb4');
  INSERT identidade.linkage_ruleset_passe(ruleset_id,passe_ordem,passe_id) VALUES(@model,0,N'P001');
  INSERT identidade.linkage_ruleset_passe_campo(ruleset_id,passe_ordem,campo_ordem,atributo) VALUES(@model,0,0,N'birth_year');
