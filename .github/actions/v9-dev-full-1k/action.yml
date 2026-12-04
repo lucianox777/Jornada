@@ -79,6 +79,9 @@ runs:
         python3 scripts/v9-e2e-1k-factual.py prepare --root "$root/fixture"
         cp "$root/fixture/delivery-preflight-receipt.json" "$root/wave-preflight-receipt.json"
         cp scripts/v9-e2e-1k-identity-census.sql "$root/census.sql"
+        if [[ "${JORNADA_PAIRED_2011:-false}" == true ]]; then
+          PYTHONPATH=scripts python3 -c 'import sys; from pathlib import Path; from incremental_paired_2011 import seal; seal(Path(sys.argv[1]), create=True)' "$root"
+        fi
     - name: Preparar uma vez os oito ZIPs das três ordens na raiz privada
       if: inputs.incremental_order == 'A'
       working-directory: Solution

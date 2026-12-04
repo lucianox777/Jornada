@@ -15,6 +15,7 @@ import time
 import uuid
 
 from v9_corpus_parity import admission_receipt
+import incremental_paired_2011 as paired
 
 spec = importlib.util.spec_from_file_location("delivery", Path(__file__).with_name("v9-e2e-1k-http.py"))
 http = importlib.util.module_from_spec(spec)
@@ -85,7 +86,38 @@ def snapshot(attempt, *, diagnostic=False, order_census=False, individual=False,
     queries = ["SET NOCOUNT ON;"]
     if order_census or p3_proof:
         queries.append(current_links_sql())
-    for name, (columns, source) in TABLES.items():
+    datasets = dict(TABLES)
+    if paired.enabled() and diagnostic:
+        datasets["pairedOrigins"] = ("p.pessoa_origem_id id,p.gestor_codigo gestor,p.codigo_pessoa_origem origem",
+                                     "serving.v_identidade_origem_progressiva p")
+        datasets["pairedValidity"] = ("""q.ordinal cut,p.gestor_codigo gestor,p.codigo_pessoa_origem origem,
+             v.estado,v.data_referencia_maxima,v.quantidade_confirmacoes,v.quantidade_versoes_maxima,
+             m.conteudo_hash,m.ordem_confirmacao,o.versao_interna version,f.estado publishedValidity,
+             rep.versao_interna representativeVersion""",
+             """identidade.linkage_run_vigencia_origem v JOIN ingestao.v9_fila_entrega q ON q.run_id=v.linkage_run_id
+             JOIN serving.v_identidade_origem_progressiva p ON p.pessoa_origem_id=v.pessoa_origem_id
+             LEFT JOIN identidade.linkage_run_vigencia_versao m ON m.linkage_run_id=v.linkage_run_id
+             AND m.pessoa_origem_id=v.pessoa_origem_id
+             LEFT JOIN silver.pessoa_observacao o ON o.pessoa_observacao_id=m.pessoa_observacao_id
+             OUTER APPLY (SELECT estado,representante_observacao_id FROM identidade.fn_vigencia_publicacao_linkage(q.run_id)
+                          WHERE pessoa_origem_id=v.pessoa_origem_id) f
+             LEFT JOIN silver.pessoa_observacao rep ON rep.pessoa_observacao_id=f.representante_observacao_id""")
+    for name, (columns, source) in datasets.items():
+        if paired.enabled() and diagnostic and name == "facts":
+            source += """ JOIN ingestao.lote lot ON lot.lote_id=r.lote_id
+                          JOIN ingestao.v9_fila_entrega fq ON fq.entrega_id=lot.entrega_id"""
+            columns += """,fq.ordinal admittedOrdinal,CASE WHEN si.vigencia_versao_inicio
+                           BETWEEN fq.recebido_em AND fq.publicado_em THEN 1 ELSE 0 END clockInAdmission"""
+            for alias in ("r", "bc", "sp", "si"):
+                common = ["operacao", "source_as_of"]
+                if alias != "r":
+                    common.extend(["status_analitico", "estado_atribuicao_identidade", "codigo_pessoa_origem",
+                                   "vigencia_versao_inicio", "vigencia_versao_fim"])
+                if alias != "sp":
+                    common.extend(["data_inicio_concessao", "data_evento_concessao", "situacao_vigencia", "valor_concedido"])
+                if alias != "bc":
+                    common.extend(["data_hora_servico", "unidade_servico", "situacao"])
+                columns += "".join(f",{alias}.{f} AS {alias}_{f}" for f in common)
         if order_census and not individual and name == "index":
             # The queue receipt verifies the committed index digest after every package.
             continue
@@ -106,7 +138,7 @@ def snapshot(attempt, *, diagnostic=False, order_census=False, individual=False,
         'SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -I -S localhost -U sa -C -b -y 0 -w 65535 -d "$1" -i /dev/stdin',
         "sh", "JornadaV9Dev_"+attempt.hex], input="\n".join(queries), capture_output=True, text=True, timeout=120)
     http.check_sql_result(result, "INCREMENTAL_SQL_SNAPSHOT_FAILED")
-    rows = {name: [] for name in TABLES}
+    rows = {name: [] for name in datasets}
     if p3_proof:
         rows["p3Proof"] = []
     for line in result.stdout.splitlines():
@@ -239,6 +271,8 @@ def measure(root):
     require(len(order)==8,"INCREMENTAL_ORDER")
     plan = {"commit":os.environ["GITHUB_SHA"],"inputPins":input_pins,"corpus":digest(order),"corpusParity":admission_receipt(fixture,order,factual=True),"truth":oracles,"initial":initial,
             "winner":"6655a82cdda7f46f95896ce0a9abe26cc17ff290665a8347adb1a13683ec68ee"}
+    if paired.enabled():
+        plan["sealedInputs"] = paired.seal(root)
     write(dest/"before-ingestion.json",plan)
     if number == 2:
         require(plan == http.get_json(root/"round-1/before-ingestion.json"), "INCREMENTAL_ROUND_INPUT_DRIFT")
@@ -246,8 +280,9 @@ def measure(root):
     clocks = {}
     cuts = []
     started = time.monotonic()
+    fact_clocks = {}
     truth_versions = []
-    functional = number == 2 and os.environ.get("JORNADA_RANK_DIAGNOSTIC") != "true"
+    functional = not paired.enabled() and number == 2 and os.environ.get("JORNADA_RANK_DIAGNOSTIC") != "true"
     if functional:
         import incremental_factual_apis as factual
         first_states = {}
@@ -278,6 +313,8 @@ def measure(root):
             (x["ordinal"],x["gestor"],x["origem"]) for x in rows["versions"]), "INCREMENTAL_VERSION_CENSUS")
         require(rows["origins"] and rows["gold"] and all(x["goldState"]==x["servingState"] for x in rows["gold"]), "INCREMENTAL_GOLD_SERVING")
         temporal_state(rows, clocks, ordinal)
+        if paired.enabled():
+            paired.factual_clocks(rows["facts"], ordinal, fact_clocks)
         run = http.sql_scalar(f"SELECT run_id FROM ingestao.v9_fila_entrega WHERE ordinal={ordinal}", attempt)
         with gzip.open(dest / f"private-cut-{ordinal}.json.gz", "xt", encoding="utf-8") as stream:
             json.dump(dict(rows=rows, ids=observation_ids, run=run, delivery=item["deliveryId"]), stream)
@@ -293,7 +330,7 @@ def measure(root):
         cuts.append({"factualAttribution": {"silver":len(rows["facts"]), "serving":len(serving_facts),
                                             "withUuid":with_uuid, "withoutUuid":len(serving_facts)-with_uuid},
                      "ordinal":ordinal,"wave":wave,"manager":manager,"zipSha256":item["zipSha256"],
-                     "sourcesSha256":item["sourceSetSha256Utf16le"],"state":canonical(rows),"publicationProof":proof,
+                     "sourcesSha256":item["sourceSetSha256Utf16le"],"state":canonical({name: rows[name] for name in TABLES}),"publicationProof":proof,
                      "elapsedSeconds":round(time.monotonic()-started,3)})
     http.ingest(fixture,attempt,after_delivery=published,manager_order=sorted(http.MANAGERS),receipt_dir=dest)
     require(len(cuts)==8, "INCREMENTAL_CUT_COUNT")
@@ -339,7 +376,11 @@ def compare(root):
             require(uuid.UUID(witness["run"]) == uuid.UUID(private["run"]) and
                     uuid.UUID(witness["delivery"]) == uuid.UUID(private["delivery"]), "DIAGNOSTIC_RECEIPT_BINDING")
             try:
-                tables.append(rank.normalize_cut(private["rows"], witness, private["ids"], ordinal, history))
+                normalized = rank.normalize_cut(private["rows"], witness, private["ids"], ordinal, history)
+                if paired.enabled():
+                    provenance = http.get_json(folder / f"provenance-{ordinal}.json")
+                    paired.additional_tables(normalized, private["rows"], witness, private["ids"], history, provenance)
+                tables.append(normalized)
             except (ValueError, KeyError, TypeError, IndexError) as exc:
                 # Invalid keys can contain a private observation or person.
                 code = str(exc) if str(exc).startswith("INCREMENTAL_DIAGNOSTIC_") else "INVALID_PRIVATE_ROW"
@@ -348,6 +389,22 @@ def compare(root):
                 raise ValueError(f"{code} cut={ordinal} round={number}") from None
         comparisons.append(rank.compare_cut(*tables, ordinal))
     receipt.update(diagnosticComplete=True, diagnosticCuts=comparisons)
+    if paired.enabled():
+        require(paired.seal(root) == a["plan"]["sealedInputs"], "PAIRED_FINAL_INPUT")
+        passed = all(c["equivalent"] for c in comparisons)
+        require(any(c["tables"]["provenance"]["rowsA"] for c in comparisons)
+                and comparisons[-1]["tables"]["facts"]["rowsA"] == 16
+                and comparisons[-1]["tables"]["cadastralValidity"]["rowsA"] > 0, "PAIRED_COVERAGE")
+        variants = [http.get_json(root / f"paired-build-{n}.json") for n in (1, 2)]
+        require([v["commit"] for v in variants] == [paired.REFERENCE, paired.OPTIMIZED]
+                and variants[0]["assembly"] != variants[1]["assembly"], "PAIRED_BUILD")
+        public = dict(schema="P3_PAIRED_2011_V1", run=receipt["run"], attempt=receipt["attempt"],
+                      sha=a["plan"]["commit"], variants=variants, sealedInputs=a["plan"]["sealedInputs"],
+                      corpusParity=a["plan"]["corpusParity"]["receiptSha256"], winner=a["plan"]["winner"],
+                      cuts=comparisons, equivalent=passed)
+        write(Path(os.environ["RUNNER_TEMP"]) / "p3-paired-2011.json", public)
+        require(passed, "PAIRED_SEMANTIC_DIVERGENCE")
+        return
     if not diagnostic_only:
         from incremental_factual_apis import functional_receipt
         divergent = [cut["cut"] for cut in comparisons if not cut["equivalent"]]

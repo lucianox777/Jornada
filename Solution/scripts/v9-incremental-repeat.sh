@@ -14,7 +14,7 @@ source scripts/e2e-chain-isolation.sh
 port=$((5088 + INCREMENTAL_ROUND))
 chain_ports=("$port")
 factual=false
-if [[ -z "${JORNADA_INCREMENTAL_ORDER:-}" && "$INCREMENTAL_ROUND" == 2 && "${JORNADA_RANK_DIAGNOSTIC:-false}" != true ]]; then
+if [[ "${JORNADA_PAIRED_2011:-false}" != true && -z "${JORNADA_INCREMENTAL_ORDER:-}" && "$INCREMENTAL_ROUND" == 2 && "${JORNADA_RANK_DIAGNOSTIC:-false}" != true ]]; then
   factual=true
   chain_port_free 5096
   chain_ports+=(5096)
