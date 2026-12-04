@@ -105,7 +105,8 @@ class IncrementalRankTests(unittest.TestCase):
                         with gzip.open(folder / f"private-cut-{ordinal}.json.gz", "wt") as stream:
                             ids = [(i, rank.source(row)) for i, row in enumerate(rows["versions"], 1)]
                             json.dump(dict(run=run, delivery=delivery, ids=ids, rows=rows), stream)
-                        cuts.append(dict(ordinal=ordinal, wave=1, manager="G", zipSha256="zip", sourcesSha256="set", state=number))
+                        cuts.append(dict(ordinal=ordinal, wave=1, manager="G", zipSha256="zip", sourcesSha256="set", state=number, publicationProof=dict(publicationDifferences=0,
+                            confirmationDifferences=0, precedenceDifferences=0, originsWithConfirmation=1, propagatedObservations=0)))
                     (folder / "cuts.json").write_text(json.dumps(dict(attempt=number, cuts=cuts, plan={})))
                 with patch.dict(os.environ, RUNNER_TEMP=directory, GITHUB_RUN_ID="1", GITHUB_RUN_ATTEMPT="1",
                                 JORNADA_RANK_DIAGNOSTIC="false"):

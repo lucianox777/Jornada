@@ -60,6 +60,17 @@ TABLES = {
 }
 
 
+def publication_proof(rows):
+    proofs = rows.pop("p3Proof")
+    require(len(proofs) == 1, "P3_PROOF_CARDINALITY")
+    proof = proofs[0]
+    require(all(type(proof.get(k)) is int and proof[k] == 0 for k in
+                ("publicationDifferences", "confirmationDifferences", "precedenceDifferences")), "P3_PUBLICATION")
+    require(proof["originsWithConfirmation"] == len(rows["origins"]) and proof["originsWithConfirmation"] > 0 and
+            0 <= proof["propagatedObservations"] <= len(rows["versions"]), "P3_PROOF_COVERAGE")
+    return proof
+
+
 def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
@@ -68,10 +79,10 @@ def current_links_sql():
     return Path(__file__).with_name("incremental-current-links.sql").read_text(encoding="utf-8")
 
 
-def snapshot(attempt, *, diagnostic=False, order_census=False, individual=False):
+def snapshot(attempt, *, diagnostic=False, order_census=False, individual=False, p3_proof=False):
     # sqlcmd must neither truncate nor wrap an individual JSON row.
     queries = ["SET NOCOUNT ON;"]
-    if order_census:
+    if order_census or p3_proof:
         queries.append(current_links_sql())
     for name, (columns, source) in TABLES.items():
         if order_census and not individual and name == "index":
@@ -85,7 +96,9 @@ def snapshot(attempt, *, diagnostic=False, order_census=False, individual=False)
         if (diagnostic or individual) and name == "gold":
             columns += ",g.cpf,g.status_cpf,g.nome_completo,g.nome_mae,g.data_nascimento,g.fontes_distintas,g.estado_concordancia,g.completude_nucleo"
         queries.append(f"SELECT (SELECT '{name}' AS dataset,{columns} FOR JSON PATH,INCLUDE_NULL_VALUES,WITHOUT_ARRAY_WRAPPER) FROM {source};")
-    if order_census:
+    if p3_proof:
+        queries.append(Path(__file__).with_name("incremental-p3-publication.sql").read_text())
+    if order_census or p3_proof:
         queries.append("COMMIT;")
     container = f"v9-probe-sql-{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}"
     result = subprocess.run(["docker","exec","-i",container,"sh","-c",
@@ -93,6 +106,8 @@ def snapshot(attempt, *, diagnostic=False, order_census=False, individual=False)
         "sh", "JornadaV9Dev_"+attempt.hex], input="\n".join(queries), capture_output=True, text=True, timeout=120)
     http.check_sql_result(result, "INCREMENTAL_SQL_SNAPSHOT_FAILED")
     rows = {name: [] for name in TABLES}
+    if p3_proof:
+        rows["p3Proof"] = []
     for line in result.stdout.splitlines():
         if line.strip():
             row = json.loads(line)
@@ -241,7 +256,8 @@ def measure(root):
         require(result.returncode==0,"INCREMENTAL_DRAIN_FAILED")
         require(http.sql_scalar(receipt_query(ordinal, item["deliveryId"], item["zipSha256"], plan["winner"]), attempt)
                 == "1", "INCREMENTAL_RECEIPT_FAILED")
-        rows = snapshot(attempt, diagnostic=True)
+        rows = snapshot(attempt, diagnostic=True, p3_proof=True)
+        proof = publication_proof(rows)
         import incremental_rank_diagnostic as rank
         observation_ids = [(r.pop("probeId"), rank.source(r)) for r in rows["versions"]]
         truth_versions.extend((ordinal,manager,opaque) for opaque in sources[wave,manager])
@@ -260,7 +276,7 @@ def measure(root):
                 for field in fields:
                     del row[field]
         cuts.append({"ordinal":ordinal,"wave":wave,"manager":manager,"zipSha256":item["zipSha256"],
-                     "sourcesSha256":item["sourceSetSha256Utf16le"],"state":canonical(rows),
+                     "sourcesSha256":item["sourceSetSha256Utf16le"],"state":canonical(rows),"publicationProof":proof,
                      "elapsedSeconds":round(time.monotonic()-started,3)})
     http.ingest(fixture,attempt,after_delivery=published,manager_order=sorted(http.MANAGERS),receipt_dir=dest)
     require(len(cuts)==8, "INCREMENTAL_CUT_COUNT")
@@ -273,7 +289,7 @@ def compare(root):
             and a["plan"]==b["plan"],"INCREMENTAL_ROUNDS")
     differences = []
     for first, second in zip(a["cuts"],b["cuts"]):
-        for field in ("ordinal","wave","manager","zipSha256","sourcesSha256","state"):
+        for field in ("ordinal","wave","manager","zipSha256","sourcesSha256","state","publicationProof"):
             if first[field]!=second[field]:
                 differences.append({"ordinal":first["ordinal"],"field":field})
     import incremental_rank_diagnostic as rank

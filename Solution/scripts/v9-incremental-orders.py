@@ -17,6 +17,7 @@ from e2e_http_admission import admit
 from e2e_http_cohort import INPUT_FINGERPRINT, VERSION_DIGEST, WINNER
 from e2e_http_resources import ResourceWindow
 import incremental_source_baseline as baseline
+import incremental_p3_baseline as p3
 from incremental_order_census import ORDERS, metrics, pending_census, require
 
 repeat = runpy.run_path(str(Path(__file__).with_name("v9-incremental-repeat.py")))
@@ -73,6 +74,7 @@ def measure(root, order, diagnostic=None):
     previous_gold = {}
     population = set(oracle.values())
     clocks, names, latest_evaluation, latest_decision = {}, {}, {}, {}
+    reference = p3.load_reference() if diagnostic is None else {}
     cuts = []
     affected = []
     def published(ordinal, wave, item, observed):
@@ -123,7 +125,8 @@ def measure(root, order, diagnostic=None):
         require(http.sql_scalar(repeat["receipt_query"](ordinal,item["deliveryId"],item["zipSha256"],WINNER),attempt)=="1", "PUBLICATION")
         if diagnostic:
             diagnostic.mark(ordinal, "snapshot")
-        rows=repeat["snapshot"](attempt,order_census=True,individual=diagnostic is None)
+        rows=repeat["snapshot"](attempt,order_census=True,individual=diagnostic is None,p3_proof=diagnostic is None)
+        proof = repeat["publication_proof"](rows) if diagnostic is None else None
         require(len(rows["versions"])==observed and len(rows["deliveries"])==ordinal and not rows["facts"], "CENSUS")
         gold={r["personUuid"]:r["goldState"] for r in rows["gold"]}
         require(all(r["goldState"]==r["servingState"] for r in rows["gold"]), "GOLD_SERVING")
@@ -228,9 +231,10 @@ def measure(root, order, diagnostic=None):
                     and bound["ComparedConfigurations"] == 24 and bound["PredeclaredMaximumAcceptedPerIdentity"] == 8
                     and bound["IndependentGroups"] == len(population) and bound["OperationallyCertified"] is False,
                     "SOURCE_BOUND_RECONCILIATION")
-            cuts[-1]["individual"] = dict(componentSha256=components, source=source, bound=bound,
+            cuts[-1]["individual"] = dict(componentSha256=components, source=source, bound=bound, publicationProof=proof,
                                           falseNegativeCauses=causes,
                                           historicalPairParity=baseline.historical_pairs(order, ordinal, quality))
+            cuts[-1]["p3Comparison"] = p3.compare_cut(reference[order, ordinal], cuts[-1])
         emit(folder/f"aggregate-cut-{ordinal}.json",cuts[-1])
         if diagnostic:
             diagnostic.completed=ordinal
@@ -241,13 +245,13 @@ def measure(root, order, diagnostic=None):
     result = dict(plan=plan, cuts=cuts)
     emit(folder/"order.json", result)
     emit(Path(os.environ["RUNNER_TEMP"]) / f"v9-incremental-order-{order}.json",
-         dict(schema="V9_DEV_INCREMENTAL_10K_ORDER_P1_V2", run=os.environ["GITHUB_RUN_ID"],
+         dict(schema="V9_DEV_INCREMENTAL_10K_ORDER_P3_V1", run=os.environ["GITHUB_RUN_ID"],
               attempt=os.environ["GITHUB_RUN_ATTEMPT"], **result))
 
 
 def consolidate(root):
     from itertools import combinations
-    meta = dict(schema="V9_DEV_INCREMENTAL_10K_ORDERS_P1_V2", run=os.environ["GITHUB_RUN_ID"],
+    meta = dict(schema="V9_DEV_INCREMENTAL_10K_ORDERS_P3_V1", run=os.environ["GITHUB_RUN_ID"],
                 attempt=os.environ["GITHUB_RUN_ATTEMPT"], sha=os.environ["GITHUB_SHA"])
     path = Path(os.environ["RUNNER_TEMP"])/"v9-incremental-orders.json"
     states = {order:os.environ[f"ORDER_{order}_OUTCOME"] for order in ORDERS}
@@ -298,9 +302,18 @@ def consolidate(root):
                 left,right=[set(impacts[i][cut-1][field]) for i in (a,b)]
                 changes[field]=dict(onlyFirst=len(left-right),onlySecond=len(right-left),both=len(left&right))
             differences.append(dict(first="ABC"[a],second="ABC"[b],cut=cut,delta=delta,affected=changes))
+    reference = p3.load_reference()
+    for round_ in rounds:
+        for cut in round_["cuts"]:
+            require(cut.get("p3Comparison") == p3.compare_cut(reference[round_["plan"]["order"],cut["ordinal"]], cut),
+                    "P3_COMPARISON_RECEIPT")
+    comparisons = [c["p3Comparison"] for r in rounds for c in r["cuts"]]
+    unchanged = all(not c["differentComponents"] for c in comparisons)
+    fdr_ok = all(c["sourceFdrWithinLimit"] for c in comparisons)
     matching = all(c["individual"]["historicalPairParity"] for r in rounds for c in r["cuts"])
     emit(path, dict(**meta, measured=True, rounds=rounds, comparisons=differences,
-                    historicalPairParity=matching, fusionContrast=baseline.contrast_fusions(root, impacts)))
+                    historicalPairParity=matching, referenceReceiptSha256=p3.REFERENCE_SHA256,
+                    requiresCausalComparison=not unchanged, sourceFdrWithinLimit=fdr_ok, fusionContrast=baseline.contrast_fusions(root, impacts)))
 
 
 if __name__=="__main__":

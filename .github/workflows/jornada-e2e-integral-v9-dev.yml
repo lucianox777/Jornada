@@ -407,8 +407,11 @@ jobs:
           import json, os
           from pathlib import Path
           receipt = json.loads((Path(os.environ["RUNNER_TEMP"]) / "v9-incremental-orders.json").read_bytes())
-          if receipt.get("measured") is not True or receipt.get("historicalPairParity") is not True:
-              raise SystemExit("INCREMENTAL_P1_PAIR_REFERENCE_FAILED")
+          if (receipt.get("schema") != "V9_DEV_INCREMENTAL_10K_ORDERS_P3_V1"
+                  or receipt.get("measured") is not True or receipt.get("sourceFdrWithinLimit") is not True):
+              raise SystemExit("INCREMENTAL_P3_PHYSICAL_QUALITY_FAILED")
+          if receipt.get("requiresCausalComparison") is not False or receipt.get("historicalPairParity") is not True:
+              raise SystemExit("INCREMENTAL_P3_PRIVATE_CAUSAL_COMPARISON_REQUIRED")
           PYTHON
           fi
       - name: Avaliar evidências dos dois marcos

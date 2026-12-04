@@ -25,6 +25,29 @@ class SourceBaselineTests(unittest.TestCase):
         return p1.published_sources(people, by_key, actual, latest, identity["PROTECTED"],
                                     set(bases) | {"unseen"}, identity["source_fdr_groups"])
 
+    def test_p3_compares_every_component_and_checks_observed_risk_without_rounding(self):
+        import copy
+        import incremental_p3_baseline as p3
+        ref = p3.load_reference()["A",8]
+        source = dict(ref["source"])
+        current = dict(componentSha256=dict(ref["sha256"]), source=source, bound=dict(ref["bound"]),
+                       falseNegativeCauses=ref["fn"], publicationProof=dict(publicationDifferences=0,
+                       precedenceDifferences=0,confirmationDifferences=0,originsWithConfirmation=10000))
+        cut = dict(quality=ref["pair"], individual=current)
+        self.assertEqual(p3.compare_cut(ref,cut)["differentComponents"], [])
+        for component in ref["sha256"]:
+            changed = copy.deepcopy(cut)
+            changed["individual"]["componentSha256"][component] = "0"*64
+            self.assertEqual(p3.compare_cut(ref,changed)["differentComponents"], [component])
+        source.update(accepted=10001, trueAccepted=9900, falseAccepted=101, observedFdr=101/10001)
+        current["bound"].update(TotalAccepted=10001,FalseAccepted=101)
+        self.assertFalse(p3.compare_cut(ref,cut)["sourceFdrWithinLimit"])
+        for field in ("publicationDifferences","confirmationDifferences","precedenceDifferences"):
+            changed = copy.deepcopy(cut)
+            changed["individual"]["publicationProof"][field]=1
+            with self.assertRaises(ValueError):
+                p3.compare_cut(ref,changed)
+
     def test_cross_manager_recall_includes_blocking_losses_and_abstentions(self):
         report, groups, misses, members = self.sources("ABABAA", "xxyyzz", ["p","p","q",None,"r","r"], (0,))
         self.assertEqual((report["recallEligible"], report["linkedToTrueCounterpart"],
