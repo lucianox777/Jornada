@@ -80,11 +80,14 @@ class IncrementalRankTests(unittest.TestCase):
         self.assertEqual(diff["tables"]["candidates"]["different"], 1)
 
     def test_acceptance_receipt_requires_all_eight_semantic_comparisons(self):
-        for change in ("exactTie", "publishedLink", "partition", "distinctScores"):
+        for change in ("exactTie", "publishedLink", "partition", "distinctScores", "missingClass", "roundFailure"):
             with self.subTest(change=change), TemporaryDirectory() as directory:
                 root = Path(directory)
                 from test_incremental_factual_apis import complete_factual_round
                 functional, apoio = complete_factual_round()
+                if change == "missingClass":
+                    functional["factualApis"]["checks"]["factual"].update(
+                        status="FAIL",attributed=16,apiFacts=16,unattributed=0)
                 for number in (1, 2):
                     folder = root / f"round-{number}"
                     folder.mkdir()
@@ -115,13 +118,27 @@ class IncrementalRankTests(unittest.TestCase):
                         (folder/"apoio-tipo.json").write_text(json.dumps(apoio))
                     (folder / "cuts.json").write_text(json.dumps(result))
                 with patch.dict(os.environ, RUNNER_TEMP=directory, GITHUB_RUN_ID="run", GITHUB_RUN_ATTEMPT="1", GITHUB_SHA="sha",
-                                JORNADA_RANK_DIAGNOSTIC="false"):
+                                JORNADA_RANK_DIAGNOSTIC="false",
+                                P3_SECOND_ROUND_OUTCOME="failure" if change == "roundFailure" else "success"):
                     if change == "exactTie":
                         compare_receipt(root)
+                    elif change in ("missingClass", "roundFailure"):
+                        reason = ("FACT_ATTRIBUTION_CLASSES_MISSING" if change == "missingClass"
+                                  else "INCREMENTAL_FUNCTIONAL_PROOF_INCOMPLETE")
+                        with self.assertRaisesRegex(ValueError,reason):
+                            compare_receipt(root)
                     else:
                         with self.assertRaisesRegex(ValueError, "INCREMENTAL_SEMANTIC_DIVERGENCE"):
                             compare_receipt(root)
                 receipt = json.loads((root / "v9-incremental-repeat.json").read_text())
-                self.assertTrue(receipt["acceptanceEvaluated"] and receipt["diagnosticComplete"])
+                self.assertTrue(receipt["diagnosticComplete"])
+                self.assertEqual(receipt["p3Passed"],change == "exactTie")
+                if change in ("missingClass", "roundFailure"):
+                    self.assertEqual(receipt["functionalStatus"], "FAIL")
+                    self.assertFalse(receipt["acceptanceEvaluated"])
+                    self.assertTrue(receipt["reproducible"])
+                    self.assertEqual(len(receipt["diagnosticCuts"]),8)
+                    continue
+                self.assertTrue(receipt["acceptanceEvaluated"])
                 self.assertEqual(receipt["reproducible"], change == "exactTie")
                 self.assertEqual(receipt["divergentCuts"], [] if change == "exactTie" else [2])

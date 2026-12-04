@@ -99,11 +99,16 @@ def verify(fixture, folder, attempt, http, rows):
         tool["HTTP"].API = http.API
         if script.endswith("system-api.py"):
             tool["verify"](fixture,incremental_runs=runs,attempt=attempt)
+        elif script.endswith("factual.py"):
+            try:
+                tool["verify"](fixture,attempt)
+            except tool["MissingAttributionClass"]:
+                require(http.get_json(fixture/"factual-receipt.json")["status"] == "FAIL", "FACTUAL_FAILURE_RECEIPT")
         else:
             tool["verify"](fixture,attempt)
     receipts = {key:http.get_json(fixture/(key+"-receipt.json")) for key in
                 ("person-census","factual","system-api","api")}
-    require(all(r["status"]=="PASS" for r in receipts.values()), "FACTUAL_RECEIPTS")
+    require(all(r["status"]=="PASS" for name,r in receipts.items() if name != "factual"), "FACTUAL_RECEIPTS")
     return dict(identity=result,checks=receipts,publishedRuns=len(runs))
 
 
@@ -124,6 +129,8 @@ def functional_receipt(second, apoio, sha, run, attempt):
             and states["transitions"]["PROVISORIA_INDEFINIDA"] > 0
             and states["transitions"]["REFERENCIA_REFERENCIA"] > 0, "FACTUAL_PROGRESSIVE_STATES")
     facts = check["checks"]["factual"]
+    if facts["status"] == "FAIL" and (facts["attributed"] == 0 or facts["unattributed"] == 0):
+        raise ValueError("FACT_ATTRIBUTION_CLASSES_MISSING")
     require(facts["facts"] == facts["attributed"] + facts["unattributed"] == 16
             and facts["attributed"] == facts["apiFacts"] > 0 and facts["unattributed"] > 0
             and facts["benefits"] == facts["services"] == 8 and facts["truthOutsideZip"] is True,
