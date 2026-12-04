@@ -22,7 +22,7 @@ OPERATIONS = {
     "prepare": "receipt", "package": "http", "submit": "http", "status": "processor",
     "lineage": "receipt", "replay": "http", "lot_census": "receipt", "head": "queue",
     "drain": "linkage", "publication_receipt": "publication", "snapshot": "receipt",
-    "witness": "comparison", "population": "comparison", "index_count": "index",
+    "individual_comparison": "comparison", "witness": "comparison", "population": "comparison", "index_count": "index",
     "cut_receipt": "receipt", "final_census": "receipt", "processor_sql_sample": "receipt",
 }
 COUNTS = {"newVersions", "priorPendingReevaluated", "referencesConsulted", "affectedIdentities"}
@@ -70,6 +70,18 @@ WHERE EXISTS (SELECT 1 FROM sys.dm_exec_plan_attributes(qs.plan_handle) a
  WHERE a.attribute='dbid' AND CONVERT(int,a.value)=DB_ID()) AND t.text NOT LIKE '%dm_exec_query_stats%'
 GROUP BY bucket
 """
+
+
+def error_location(traceback):
+    evidence = {}
+    while traceback:
+        module = Path(traceback.tb_frame.f_code.co_filename).name
+        if module in {"v9-incremental-orders.py", "incremental_order_diagnostic.py", "v9-e2e-1k-http.py",
+                      "v9-incremental-repeat.py", "incremental_order_census.py", "e2e_http_resources.py",
+                      "incremental_source_baseline.py", "incremental_p3_baseline.py"}:
+            evidence = dict(module=module, line=traceback.tb_lineno)
+        traceback = traceback.tb_next
+    return evidence
 
 
 class Diagnostic:
@@ -173,13 +185,7 @@ class Diagnostic:
                    FileNotFoundError:"missing_file",json.JSONDecodeError:"json_decode",ValueError:"validation",
                    MemoryError:"memory",subprocess.TimeoutExpired:"process_timeout",subprocess.CalledProcessError:"child_exit"}
             self.evidence=dict(category=names.get(type(error),"other"))
-            frame=traceback
-            while frame:
-                module=Path(frame.tb_frame.f_code.co_filename).name
-                if module in {"v9-incremental-orders.py", "incremental_order_diagnostic.py","v9-e2e-1k-http.py",
-                              "v9-incremental-repeat.py","incremental_order_census.py","e2e_http_resources.py"}:
-                    self.evidence.update(module=module,line=frame.tb_lineno)
-                frame=frame.tb_next
+            self.evidence.update(error_location(traceback))
             if isinstance(error,subprocess.CalledProcessError):
                 self.evidence["exitCode"]=error.returncode
             sql=re.fullmatch(r"(?:SQL_LINEAGE_QUERY_FAILED|INCREMENTAL_SQL_SNAPSHOT_FAILED) exit=-?\d+ msg=(\d+) level=\d+ state=\d+",str(error))
