@@ -39,6 +39,28 @@ if ([int](Scalar "SELECT COUNT_BIG(*) FROM gold.pessoa WHERE estado_identidade=N
     throw 'DT-05: a colisão sintética controlada exige exatamente duas referências equivalentes.'
 }
 
+Sql "INSERT identidade.blocking_chave(pessoa_uuid,normalizacao_versao,atributo,valor_normalizado,semantica_temporal) SELECT g.pessoa_uuid,N'IDENTITY_NORMALIZATION_V1',N'birth_year',N'1982',N'STABLE_IDENTITY_DATUM' FROM gold.pessoa g WHERE g.estado_identidade=N'REFERENCIA' AND g.nome_completo=N'Maria da Silva' AND g.data_nascimento='1982-04-10' AND g.nome_mae=N'Ana de Souza' AND NOT EXISTS(SELECT 1 FROM identidade.blocking_chave k WHERE k.pessoa_uuid=g.pessoa_uuid AND k.normalizacao_versao=N'IDENTITY_NORMALIZATION_V1' AND k.atributo=N'birth_year' AND k.valor_normalizado=N'1982' AND k.vigencia_fim IS NULL);" | Out-Null
+if ([int](Scalar "SELECT COUNT_BIG(*) FROM identidade.blocking_chave WHERE atributo=N'birth_year' AND valor_normalizado=N'1982' AND vigencia_fim IS NULL;") -lt 2) {
+    throw 'DT-05: fixture não materializou as duas chaves birth_year sintéticas.'
+}
+$modelId = Scalar "SELECT CONVERT(VARCHAR(36),modelo_id) FROM identidade.modelo_linkage WHERE status=N'ATIVO';"
+$algorithm = Scalar "SELECT algoritmo_versao FROM identidade.modelo_linkage WHERE modelo_id='$modelId';"
+$ruleVersion = 'DT05_E2E_DYNAMIC_BLOCKING_V1'
+$parameterRows = @(Sql "SELECT CONCAT(nome,N'|',CONVERT(VARCHAR(100),valor)) FROM identidade.parametro_linkage WHERE modelo_id='$modelId' ORDER BY nome;")
+[Reflection.Assembly]::LoadFrom((Join-Path $Root 'src/Jornada.Contracts/bin/Release/net10.0/Jornada.Contracts.dll')) | Out-Null
+$pass = [Jornada.Contracts.LinkageBlockingPass]::Create('P001',[string[]]@('birth_year'))
+$parameters = [System.Collections.Generic.List[System.Collections.Generic.KeyValuePair[string,decimal]]]::new()
+foreach ($row in $parameterRows) {
+    $parts = $row.Split('|',2)
+    $value = [decimal]::Parse($parts[1],[Globalization.CultureInfo]::InvariantCulture)
+    $parameters.Add([System.Collections.Generic.KeyValuePair[string,decimal]]::new($parts[0],$value))
+}
+$rule = [Jornada.Contracts.LinkageDynamicRuleSet]::CreateWithPasses($ruleVersion,$algorithm,[Jornada.Contracts.LinkageBlockingPass[]]@($pass),$parameters)
+$rulesetFingerprint = $rule.FingerprintSha256
+if ([int](Scalar "SELECT COUNT_BIG(*) FROM identidade.linkage_ruleset WHERE modelo_id='$modelId' AND fingerprint_sha256='$rulesetFingerprint';") -ne 1) {
+    throw 'DT-05: fixture não conseguiu anexar ruleset dinâmico íntegro ao modelo DEV isolado.'
+}
+
 $marker = [Guid]::NewGuid().ToString('N')
 $originCode = "DT05-CPF-LATE-$marker"
 $fixtureRoot = Join-Path $Out 'dt05-fixtures'

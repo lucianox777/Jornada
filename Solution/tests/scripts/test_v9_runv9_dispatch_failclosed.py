@@ -102,7 +102,7 @@ class V9TypedDispatchFailClosedTests(unittest.TestCase):
         self.assertIn("RunCoreAsync(request, controlledDev: true, ct)", self.facade)
         gate = self.general.index("RUNNER_V9_PRODUCTIVE_ADAPTER_NOT_CERTIFIED")
         self.assertIn("request.ModelVersion == 9", self.general[:gate])
-        self.assertIn("request.Mode != LinkageRunType.REPLAY", self.general[:gate])
+        self.assertIn("ValidateRequest(request);", self.general[:gate])
         self.assertIn('configuration["Linkage:V9SelectionFile"]', self.general[:gate])
         self.assertIn('configuration.GetValue<int?>("Linkage:SelectedModelVersion") == 9',
                       self.general[:gate])

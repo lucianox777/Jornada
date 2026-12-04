@@ -90,7 +90,7 @@ class V9PhysicalRunAsyncGraphGuardTests(unittest.TestCase):
         self.assertLess(gate, s.index("await linkage.GetModelByVersionAsync(", start))
         self.assertIn('configuration["Linkage:V9SelectionFile"]', s[start:gate])
         self.assertIn('configuration.GetValue<int?>("Linkage:SelectedModelVersion") == 9', s[start:gate])
-        self.assertIn("request.Mode != LinkageRunType.REPLAY", s[start:gate])
+        self.assertIn("ValidateRequest(request);", s[start:gate])
 
     def test_verified_runtime_boundary_is_fail_closed_and_file_only(self):
         boundary = (ROOT / "V9OperationalRunBoundary.cs").read_text(encoding="utf-8")
@@ -175,7 +175,7 @@ class V9PhysicalRunAsyncGraphGuardTests(unittest.TestCase):
         self.assertLess(
             program.index("V9ConfiguredArtifactLoader.LoadCohortRuntimeAsync(v9SelectionFile)"),
             program.index("pinnedLinkage.GetModelByVersionAsync(configuredVersion.Value"))
-        self.assertIn("options.Mode != LinkageRunType.REPLAY", program)
+        self.assertLess(program.index("LinkageRunOptions.Parse(args)"), program.index("V9ConfiguredArtifactLoader.LoadCohortRuntimeAsync(v9SelectionFile)"))
         self.assertIn("V9ValidatedOperationalModelFile.ReadPinnedAsync(artifact, ct)", loader)
         self.assertIn("FromVerifiedFileSnapshot(loaded.Snapshot)", loader)
         self.assertNotIn("SqlConnection", loader)

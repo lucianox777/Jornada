@@ -66,12 +66,14 @@ def test_unit_parallel_contracts_and_runtime_are_both_mandatory():
         "dotnet build Jornada.sln --configuration Release --no-restore",
         "Unit tests must execute without skips",
         "OpenAPI runtime conformance must execute for all 19 operations",
-        "Accept measured DT-05 synthetic snapshot cost and latency",
         "T0.1e Console actual Chromium browser click acceptance",
         "Upload CycloneDX SBOM",
         "Audit transitive NuGet vulnerabilities",
     ):
         assert protected in runtime, "Runtime gate removed: " + protected
+    cpf_late = (ROOT / ".github/workflows/dt05-cpf-late-e2e.yml").read_text(encoding="utf-8")
+    assert "run: ./scripts/local-e2e.ps1 -VerifyLinkageRunner -Dt05CpfLate -AllowSyntheticReset" in cpf_late
+    assert "Upload three-wave evidence, SQL assertions and logs" in cpf_late
     assert "dotnet build Jornada.sln" not in contracts
     assert "Unit tests must execute without skips" not in contracts
     assert "needs: [impact, unit-contracts, unit-runtime]" in aggregate

@@ -241,15 +241,29 @@ FROM (VALUES
 WHERE NOT EXISTS(SELECT 1 FROM gold.pessoa p WHERE p.pessoa_uuid=v.id);
 
 DECLARE @model UNIQUEIDENTIFIER='44444444-4444-4444-8444-444444444444';
+-- O fixture físico de CPF tardio instala seu ruleset histórico enquanto o modelo
+-- sintético ainda está editável, dentro da transação inicial da base descartável.
+DECLARE @cpf_late_fixture bit=IIF(DB_NAME()=N'JornadaSyntheticDev'
+    AND NOT EXISTS(SELECT 1 FROM identidade.modelo_linkage WHERE modelo_id=@model),1,0);
 IF NOT EXISTS(SELECT 1 FROM identidade.modelo_linkage WHERE modelo_id=@model)
  INSERT identidade.modelo_linkage(modelo_id,versao,status,algoritmo_versao,normalizacao_versao,deduplicacao_metodo,base_referencia,snapshot_referencia,registros_lidos,pessoas_unicas,gerado_em,ativado_em,snapshot_capturado_em,amostra_metodo,amostra_pool_tamanho,amostra_m_tamanho,amostra_u_tamanho)
- VALUES(@model,1,'ATIVO','FELLEGI_SUNTER_ANCHORED_V1','IDENTITY_NORMALIZATION_V1','GOLD_PESSOA_UUID_PK','gold.pessoa','gold.pessoa seed snapshot',4,4,'2026-08-27T08:10:00-03:00','2026-08-27T08:10:00-03:00','2026-08-27T11:10:00','SEED_DEV_FIXO_NAO_TREINADO',4,4,4);
+ VALUES(@model,1,IIF(@cpf_late_fixture=1,'RASCUNHO','ATIVO'),'FELLEGI_SUNTER_ANCHORED_V1','IDENTITY_NORMALIZATION_V1','GOLD_PESSOA_UUID_PK','gold.pessoa','gold.pessoa seed snapshot',4,4,'2026-08-27T08:10:00-03:00','2026-08-27T08:10:00-03:00','2026-08-27T11:10:00','SEED_DEV_FIXO_NAO_TREINADO',4,4,4);
 IF NOT EXISTS(SELECT 1 FROM identidade.estatistica_linkage WHERE modelo_id=@model)
  INSERT identidade.estatistica_linkage(modelo_id,nome,valor,metodo) VALUES
  (@model,'POPULATION_SIZE',4,'COUNT_BIG'),(@model,'POPULATION_WITH_CPF',4,'SUM_CASE'),(@model,'DISTINCT_FULL_NAME',4,'APPROX_COUNT_DISTINCT'),(@model,'DISTINCT_MOTHER_NAME',4,'APPROX_COUNT_DISTINCT'),(@model,'DISTINCT_BIRTH_DATE',4,'APPROX_COUNT_DISTINCT');
 IF NOT EXISTS(SELECT 1 FROM identidade.parametro_linkage WHERE modelo_id=@model)
  INSERT identidade.parametro_linkage(modelo_id,nome,valor) VALUES
  (@model,'POPULATION_SIZE',4),(@model,'POPULATION_WITH_CPF',4),(@model,'DISTINCT_BIRTH_DATE',4),(@model,'TRAINING_SAMPLE_POOL_SIZE',4),(@model,'MIN_M_INDEPENDENT_PAIRS',4),(@model,'M_SAMPLE_SIZE',4),(@model,'U_SAMPLE_SIZE',4),(@model,'SMOOTHING_ALPHA',0.5),(@model,'PRIOR_MATCH_PROBABILITY',0.10),(@model,'PRIOR_BLOCK_MIN',0.000001),(@model,'PRIOR_BLOCK_MAX',0.25),(@model,'T_LINKAGE',0.85),(@model,'CONFLICT_MARGIN',0.03),(@model,'BLOCKING_EXACT_BIRTH_DATE',1),(@model,'M_NOME_EXACT',0.70),(@model,'M_NOME_HIGH',0.20),(@model,'M_NOME_MEDIUM',0.08),(@model,'M_NOME_LOW',0.02),(@model,'U_NOME_EXACT',0.01),(@model,'U_NOME_HIGH',0.03),(@model,'U_NOME_MEDIUM',0.16),(@model,'U_NOME_LOW',0.80),(@model,'M_NOME_MAE_EXACT',0.75),(@model,'M_NOME_MAE_HIGH',0.15),(@model,'M_NOME_MAE_MEDIUM',0.08),(@model,'M_NOME_MAE_LOW',0.02),(@model,'U_NOME_MAE_EXACT',0.01),(@model,'U_NOME_MAE_HIGH',0.03),(@model,'U_NOME_MAE_MEDIUM',0.16),(@model,'U_NOME_MAE_LOW',0.80),(@model,'M_DATA_NASCIMENTO_EXACT',0.90),(@model,'U_DATA_NASCIMENTO_EXACT',0.05);
+
+IF @cpf_late_fixture=1
+BEGIN
+ INSERT identidade.linkage_ruleset(ruleset_id,modelo_id,ruleset_versao,algoritmo_versao,fingerprint_sha256,projection_schema_version,projection_fingerprint_sha256)
+ VALUES(@model,@model,N'DT05_E2E_DYNAMIC_BLOCKING_V1',N'FELLEGI_SUNTER_ANCHORED_V1','fe51862ad53a3487666571cefd9ed563438b3bde0745b180335ae26c81da66a0',
+        N'PERSON_RESOLUTION_PROJECTION_V2','d186f28c51e18802f7c2df5b8b192b6278d28874833c8d824d483608aa3abbb4');
+ INSERT identidade.linkage_ruleset_passe(ruleset_id,passe_ordem,passe_id) VALUES(@model,0,N'P001');
+ INSERT identidade.linkage_ruleset_passe_campo(ruleset_id,passe_ordem,campo_ordem,atributo) VALUES(@model,0,0,N'birth_year');
+ UPDATE identidade.modelo_linkage SET status='ATIVO' WHERE modelo_id=@model AND status='RASCUNHO';
+END;
 
 -- Entrega cadastral: SMS pode contribuir sem contexto factual; registros.jsonl estaria vazio.
 DECLARE @entPessoa UNIQUEIDENTIFIER='10000000-0000-4000-8000-000000000001', @lotPessoa UNIQUEIDENTIFIER='10000000-0000-4000-8000-000000000002';
