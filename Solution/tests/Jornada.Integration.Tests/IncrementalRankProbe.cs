@@ -93,6 +93,23 @@ internal static class IncrementalRankProbe
             if (observed != Guid.Empty || ids.Count != groups.Count || ids.Count != candidates.Count)
                 throw new InvalidDataException("INCREMENTAL_PROBE_COVERAGE");
             observed = run;
+            if (Environment.GetEnvironmentVariable("JORNADA_PAIRED_2011") == "true")
+            {
+                // No later package is admitted until this synchronous observer returns.
+                // Re-read the admitted variant's provenance on a separate read-only
+                // snapshot for the scorer's actual UUID union, before publication.
+                var people = candidates.Values.SelectMany(rows => rows)
+                    .Select(row => row.PessoaUuid).Distinct().ToArray();
+                using var read = sql.CreateConnection();
+                read.Open();
+                using var snapshot = read.BeginTransaction(System.Data.IsolationLevel.Snapshot);
+                var provenance = V9ControlledDevSecureOriginReader.ReadAsync(read, snapshot, people, default)
+                    .GetAwaiter().GetResult();
+                using var proof = new FileStream(Path.Combine(root.FullName, $"provenance-{cut}.json"),
+                    FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                JsonSerializer.Serialize(proof, provenance);
+                snapshot.Commit();
+            }
             var path = Path.Combine(root.FullName, $"rank-{cut}.json");
             using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
             JsonSerializer.Serialize(file, new {

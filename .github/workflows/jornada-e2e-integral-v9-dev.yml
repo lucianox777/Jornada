@@ -11,6 +11,10 @@ on:
         description: 'Repetir a sequência incremental 1k em duas bases limpas'
         type: boolean
         default: false
+      paired_2011:
+        description: 'Confronto técnico de classe A entre os runtimes fixados da #2011 (requer incremental_1k)'
+        type: boolean
+        default: false
       incremental_10k_orders:
         description: 'Medir as ordens A, B e C do incremental nos mesmos oito ZIPs'
         type: boolean
@@ -44,6 +48,7 @@ jobs:
     timeout-minutes: ${{ inputs.incremental_10k_orders && 360 || 120 }}
     env:
       JORNADA_INCREMENTAL_RANK_WITNESS: ${{ (inputs.incremental_1k || inputs.incremental_10k_orders) && 'true' || 'false' }}
+      JORNADA_PAIRED_2011: ${{ inputs.paired_2011 && 'true' || 'false' }}
       JORNADA_ORDER_A_DIAGNOSTIC: ${{ inputs.incremental_order_a_diagnostic && 'true' || 'false' }}
       JORNADA_RANK_DIAGNOSTIC: ${{ inputs.incremental_rank_diagnostic && 'true' || 'false' }}
       COMPOSE_PROJECT_NAME: jornada-e2e-${{ github.run_id }}-${{ github.run_attempt }}
@@ -69,6 +74,7 @@ jobs:
           set -euo pipefail
           [[ "${JORNADA_ORDER_A_DIAGNOSTIC:-false}" != true || "${ORDERS:-false}" == true ]]
           [[ "${JORNADA_RANK_DIAGNOSTIC:-false}" != true || "$INCREMENTAL" == true ]]
+          [[ "${JORNADA_PAIRED_2011:-false}" != true || ( "$INCREMENTAL" == true && "${JORNADA_RANK_DIAGNOSTIC:-false}" == false ) ]]
           [[ "$INCREMENTAL" != true || "$HTTP_10K" == false ]]
           [[ "${ORDERS:-false}" != true || ( "$INCREMENTAL" == false && "$HTTP_10K" == false && "${JORNADA_RANK_DIAGNOSTIC:-false}" == false ) ]]
           [[ "$GITHUB_REPOSITORY" == lucianox777/Jornada ]]
@@ -81,6 +87,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+          fetch-depth: ${{ inputs.paired_2011 && '0' || '1' }}
       - name: Conferir checkout e HEAD remoto
         id: checkout
         timeout-minutes: ${{ inputs.incremental_10k_orders && 2 || 120 }}
@@ -230,6 +237,10 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD:Solution/src)" = 8a04a4ce6c0ba5943344101a5ab0810c401c792e
           python3 -m unittest discover -s tests/scripts -p 'test_*incremental*.py'
+          if [[ "$JORNADA_PAIRED_2011" == true ]]; then
+            bash scripts/incremental-paired-build.sh 1
+            exit 0
+          fi
           dotnet build Jornada.sln -c Release --no-restore
           dotnet build tests/Jornada.Integration.Tests/Jornada.Integration.Tests.csproj -c Release --no-restore --no-dependencies -p:IncrementalRankProbe=true
       - name: Executar sequência incremental 1k em base limpa 1
@@ -249,6 +260,10 @@ jobs:
           Linkage__V9BlockingMaintenance__DiagnosticLegacyFixture: 'false'
           LinkageReplay__CaptureBronzeSources: 'false'
           Linkage__V9DevDeliveryQueue: 'true'
+      - name: Compilar a variante otimizada para a segunda base do confronto
+        if: success() && inputs.paired_2011
+        working-directory: Solution
+        run: bash scripts/incremental-paired-build.sh 2
       - name: Executar sequência incremental 1k em base limpa 2
         id: incremental_second_round
         if: success() && inputs.incremental_1k && steps.custody.outcome == 'success'
@@ -274,11 +289,19 @@ jobs:
           P3_SECOND_ROUND_OUTCOME: ${{ steps.incremental_second_round.outcome }}
         run: python3 Solution/scripts/v9-incremental-repeat.py compare
       - name: Publicar recibo da repetição 1k
-        if: always() && inputs.incremental_1k && (steps.repeat_comparison.outcome == 'success' || steps.repeat_comparison.outcome == 'failure')
+        if: always() && inputs.incremental_1k && !inputs.paired_2011 && (steps.repeat_comparison.outcome == 'success' || steps.repeat_comparison.outcome == 'failure')
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: ${{ inputs.incremental_rank_diagnostic && 'incremental-rank-diagnostic-1k' || 'incremental-repeat-1k' }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/v9-incremental-repeat.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publicar a comparação individual sanitizada da classe A
+        if: always() && inputs.paired_2011 && (steps.repeat_comparison.outcome == 'success' || steps.repeat_comparison.outcome == 'failure')
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: paired-2011-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p3-paired-2011.json
           if-no-files-found: error
           retention-days: 30
       - name: Executar ordem incremental A em uma base limpa

@@ -375,7 +375,7 @@ class IntegralDevWorkflowTests(unittest.TestCase):
     def test_only_manual_dispatch_on_a_read_only_hosted_runner(self):
         self.assertEqual(list(self.workflow["on"]), ["workflow_dispatch"])
         inputs = self.workflow["on"]["workflow_dispatch"]["inputs"]
-        self.assertEqual(set(inputs), {"expected_sha", "http_cohort_10k", "incremental_1k", "incremental_rank_diagnostic", "incremental_10k_orders", "incremental_order_a_diagnostic"})
+        self.assertEqual(set(inputs), {"expected_sha", "http_cohort_10k", "incremental_1k", "paired_2011", "incremental_rank_diagnostic", "incremental_10k_orders", "incremental_order_a_diagnostic"})
         self.assertEqual((inputs["incremental_rank_diagnostic"]["type"], inputs["incremental_rank_diagnostic"]["default"]), ("boolean", "false"))
         self.assertEqual((inputs["incremental_1k"]["type"], inputs["incremental_1k"]["default"]), ("boolean", "false"))
         self.assertEqual(inputs["http_cohort_10k"]["type"], "boolean")
@@ -478,6 +478,9 @@ class IntegralDevWorkflowTests(unittest.TestCase):
         def admitted(**overrides):
             return subprocess.run(["bash", "-c", self.steps[0]["run"]], env={**env, **overrides}).returncode == 0
         self.assertTrue(admitted())
+        self.assertFalse(admitted(JORNADA_PAIRED_2011="true"))
+        self.assertTrue(admitted(JORNADA_PAIRED_2011="true", INCREMENTAL="true", ORDERS="false"))
+        self.assertFalse(admitted(JORNADA_PAIRED_2011="true", INCREMENTAL="true", ORDERS="false", JORNADA_RANK_DIAGNOSTIC="true"))
         self.assertTrue(admitted(JORNADA_ORDER_A_DIAGNOSTIC="true"))
         self.assertFalse(admitted(JORNADA_ORDER_A_DIAGNOSTIC="true", ORDERS="false"))
         self.assertEqual(self.workflow["on"]["workflow_dispatch"]["inputs"]["incremental_order_a_diagnostic"]["default"], "false")
@@ -493,7 +496,11 @@ class IntegralDevWorkflowTests(unittest.TestCase):
             self.assertEqual(s["env"]["JORNADA_E2E_HTTP_VOLUME_COUNT"], "10000")
 
     def test_artifact_is_exact_receipt_and_physical_failure_is_not_ignored(self):
-        repeat, a, b, c, orders, upload = [s for s in self.steps if "upload-artifact@" in s.get("uses", "")]
+        repeat, paired, a, b, c, orders, upload = [s for s in self.steps if "upload-artifact@" in s.get("uses", "")]
+        self.assertIn("!inputs.paired_2011", repeat["if"])
+        self.assertIn("&& inputs.paired_2011 &&", paired["if"])
+        self.assertEqual(paired["with"]["path"], "${{ runner.temp }}/p3-paired-2011.json")
+        self.assertEqual(paired["with"]["if-no-files-found"], "error")
         for letter, step, following in zip("ABC", [a,b,c], ["order_b","order_c","order_summary"]):
             ids = [x.get("id") for x in self.steps]
             self.assertLess(ids.index("order_"+letter.lower()), self.steps.index(step))
