@@ -246,9 +246,16 @@ def measure(root):
     cuts = []
     started = time.monotonic()
     truth_versions = []
+    functional = number == 2 and os.environ.get("JORNADA_RANK_DIAGNOSTIC") != "true"
+    if functional:
+        import incremental_factual_apis as factual
+        progressive = factual.peer("v9-e2e-1k-progressive-states.py")["measure"]
+
     def published(ordinal, wave, item, observed):
         manager = item["manager"]
         require((wave,manager,item["zipSha256"])==order[ordinal-1],"INCREMENTAL_ORDINAL")
+        if functional and ordinal == 8:
+            progressive(fixture,"before",api_url=http.API)
         with (dest/f"drain-{ordinal}.log").open("xb") as log:
             cmd = ["dotnet", "tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll",
                    item["deliveryId"], str(ordinal)]
@@ -256,6 +263,8 @@ def measure(root):
         require(result.returncode==0,"INCREMENTAL_DRAIN_FAILED")
         require(http.sql_scalar(receipt_query(ordinal, item["deliveryId"], item["zipSha256"], plan["winner"]), attempt)
                 == "1", "INCREMENTAL_RECEIPT_FAILED")
+        if functional and ordinal == 8:
+            progressive(fixture,"after",api_url=http.API)
         rows = snapshot(attempt, diagnostic=True, p3_proof=True)
         proof = publication_proof(rows)
         import incremental_rank_diagnostic as rank
@@ -280,7 +289,14 @@ def measure(root):
                      "elapsedSeconds":round(time.monotonic()-started,3)})
     http.ingest(fixture,attempt,after_delivery=published,manager_order=sorted(http.MANAGERS),receipt_dir=dest)
     require(len(cuts)==8, "INCREMENTAL_CUT_COUNT")
-    write(dest/"cuts.json",{"attempt":str(attempt),"plan":plan,"cuts":cuts})
+    result = {"attempt":str(attempt),"plan":plan,"cuts":cuts}
+    if functional:
+        from incremental_factual_apis import verify
+        with gzip.open(dest/"private-cut-8.json.gz","rt",encoding="utf-8") as stream:
+            rows = json.load(stream)["rows"]
+        result["factualApis"] = verify(fixture,dest,attempt,http,rows)
+        result["progressiveStates"] = http.get_json(fixture/"progressive-state-receipt.json")
+    write(dest/"cuts.json",result)
 
 
 def compare(root):
@@ -323,6 +339,9 @@ def compare(root):
         comparisons.append(rank.compare_cut(*tables, ordinal))
     receipt.update(diagnosticComplete=True, diagnosticCuts=comparisons)
     if not diagnostic_only:
+        from incremental_factual_apis import functional_receipt
+        receipt["functional1k"] = functional_receipt(b,http.get_json(root/"round-2"/"apoio-tipo.json"),
+                                                     os.environ["GITHUB_SHA"],receipt["run"],receipt["attempt"])
         divergent = [cut["cut"] for cut in comparisons if not cut["equivalent"]]
         receipt.update(acceptanceEvaluated=True, reproducible=not divergent, divergentCuts=divergent)
     write(report_path, receipt)

@@ -28,11 +28,15 @@ def truth_origins(root):
     return origins
 
 
-def measure(root, cut):
+def measure(root, cut, *, api_url=None):
     attempt = uuid.UUID(os.environ["JORNADA_V9_DEV_ATTEMPT"])
     require(cut in ("before", "after") and os.environ.get("GITHUB_ACTIONS") == "true"
             and os.environ.get("JORNADA_E2E_V9_DEV_FULL") == "true"
             and os.environ.get("JORNADA_RUNTIME_MODE") == "DEV", "STATE_ADMISSION")
+    if api_url is not None:
+        require(api_url == os.environ["ASPNETCORE_URLS"] == "http://127.0.0.1:5090" and
+                os.environ.get("INCREMENTAL_ROUND") == "2", "STATE_INCREMENTAL_LISTENER")
+        HTTP["http"].__globals__["API"] = api_url
     query = """SELECT CONCAT(p.gestor_codigo,'|',p.codigo_pessoa_origem,'|',p.initial_uuid,'|',
         p.canonical_uuid,'|',p.estado,'|',p.versao,'|',g.estado_identidade,'|',v.estado_identidade)
         FROM serving.v_identidade_origem_progressiva p
@@ -86,7 +90,7 @@ def measure(root, cut):
     with (root / "progressive-state-receipt.json").open("x") as out:
         json.dump({"schema": "V9_DEV_1K_PROGRESSIVE_STATES", "before": dict(Counter(x[3] for x in before.values())),
                    "after": dict(counts), "transitions": dict(transitions), "origins": len(states), "managers": len(documents),
-                   "sha": os.environ["JORNADA_E2E_EXACT_SHA"], "githubRun": os.environ["GITHUB_RUN_ID"],
+                   "sha": os.environ["GITHUB_SHA"] if api_url else os.environ["JORNADA_E2E_EXACT_SHA"], "githubRun": os.environ["GITHUB_RUN_ID"],
                    "attempt": os.environ["GITHUB_RUN_ATTEMPT"]}, out)
 
 

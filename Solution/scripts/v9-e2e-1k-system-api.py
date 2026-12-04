@@ -20,7 +20,7 @@ require = HTTP.require
 
 
 def query(base, route, headers, body=None):
-    require(base in (HTTP.API, "http://127.0.0.1:5089"), "SYSTEM_API_LOOPBACK_REQUIRED")
+    require(base in (HTTP.API, "http://127.0.0.1:5089", "http://127.0.0.1:5096"), "SYSTEM_API_LOOPBACK_REQUIRED")
     req = urllib.request.Request(base + route, data=body, headers=headers)
     try:
         with HTTP.open_with_retry(HTTP.OPENER, req, timeout=60) as response:
@@ -87,13 +87,13 @@ def check_detail(detail, delivery):
     return len(lots)
 
 
-def verify(root):
+def verify(root, *, incremental_runs=None, attempt=None):
     deliveries = HTTP.get_json(root / "deliveries-private.json")
     require(len(deliveries) == 8 and len({x["deliveryId"] for x in deliveries}) == 8,
             "SYSTEM_DELIVERY_CENSUS")
     keys = HTTP.credentials()
     endpoint = "/api/v1/ingestao/resultados/"
-    base = "http://127.0.0.1:5089"
+    base = "http://127.0.0.1:5089" if incremental_runs is None else "http://127.0.0.1:5096"
     count_lots = 0
     for delivery in deliveries:
         route = endpoint + urllib.parse.quote(delivery["fileName"], safe="")
@@ -125,15 +125,23 @@ def verify(root):
     require(status == 200, "MONITOR_HTTP_FAILED")
     result = json.loads(raw)
     monitor = result["monitor"]
-    runner = HTTP.get_json(root / "runner-receipt.json")
-    require(result["readiness"]["ready"] is True
-            and monitor["linkageModelGovernance"]["activeModelCount"] == 0
-            and len(monitor["linkageRuns"]) == 1, "MONITOR_RUN_CENSUS")
-    run = monitor["linkageRuns"][0]
-    require(run["runId"] == runner["runId"] and run["runType"] == "FULL"
-            and run["status"] == "PUBLICADO" and run["modelVersion"] == 9
-            and run["eligible"] == runner["eligible"] and run["evaluated"] == runner["evaluated"],
-            "MONITOR_RUN_DIVERGENCE")
+    require(result["readiness"]["ready"] is True and monitor["linkageModelGovernance"]["activeModelCount"] == 0,
+            "MONITOR_READINESS")
+    if incremental_runs is None:
+        expected_type = "FULL"
+        expected_runs = [HTTP.get_json(root / "runner-receipt.json")]
+    else:
+        require(len(incremental_runs) == 8 and len({r["runId"] for r in incremental_runs}) == 8,
+                "MONITOR_INCREMENTAL_RUN_CENSUS")
+        expected_type = "INCREMENTAL"
+        # O contrato do Monitor mostra as cinco execuções mais recentes.
+        expected_runs = list(reversed(incremental_runs[-5:]))
+    require(len(monitor["linkageRuns"]) == len(expected_runs), "MONITOR_RUN_CENSUS")
+    for observed, expected in zip(monitor["linkageRuns"], expected_runs):
+        require(observed["runId"] == expected["runId"] and observed["runType"] == expected_type
+                and observed["status"] == "PUBLICADO" and observed["modelVersion"] == 9
+                and observed["eligible"] == expected["eligible"] and observed["evaluated"] == expected["evaluated"],
+                "MONITOR_RUN_DIVERGENCE")
     recent = {(x["deliveryId"], x["fileName"], x["manager"], x["status"]) for x in monitor["recentDeliveries"]}
     require(recent == {(x["deliveryId"], x["fileName"], x["manager"], "PROCESSADA") for x in deliveries}
             and not monitor["processing"], "MONITOR_DELIVERY_DIVERGENCE")
@@ -143,10 +151,31 @@ def verify(root):
     # visibility, positive Top5 or authorization for new institutional policy.
     semiblind = "/api/v1/identidade/candidatos"
     body = b'{"nomeCompleto":"Pessoa sintetica"}'
-    for auth, expected in (({},401), (typed_headers,403), (headers("SEHAB",keys),503)):
-        status, raw = query(HTTP.API, semiblind, {**auth, "Content-Type":"application/json"}, body)
+    audit = []
+    for name, auth, expected in (("missing_auth",{},401), ("missing_scope",typed_headers,403),
+                                 ("disabled",headers("SEHAB",keys),503)):
+        correlation = str(uuid.uuid4())
+        status, raw = query(HTTP.API, semiblind, {**auth, "Content-Type":"application/json", "X-Correlation-Id":correlation}, body)
         require(status == expected and not raw, "SEMIBLIND_NEGATIVE_DIVERGENCE")
-    # Existing bidirectional contract gates; no edits to either OpenAPI.
+        if incremental_runs is not None:
+            require(isinstance(attempt, uuid.UUID), "SEMIBLIND_ATTEMPT")
+            audited = HTTP.sql_scalar(f"""DECLARE @deadline datetime2=DATEADD(second,10,SYSUTCDATETIME());
+                WHILE NOT EXISTS(SELECT 1 FROM controle.api_evento WHERE correlation_id='{correlation}')
+                      AND SYSUTCDATETIME()<@deadline WAITFOR DELAY '00:00:00.250';
+                SELECT CASE WHEN COUNT(*)=1 AND MAX(CASE WHEN rota='{semiblind}' AND metodo='POST'
+                    AND status_http={expected} AND pessoa_uuid IS NULL THEN 1 ELSE 0 END)=1 THEN 1 ELSE 0 END
+                FROM controle.api_evento WHERE correlation_id='{correlation}'""",attempt)
+            require(audited == "1", "SEMIBLIND_AUDIT_MISSING")
+            audit.append(dict(case=name,httpStatus=status,responseBytes=len(raw),correlationId=correlation,auditEvents=1))
+    if incremental_runs is not None:
+        import runpy
+        gate = runpy.run_path(str(Path(__file__).with_name("e2e-integral-dev-evidence.py")))
+        sha = os.environ["GITHUB_SHA"]
+        require(os.environ.get("SemiblindIdentitySearch__Enabled") == "false", "SEMIBLIND_PROCESS_CONFIG")
+        proof = dict(sha=sha, scope="SEMIBLIND_DEV_ACCESS_DENIALS", processEnabled=False, cases=audit)
+        require(gate["disabled_search_verified"](proof,sha,HTTP.get_json(Path("src/Jornada.Api/appsettings.json"))),
+                "SEMIBLIND_AUDIT_DIVERGENCE")
+
     for gate in ("openapi-contract-gate.py", "resultado-openapi-contract-gate.py"):
         run = subprocess.run(["python3", str(Path(__file__).with_name(gate))],
                              capture_output=True, timeout=60)
@@ -172,8 +201,9 @@ def verify(root):
         json.dump({"schema":"V9_E2E_SYSTEM_API_V1", "status":"PASS",
                    "resultadoDeliveries":len(deliveries), "resultadoLots":count_lots,
                    "resultadoNegativeCases":5, "monitorDeliveries":len(recent),
-                   "monitorFullVerified":True, "monitorResidentComponents":3,
-                   "semiblindDisabledNegatives":[401,403,503], "openapiContractGates":2,
+                   "monitorFullVerified":incremental_runs is None, "monitorRunsCompared":len(expected_runs),
+                   "monitorRunType":expected_type, "monitorResidentComponents":3,
+                   "auditedSemiblindDenials":len(audit), "semiblindDisabledNegatives":[401,403,503], "openapiContractGates":2,
                    "typedPersonAndRestrictedRoutes":typed_reads, "semiblindEnabledVerified":False, "e2eSystemCertified":False}, out)
     print("V9_E2E_RESULTADO_MONITOR_CONTRACT_PASS_NOT_INTEGRAL")
 
