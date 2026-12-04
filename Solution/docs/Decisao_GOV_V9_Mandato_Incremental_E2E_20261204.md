@@ -1,11 +1,10 @@
 # Mandato V9 incremental até o aceite E2E e a escala
 
-**DECIDIDO pelo PO em 04/12/2026.** refazer no regime INCREMENTAL os dois aceites E2E e prosseguir para a escala. Autonomia total em DEV dentro dos limites abaixo.
+**DECIDIDO pelo PO em 04/12/2026.** Refazer no regime INCREMENTAL os dois aceites E2E e prosseguir para a escala. Autonomia total em DEV dentro dos limites abaixo.
 
 Esta versão substitui os planos anteriores nos pontos de conflito. A linha de base histórica da série permanece na [#1851](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7397309887).
 
 ## DECISÕES DO PO (não rediscutir)
-
 
 **D1.** Retirada do replay histórico operacional; a função passa à infraestrutura de backups e restauração.
 
@@ -55,7 +54,6 @@ D. Mudança funcional aprovada pelo PO (D1 a D6): conformidade com a nova regra,
 ## LIMITES (únicos motivos para parar e chamar o PO): alteração de D7; HML, produção ou dados reais; incidente de segurança ou custódia; teto de orçamento.
 
 ## PASSOS
-
 
 ### P1. Linha de base individual e diagnóstico (PR somente de instrumento, antes de qualquer mudança em Solution/src).
 - Instrumento validado por testes dirigidos e prova de não interferência nas decisões. Acrescentar por corte:
@@ -117,3 +115,7 @@ D. Mudança funcional aprovada pelo PO (D1 a D6): conformidade com a nova regra,
 - Orçamento: teto cumulativo de 24 h de runner; consumidos 3h58min27s.
 - Checkpoints na #1851 antes e depois de merges, despachos, falhas e resultados materiais. Pela manhã, checkpoint consolidado separando implementação, equivalência, qualidade observada, precisão estatística, aceite funcional e certificação.
 Economizar créditos.
+
+## Pré-registro do instrumento P1
+
+A família simultânea contém 24 comparações (três ordens, oito cortes). Para cada comparação, aplicar o estimador do calibrador com alfa global 0,05 e cap 8 por pessoa-base. Publicar o limite como condicional às hipóteses do estimador. As três ordens compartilham o corpus. A comparação de não interferência exige igualdade das contagens por par nos 24 cortes com a tentativa 47228152911/1.
