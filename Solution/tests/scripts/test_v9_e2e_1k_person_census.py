@@ -37,6 +37,18 @@ class PersonCensusTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             m.digest_rows([self.response],[],"schema")
 
+    def test_person_schema_must_match_the_admitted_contract(self):
+        import json
+        contracts = SOURCE.parents[1] / "config/contracts/gestores/SMADS/pessoa"
+        active, previous = [json.loads((contracts / version / "pessoa.schema.json").read_bytes())["$id"]
+                            for version in ("v7", "v1")]
+        self.assertEqual(m.admitted_schema_ref("SMADS", contracts.parents[1]), active)
+        self.response["schemaRef"] = active
+        self.assertEqual(len(m.digest_rows([self.response], [self.uid], active)), 64)
+        self.response["schemaRef"] = previous
+        with self.assertRaisesRegex(ValueError, "PERSON_SCHEMA_DIVERGENCE"):
+            m.digest_rows([self.response], [self.uid], active)
+
     def test_unexpected_field_rejected(self):
         self.response["dados"]["notAllowed"]="x"
         with self.assertRaises(ValueError):

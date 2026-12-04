@@ -26,11 +26,13 @@ class IncrementalPublicationSqlTests(unittest.TestCase):
         self.assertIn("migrations/20261203_V9_Incremental_Corte_SQL.sql", canonical)
         self.assertIn("Missing canonical incremental publication migration", installer)
         includes = [line.removeprefix(":r database/migrations/") for line in installer.splitlines() if line.startswith(":r ")]
-        self.assertEqual(includes, [
+        self.assertEqual(includes[-1], "20261204_V9_Gold_Nome_Publicacao_Por_UUID.sql")
+        self.assertIn("migrations/" + includes[-1], canonical)
+        self.assertEqual(includes[:-1], [
             "20261125_Linkage_Publication_Scale.sql", "20261126_Linkage_Publication_Scale_V2.sql",
             "20261126_Linkage_Publication_Scale_V3.sql",
         ])
         # This administrative extension is separate from the installed canonical 3.70 manifest.
         manifest = (MIGRATIONS / "manifest.txt").read_text(encoding="utf-8").splitlines()
-        for filename in includes:
+        for filename in includes[:-1]:
             self.assertNotIn("migrations/" + filename, manifest)

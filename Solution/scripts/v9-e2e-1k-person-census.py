@@ -65,6 +65,12 @@ def digest_rows(responses, expected_ids, schema_ref):
     return hashlib.sha256("".join(rows[k] for k in sorted(rows)).encode("ascii")).hexdigest().upper()
 
 
+def admitted_schema_ref(manager, contracts=Path("config/contracts/gestores")):
+    schema = HTTP.get_json(contracts / manager / "pessoa/v7/pessoa.schema.json")
+    require(set(DATA_FIELDS) <= set(schema["properties"]), "PERSON_SCHEMA_SCOPE")
+    return schema["$id"]
+
+
 def verify(root, attempt):
     census = HTTP.get_json(root / "sql-census.json")
     require(HTTP.get_json(root / "identity-receipt.json")["status"] == "PASS",
@@ -91,8 +97,7 @@ def verify(root, attempt):
     for manager in sorted(keys):
         expected = sorted({x["currentUuid"] for x in census if x["manager"] == manager and x["currentStatus"] == "RESOLVIDO"})
         require(0 < len(expected) <= 1000, "PERSON_MANAGER_CENSUS_INVALID")
-        schema = HTTP.get_json(Path("config/contracts/gestores") / manager / "pessoa/v1/pessoa.schema.json")
-        require(set(DATA_FIELDS) <= set(schema["properties"]), "PERSON_SCHEMA_SCOPE")
+        schema_ref = admitted_schema_ref(manager)
         def hex_expr(expr):
             return "COALESCE(CONVERT(varchar(max),CONVERT(varbinary(max),CONVERT(nvarchar(max),"+expr+")),2),'-')"
         row = "CONCAT(" + ", '|', ".join(hex_expr(x) for x in SQL_FIELDS) + ",CHAR(10))"
@@ -117,7 +122,7 @@ def verify(root, attempt):
         status, response = HTTP.http("/api/v1/pessoas/consulta", manager, keys[manager],
             json.dumps({"pessoaUuids":expected}).encode(), {"Content-Type":"application/json"})
         require(status == 200, "PERSON_BATCH_HTTP_FAILED")
-        require(digest_rows(response, expected, schema["$id"]) == expected_sha, "PERSON_BATCH_GOLD_PAYLOAD_DIVERGENCE")
+        require(digest_rows(response, expected, schema_ref) == expected_sha, "PERSON_BATCH_GOLD_PAYLOAD_DIVERGENCE")
         all_seen.update(expected)
         views += len(expected)
     require(all_seen == refs, "PERSON_REFERENCE_API_CENSUS_DIVERGENCE")

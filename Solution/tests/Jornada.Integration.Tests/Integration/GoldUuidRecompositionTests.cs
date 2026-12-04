@@ -64,8 +64,12 @@ public sealed class GoldUuidRecompositionTests
             Assert.That(denied!.Number, Is.EqualTo(52993));
             await ExecuteAsync(first, $"EXEC sys.sp_addextendedproperty N'Jornada.EnvironmentProfile',N'Development'; " +
                 $"EXEC sys.sp_addextendedproperty N'Jornada.V9.DevAttempt',N'{id:D}';");
+            const string nameTrigger = "SELECT OBJECT_DEFINITION(OBJECT_ID(N'gold.tr_pessoa_nome_publicacao'))";
+            var canonicalTrigger = await ScalarAsync(first, nameTrigger);
             foreach (var batchToApply in batches)
                 await ExecuteAsync(first, batchToApply);
+            Assert.That((await ScalarAsync(first, nameTrigger)).Trim(), Is.EqualTo(canonicalTrigger.Trim()),
+                "O instalador DEV deve conservar a busca canônica por UUID da #2000.");
         }
 
         // Compile the exact pre-migration batch under a second name in this test database.
