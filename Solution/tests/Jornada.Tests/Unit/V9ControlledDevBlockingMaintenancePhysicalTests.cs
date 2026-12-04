@@ -58,7 +58,7 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
 
     private static ParsedPerson Rf1936Person(string code, string? cpf, string name, string mother,
         IReadOnlyList<ParsedTransversalAttribute>? attributes = null) =>
-        new(code, code, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(code))).ToLowerInvariant(),
+        new(new DateTimeOffset(2026, 11, 20, 12, 0, 0, TimeSpan.Zero), code, code, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(code))).ToLowerInvariant(),
             null, cpf, cpf is null ? "SEM_CPF" : null, name, new DateOnly(1980, 5, 6), mother,
             attributes ?? [], []);
 

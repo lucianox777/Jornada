@@ -60,6 +60,7 @@ internal sealed record ParsedPackage(
     IReadOnlyList<ParsedFact> Registros);
 
 internal sealed record ParsedPerson(
+    DateTimeOffset DataReferenciaCadastral,
     string IdPessoaEntrega,
     string? CodigoPessoaOrigem,
     string ConteudoHash,
@@ -347,6 +348,7 @@ internal sealed class IngestionPackageParser(string repositoryRoot, ProcessorOpt
             }
 
             result.Add(new ParsedPerson(
+                CadastralTimestamp.ReadPerson(json, manifest.DataReferencia),
                 deliveryPersonId,
                 sourceCode,
                 CanonicalJsonHash.ComputePerson(json),

@@ -65,7 +65,14 @@ jobs:
           }
 
           $historical = Join-Path $env:RUNNER_TEMP 'gold-dt10-localdb-1199'
-          dotnet $runner --v9-gold-harness-create $historical (Join-Path $env:GITHUB_WORKSPACE 'dt10-historical/Solution/database')
+          # Keep the pinned 1199 procedure. Its fixture runs the current Processor,
+          # which also needs the additive A7 tables and read function.
+          $overlay = Join-Path $env:RUNNER_TEMP 'dt10-schema-1199-with-a7'
+          Copy-Item -Recurse -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'dt10-historical/Solution/database') -Destination $overlay
+          $a7 = 'migrations/20261202_A7_Confirmacao_Cadastral.sql'
+          Copy-Item -LiteralPath (Join-Path $PWD "database/$a7") -Destination (Join-Path $overlay $a7)
+          Add-Content -LiteralPath (Join-Path $overlay 'migrations/manifest.txt') -Value "`n$a7" -Encoding utf8
+          dotnet $runner --v9-gold-harness-create $historical $overlay
 
       - name: Execute DT-10 V9 negative and positive governed lower/replay proofs in owned LocalDB
         shell: pwsh

@@ -207,7 +207,7 @@ public sealed class ProcessorRepositoryTests
         Assert.That(batch, Is.Not.Null);
         var reservedBatch = batch!;
 
-        var person = new ParsedPerson(
+        var person = new ParsedPerson(batch!.DataReferencia,
             "PROC-V325", "PROC-V325", new string('a',64), "TX-PROC-V325", "98765432100", null, "Pessoa Teste Processor", new DateOnly(1990,1,1), "Mae Teste", [], []);
         var fact = reservedBatch.Natureza == IntegrationNature.BENEFICIO
             ? new ParsedFact("PROC-V325", "REG-PROC-V325", RegistroOperacao.INCLUSAO, new string('b',64), DateOnly.FromDateTime(DateTime.UtcNow.Date), null, null, null, null, null, "VIGENTE", null, null, 25m, null, null)
@@ -277,7 +277,7 @@ public sealed class ProcessorRepositoryTests
 
         // O seed associa 52998224725 a João de Souza, nascido em 1977-09-22.
         // A nova observação é incompatível, mas não há base para escolhê-la como a observação errada.
-        var person = new ParsedPerson(
+        var person = new ParsedPerson(batch!.DataReferencia,
             "CPF-COMPARTILHADO-FILHO", "CPF-COMPARTILHADO-FILHO", new string('e',64), "TX-CPF-COMPARTILHADO", "52998224725", null,
             "Pedro Henrique Santos", new DateOnly(2017,8,21), "Joana Santos", [], []);
         var fact = new ParsedFact(
@@ -352,7 +352,7 @@ public sealed class ProcessorRepositoryTests
         }
         var batch = await repository.ReserveNextAsync(CancellationToken.None);
         Assert.That(batch, Is.Not.Null);
-        var person = new ParsedPerson(
+        var person = new ParsedPerson(batch!.DataReferencia,
             "16899535009", "16899535009", new string('a',64), "TX-OPAQUE-CODE", null, "SEM_CPF",
             "Pessoa Sem CPF", new DateOnly(1991,4,13), "Mae Sem CPF", [], []);
         var fact = new ParsedFact(
@@ -415,7 +415,7 @@ public sealed class ProcessorRepositoryTests
         var batch = await repository.ReserveNextAsync(CancellationToken.None);
         Assert.That(batch, Is.Not.Null);
 
-        var person = new ParsedPerson(
+        var person = new ParsedPerson(batch!.DataReferencia,
             "CPF-SEM-NUCLEO", "CPF-SEM-NUCLEO", new string('a',64), "TX-CPF-SEM-NUCLEO", "16899535009", null,
             "Pessoa de Teste", new DateOnly(1991,5,17), "Mae de Teste", [], []);
         var manifest = new IngestionPackageManifest(2, batch!.PessoaSchemaVersao,
@@ -524,9 +524,9 @@ public sealed class ProcessorRepositoryTests
         Assert.That(batch, Is.Not.Null);
         var reservedBatch = batch!;
 
-        var valid = new ParsedPerson(
+        var valid = new ParsedPerson(batch!.DataReferencia,
             "PROC-V325-ROLLBACK-A", "PROC-V325-ROLLBACK-A", new string('c',64), "TX-ROLLBACK-A", "31415926590", null, "Pessoa Rollback A", new DateOnly(1991, 2, 3), "Mae Rollback A", [], []);
-        var failsAfterSilver = new ParsedPerson(
+        var failsAfterSilver = new ParsedPerson(batch!.DataReferencia,
             "PROC-V325-ROLLBACK-B", "PROC-V325-ROLLBACK-B", new string('d',64), "TX-ROLLBACK-B", "27182818205", null, "Pessoa Rollback B", new DateOnly(1992, 3, 4), "Mae Rollback B",
             [new ParsedTransversalAttribute("PROC-V320-EVID", "ENDERECO_RESIDENCIAL", "CEP=01001000|NUMERO=1",
                 "COMPROVADO", "DOCUMENTO", null, null, DateTimeOffset.UtcNow, null, GeographicResolutionStatus.NAO_RESOLVIDA_ORIGEM, null)], []);
@@ -786,7 +786,7 @@ public sealed class ProcessorRepositoryTests
         var batch = await repository.ReserveNextAsync(CancellationToken.None);
         Assert.That(batch, Is.Not.Null);
 
-        var person = new ParsedPerson(
+        var person = new ParsedPerson(batch!.DataReferencia,
             "DELIVERY-V4-NO-ID", null, new string('7', 64), "TX-V4-NO-ID", null, "SEM_CPF",
             "Pessoa V4 Sem Identificador", new DateOnly(1993, 5, 17), "Mae V4 Sem Identificador",
             [], [], Array.Empty<ParsedPersonIdentifier>());
@@ -842,11 +842,11 @@ public sealed class ProcessorRepositoryTests
         var batch = await repository.ReserveNextAsync(CancellationToken.None);
         Assert.That(batch, Is.Not.Null);
 
-        var first = new ParsedPerson(
+        var first = new ParsedPerson(batch!.DataReferencia,
             "DELIVERY-ORIGINLESS-A", null, new string('1',64), "TX-ORIGINLESS-A", null, "SEM_CPF",
             "Pessoa Sem Origem A", new DateOnly(1990,1,2), "Mae A",
             [], [], Array.Empty<ParsedPersonIdentifier>());
-        var second = new ParsedPerson(
+        var second = new ParsedPerson(batch!.DataReferencia,
             "DELIVERY-ORIGINLESS-B", null, new string('2',64), "TX-ORIGINLESS-B", null, "SEM_CPF",
             "Pessoa Sem Origem B", new DateOnly(1991,2,3), "Mae B",
             [], [], Array.Empty<ParsedPersonIdentifier>());
@@ -914,7 +914,7 @@ public sealed class ProcessorRepositoryTests
         Assert.That(batch!.Natureza, Is.EqualTo(IntegrationNature.BENEFICIO));
 
         const string deliveryPersonId = "DELIVERY-V4-FACT-NO-SOURCE";
-        var person = new ParsedPerson(
+        var person = new ParsedPerson(batch!.DataReferencia,
             deliveryPersonId, null, new string('6',64), "TX-V4-FACT-NO-SOURCE", null, "SEM_CPF",
             "Pessoa V4 Fato Sem Codigo Local", new DateOnly(1994,6,18), "Mae V4 Fato Sem Codigo Local",
             [], [], Array.Empty<ParsedPersonIdentifier>());
@@ -995,7 +995,7 @@ public sealed class ProcessorRepositoryTests
             new("CNS", "BR", "898001160018261", "898001160018261", null, null, "DECLARADO", null, null, false),
             new("RG", "SSP_SP", "12.345.678-9", "123456789", "SSP", "SP", "DECLARADO", null, null, false)
         };
-        var person = new ParsedPerson(
+        var person = new ParsedPerson(batch!.DataReferencia,
             sourceCode, sourceCode, new string('8', 64), $"TX-{suffix}", null, "SEM_CPF",
             "Pessoa V4 Base Compartilhada", new DateOnly(1987, 8, 9), "Mae V4 Base Compartilhada",
             [], [], identifiers);
@@ -1055,7 +1055,7 @@ public sealed class ProcessorRepositoryTests
         var identifier = new ParsedPersonIdentifier(
             "UUID_JORNADA", "JORNADA", uuid.ToString("D"), uuid.ToString("D"),
             null, null, "DECLARADO", null, null, false);
-        var person = new ParsedPerson(
+        var person = new ParsedPerson(batch!.DataReferencia,
             "DELIVERY-V4-UUID", null, new string('9', 64), "TX-V4-UUID", null, "SEM_CPF",
             "Pessoa V4 UUID Jornada", new DateOnly(1995, 2, 11), "Mae V4 UUID Jornada",
             [], [], [identifier]);
@@ -1131,7 +1131,7 @@ public sealed class ProcessorRepositoryTests
         Assert.That(firstBatch!.Natureza, Is.EqualTo(IntegrationNature.BENEFICIO));
 
         const string recordCode = "RNCT12-RET-001";
-        var firstPerson = new ParsedPerson(
+        var firstPerson = new ParsedPerson(firstBatch!.DataReferencia,
             "RNCT12-PERSON-A", "RNCT12-PERSON-A", new string('1', 64), "RNCT12-TX-A",
             "52998224725", null, "Joao de Souza", new DateOnly(1977, 9, 22), "Maria de Souza",
             [], []);
@@ -1149,7 +1149,7 @@ public sealed class ProcessorRepositoryTests
         var secondBatch = await repository.ReserveNextAsync(CancellationToken.None);
         Assert.That(secondBatch, Is.Not.Null);
 
-        var secondPerson = new ParsedPerson(
+        var secondPerson = new ParsedPerson(secondBatch!.DataReferencia,
             "RNCT12-PERSON-B", "RNCT12-PERSON-B", new string('3', 64), "RNCT12-TX-B",
             "16899535009", null, "Pessoa Diferente", new DateOnly(1989, 4, 13), "Mae Diferente",
             [], []);
@@ -1206,7 +1206,7 @@ public sealed class ProcessorRepositoryTests
         var firstBatch = await repository.ReserveNextAsync(CancellationToken.None);
         Assert.That(firstBatch, Is.Not.Null);
 
-        var personA = new ParsedPerson(
+        var personA = new ParsedPerson(firstBatch!.DataReferencia,
             "RNCT12-DUP-P-A", "RNCT12-DUP-P", new string('5', 64), "RNCT12-DUP-TX-A",
             "16899535009", null, "Pessoa Duplicada", new DateOnly(1991, 4, 13), "Mae Duplicada",
             [], []);
@@ -1272,7 +1272,7 @@ public sealed class ProcessorRepositoryTests
         var identifier = new ParsedPersonIdentifier(
             "NIS", "NIS", nis, nis,
             null, null, "DECLARADO", null, null, false);
-        var person = new ParsedPerson(
+        var person = new ParsedPerson(batch!.DataReferencia,
             "NIS-DECLARED-P", "NIS-DECLARED-P", new string('5', 64), "TX-NIS-DECLARED",
             null, "SEM_CPF", "Pessoa NIS Declarada", new DateOnly(1992, 3, 4), "Mae NIS Declarada",
             [], [], [identifier]);
@@ -1335,7 +1335,7 @@ public sealed class ProcessorRepositoryTests
             "NIS", "PIS", nis, nis,
             null, null, "COMPROVADO", "CNIS",
             new DateTimeOffset(2026, 9, 21, 8, 0, 0, TimeSpan.FromHours(-3)), false);
-        var person = new ParsedPerson(
+        var person = new ParsedPerson(batch!.DataReferencia,
             "NIS-PROVEN-P", "NIS-PROVEN-P", new string('8', 64), "TX-NIS-PROVEN",
             null, "SEM_CPF", "Pessoa NIS Comprovada", new DateOnly(1990, 2, 3), "Mae NIS Comprovada",
             [], [], [identifier]);
@@ -1407,7 +1407,7 @@ public sealed class ProcessorRepositoryTests
             var identifier = new ParsedPersonIdentifier(
                 "NIS", ns, nis, nis,
                 null, null, "COMPROVADO", "CNIS", verifiedAt, false);
-            var person = new ParsedPerson(
+            var person = new ParsedPerson(batch!.DataReferencia,
                 $"NIS-QC-{suffix}", $"NIS-QC-{suffix}", new string(hashChar, 64), $"TX-NIS-QC-{suffix}",
                 cpf, null, nome, nascimento, mae, [], [], [identifier]);
             var manifest = new IngestionPackageManifest(
@@ -1468,8 +1468,8 @@ public sealed class ProcessorRepositoryTests
         var repository = CreateRepository(connectionString);
         var key = "VIG-" + Guid.NewGuid().ToString("N");
         var january = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
-        var person = new ParsedPerson(
-            key, key, new string('a', 64), null, null, "SEM_CPF",
+        var person = new ParsedPerson(january,
+            key, key, new string('a', 64), null, "11144477735", null,
             "Pessoa Sintetica", new DateOnly(1980, 1, 1), "Mae Sintetica", [], []);
         var updated = person with { NomeMae = "Outra Filiacao", ConteudoHash = new string('b', 64) };
         var deliveries = new[]
@@ -1477,11 +1477,15 @@ public sealed class ProcessorRepositoryTests
             (Person: person, Date: january, Version: 1, Result: "INCLUIDO", Silver: 1),
             (Person: person, Date: january.AddDays(20), Version: 1, Result: "RETRANSMITIDO", Silver: 0),
             (Person: updated, Date: january.AddDays(10), Version: 2, Result: "VERSIONADO", Silver: 1),
-            (Person: person with { SourceTransactionId = "OUTRA-ENTREGA" }, Date: january.AddDays(20), Version: 3, Result: "VERSIONADO", Silver: 1)
+            (Person: person with { SourceTransactionId = "OUTRA-ENTREGA" }, Date: january.AddDays(20), Version: 1, Result: "RETRANSMITIDO", Silver: 0),
+            (Person: updated, Date: january.AddDays(20), Version: 2, Result: "RETRANSMITIDO", Silver: 0),
+            (Person: person, Date: january.AddDays(21), Version: 1, Result: "RETRANSMITIDO", Silver: 0)
         };
 
         await using var connection = new SqlConnection(connectionString);
         await connection.OpenAsync();
+        Guid? established = null;
+        long? historicalCut = null;
         foreach (var delivery in deliveries)
         {
             await CreatePendingFactualBatchCloneAsync(connectionString, key, delivery.Date);
@@ -1491,7 +1495,7 @@ public sealed class ProcessorRepositoryTests
             var manifest = new IngestionPackageManifest(
                 2, batch.PessoaSchemaVersao, batch.CodigoSistemaOrigem, batch.Natureza,
                 batch.CodigoTipo, batch.TipoVersao, batch.DataReferencia);
-            await repository.PersistValidatedAsync(batch, new ParsedPackage(manifest, [delivery.Person], []), CancellationToken.None);
+            await repository.PersistValidatedAsync(batch, new ParsedPackage(manifest, [delivery.Person with { DataReferenciaCadastral = delivery.Date }], []), CancellationToken.None);
 
             using var query = connection.CreateCommand();
             query.CommandText = """
@@ -1514,7 +1518,144 @@ public sealed class ProcessorRepositoryTests
             Assert.That(reader.GetDateTimeOffset(3), Is.EqualTo(delivery.Date));
             Assert.That(reader.GetInt32(4), Is.EqualTo(delivery.Silver));
             Assert.That(await reader.ReadAsync(), Is.False);
+            await reader.DisposeAsync();
+            using var state = connection.CreateCommand();
+            state.CommandText = """
+                SELECT v.estado,p.versao_interna,o.ultima_referencia_recebida,i.canonical_uuid,
+                    (SELECT MAX(confirmacao_id) FROM silver.pessoa_confirmacao_cadastral c WHERE c.pessoa_origem_id=o.pessoa_origem_id),
+                    original.estado,hp.versao_interna
+                FROM silver.pessoa_origem o CROSS APPLY silver.fn_vigencia_pessoa_cadastral(o.pessoa_origem_id,NULL) v
+                LEFT JOIN silver.pessoa_observacao p ON p.pessoa_observacao_id=v.pessoa_observacao_id
+                CROSS APPLY silver.fn_vigencia_pessoa_cadastral(o.pessoa_origem_id,@corte) original
+                LEFT JOIN silver.pessoa_observacao hp ON hp.pessoa_observacao_id=original.pessoa_observacao_id
+                JOIN identidade.pessoa_origem_progressiva i ON i.pessoa_origem_id=o.pessoa_origem_id
+                WHERE o.codigo_pessoa_origem=@key;
+                """;
+            state.Parameters.AddWithValue("@key", key);
+            state.Parameters.Add("@corte", System.Data.SqlDbType.BigInt).Value = (object?)historicalCut ?? DBNull.Value;
+            await using var current = await state.ExecuteReaderAsync();
+            Assert.That(await current.ReadAsync(), Is.True);
+            Assert.That(current.GetString(0), Is.EqualTo("VIGENTE"));
+            Assert.That(current.IsDBNull(1) ? null : (int?)current.GetInt32(1),
+                Is.EqualTo(delivery.Result == "RETRANSMITIDO" ? delivery.Version : 1));
+            established ??= current.GetGuid(3);
+            Assert.That(current.GetGuid(3), Is.EqualTo(established));
+            historicalCut ??= current.GetInt64(4);
+            Assert.That((current.GetString(5),current.GetInt32(6)),Is.EqualTo(("VIGENTE",1)));
+
         }
+    }
+
+    [TestCase("012")]
+    [TestCase("021")]
+    [TestCase("102")]
+    [TestCase("120")]
+    [TestCase("201")]
+    [TestCase("210")]
+    public async Task A7_confirms_historical_content_in_every_admission_order(string order)
+    {
+        var cs = RequireIntegrationConnection();
+        await PrepareDatabaseAsync(cs);
+        var repository = CreateRepository(cs);
+        var key = "A7-ORD-" + Guid.NewGuid().ToString("N");
+        var october = new DateTimeOffset(2026,10,1,10,0,0,TimeSpan.FromHours(-3));
+        var confirmations = new[] { (october, 'a'), (october.AddMonths(2), 'a'), (october.AddMonths(1), 'b') };
+        var packageDate = october.AddMonths(3);
+        foreach (var position in order)
+        {
+            var (stamp, hash) = confirmations[position - '0'];
+            var delivery = await CreatePendingFactualBatchCloneAsync(cs, key + position, packageDate);
+            var batch = await repository.ReserveNextAsync(key, TimeSpan.FromMinutes(2), delivery, default)
+                ?? throw new InvalidOperationException("A7 fixture sem lote.");
+            var person = new ParsedPerson(stamp,key,key,new string(hash,64),null,"11144477735",null,
+                "Pessoa Sintetica",new DateOnly(1980,1,1),hash == 'a' ? "Ana" : "Maria",[],[]);
+            var manifest = new IngestionPackageManifest(2,batch.PessoaSchemaVersao,batch.CodigoSistemaOrigem,
+                batch.Natureza,batch.CodigoTipo,batch.TipoVersao,packageDate);
+            await repository.PersistValidatedAsync(batch,new ParsedPackage(manifest,[person],[]),default);
+        }
+        await using var db = new SqlConnection(cs);
+        await db.OpenAsync();
+        using var query = db.CreateCommand();
+        query.CommandText = """
+            SELECT v.estado,v.data_referencia,p.conteudo_hash,p.source_as_of,
+                (SELECT COUNT(*) FROM silver.pessoa_observacao x WHERE x.pessoa_origem_id=o.pessoa_origem_id),
+                (SELECT COUNT(*) FROM silver.pessoa_confirmacao_cadastral c WHERE c.pessoa_origem_id=o.pessoa_origem_id)
+            FROM silver.pessoa_origem o CROSS APPLY silver.fn_vigencia_pessoa_cadastral(o.pessoa_origem_id,NULL) v
+            JOIN silver.pessoa_observacao p ON p.pessoa_observacao_id=v.pessoa_observacao_id
+            WHERE o.codigo_pessoa_origem=@key;
+            """;
+        query.Parameters.AddWithValue("@key",key);
+        await using var reader = await query.ExecuteReaderAsync();
+        Assert.That(await reader.ReadAsync(), Is.True);
+        Assert.That(reader.GetString(0), Is.EqualTo("VIGENTE"));
+        Assert.That(reader.GetDateTimeOffset(1), Is.EqualTo(october.AddMonths(2)));
+        Assert.That(reader.GetString(2), Is.EqualTo(new string('a',64)));
+        Assert.That(reader.GetDateTimeOffset(3), Is.EqualTo(order.IndexOf('0') < order.IndexOf('1') ? october : october.AddMonths(2)));
+        Assert.That((reader.GetInt32(4),reader.GetInt32(5)), Is.EqualTo((2,3)));
+    }
+
+    [TestCase("QUARENTENA")]
+    [TestCase("REJEITADA")]
+    public async Task A7_late_recovery_or_corrected_resubmission_preserves_newer_reference(string terminal)
+    {
+        var cs = RequireIntegrationConnection();
+        await PrepareDatabaseAsync(cs);
+        var repository = CreateRepository(cs);
+        var key = "A7-" + Guid.NewGuid().ToString("N");
+        var older = new DateTimeOffset(2026,9,1,9,0,0,TimeSpan.FromHours(-3));
+        var newer = older.AddDays(1);
+        var earlyId = await CreatePendingFactualBatchCloneAsync(cs, key, older, isolatedSystem:true);
+        var lateId = await CreatePendingFactualBatchCloneAsync(cs, key, newer, templateDelivery:earlyId);
+        async Task<ReservedBatch> Reserve(Guid id) =>
+            await repository.ReserveNextAsync(key,TimeSpan.FromMinutes(2),id,default)
+            ?? throw new InvalidOperationException("A7_LOTE_INDISPONIVEL");
+        var early = await Reserve(earlyId);
+        if (terminal == "REJEITADA")
+            await repository.MarkRejectedAsync(early,"PACOTE_OU_CONTRATO_INVALIDO",default);
+        else
+            await repository.ScheduleRetryOrPoisonAsync(early,"FALHA_PROCESSAMENTO",1,TimeSpan.Zero,TimeSpan.Zero,default);
+        var current = await Reserve(lateId);
+        async Task Persist(ReservedBatch batch, string mother, char hash)
+        {
+            var p = new ParsedPerson(batch.DataReferencia, key,key,new string(hash,64),null,"11144477735",null,
+                "Maria da Silva",new DateOnly(1982,4,10),mother,[],[]);
+            var manifest = new IngestionPackageManifest(2,batch.PessoaSchemaVersao,batch.CodigoSistemaOrigem,
+                batch.Natureza,batch.CodigoTipo,batch.TipoVersao,batch.DataReferencia);
+            await repository.PersistValidatedAsync(batch,new ParsedPackage(manifest,[p],[]),default);
+        }
+        await Persist(current,"Ana de Souza",'a');
+        await using var db = new SqlConnection(cs);
+        await db.OpenAsync();
+        using var state = db.CreateCommand();
+        state.CommandText = """
+            SELECT i.canonical_uuid FROM silver.pessoa_origem o
+            CROSS APPLY silver.fn_vigencia_pessoa_cadastral(o.pessoa_origem_id,NULL) c
+            JOIN silver.pessoa_observacao p ON p.pessoa_observacao_id=c.pessoa_observacao_id
+            JOIN identidade.pessoa_origem_progressiva i ON i.pessoa_origem_id=o.pessoa_origem_id
+            WHERE o.codigo_pessoa_origem=@key AND c.estado='VIGENTE' AND c.data_referencia=@newer
+              AND p.conteudo_hash=REPLICATE('a',64) AND i.estado='REFERENCIA';
+            """;
+        state.Parameters.AddWithValue("@key",key);
+        state.Parameters.AddWithValue("@newer",newer);
+        var reference = await state.ExecuteScalarAsync();
+        Assert.That(reference,Is.TypeOf<Guid>());
+        if (terminal=="QUARENTENA")
+        {
+            using var authorize = db.CreateCommand();
+            authorize.CommandText = """
+                IF NOT EXISTS(SELECT 1 FROM sys.extended_properties WHERE class=0 AND name='Jornada.EnvironmentProfile')
+                    EXEC sys.sp_addextendedproperty N'Jornada.EnvironmentProfile',N'Development';
+                DECLARE @sha char(64)=(SELECT payload_sha256 FROM ingestao.entrega WHERE entrega_id=@id);
+                EXEC ingestao.sp_autorizar_recuperacao_poison_dev @id,@lot,1,@sha,N'fixture A7 corrigida';
+                """;
+            authorize.Parameters.AddWithValue("@id",earlyId);
+            authorize.Parameters.AddWithValue("@lot",early.LoteId);
+            await authorize.ExecuteNonQueryAsync();
+        }
+        else
+            earlyId=await CreatePendingFactualBatchCloneAsync(cs,key+"-corrigido",older,templateDelivery:earlyId);
+        await Persist(await Reserve(earlyId),"Filiacao anterior",'b');
+        Assert.That(await state.ExecuteScalarAsync(),Is.EqualTo(reference));
     }
 
     [TestCase("Z", "A", "3")]
@@ -1527,7 +1668,7 @@ public sealed class ProcessorRepositoryTests
         var repository = CreateRepository(connectionString);
         var key = "CORTE-" + Guid.NewGuid().ToString("N");
         var january = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
-        var person = new ParsedPerson(key, key, new string('a', 64), null, null, "SEM_CPF",
+        var person = new ParsedPerson(january, key, key, new string('a', 64), null, null, "SEM_CPF",
             "Pessoa Teste", new DateOnly(1980, 1, 1), "Mae Teste", [], []);
         await using var connection = new SqlConnection(connectionString);
         await connection.OpenAsync();
@@ -1543,7 +1684,7 @@ public sealed class ProcessorRepositoryTests
                 ?? throw new InvalidOperationException("Lote de teste indisponível.");
             var manifest = new IngestionPackageManifest(2, batch.PessoaSchemaVersao, batch.CodigoSistemaOrigem,
                 batch.Natureza, batch.CodigoTipo, batch.TipoVersao, batch.DataReferencia);
-            await repository.PersistValidatedAsync(batch, new ParsedPackage(manifest, [content], []), CancellationToken.None);
+            await repository.PersistValidatedAsync(batch, new ParsedPackage(manifest, [content with { DataReferenciaCadastral = batch.DataReferencia }], []), CancellationToken.None);
         }
 
         async Task<Guid> AssertCutAsync(string expected, int confirmations, int versions, int? onlyVersion = null, Guid? replay = null, SqlTransaction? transaction = null)
@@ -1584,10 +1725,33 @@ public sealed class ProcessorRepositoryTests
         await DeliverAsync(person with { NomeMae = "Outra Mae", ConteudoHash = new string('b', 64) }, 11);
         var original = await AssertCutAsync("VIGENTE_NO_RUN", 3, 1, onlyVersion: 1);
         await AssertCutAsync("VIGENTE_FORA_DO_RUN", 3, 1, onlyVersion: 2);
-        await DeliverAsync(person, 21, lastConfirmation);
+        // Fixture histórica anterior a A7: duas observações físicas confirmaram o
+        // mesmo conteúdo na máxima. O Processor atual já deduplica esse caso.
+        await DeliverAsync(person with { ConteudoHash = new string('f', 64) }, 21, lastConfirmation);
+        using (var legacy = connection.CreateCommand())
+        {
+            legacy.CommandText = """
+                SET XACT_ABORT ON;
+                BEGIN TRANSACTION;
+                UPDATE p SET conteudo_hash=@hash FROM silver.pessoa_observacao p
+                WHERE codigo_pessoa_origem=@origem AND versao_interna=3;
+                IF @@ROWCOUNT<>1 THROW 52989,'Fixture historica sem observacao duplicada.',1;
+                UPDATE i SET conteudo_hash=@hash FROM ingestao.item_processado i
+                JOIN silver.pessoa_origem o ON o.pessoa_origem_id=i.pessoa_origem_id
+                WHERE o.codigo_pessoa_origem=@origem AND i.versao_interna=3 AND i.classe_item='PESSOA';
+                IF @@ROWCOUNT<>1 THROW 52989,'Fixture historica sem recibo duplicado.',1;
+                UPDATE c SET conteudo_hash=@hash FROM silver.pessoa_confirmacao_cadastral c
+                JOIN silver.pessoa_observacao p ON p.pessoa_observacao_id=c.pessoa_observacao_id
+                WHERE p.codigo_pessoa_origem=@origem AND p.versao_interna=3;
+                IF @@ROWCOUNT<>1 THROW 52989,'Fixture historica sem confirmacao duplicada.',1;
+                COMMIT;
+                """;
+            legacy.Parameters.AddWithValue("@hash", person.ConteudoHash);
+            legacy.Parameters.AddWithValue("@origem", key);
+            await legacy.ExecuteNonQueryAsync();
+        }
         await AssertCutAsync("VIGENTE_NO_RUN", 4, 2);
-        // A retransmissão dá mais recibos à v3. A v1 continua necessária
-        // tanto para cobertura quanto para consenso da decisão e do destino.
+        // A retransmissão não dispensa nenhuma das duas versões históricas na máxima.
         await DeliverAsync(person, 21, "ZZ-RETRANSMISSAO");
         await AssertCutAsync("VIGENTE_FORA_DO_RUN", 5, 2, onlyVersion: 3);
         var tied = await AssertCutAsync("VIGENTE_NO_RUN", 5, 2);
@@ -1683,7 +1847,7 @@ public sealed class ProcessorRepositoryTests
         await PrepareDatabaseAsync(cs);
         var repository = CreateRepository(cs);
         var prefix = "PUB-" + Guid.NewGuid().ToString("N");
-        var first = new ParsedPerson(prefix + "A", prefix + "A", new string('a', 64), null,
+        var first = new ParsedPerson(new DateTimeOffset(2026,1,1,0,0,0,TimeSpan.Zero), prefix + "A", prefix + "A", new string('a', 64), null,
             null, "SEM_CPF", "Pessoa A", new DateOnly(1980, 1, 1), "Mae A", [], []);
         var second = first with { IdPessoaEntrega = prefix + "B", CodigoPessoaOrigem = prefix + "B", NomeCompleto = "Pessoa B" };
         Guid? templateDelivery = null;
@@ -1699,7 +1863,7 @@ public sealed class ProcessorRepositoryTests
                 batch.Natureza, batch.CodigoTipo, batch.TipoVersao, batch.DataReferencia);
             var people = new[] { first, second }.Select(p => version == 1 ? p :
                 p with { NomeMae = "Filiacao Atualizada", ConteudoHash = new string('b', 64) }).ToArray();
-            await repository.PersistValidatedAsync(batch, new ParsedPackage(manifest, people, []), CancellationToken.None);
+            await repository.PersistValidatedAsync(batch, new ParsedPackage(manifest, people.Select(p => p with { DataReferenciaCadastral = batch.DataReferencia }).ToArray(), []), CancellationToken.None);
         }
 
         await using var conn = new SqlConnection(cs);

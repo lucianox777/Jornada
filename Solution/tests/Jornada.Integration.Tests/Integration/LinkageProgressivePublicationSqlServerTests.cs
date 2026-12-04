@@ -778,7 +778,7 @@ public sealed class LinkageProgressivePublicationSqlServerTests
         var batch = await repository.ReserveNextAsync(key, TimeSpan.FromMinutes(2), deliveryId, CancellationToken.None)
             ?? throw new InvalidOperationException("Lote de Pessoa ausente.");
         var person = new Jornada.Processor.Worker.ParsedPerson(
-            key, key, new string('a', 64), null, null, "SEM_CPF", "Pessoa Teste",
+            batch.DataReferencia, key, key, new string('a', 64), null, null, "SEM_CPF", "Pessoa Teste",
             new DateOnly(1980, 1, 1), "Mae Teste", [], []);
         var manifest = new Jornada.Contracts.IngestionPackageManifest(2, batch.PessoaSchemaVersao,
             batch.CodigoSistemaOrigem, batch.Natureza, batch.CodigoTipo, batch.TipoVersao, batch.DataReferencia);

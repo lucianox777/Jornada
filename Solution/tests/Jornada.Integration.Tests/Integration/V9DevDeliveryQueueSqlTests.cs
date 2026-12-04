@@ -86,6 +86,7 @@ public sealed partial class BronzeReplayInvariantTests
             }
             async Task<Guid> Admit(string origin)
             {
+                var terminalStamp = origin == "QUEUE-002" ? "2026-09-02T00:00:00-03:00" : "2026-09-01T00:00:00-03:00";
                 using var zip = new MemoryStream();
                 using (var archive = new ZipArchive(zip, ZipArchiveMode.Create, true))
                 {
@@ -97,6 +98,7 @@ public sealed partial class BronzeReplayInvariantTests
                         {
                             var person = JsonNode.Parse(await File.ReadAllTextAsync(file))!.AsObject();
                             person.Remove("atributosTransversais");
+                            if (terminal is not null) person["dataReferenciaCadastral"] = terminalStamp;
                             person["sourceTransactionId"] = origin + "-A";
                             person["codigoPessoaOrigem"] = terminal is null ? origin + "-A" : "SAME-SOURCE";
                             if (terminal is not null && origin == "QUEUE-002") person["nomeMae"] = "Maria da Silva";
@@ -113,7 +115,7 @@ public sealed partial class BronzeReplayInvariantTests
                         else if (terminal is not null && Path.GetFileName(file) == "manifest.json")
                         {
                             var payload = JsonNode.Parse(await File.ReadAllTextAsync(file))!.AsObject();
-                            payload["dataReferencia"] = origin == "QUEUE-002" ? "2026-09-02T00:00:00-03:00" : "2026-09-01T00:00:00-03:00";
+                            payload["dataReferencia"] = terminalStamp;
                             using var writer = new StreamWriter(target);
                             writer.Write(payload.ToJsonString());
                         }

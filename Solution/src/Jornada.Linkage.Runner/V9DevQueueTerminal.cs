@@ -76,8 +76,8 @@ internal static class V9DevQueueTerminal
                         FROM inserted i JOIN ingestao.v9_fila_entrega q ON q.entrega_id=i.entrega_id
                         WHERE q.estado_terminal=''QUARENTENA'' AND NOT EXISTS(
                             SELECT 1 FROM ingestao.v9_fila_entrega q WHERE q.entrega_id=i.entrega_id AND q.estado_terminal IS NULL) GROUP BY i.entrega_id)
-                    INSERT ingestao.v9_fila_entrega(ordinal,entrega_id)
-                    SELECT @start+ROW_NUMBER() OVER(ORDER BY recebido_em,ordinal_terminal),entrega_id FROM chegadas;
+                    INSERT ingestao.v9_fila_entrega(ordinal,entrega_id,recebido_em)
+                    SELECT @start+ROW_NUMBER() OVER(ORDER BY recebido_em,ordinal_terminal),entrega_id,recebido_em FROM chegadas;
                     DECLARE @novas int=@@ROWCOUNT;
                     UPDATE ingestao.v9_fila_cursor SET admitido=admitido+@novas WHERE singleton=1;
                 END');

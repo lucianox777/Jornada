@@ -39,7 +39,7 @@ IF COALESCE(CONVERT(nvarchar(32),(SELECT value FROM sys.extended_properties WHER
     THROW 51369, 'DT06: schema esperado 3.70 não confirmado.', 1;
 IF OBJECT_ID(N'gold.pessoa',N'U') IS NULL OR OBJECT_ID(N'identidade.identity_map',N'U') IS NULL OR OBJECT_ID(N'bronze.entrega_arquivo',N'U') IS NULL
     THROW 51370, 'DT06: objetos estruturais obrigatórios ausentes.', 1;
--- DT-10 V9 is part of this 78-migration candidate. A successful ledger count
+-- A successful ledger count
 -- alone must not certify an installation missing the governed SQL contract.
 IF OBJECT_ID(N'identidade.v9_dt10_lower_policy',N'U') IS NULL
    OR OBJECT_ID(N'auditoria.v9_dt10_lower_policy_autorizacao',N'U') IS NULL
@@ -69,5 +69,9 @@ IF EXISTS(
     WHERE t.object_id=OBJECT_ID(N'auditoria.tr_v9_dt10_lower_policy_autorizacao_append_only',N'TR')
       AND t.is_disabled=1)
     THROW 51374, 'DT06: trigger append-only DT-15 desabilitada.', 1;
+IF NOT EXISTS (SELECT 1 FROM jornada.schema_migration WHERE migration_name=N'migrations/20261202_A7_Confirmacao_Cadastral.sql')
+   OR OBJECT_ID(N'silver.pessoa_confirmacao_cadastral',N'U') IS NULL OR OBJECT_ID(N'silver.pessoa_vigencia_legado',N'U') IS NULL
+   OR OBJECT_ID(N'silver.fn_vigencia_pessoa_cadastral',N'IF') IS NULL
+    THROW 51379,'DT06: confirmacao cadastral duravel A7 ausente.',1;
 SELECT N'DT06_VERIFY_OK' AS resultado, (SELECT COUNT(*) FROM jornada.schema_migration) AS migrations;
 GO

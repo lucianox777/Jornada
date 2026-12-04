@@ -168,3 +168,7 @@ No ensaio local com 128 pessoas-base da seed 31709, a mesma chave efêmera foi u
 | 02 | SMS | 12 | `1fe5cea7d089a559c325341f501855e8b191867c5693dcd00e3a19ef95921128` |
 
 SHA-256 do recibo agregado local `0efa83ce5656d97eaf7b758642dc472de70030c7fe91bdab8803225c42ed6e29`. A paridade física da seed 355 permanece pendente do P3 sob custódia.
+
+### P2 em DEV — confirmações A7 e admissão
+
+A confirmação cadastral guarda o carimbo da pessoa, a observação e o hash efetivos, o lote, o horário de admissão e, na fila incremental, o ordinal durável. Uma recuperação após QUARENTENA recebe o horário e o ordinal da nova admissão. O índice ordena as confirmações por carimbo cadastral, admissão e ordinal. O Processor procura conteúdo idêntico em toda a origem e conserva o carimbo da primeira observação desse conteúdo. A prova física inicial cobriu a retransmissão e os dois caminhos de retorno terminal. A integração com a publicação e os aceites da cadeia continuam em P2/P3.

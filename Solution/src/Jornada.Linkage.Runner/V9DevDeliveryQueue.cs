@@ -29,7 +29,7 @@ internal static class V9DevDeliveryQueue
                     concluido bigint NOT NULL, CHECK(concluido>=0 AND concluido<=admitido));
                 INSERT ingestao.v9_fila_cursor VALUES(1,0,0);
                 CREATE TABLE ingestao.v9_fila_entrega(
-                    ordinal bigint PRIMARY KEY, entrega_id uniqueidentifier NOT NULL REFERENCES ingestao.entrega,
+                    ordinal bigint PRIMARY KEY, recebido_em datetimeoffset(7) NOT NULL, entrega_id uniqueidentifier NOT NULL REFERENCES ingestao.entrega,
                     estado_terminal varchar(12) NULL, encerrado_em datetimeoffset NULL, lotes_terminais nvarchar(max) NULL,
                     run_id uniqueidentifier NULL REFERENCES identidade.linkage_run,
                     pacote_sha256 char(64) COLLATE Latin1_General_100_BIN2 NULL, indice_sha256 char(64) COLLATE Latin1_General_100_BIN2 NULL, publicado_em datetimeoffset NULL,
@@ -39,19 +39,22 @@ internal static class V9DevDeliveryQueue
                         OR (run_id IS NOT NULL AND estado_terminal IS NULL AND encerrado_em IS NULL AND lotes_terminais IS NULL AND pacote_sha256 IS NOT NULL AND indice_sha256 IS NOT NULL AND publicado_em IS NOT NULL)));
                 CREATE UNIQUE INDEX ux_v9_fila_entrega_aberta ON ingestao.v9_fila_entrega(entrega_id) WHERE estado_terminal IS NULL;
                 CREATE UNIQUE INDEX ux_v9_fila_run ON ingestao.v9_fila_entrega(run_id) WHERE run_id IS NOT NULL;
+                EXEC(N'CREATE OR ALTER VIEW ingestao.v_admissao_cadastral AS
+                    SELECT entrega_id,recebido_em,ordinal AS ordinal_admissao
+                    FROM ingestao.v9_fila_entrega WHERE estado_terminal IS NULL');
                 EXEC(N'CREATE TRIGGER ingestao.tr_v9_fila_admissao ON ingestao.entrega AFTER INSERT AS
                 BEGIN
                     SET NOCOUNT ON;
                     DECLARE @n bigint=(SELECT COUNT_BIG(*) FROM inserted), @start bigint;
                     UPDATE ingestao.v9_fila_cursor SET @start=admitido,admitido=admitido+@n WHERE singleton=1;
                     IF @@ROWCOUNT<>1 THROW 52962,''V9_QUEUE_CURSOR_MISSING'',1;
-                    INSERT ingestao.v9_fila_entrega(ordinal,entrega_id)
+                    INSERT ingestao.v9_fila_entrega(ordinal,entrega_id,recebido_em)
                     -- HTTP admits one package per transaction. A set admitted in one statement
                     -- has no inherent row order. Use immutable request fields to reserve its
                     -- ordinal range; consumers use only the assigned, durable queue ordinal.
                     SELECT @start+ROW_NUMBER() OVER(ORDER BY i.recebido_em,
                         g.codigo COLLATE Latin1_General_100_BIN2,i.payload_sha256 COLLATE Latin1_General_100_BIN2,
-                        i.idempotency_key COLLATE Latin1_General_100_BIN2),i.entrega_id
+                        i.idempotency_key COLLATE Latin1_General_100_BIN2),i.entrega_id,i.recebido_em
                     FROM inserted i JOIN ref.gestor g ON g.gestor_id=i.gestor_id;
                 END');
                 EXEC(N'CREATE TRIGGER identidade.tr_v9_fila_run ON identidade.linkage_run AFTER INSERT AS
