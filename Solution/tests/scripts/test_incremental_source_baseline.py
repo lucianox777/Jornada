@@ -108,3 +108,23 @@ class SourceBaselineTests(unittest.TestCase):
         self.assertEqual((trace["available"],trace["recovered"],trace["missed"]),(2,1,1))
         self.assertEqual(trace["scoreRanges"]["gold-true-odds"],["1.000000000000001"]*2)
         self.assertEqual(original,(witness,bases,decision))
+
+    def test_null_reason_is_valid_only_for_raw_resolved_decision(self):
+        a,b=("A","one",1),("B","two",1)
+        decision=dict(status="RESOLVIDO",motivo=None,motivo_publicacao="REFERENCIA_PROGRESSIVA_CONFIRMADA",
+                      resultado_publicacao="ASSOCIACAO_EXISTENTE",margem=None)
+        witness=dict(sources=[dict(source=1,candidates=["p"])],gold=[],silver=[])
+        def trace():
+            return p1.evaluation_witness({a:1,b:1},{1:a,2:b},witness,{2:"p"},
+                                         {a:decision},{1:{a,b}})[a]
+        self.assertEqual(trace()["rawReason"],"RESOLVIDO_SEM_MOTIVO_RAW")
+        self.assertIsNone(decision["motivo"])
+        decision["status"]="CONFLITO"
+        with self.assertRaisesRegex(ValueError,"DECISION_REASON_CODE"):
+            trace()
+        decision.update(status="RESOLVIDO",motivo="unexpected private text")
+        with self.assertRaisesRegex(ValueError,"DECISION_REASON_CODE"):
+            trace()
+        decision.update(motivo=None,motivo_publicacao=None)
+        with self.assertRaisesRegex(ValueError,"DECISION_REASON_CODE"):
+            trace()

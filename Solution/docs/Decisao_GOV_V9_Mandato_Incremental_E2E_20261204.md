@@ -135,3 +135,9 @@ Este complemento orienta o reaproveitamento nas etapas já autorizadas. A #2002 
 | P2/P3, persistência | #1998, #1999, #2000, #1936 | Preservar as otimizações SQL. Verificar manifesto, instalação limpa, upgrade, reaplicação e DT-06 para `20261203_V9_Incremental_Corte_SQL.sql`. Comprovar atualização automática do índice no fluxo operacional. |
 | P2/P3, corpus e fatos | #1941, #1946 | O corpus v2 deve ser idêntico ao v1 após excluir apenas `dataReferenciaCadastral`. Comprovar por digest dos demais campos e manter o v1 sob custódia. Adiar a #1941 para depois do P3 se ela mudar qualquer outro conteúdo do corpus. Reaproveitar a preparação de AA01/CRA1, identificando a prova offline e a evidência física do Apoio até Serving. |
 | P4, consolidação | #1988, #1990, #2001, #1973 | Reconciliar o que foi aproveitado e os requisitos superados após os dois aceites. Preservar a evidência histórica do FULL. Avaliar cada componente pelo uso efetivo. |
+
+## Primeira tentativa P1
+
+A tentativa 47265243398/1 em `0397adc12` terminou com `measured=false`. O artefato 15808692248 preserva o corte 1 da ordem A com 4.915 versões e igualdade das contagens por par com a referência. Houve zero falsos aceites em 4.176 aceites por fonte. O denominador de recall intergestores foi zero. O corte 2 parou na validação de códigos do instrumento, e as ordens B e C foram puladas. Consumo da tentativa de 470 s e saldo da série de 19h53min43s.
+
+O scorer congelado admite `motivo=NULL` para uma decisão bruta `RESOLVIDO`. O teste dirigido reproduziu a recusa `INCREMENTAL_ORDER_DECISION_REASON_CODE` nesse caso. O histograma usa a categoria explícita `RESOLVIDO_SEM_MOTIVO_RAW`. O digest da decisão conserva o NULL original, e o motivo de publicação continua obrigatório. A repetição depende da admissão de nova master.
