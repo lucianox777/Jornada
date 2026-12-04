@@ -405,7 +405,8 @@ internal sealed partial class SqlProcessorRepository
         CancellationToken ct)
     {
         var source = await EnsureRecordOriginAsync(connection, tx, batch, fact.CodigoRegistroOrigem, ct);
-        var latest = await GetLatestRecordVersionAsync(connection, tx, source.RegistroOrigemId, ct);
+        var chronology = await ReadFactChronologyAsync(connection, tx, source.RegistroOrigemId, batch, fact, ct);
+        var latest = chronology.Current;
 
         FactVersionGovernanceDecision governance;
         var proposedGovernance = new FactVersionGovernanceSnapshot(
@@ -465,14 +466,14 @@ internal sealed partial class SqlProcessorRepository
                     return;
                 }
 
-                if (latest.Operacao == RegistroOperacao.EXCLUSAO)
+                if (latest.Operacao == RegistroOperacao.EXCLUSAO && chronology.BecomesCurrent)
                 {
                     if (fact.Operacao != RegistroOperacao.INCLUSAO)
                         throw new InvalidDataException($"Registro {fact.CodigoRegistroOrigem} está excluído; somente INCLUSAO pode reabri-lo.");
                 }
                 else
                 {
-                    if (fact.Operacao == RegistroOperacao.INCLUSAO)
+                    if (fact.Operacao == RegistroOperacao.INCLUSAO && chronology.BecomesCurrent)
                         throw new InvalidDataException($"Registro {fact.CodigoRegistroOrigem} já existe; use ALTERACAO, RETIFICACAO ou EXCLUSAO.");
                     if (sameContent && fact.Operacao != RegistroOperacao.EXCLUSAO)
                         throw new InvalidDataException($"Registro {fact.CodigoRegistroOrigem} não mudou de conteúdo; {fact.Operacao} sem alteração de valores não cria nova versão.");
@@ -480,7 +481,7 @@ internal sealed partial class SqlProcessorRepository
             }
         }
 
-        var internalVersion = (latest?.VersaoInterna ?? 0) + 1;
+        var internalVersion = checked(chronology.LastAllocated + 1);
         var processingResult = governance.HasRetificationConflict ? "VERSIONADO"
             : latest is null ? "INCLUIDO"
             : latest.Operacao == RegistroOperacao.EXCLUSAO && fact.Operacao == RegistroOperacao.INCLUSAO ? "REABERTO"
@@ -542,7 +543,8 @@ internal sealed partial class SqlProcessorRepository
 
         if (fact.Operacao == RegistroOperacao.EXCLUSAO)
         {
-            await MarkFactExcludedAsync(connection, tx, source.RegistroOrigemId, batch.Natureza!.Value, ct);
+            if (chronology.BecomesCurrent)
+                await MarkFactExcludedAsync(connection, tx, source.RegistroOrigemId, batch.Natureza!.Value, ct);
             await TouchRecordOriginAsync(connection, tx, source.RegistroOrigemId, batch.DataReferencia, ct);
             await RecordProcessedItemAsync(connection, tx, batch, "REGISTRO", null, source.RegistroOrigemId,
                 fact.CodigoRegistroOrigem, processingResult, internalVersion, fact.ConteudoHash, ct);
@@ -582,9 +584,9 @@ internal sealed partial class SqlProcessorRepository
         // Ocorrência factual e atribuição canônica são dimensões independentes.
         // Alerta de duplicação é não destrutivo; apenas conflito de retificação bloqueia publicação.
         if (batch.Natureza == IntegrationNature.BENEFICIO)
-            await MaterializeBenefitGrantedAsync(connection, tx, batch, person, source.RegistroOrigemId, internalVersion, recordObservationId, fact, evaluation, ct);
+            await MaterializeBenefitGrantedAsync(connection, tx, batch, person, source.RegistroOrigemId, internalVersion, recordObservationId, fact, evaluation, chronology.BecomesCurrent, ct);
         else
-            await MaterializeServiceProvidedAsync(connection, tx, batch, person, source.RegistroOrigemId, internalVersion, recordObservationId, fact, evaluation, ct);
+            await MaterializeServiceProvidedAsync(connection, tx, batch, person, source.RegistroOrigemId, internalVersion, recordObservationId, fact, evaluation, chronology.BecomesCurrent, ct);
     }
 
     private static string ToAssignmentState(ResolutionStatus status) => status switch
@@ -934,37 +936,73 @@ internal sealed partial class SqlProcessorRepository
         return Convert.ToInt32(await command.ExecuteScalarAsync(ct), System.Globalization.CultureInfo.InvariantCulture);
     }
 
-    private static async Task<RecordVersionState?> GetLatestRecordVersionAsync(
-        SqlConnection connection, SqlTransaction tx, long registroOrigemId, CancellationToken ct)
+    private sealed record FactChronology(RecordVersionState? Current, int LastAllocated, bool BecomesCurrent);
+
+    private static async Task<FactChronology> ReadFactChronologyAsync(
+        SqlConnection connection, SqlTransaction tx, long origin, ReservedBatch batch, ParsedFact fact, CancellationToken ct)
     {
+        // The origin lock is held throughout allocation, materialization and the receipt.
+        // Silver also contains conflicts retained under RN-CT-12. They consume a version
+        // number but never become an analytically published revision.
         await using var command = connection.CreateCommand();
         command.Transaction = tx;
         command.CommandText = """
-            SELECT TOP(1)
+            SELECT COALESCE(MAX(versao_interna),0) FROM silver.registro_observacao WITH (UPDLOCK,HOLDLOCK)
+            WHERE registro_origem_id=@origin;
+            SELECT recebido_em,ordinal_admissao FROM ingestao.v_admissao_cadastral WHERE entrega_id=@delivery;
+
+            SELECT TOP(1) WITH TIES
                 ro.registro_observacao_id,ro.versao_interna,ro.conteudo_hash,ro.operacao,
                 ro.natureza,ro.tipo_registro_id,po.pessoa_origem_id,vc.pessoa_uuid,
-                ro.data_inicio_concessao,ro.data_hora_servico
+                ro.data_inicio_concessao,ro.data_hora_servico,event_time.fact_date,COALESCE(a.recebido_em,e.recebido_em),a.ordinal_admissao
             FROM silver.registro_observacao ro WITH (UPDLOCK,HOLDLOCK)
+            JOIN ingestao.lote l ON l.lote_id=ro.lote_id
+            JOIN ingestao.entrega e ON e.entrega_id=l.entrega_id
+            LEFT JOIN ingestao.v_admissao_cadastral a ON a.entrega_id=l.entrega_id
             JOIN silver.pessoa_observacao po ON po.pessoa_observacao_id=ro.pessoa_observacao_id
             LEFT JOIN identidade.v_vinculo_corrente vc ON vc.pessoa_observacao_id=po.pessoa_observacao_id
-            WHERE ro.registro_origem_id=@origem
-            ORDER BY ro.versao_interna DESC;
+            CROSS APPLY(VALUES(COALESCE(ro.data_hora_servico,
+                CONVERT(datetimeoffset(7),COALESCE(ro.data_evento_concessao,ro.data_inicio_concessao))))) event_time(fact_date)
+            WHERE ro.registro_origem_id=@origin
+              AND (EXISTS(SELECT 1 FROM serving.registro_integrado s WHERE s.registro_observacao_id=ro.registro_observacao_id)
+                OR (ro.operacao='EXCLUSAO' AND NOT EXISTS(SELECT 1 FROM qualidade.divergencia_gestor d
+                    WHERE d.registro_observacao_id=ro.registro_observacao_id AND d.tipo='CONFLITO_RETIFICACAO')))
+            ORDER BY CASE WHEN event_time.fact_date IS NULL THEN 0 ELSE 1 END, event_time.fact_date DESC,COALESCE(a.recebido_em,e.recebido_em) DESC,a.ordinal_admissao DESC;
             """;
-        command.Parameters.AddWithValue("@origem", registroOrigemId);
+        command.Parameters.AddWithValue("@origin", origin);
+        command.Parameters.AddWithValue("@delivery", batch.EntregaId);
         await using var reader = await command.ExecuteReaderAsync(ct);
-        return await reader.ReadAsync(ct)
-            ? new RecordVersionState(
-                reader.GetInt64(0),
-                reader.GetInt32(1),
-                reader.GetString(2),
-                Enum.Parse<RegistroOperacao>(reader.GetString(3), false),
-                Enum.Parse<IntegrationNature>(reader.GetString(4), false),
-                reader.GetInt64(5),
-                reader.IsDBNull(6) ? null : reader.GetInt64(6),
-                reader.IsDBNull(7) ? null : reader.GetGuid(7),
-                reader.IsDBNull(8) ? null : DateOnly.FromDateTime(reader.GetDateTime(8)),
-                reader.IsDBNull(9) ? null : reader.GetDateTimeOffset(9))
-            : null;
+        await reader.ReadAsync(ct);
+        var allocated = reader.GetInt32(0);
+        await reader.NextResultAsync(ct);
+        if (!await reader.ReadAsync(ct)) throw new InvalidOperationException("D6_ADMISSAO_AUSENTE");
+        var received = reader.GetDateTimeOffset(0);
+        long? ordinal = reader.IsDBNull(1) ? null : reader.GetInt64(1);
+        await reader.NextResultAsync(ct);
+        if (!await reader.ReadAsync(ct)) return new FactChronology(null, allocated, true);
+
+        var latest = new RecordVersionState(
+            reader.GetInt64(0), reader.GetInt32(1), reader.GetString(2), Enum.Parse<RegistroOperacao>(reader.GetString(3)),
+            Enum.Parse<IntegrationNature>(reader.GetString(4)), reader.GetInt64(5),
+            reader.IsDBNull(6) ? null : reader.GetInt64(6), reader.IsDBNull(7) ? null : reader.GetGuid(7),
+            reader.IsDBNull(8) ? null : DateOnly.FromDateTime(reader.GetDateTime(8)),
+            reader.IsDBNull(9) ? null : reader.GetDateTimeOffset(9));
+        var proposed = fact.DataHoraServico ?? (fact.DataEventoConcessao ?? fact.DataInicioConcessao) switch
+        {
+            DateOnly date => new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
+            null => throw new InvalidDataException("D6_DATA_FACTUAL_AUSENTE")
+        };
+        if (reader.IsDBNull(10)) throw new InvalidOperationException("D6_DATA_FACTUAL_LEGADA_AUSENTE");
+        var order = proposed.CompareTo(reader.GetDateTimeOffset(10));
+        if (order == 0) order = received.CompareTo(reader.GetDateTimeOffset(11));
+        if (order == 0)
+        {
+            if (ordinal.HasValue && !reader.IsDBNull(12)) order = ordinal.Value.CompareTo(reader.GetInt64(12));
+            if (order == 0 && (latest.Operacao != fact.Operacao || latest.ConteudoHash != fact.ConteudoHash))
+                throw new InvalidOperationException("D6_ORDEM_ADMISSAO_INDETERMINADA");
+        }
+        if (await reader.ReadAsync(ct)) throw new InvalidOperationException("D6_VIGENCIA_LEGADA_INDETERMINADA");
+        return new FactChronology(latest, allocated, order >= 0);
     }
 
     private sealed record PersonVersionState(long ObservationId, int VersaoInterna, string ConteudoHash);

@@ -1659,6 +1659,66 @@ public sealed class ProcessorRepositoryTests
     }
 
     [Test]
+    public async Task Fact_date_orders_current_benefit_and_preserves_late_movements()
+    {
+        var cs = RequireIntegrationConnection();
+        await PrepareDatabaseAsync(cs);
+        var repository = CreateRepository(cs);
+        var code = "D6-" + Guid.NewGuid().ToString("N");
+        var start = new DateOnly(2026, 1, 1);
+        var stamp = new DateTimeOffset(2026, 3, 1, 10, 0, 0, TimeSpan.Zero);
+        Guid? template = null;
+        await using var db = new SqlConnection(cs);
+        await db.OpenAsync();
+        var arrivals = new (int Day, RegistroOperacao Operation, int? ExpectedCurrent)[]
+        {
+            (10, RegistroOperacao.INCLUSAO, 1), (20, RegistroOperacao.ALTERACAO, 2),
+            (15, RegistroOperacao.ALTERACAO, 2), (20, RegistroOperacao.RETIFICACAO, 4),
+            (12, RegistroOperacao.EXCLUSAO, 4), (25, RegistroOperacao.EXCLUSAO, null),
+            (18, RegistroOperacao.ALTERACAO, null), (26, RegistroOperacao.INCLUSAO, 8)
+        };
+        for (var i = 0; i < arrivals.Length; i++)
+        {
+            var (day, operation, expectedCurrent) = arrivals[i];
+            var at = stamp.AddDays(i);
+            var id = await CreatePendingFactualBatchCloneAsync(cs,code,at,isolatedSystem:template is null,templateDelivery:template);
+            template ??= id;
+            var batch = await repository.ReserveNextAsync(code,TimeSpan.FromMinutes(2),id,default)
+                ?? throw new InvalidOperationException("D6_LOTE_INDISPONIVEL");
+            var person = new ParsedPerson(at,code,code,new string("abcdef12"[i],64),null,null,"SEM_CPF",
+                "Pessoa Sintetica",new DateOnly(1982,4,10),"Filiacao " + i,[],[]);
+            var fact = new ParsedFact(code,code,operation,new string((char)('0'+i),64),start,null,start.AddDays(day-1),
+                null,null,null,"VIGENTE",null,null,10+i,null,null);
+            var manifest = new IngestionPackageManifest(2,batch.PessoaSchemaVersao,batch.CodigoSistemaOrigem,
+                batch.Natureza,batch.CodigoTipo,batch.TipoVersao,at);
+            await repository.PersistValidatedAsync(batch,new ParsedPackage(manifest,[person],[fact]),default);
+            using var query = db.CreateCommand();
+            query.CommandText = """
+                SELECT
+                    (SELECT MAX(versao_interna) FROM gold.beneficio_concedido WHERE codigo_registro_origem=@code AND status_analitico='VIGENTE'),
+                    (SELECT MAX(versao_interna) FROM serving.registro_integrado WHERE codigo_registro_origem=@code AND status_analitico='VIGENTE'),
+                    (SELECT COUNT(*) FROM silver.registro_observacao ro JOIN silver.pessoa_observacao p
+                        ON p.pessoa_observacao_id=ro.pessoa_observacao_id AND p.lote_id=ro.lote_id
+                     WHERE ro.codigo_registro_origem=@code AND ro.data_evento_concessao=@date AND ro.lote_id=@lot),
+                    (SELECT g.status_analitico FROM gold.beneficio_concedido g JOIN serving.registro_integrado s
+                        ON s.registro_observacao_id=g.registro_observacao_id AND s.status_analitico=g.status_analitico
+                     WHERE g.codigo_registro_origem=@code AND g.versao_interna=@version);
+                """;
+            query.Parameters.AddWithValue("@code",code);
+            query.Parameters.AddWithValue("@version",i+1);
+            query.Parameters.AddWithValue("@lot",batch.LoteId);
+            query.Parameters.AddWithValue("@date",start.AddDays(day-1).ToDateTime(TimeOnly.MinValue));
+            await using var rows = await query.ExecuteReaderAsync();
+            Assert.That(await rows.ReadAsync(),Is.True);
+            Assert.That(rows.IsDBNull(0) ? (int?)null : rows.GetInt32(0),Is.EqualTo(expectedCurrent),$"Gold, arrival {i+1}");
+            Assert.That(rows.IsDBNull(1) ? (int?)null : rows.GetInt32(1),Is.EqualTo(expectedCurrent),$"Serving, arrival {i+1}");
+            Assert.That(rows.GetInt32(2),Is.EqualTo(1),"Factual date and original observation");
+            if (operation != RegistroOperacao.EXCLUSAO)
+                Assert.That(rows.GetString(3),Is.EqualTo(expectedCurrent==i+1 ? "VIGENTE" : "HISTORICO"));
+        }
+    }
+
+    [Test]
     public async Task Late_CPF_assigns_prior_movements_without_scoring_historical_observations()
     {
         var cs = RequireIntegrationConnection();

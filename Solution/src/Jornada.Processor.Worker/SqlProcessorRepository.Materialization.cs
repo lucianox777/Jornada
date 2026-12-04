@@ -9,10 +9,11 @@ internal sealed partial class SqlProcessorRepository
 {
     private static async Task MaterializeBenefitGrantedAsync(
         SqlConnection connection, SqlTransaction tx, ReservedBatch batch, ProcessedPerson person,
-        long registroOrigemId, int versaoInterna, long recordId, ParsedFact fact, RegistryQcEvaluation? evaluation, CancellationToken ct)
+        long registroOrigemId, int versaoInterna, long recordId, ParsedFact fact, RegistryQcEvaluation? evaluation, bool becomesCurrent, CancellationToken ct)
     {
         var versionedAt = DateTimeOffset.UtcNow;
-        await TransitionPreviousVersionAsync(connection, tx, IntegrationNature.BENEFICIO, registroOrigemId, fact.Operacao, versionedAt, ct);
+        if (becomesCurrent)
+            await TransitionPreviousVersionAsync(connection, tx, IntegrationNature.BENEFICIO, registroOrigemId, fact.Operacao, versionedAt, ct);
 
         await using (var gold = connection.CreateCommand())
         {
@@ -23,11 +24,11 @@ internal sealed partial class SqlProcessorRepository
                     pessoa_origem_id,sistema_origem_id,codigo_pessoa_origem,cpf_declarado,cpf_ausente_motivo,pessoa_uuid,estado_atribuicao_identidade,gestor_id,tipo_registro_id,tipo_registro_versao_id,entrega_id,
                     data_inicio_concessao,data_fim_concessao,data_evento_concessao,situacao_vigencia,situacao_vigencia_desde,motivo_encerramento,referencia_territorial_observacao_id,natureza_referencia_territorial,subprefeitura_referencia_id,distrito_referencia_id,valor_concedido,quantidade,unidade,
                     source_as_of,qc_resultado,qc_especifico_implementado,vigencia_versao_inicio,vigencia_versao_fim)
-                VALUES(@registro,@registro_origem,@codigo_registro,@versao_interna,@operacao,'VIGENTE',
+                VALUES(@registro,@registro_origem,@codigo_registro,@versao_interna,@operacao,@analytic_status,
                        @pessoa_origem,@sistema_origem,@codigo_pessoa,@cpf_declarado,@cpf_ausente,@uuid,@estado_atribuicao,@gestor,@tipo,@tipo_versao,@entrega,@data_inicio_concessao,@data_fim_concessao,@data_evento_concessao,@situacao_vigencia,@situacao_vigencia_desde,@motivo_encerramento,@referencia_territorial,@natureza_referencia,@subprefeitura,@distrito,
-                       @valor_concedido,@quantidade,@unidade,@source,@qc,@qc_impl,@vigencia_inicio,NULL);
+                       @valor_concedido,@quantidade,@unidade,@source,@qc,@qc_impl,@vigencia_inicio,@vigencia_fim);
                 """;
-            AddBenefitGrantedParameters(gold, batch, person, registroOrigemId, versaoInterna, recordId, fact, evaluation, versionedAt);
+            AddBenefitGrantedParameters(gold, batch, person, registroOrigemId, versaoInterna, recordId, fact, evaluation, versionedAt, becomesCurrent);
             await gold.ExecuteNonQueryAsync(ct);
         }
 
@@ -39,20 +40,21 @@ internal sealed partial class SqlProcessorRepository
                 pessoa_origem_id,sistema_origem_id,codigo_pessoa_origem,cpf_declarado,cpf_ausente_motivo,pessoa_uuid,estado_atribuicao_identidade,gestor_id,natureza,tipo_registro_id,tipo_registro_versao_id,entrega_id,entrega_completa,
                 data_inicio_concessao,data_fim_concessao,data_evento_concessao,situacao_vigencia,situacao_vigencia_desde,motivo_encerramento,referencia_territorial_observacao_id,natureza_referencia_territorial,subprefeitura_referencia_id,distrito_referencia_id,valor_concedido,quantidade,unidade,
                 source_as_of,qc_resultado,qc_especifico_implementado,vigencia_versao_inicio,vigencia_versao_fim)
-            VALUES(@registro,@registro_origem,@codigo_registro,@versao_interna,@operacao,'VIGENTE',
+            VALUES(@registro,@registro_origem,@codigo_registro,@versao_interna,@operacao,@analytic_status,
                    @pessoa_origem,@sistema_origem,@codigo_pessoa,@cpf_declarado,@cpf_ausente,@uuid,@estado_atribuicao,@gestor,'BENEFICIO',@tipo,@tipo_versao,@entrega,0,@data_inicio_concessao,@data_fim_concessao,@data_evento_concessao,@situacao_vigencia,@situacao_vigencia_desde,@motivo_encerramento,@referencia_territorial,@natureza_referencia,@subprefeitura,@distrito,
-                   @valor_concedido,@quantidade,@unidade,@source,@qc,@qc_impl,@vigencia_inicio,NULL);
+                   @valor_concedido,@quantidade,@unidade,@source,@qc,@qc_impl,@vigencia_inicio,@vigencia_fim);
             """;
-        AddBenefitGrantedParameters(serving, batch, person, registroOrigemId, versaoInterna, recordId, fact, evaluation, versionedAt);
+        AddBenefitGrantedParameters(serving, batch, person, registroOrigemId, versaoInterna, recordId, fact, evaluation, versionedAt, becomesCurrent);
         await serving.ExecuteNonQueryAsync(ct);
     }
 
     private static async Task MaterializeServiceProvidedAsync(
         SqlConnection connection, SqlTransaction tx, ReservedBatch batch, ProcessedPerson person,
-        long registroOrigemId, int versaoInterna, long recordId, ParsedFact fact, RegistryQcEvaluation? evaluation, CancellationToken ct)
+        long registroOrigemId, int versaoInterna, long recordId, ParsedFact fact, RegistryQcEvaluation? evaluation, bool becomesCurrent, CancellationToken ct)
     {
         var versionedAt = DateTimeOffset.UtcNow;
-        await TransitionPreviousVersionAsync(connection, tx, IntegrationNature.SERVICO, registroOrigemId, fact.Operacao, versionedAt, ct);
+        if (becomesCurrent)
+            await TransitionPreviousVersionAsync(connection, tx, IntegrationNature.SERVICO, registroOrigemId, fact.Operacao, versionedAt, ct);
 
         await using (var gold = connection.CreateCommand())
         {
@@ -63,11 +65,11 @@ internal sealed partial class SqlProcessorRepository
                     pessoa_origem_id,sistema_origem_id,codigo_pessoa_origem,cpf_declarado,cpf_ausente_motivo,pessoa_uuid,estado_atribuicao_identidade,gestor_id,tipo_registro_id,tipo_registro_versao_id,entrega_id,
                     data_hora_servico,unidade_servico,situacao,referencia_territorial_observacao_id,natureza_referencia_territorial,subprefeitura_referencia_id,distrito_referencia_id,source_as_of,
                     vigencia_versao_inicio,vigencia_versao_fim)
-                VALUES(@registro,@registro_origem,@codigo_registro,@versao_interna,@operacao,'VIGENTE',
+                VALUES(@registro,@registro_origem,@codigo_registro,@versao_interna,@operacao,@analytic_status,
                        @pessoa_origem,@sistema_origem,@codigo_pessoa,@cpf_declarado,@cpf_ausente,@uuid,@estado_atribuicao,@gestor,@tipo,@tipo_versao,@entrega,@data_hora,@unidade_servico,@situacao,@referencia_territorial,@natureza_referencia,@subprefeitura,@distrito,@source,
-                       @vigencia_inicio,NULL);
+                       @vigencia_inicio,@vigencia_fim);
                 """;
-            AddServiceProvidedParameters(gold, batch, person, registroOrigemId, versaoInterna, recordId, fact, versionedAt);
+            AddServiceProvidedParameters(gold, batch, person, registroOrigemId, versaoInterna, recordId, fact, versionedAt, becomesCurrent);
             await gold.ExecuteNonQueryAsync(ct);
         }
 
@@ -79,11 +81,11 @@ internal sealed partial class SqlProcessorRepository
                 pessoa_origem_id,sistema_origem_id,codigo_pessoa_origem,cpf_declarado,cpf_ausente_motivo,pessoa_uuid,estado_atribuicao_identidade,gestor_id,natureza,tipo_registro_id,tipo_registro_versao_id,entrega_id,entrega_completa,
                 data_hora_servico,unidade_servico,situacao,referencia_territorial_observacao_id,natureza_referencia_territorial,subprefeitura_referencia_id,distrito_referencia_id,source_as_of,qc_resultado,qc_especifico_implementado,
                 vigencia_versao_inicio,vigencia_versao_fim)
-            VALUES(@registro,@registro_origem,@codigo_registro,@versao_interna,@operacao,'VIGENTE',
+            VALUES(@registro,@registro_origem,@codigo_registro,@versao_interna,@operacao,@analytic_status,
                    @pessoa_origem,@sistema_origem,@codigo_pessoa,@cpf_declarado,@cpf_ausente,@uuid,@estado_atribuicao,@gestor,'SERVICO',@tipo,@tipo_versao,@entrega,0,@data_hora,@unidade_servico,@situacao,@referencia_territorial,@natureza_referencia,@subprefeitura,@distrito,@source,@qc,@qc_impl,
-                   @vigencia_inicio,NULL);
+                   @vigencia_inicio,@vigencia_fim);
             """;
-        AddServiceProvidedParameters(serving, batch, person, registroOrigemId, versaoInterna, recordId, fact, versionedAt);
+        AddServiceProvidedParameters(serving, batch, person, registroOrigemId, versaoInterna, recordId, fact, versionedAt, becomesCurrent);
         AddNullable(serving, "@qc", SqlDbType.NVarChar, 30, evaluation?.Resultado);
         serving.Parameters.AddWithValue("@qc_impl", string.Equals(batch.QcStatus, "IMPLEMENTADO", StringComparison.OrdinalIgnoreCase));
         await serving.ExecuteNonQueryAsync(ct);
@@ -142,7 +144,7 @@ internal sealed partial class SqlProcessorRepository
 
     private static void AddCommonVersionParameters(
         SqlCommand command, ReservedBatch batch, ProcessedPerson person,
-        long registroOrigemId, int versaoInterna, long recordId, ParsedFact fact, DateTimeOffset versionedAt)
+        long registroOrigemId, int versaoInterna, long recordId, ParsedFact fact, DateTimeOffset versionedAt, bool becomesCurrent)
     {
         command.Parameters.AddWithValue("@registro", recordId);
         command.Parameters.AddWithValue("@registro_origem", registroOrigemId);
@@ -166,13 +168,16 @@ internal sealed partial class SqlProcessorRepository
         command.Parameters.Add(new SqlParameter("@distrito", SqlDbType.BigInt) { Value = (object?)person.DistritoId ?? DBNull.Value });
         command.Parameters.AddWithValue("@source", batch.DataReferencia);
         command.Parameters.AddWithValue("@vigencia_inicio", versionedAt);
+        command.Parameters.AddWithValue("@analytic_status", becomesCurrent ? "VIGENTE" : "HISTORICO");
+        // A late revision was never current during any processing-time interval.
+        AddNullableDto(command, "@vigencia_fim", becomesCurrent ? null : versionedAt);
     }
 
     private static void AddBenefitGrantedParameters(
         SqlCommand command, ReservedBatch batch, ProcessedPerson person,
-        long registroOrigemId, int versaoInterna, long recordId, ParsedFact fact, RegistryQcEvaluation? evaluation, DateTimeOffset versionedAt)
+        long registroOrigemId, int versaoInterna, long recordId, ParsedFact fact, RegistryQcEvaluation? evaluation, DateTimeOffset versionedAt, bool becomesCurrent)
     {
-        AddCommonVersionParameters(command, batch, person, registroOrigemId, versaoInterna, recordId, fact, versionedAt);
+        AddCommonVersionParameters(command, batch, person, registroOrigemId, versaoInterna, recordId, fact, versionedAt, becomesCurrent);
         AddNullableDate(command, "@data_inicio_concessao", fact.DataInicioConcessao);
         AddNullableDate(command, "@data_fim_concessao", fact.DataFimConcessao);
         AddNullableDate(command, "@data_evento_concessao", fact.DataEventoConcessao);
@@ -188,9 +193,9 @@ internal sealed partial class SqlProcessorRepository
 
     private static void AddServiceProvidedParameters(
         SqlCommand command, ReservedBatch batch, ProcessedPerson person,
-        long registroOrigemId, int versaoInterna, long recordId, ParsedFact fact, DateTimeOffset versionedAt)
+        long registroOrigemId, int versaoInterna, long recordId, ParsedFact fact, DateTimeOffset versionedAt, bool becomesCurrent)
     {
-        AddCommonVersionParameters(command, batch, person, registroOrigemId, versaoInterna, recordId, fact, versionedAt);
+        AddCommonVersionParameters(command, batch, person, registroOrigemId, versaoInterna, recordId, fact, versionedAt, becomesCurrent);
         AddNullableDto(command, "@data_hora", fact.DataHoraServico);
         AddNullable(command, "@unidade_servico", SqlDbType.NVarChar, 200, fact.UnidadeServico);
         AddNullable(command, "@situacao", SqlDbType.NVarChar, 80, fact.Situacao);
