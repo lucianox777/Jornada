@@ -401,6 +401,16 @@ jobs:
             [[ "$JORNADA_V9_E2E_PRIVATE_ROOT" == "$RUNNER_TEMP"/winner38.???????? ]]
             rm -rf -- "$JORNADA_V9_E2E_PRIVATE_ROOT"
           fi
+          # The sanitized aggregate has already been uploaded and the private directory removed.
+          if [[ "${{ inputs.incremental_10k_orders && !inputs.incremental_order_a_diagnostic && steps.order_summary.outcome == 'success' }}" == "true" ]]; then
+          python3 - <<'PYTHON'
+          import json, os
+          from pathlib import Path
+          receipt = json.loads((Path(os.environ["RUNNER_TEMP"]) / "v9-incremental-orders.json").read_bytes())
+          if receipt.get("measured") is not True or receipt.get("historicalPairParity") is not True:
+              raise SystemExit("INCREMENTAL_P1_PAIR_REFERENCE_FAILED")
+          PYTHON
+          fi
       - name: Avaliar evidências dos dois marcos
         if: always() && !inputs.incremental_1k && !inputs.incremental_10k_orders && steps.checkout.outcome == 'success'
         env:

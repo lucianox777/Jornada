@@ -1,3 +1,5 @@
+> **PO, 04/12/2026.** [Mandato V9 incremental até os aceites E2E e a escala](Decisao_GOV_V9_Mandato_Incremental_E2E_20261204.md). D1–D7, régua por fonte e por par, gates, classes de mudança e ordem P1–P6 substituem os planos anteriores nos pontos de conflito. Orçamento inicial disponível de 20h01min33s. O complemento fixa o ordinal da fila no empate de admissão e a paridade v1/v2 dos demais campos do corpus antes de aproveitar a #1941.
+
 > **PO, 03/12.** Antes das três ordens 10k, o perfil sintético local do corte completo fundamenta a previsão e o tratamento das fases superlineares. [Decisão e precedência](Decisao_GOV_V9_Regime_Incremental_20261201.md#perfil-local-do-corte-inteiro-antes-das-ordens-abc).
 
 > **PO, 03/12.** [Recomposição Gold por UUID e diagnóstico SQL da cabeça](Decisao_GOV_V9_Regime_Incremental_20261201.md#recomposição-escalar-gold-e-diagnóstico-da-cabeça-da-fila). O reinício no 1k exige runtime e schema admitidos. Mantidos os limites e os critérios.

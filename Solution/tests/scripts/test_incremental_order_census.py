@@ -67,6 +67,12 @@ class IncrementalOrdersTests(unittest.TestCase):
                             q=dict(people=10000,versions=23204,tp=8,fp=1,fn=2,predictedPairs=9,truePairs=10,
                                    fusedGold=1, fusedBases=2, splitBases=1,resolved=1000)
                             cut=dict(**package,ordinal=ordinal,quality=q,http=cost,processor=cost,linkage=cost)
+                            cut["individual"]=dict(historicalPairParity=False)
+                            traces = [dict(base=key, versions=1, protected=0, references=1, fused=True,
+                                           reasons={}, retrieval={}, intervals={}, mechanisms={}, scores={})
+                                      for key in ("private1","private2")]
+                            (folder/f"fusion-private-{ordinal}.jsonl").write_text(
+                                "".join(json.dumps(row)+"\n" for row in traces))
                             if fault=="metrics" and order=="A" and ordinal==3:cut["linkage"]={**cost,"samples":0}
                             cuts.append(cut)
                             if fault!="partial" or order!="C" or ordinal<=2:
@@ -86,6 +92,8 @@ class IncrementalOrdersTests(unittest.TestCase):
                         self.assertEqual(receipt["measured"],fault=="none")
                         if fault=="none":
                             self.assertEqual(len(receipt["comparisons"]),6)
+                            self.assertFalse(receipt["historicalPairParity"])
+                            self.assertEqual(len(receipt["fusionContrast"]),24)
                         else:
                             self.assertEqual(len(receipt["rounds"][2]["cuts"]),2)
                             self.assertEqual(receipt["comparisons"],[])
