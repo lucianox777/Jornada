@@ -250,6 +250,7 @@ jobs:
           LinkageReplay__CaptureBronzeSources: 'false'
           Linkage__V9DevDeliveryQueue: 'true'
       - name: Executar sequência incremental 1k em base limpa 2
+        id: incremental_second_round
         if: success() && inputs.incremental_1k && steps.custody.outcome == 'success'
         uses: ./.github/actions/v9-dev-full-1k
         with:
@@ -269,6 +270,8 @@ jobs:
       - name: Comparar os oito cortes e publicar o recibo de reprodutibilidade
         id: repeat_comparison
         if: success() && inputs.incremental_1k
+        env:
+          P3_SECOND_ROUND_OUTCOME: ${{ steps.incremental_second_round.outcome }}
         run: python3 Solution/scripts/v9-incremental-repeat.py compare
       - name: Publicar recibo da repetição 1k
         if: always() && inputs.incremental_1k && (steps.repeat_comparison.outcome == 'success' || steps.repeat_comparison.outcome == 'failure')

@@ -288,19 +288,25 @@ def measure(root):
             for row in rows[dataset]:
                 for field in fields:
                     del row[field]
-        cuts.append({"ordinal":ordinal,"wave":wave,"manager":manager,"zipSha256":item["zipSha256"],
+        serving_facts = [r for r in rows["facts"] if r["entrega_completa"] is not None]
+        with_uuid = sum(r["servingUuid"] is not None for r in serving_facts)
+        cuts.append({"factualAttribution": {"silver":len(rows["facts"]), "serving":len(serving_facts),
+                                            "withUuid":with_uuid, "withoutUuid":len(serving_facts)-with_uuid},
+                     "ordinal":ordinal,"wave":wave,"manager":manager,"zipSha256":item["zipSha256"],
                      "sourcesSha256":item["sourceSetSha256Utf16le"],"state":canonical(rows),"publicationProof":proof,
                      "elapsedSeconds":round(time.monotonic()-started,3)})
     http.ingest(fixture,attempt,after_delivery=published,manager_order=sorted(http.MANAGERS),receipt_dir=dest)
     require(len(cuts)==8, "INCREMENTAL_CUT_COUNT")
     result = {"attempt":str(attempt),"plan":plan,"cuts":cuts}
-    if functional:
-        from incremental_factual_apis import verify
-        with gzip.open(dest/"private-cut-8.json.gz","rt",encoding="utf-8") as stream:
-            rows = json.load(stream)["rows"]
-        result["factualApis"] = verify(fixture,dest,attempt,http,rows)
-        result["progressiveStates"] = http.get_json(fixture/"progressive-state-receipt.json")
-    write(dest/"cuts.json",result)
+    try:
+        if functional:
+            from incremental_factual_apis import verify
+            with gzip.open(dest/"private-cut-8.json.gz","rt",encoding="utf-8") as stream:
+                rows = json.load(stream)["rows"]
+            result["factualApis"] = verify(fixture,dest,attempt,http,rows)
+            result["progressiveStates"] = http.get_json(fixture/"progressive-state-receipt.json")
+    finally:
+        write(dest/"cuts.json",result)
 
 
 def compare(root):
@@ -344,10 +350,20 @@ def compare(root):
     receipt.update(diagnosticComplete=True, diagnosticCuts=comparisons)
     if not diagnostic_only:
         from incremental_factual_apis import functional_receipt
-        receipt["functional1k"] = functional_receipt(b,http.get_json(root/"round-2"/"apoio-tipo.json"),
-                                                     os.environ["GITHUB_SHA"],receipt["run"],receipt["attempt"])
         divergent = [cut["cut"] for cut in comparisons if not cut["equivalent"]]
-        receipt.update(acceptanceEvaluated=True, reproducible=not divergent, divergentCuts=divergent)
+        receipt.update(acceptanceEvaluated=False, p3Passed=False, reproducible=not divergent, divergentCuts=divergent)
+        try:
+            functional = functional_receipt(b,http.get_json(root/"round-2"/"apoio-tipo.json"),
+                                                         os.environ["GITHUB_SHA"],receipt["run"],receipt["attempt"])
+            require(os.environ["P3_SECOND_ROUND_OUTCOME"] == "success", "INCREMENTAL_ROUND_FAILED")
+            receipt["functional1k"] = functional
+        except (ValueError, OSError, TypeError, KeyError) as exc:
+            receipt["functionalStatus"] = "FAIL"
+            receipt["reason"] = ("FACT_ATTRIBUTION_CLASSES_MISSING" if str(exc)=="FACT_ATTRIBUTION_CLASSES_MISSING"
+                                 else "INCREMENTAL_FUNCTIONAL_PROOF_INCOMPLETE")
+            write(report_path,receipt)
+            raise ValueError(receipt["reason"]) from None
+        receipt.update(acceptanceEvaluated=True, functionalStatus="PASS", p3Passed=not divergent)
     write(report_path, receipt)
     if not diagnostic_only:
         require(receipt["reproducible"], "INCREMENTAL_SEMANTIC_DIVERGENCE")

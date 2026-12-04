@@ -278,6 +278,10 @@ def date_value(value):
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
+class MissingAttributionClass(ValueError):
+    """All factual payloads reconciled but the final cut lacks one required class."""
+
+
 def verify(root, attempt):
     facts = checked_facts(root)
     census = HTTP.get_json(root / "sql-census.json")
@@ -375,8 +379,8 @@ def verify(root, attempt):
         row_id = sql(f"SELECT CONVERT(varchar(32),{idcol}) FROM {gold} WHERE codigo_registro_origem=N'{record}';")
         require(row_id.isdecimal(), "FACT_GOLD_ID_INVALID")
         groups.setdefault((manager, code, destination), []).append((fact, int(row_id)))
-    require(attributed > 0 and pending > 0 and attributed + pending == len(facts),
-            "FACT_ATTRIBUTION_CLASSES_MISSING")
+    require(attributed + pending == len(facts), "FACT_ATTRIBUTION_CENSUS")
+    both_classes = attributed > 0 and pending > 0
     def get(route, manager):
         status, value = HTTP.http(route, manager, keys[manager])
         require(status == 200 and isinstance(value, list), "FACT_API_RESPONSE_INVALID")
@@ -418,11 +422,14 @@ def verify(root, attempt):
                         "FACT_API_EVENT_DRIFT")
             checked += 1
     require(checked == attributed, "FACT_API_COVERAGE")
-    write_new(root / "factual-receipt.json", encoded({"schema": "V9_E2E_FACTUAL_V1", "status": "PASS",
+    write_new(root / "factual-receipt.json", encoded({"schema": "V9_E2E_FACTUAL_V1", "status": "PASS" if both_classes else "FAIL",
               "facts": len(facts), "benefits": 8, "services": 8, "attributed": attributed,
               "unattributed": pending, "apiFacts": checked, "truthOutsideZip": True,
               "scope": "DECLARED_FACTS_SILVER_GOLD_SERVING_GENERIC_AND_SPECIALIZED_API",
               "e2eSystemCertified": False}))
+    if not both_classes:
+        print(f"FACT_ATTRIBUTION_COVERAGE attributed={attributed} unattributed={pending}", flush=True)
+        raise MissingAttributionClass("FACT_ATTRIBUTION_CLASSES_MISSING")
     print("V9_E2E_FACTUAL_PAYLOAD_PASS_NOT_INTEGRAL")
 
 
