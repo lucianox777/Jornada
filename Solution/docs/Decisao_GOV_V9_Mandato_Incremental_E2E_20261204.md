@@ -149,3 +149,22 @@ A [linha de base individual P1](V9_Incremental_Linha_Base_Individual_P1_20261204
 D3 exclui apenas o carimbo na raiz de uma pessoa do hash de conteúdo. O teste discriminante falhou antes da alteração e passou depois. Os dez testes de hash passaram, incluindo a compatibilidade do hash legado e a detecção de mudanças em outros campos.
 
 D5 reaproveita o cursor, os recibos terminais e a guarda de efeitos parciais da #1990. O ingresso HTTP normal reserva um ordinal por transação. Para uma única instrução SQL que admita várias entregas simultaneamente, a reserva ordena pela data de recebimento e pelos campos imutáveis da requisição (gestor, SHA e chave D8). Para recuperações simultâneas, usa o instante da autorização e o ordinal do recibo terminal anterior. O ordinal reservado fica persistido. A prova física local em SQL descartável passou em quatro casos, incluindo reabertura, concorrência, empate de horário com UUIDs invertidos, rejeição, quarentena, recuperação ao fim e recusa de avanço diante de efeito parcial. A prova da vigência cadastral com esse ordinal pertence a D4.
+
+### P2 em DEV — contrato Pessoa e prova de paridade em seed independente
+
+Pessoa v7 é o contrato do corpus v2. Os números de contrato 2 a 6 já identificaram checkpoints anteriores de DEV. O catálogo retém as referências históricas, encerra a admissão das versões anteriores e associa novas entregas à versão 7. O gabarito permanece externo ao ZIP. A #1941 continua separada da candidata.
+
+No ensaio local com 128 pessoas-base da seed 31709, a mesma chave efêmera foi usada nas duas materializações. O comparador verificou as oito entregas e as 287 versões na ordem original. Em cada ZIP, removeu apenas o carimbo cadastral na raiz de cada pessoa antes de calcular o digest. Conferiu também os registros, todos os demais campos do manifesto, as entradas científicas e o gabarito. O nome físico de cada ZIP no gabarito foi conferido contra o pacote da respectiva onda e gestor.
+
+| Onda | Gestor | Versões | SHA-256 dos demais campos, igual em v1 e v2 |
+| --- | --- | ---: | --- |
+| 01 | SEHAB | 59 | `1c06d5f68efc75e6ec3d3fed52a2524badca970d78c104e9372294b469e3e10f` |
+| 01 | SMADS | 62 | `dd2d2b8853c85f6c508f4163f887761ae69d6c45989087eb02cb84252e2e70fa` |
+| 01 | SMDET | 64 | `c37223f3aeb24902ffe63c29f962af8f75b0c3f1ac327f38e339e891b3fa0cde` |
+| 01 | SMS | 60 | `10d88b26492518c6ac3dc6d0b2a8bab8fb2282f63ba3acb1e73e520601095404` |
+| 02 | SEHAB | 6 | `351dfcc84400e740869495c0fe292fb48aa3c237e1da8081b22689b73427486e` |
+| 02 | SMADS | 13 | `bb12872710029c7ba3d828e9c98fc28e6ceee85d351073dd7f747cbe2f054a77` |
+| 02 | SMDET | 11 | `28b2917a10fca217c9f4b8680219427b3a7ed7578dc7127f52c657311be5f03d` |
+| 02 | SMS | 12 | `1fe5cea7d089a559c325341f501855e8b191867c5693dcd00e3a19ef95921128` |
+
+SHA-256 do recibo agregado local `0efa83ce5656d97eaf7b758642dc472de70030c7fe91bdab8803225c42ed6e29`. A paridade física da seed 355 permanece pendente do P3 sob custódia.

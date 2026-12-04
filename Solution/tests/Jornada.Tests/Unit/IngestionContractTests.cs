@@ -40,7 +40,7 @@ public sealed class IngestionContractTests
         var bytes = BuildZip(new Dictionary<string,string>
         {
             ["manifest.json"] = CadastroManifest(),
-            ["pessoas.jsonl"] = "{\"codigoPessoaOrigem\":\"1\",\"nomeCompleto\":\"Maria\"}\n",
+            ["pessoas.jsonl"] = "{\"dataReferenciaCadastral\":\"2026-08-28T00:00:00-03:00\",\"codigoPessoaOrigem\":\"1\",\"nomeCompleto\":\"Maria\"}\n",
             ["registros.jsonl"] = string.Empty
         });
         var manifest = IngestionPackageInspector.ParseAndValidate(bytes);
@@ -57,7 +57,7 @@ public sealed class IngestionContractTests
         var bytes = BuildZip(new Dictionary<string,string>
         {
             ["manifest.json"] = FactualManifest("SERVICO", "CRA1"),
-            ["pessoas.jsonl"] = "{}\n",
+            ["pessoas.jsonl"] = "{\"dataReferenciaCadastral\":\"2026-08-28T00:00:00-03:00\"}\n",
             ["registros.jsonl"] = string.Empty
         });
         Assert.DoesNotThrow((Action)(() => IngestionPackageInspector.ParseAndValidate(bytes)));
@@ -69,7 +69,7 @@ public sealed class IngestionContractTests
         var bytes = BuildZip(new Dictionary<string,string>
         {
             ["manifest.json"] = CadastroManifest(),
-            ["pessoas.jsonl"] = "{}\n",
+            ["pessoas.jsonl"] = "{\"dataReferenciaCadastral\":\"2026-08-28T00:00:00-03:00\"}\n",
             ["registros.jsonl"] = "{}\n"
         });
         Assert.That((Func<object?>)(() => IngestionPackageInspector.ParseAndValidate(bytes)), Throws.TypeOf<InvalidDataException>());
@@ -78,11 +78,11 @@ public sealed class IngestionContractTests
     [Test]
     public void Partial_fact_context_is_rejected_even_when_registros_is_empty()
     {
-        var manifest = "{\"formatoVersao\":2,\"pessoaSchemaVersao\":1,\"codigoSistemaOrigem\":\"SAUDE\",\"natureza\":\"SERVICO\",\"codigoTipo\":null,\"tipoVersao\":null,\"dataReferencia\":\"2026-08-28T00:00:00-03:00\"}";
+        var manifest = "{\"formatoVersao\":2,\"pessoaSchemaVersao\":7,\"codigoSistemaOrigem\":\"SAUDE\",\"natureza\":\"SERVICO\",\"codigoTipo\":null,\"tipoVersao\":null,\"dataReferencia\":\"2026-08-28T00:00:00-03:00\"}";
         var bytes = BuildZip(new Dictionary<string,string>
         {
             ["manifest.json"] = manifest,
-            ["pessoas.jsonl"] = "{}\n",
+            ["pessoas.jsonl"] = "{\"dataReferenciaCadastral\":\"2026-08-28T00:00:00-03:00\"}\n",
             ["registros.jsonl"] = string.Empty
         });
         Assert.That((Func<object?>)(() => IngestionPackageInspector.ParseAndValidate(bytes)), Throws.TypeOf<InvalidDataException>());
@@ -94,7 +94,7 @@ public sealed class IngestionContractTests
         var bytes = BuildZip(new Dictionary<string,string>
         {
             ["manifest.json"] = FactualManifest("BENEFICIO", "AA01"),
-            ["pessoas.jsonl"] = "{}\n",
+            ["pessoas.jsonl"] = "{\"dataReferenciaCadastral\":\"2026-08-28T00:00:00-03:00\"}\n",
             ["registros.jsonl"] = "{}\n"
         });
         PatchCentralDirectoryUncompressedSize(bytes, "pessoas.jsonl", 0x80000001u);
@@ -121,7 +121,7 @@ public sealed class IngestionContractTests
         var bytes = BuildZip(new Dictionary<string,string>
         {
             ["manifest.json"] = FactualManifest("BENEFICIO", "AA01"),
-            ["pessoas.jsonl"] = "{}\n",
+            ["pessoas.jsonl"] = "{\"dataReferenciaCadastral\":\"2026-08-28T00:00:00-03:00\"}\n",
             ["../registros.jsonl"] = "{}\n"
         });
         Assert.That((Func<object?>)(() => IngestionPackageInspector.ParseAndValidate(bytes)), Throws.TypeOf<InvalidDataException>());
@@ -133,7 +133,7 @@ public sealed class IngestionContractTests
         var bytes = BuildZip(new Dictionary<string,string>
         {
             ["manifest.json"] = FactualManifest("BENEFICIO", "AA01"),
-            ["pessoas.jsonl"] = "{}\n",
+            ["pessoas.jsonl"] = "{\"dataReferenciaCadastral\":\"2026-08-28T00:00:00-03:00\"}\n",
             ["beneficios_concedidos.jsonl"] = "{}\n"
         });
         Assert.That((Func<object?>)(() => IngestionPackageInspector.ParseAndValidate(bytes)), Throws.TypeOf<InvalidDataException>());
@@ -157,7 +157,7 @@ public sealed class IngestionContractTests
         var bytes = BuildZip(new Dictionary<string,string>
         {
             ["manifest.json"] = FactualManifest("SERVICO", "CRA1"),
-            ["pessoas.jsonl"] = "{}\n",
+            ["pessoas.jsonl"] = "{\"dataReferenciaCadastral\":\"2026-08-28T00:00:00-03:00\"}\n",
             ["registros.jsonl"] = "{}\n"
         });
         var manifest = IngestionPackageInspector.ParseAndValidate(bytes);
@@ -184,7 +184,7 @@ public sealed class IngestionContractTests
         var bytes = BuildZip(new Dictionary<string,string>
         {
             ["MANIFEST.JSON"] = CadastroManifest(),
-            ["pessoas.jsonl"] = "{}\n",
+            ["pessoas.jsonl"] = "{\"dataReferenciaCadastral\":\"2026-08-28T00:00:00-03:00\"}\n",
             ["registros.jsonl"] = string.Empty
         });
         Assert.That((Func<object?>)(() => IngestionPackageInspector.ParseAndValidate(bytes)), Throws.TypeOf<InvalidDataException>());
@@ -258,13 +258,31 @@ public sealed class IngestionContractTests
         }
     }
 
+    [TestCase("{}")]
+    [TestCase("""{"dataReferenciaCadastral":null}""")]
+    [TestCase("""{"dataReferenciaCadastral":"2026-08-28"}""")]
+    [TestCase("""{"dataReferenciaCadastral":"2026-08-28T03:00:00"}""")]
+    [TestCase("""{"dataReferenciaCadastral":"2026-02-30T00:00:00Z"}""")]
+    [TestCase("""{"dataReferenciaCadastral":"2026-08-28T03:00:00.0000001Z"}""")]
+    public void Late_invalid_person_rejects_the_entire_package(string invalidPerson)
+    {
+        var rows = Enumerable.Repeat("""{"dataReferenciaCadastral":"2026-08-28T03:00:00Z"}""", 10000);
+        var archive = BuildZip(new Dictionary<string,string>
+        {
+            ["manifest.json"] = CadastroManifest(),
+            ["pessoas.jsonl"] = string.Join('\n', rows.Append(invalidPerson)),
+            ["registros.jsonl"] = string.Empty
+        });
+        Assert.Throws<InvalidDataException>((Action)(() => IngestionPackageInspector.ParseAndValidate(archive)));
+    }
+
     private static string CadastroManifest() =>
-        "{\"formatoVersao\":2,\"pessoaSchemaVersao\":1,\"codigoSistemaOrigem\":\"SAUDE\",\"natureza\":null,\"codigoTipo\":null,\"tipoVersao\":null,\"dataReferencia\":\"2026-08-28T00:00:00-03:00\"}";
+        "{\"formatoVersao\":2,\"pessoaSchemaVersao\":7,\"codigoSistemaOrigem\":\"SAUDE\",\"natureza\":null,\"codigoTipo\":null,\"tipoVersao\":null,\"dataReferencia\":\"2026-08-28T00:00:00-03:00\"}";
 
     private static string FactualManifest(string natureza, string codigo)
     {
         var sistema = natureza == "SERVICO" ? "ASSISTENCIA" : "SEHAB";
-        return $"{{\"formatoVersao\":2,\"pessoaSchemaVersao\":1,\"codigoSistemaOrigem\":\"{sistema}\",\"natureza\":\"{natureza}\",\"codigoTipo\":\"{codigo}\",\"tipoVersao\":1,\"dataReferencia\":\"2026-08-28T00:00:00-03:00\"}}";
+        return $"{{\"formatoVersao\":2,\"pessoaSchemaVersao\":7,\"codigoSistemaOrigem\":\"{sistema}\",\"natureza\":\"{natureza}\",\"codigoTipo\":\"{codigo}\",\"tipoVersao\":1,\"dataReferencia\":\"2026-08-28T00:00:00-03:00\"}}";
     }
 
     private static byte[] BuildZip(IReadOnlyDictionary<string,string> files)
@@ -305,7 +323,7 @@ public sealed class IngestionContractTests
         var bytes = BuildZip(new Dictionary<string,string>
         {
             ["manifest.json"] = "{\"formatoVersao\":2,\"pessoaSchemaVersao\":" + ContractVersions.CurrentPersonSchemaVersion + ",\"codigoSistemaOrigem\":\"ASSISTENCIA\",\"natureza\":\"BENEFICIO\",\"codigoTipo\":\"AA01\",\"tipoVersao\":1,\"dataReferencia\":\"2026-08-29T00:00:00-03:00\"}",
-            ["pessoas.jsonl"] = "{}\n",
+            ["pessoas.jsonl"] = "{\"dataReferenciaCadastral\":\"2026-08-28T00:00:00-03:00\"}\n",
             ["registros.jsonl"] = "{}\n"
         });
         using var stream = new MemoryStream(bytes);

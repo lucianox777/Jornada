@@ -2,7 +2,7 @@
   "versao": 1,
   "gestor": "SEHAB",
   "sistemaOrigem": "SEHAB",
-  "pessoaSchemaVersao": 5,
+  "pessoaSchemaVersao": 7,
   "dataReferencia": "2026-09-27T00:00:00-03:00",
   "natureza": null,
   "codigoTipo": null,
@@ -22,15 +22,16 @@
         "dataNascimento": "nascimento",
         "cpf": "cpf",
         "cpfAusenteMotivo": "cpf_ausente_motivo",
-        "nomeMae": "mae"
+        "nomeMae": "mae",
+        "dataReferenciaCadastral": "carimbo_cadastral"
       }
     }
   ],
   "contratos": {
     "pessoas": {
       "arquivo": "esquemas/pessoa.sintetica.schema.json",
-      "sha256": "8863d2a99d5a9880e8dddc60426763df9b216540614f2f2f5df56d58baa4f10d",
-      "versao": 5
+      "sha256": "21bebacf5d05abcb7dd9fcdcecef2513759e822b09143442f6d2ab2d0a740167",
+      "versao": 7
     }
   }
 }

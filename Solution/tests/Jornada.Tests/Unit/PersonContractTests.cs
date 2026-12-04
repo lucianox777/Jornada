@@ -44,6 +44,7 @@ public sealed class PersonContractTests
         var validator = LoadCurrentValidator();
         const string json = """
         {
+          "dataReferenciaCadastral":"2026-10-01T10:00:00-03:00",
           "idPessoaEntrega":"P-CURRENT-1",
           "cpf":null,
           "cpfAusenteMotivo":"NAO_INFORMADO_ORIGEM",
@@ -73,6 +74,7 @@ public sealed class PersonContractTests
         var validator = LoadCurrentValidator();
         const string json = """
         {
+          "dataReferenciaCadastral":"2026-10-01T10:00:00-03:00",
           "idPessoaEntrega":"P-CURRENT-2",
           "cpf":null,
           "cpfAusenteMotivo":"SEM_DOCUMENTACAO_BASE_DECLARADA",
@@ -95,12 +97,14 @@ public sealed class PersonContractTests
         var validator = LoadCurrentValidator();
         const string invalidCpf = """
         {
+          "dataReferenciaCadastral":"2026-10-01T10:00:00-03:00",
           "idPessoaEntrega":"P-CURRENT-3","cpf":null,"cpfAusenteMotivo":"SEM_CPF",
           "nomeCompleto":"Pessoa Sintetica","dataNascimento":"1990-01-01"
         }
         """;
         const string invalidTerritorialNature = """
         {
+          "dataReferenciaCadastral":"2026-10-01T10:00:00-03:00",
           "idPessoaEntrega":"P-CURRENT-4","cpf":null,"cpfAusenteMotivo":"NAO_INFORMADO_ORIGEM",
           "nomeCompleto":"Pessoa Sintetica","dataNascimento":"1990-01-01",
           "atributosTransversais":[{
@@ -151,7 +155,7 @@ public sealed class PersonContractTests
     }
 
     [Test]
-    public void Current_schema_hashes_match_governance_inventory_and_only_v1_is_kept()
+    public void Current_schema_hashes_match_governance_inventory_and_require_the_stamp()
     {
         var root = FindRepositoryRoot();
         using var governance = JsonDocument.Parse(File.ReadAllText(Path.Combine(
@@ -173,7 +177,7 @@ public sealed class PersonContractTests
             Assert.Multiple((Action)(() =>
             {
                 Assert.That(actual, Is.EqualTo(expected), $"{gestor} contrato corrente divergiu do inventário.");
-                Assert.That(required, Is.EqualTo(new[] { "idPessoaEntrega" }), $"{gestor} não deve exigir campos do núcleo.");
+                Assert.That(required, Is.EqualTo(new[] { "idPessoaEntrega", "dataReferenciaCadastral" }), $"{gestor} não deve exigir campos do núcleo.");
                 for (var oldVersion = 2; oldVersion <= 6; oldVersion++)
                 {
                     var oldPath = Path.Combine(root, "Solution", "config", "contracts", "gestores", gestor, "pessoa", $"v{oldVersion}", "pessoa.schema.json");

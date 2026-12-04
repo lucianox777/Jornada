@@ -18,7 +18,8 @@ public static partial class IngestionPackageInspector
 
     private static JsonSerializerOptions CreateManifestJsonOptions()
     {
-        var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+        var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true, AllowDuplicateProperties = false };
+        options.Converters.Add(new CadastralTimestamp.ManifestConverter());
         options.Converters.Add(new JsonStringEnumConverter());
         return options;
     }
@@ -57,8 +58,9 @@ public static partial class IngestionPackageInspector
     {
         ValidateCompressedStream(stream, compressedLength);
         using var zip = OpenAndValidateShape(stream);
-        ValidateActualUncompressedSize(zip, MaxUncompressedBytes);
-        return ReadAndValidateManifest(zip, validatePayloadPresence: true);
+        var manifest = ReadAndValidateManifest(zip, validatePayloadPresence: true);
+        ValidateEntries(zip, MaxUncompressedBytes, manifest.DataReferencia);
+        return manifest;
     }
 
     private static void ValidateCompressedStream(Stream stream, long compressedLength)
@@ -136,22 +138,34 @@ public static partial class IngestionPackageInspector
         return manifest;
     }
 
-    public static void ValidateActualUncompressedSize(ZipArchive zip, long maxUncompressedBytes)
+    public static void ValidateActualUncompressedSize(ZipArchive zip, long maxUncompressedBytes) =>
+        ValidateEntries(zip, maxUncompressedBytes, null);
+
+    private static void ValidateEntries(ZipArchive zip, long maxUncompressedBytes, DateTimeOffset? packageTime)
     {
-        var buffer = new byte[64 * 1024];
-        long total = 0;
+        var budget = new DecompressedByteBudget(maxUncompressedBytes);
         foreach (var entry in zip.Entries)
         {
-            if (entry.Length > maxUncompressedBytes - total)
-                throw new InvalidDataException("Conteúdo descompactado excede 2 GB.");
-            using var source = entry.Open();
-            while (true)
+            if (entry.Length > maxUncompressedBytes)
+                throw new InvalidDataException("Conteúdo descompactado excede o limite da entrega.");
+            using var source = new DecompressedLimitStream(entry.Open(), budget);
+            if (entry.FullName != "pessoas.jsonl" || packageTime is null)
             {
-                var read = source.Read(buffer, 0, buffer.Length);
-                if (read == 0) break;
-                total += read;
-                if (total > maxUncompressedBytes)
-                    throw new InvalidDataException("Conteúdo descompactado excede 2 GB.");
+                source.CopyTo(Stream.Null);
+                continue;
+            }
+            using var reader = new StreamReader(source);
+            try
+            {
+                while (reader.ReadLine() is { } line)
+                {
+                    using var person = JsonDocument.Parse(line, new JsonDocumentOptions { AllowDuplicateProperties = false });
+                    CadastralTimestamp.ReadPerson(person.RootElement, packageTime.Value);
+                }
+            }
+            catch (JsonException ex)
+            {
+                throw new InvalidDataException("pessoas.jsonl contém um registro JSON inválido.", ex);
             }
         }
     }

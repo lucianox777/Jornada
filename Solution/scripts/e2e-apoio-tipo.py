@@ -32,11 +32,11 @@ def prepare(directory, gestor, code, nature):
     contracts = {}
     rules = []
     for role, schema in [
-        ("pessoas", ROOT / "config/contracts/gestores" / gestor / "pessoa/v1/pessoa.schema.json"),
+        ("pessoas", ROOT / "config/contracts/gestores" / gestor / f"pessoa/v{manifest['pessoaSchemaVersao']}/pessoa.schema.json"),
         ("registros", ROOT / "config/contracts/registros" / code / "v1/registro.schema.json")
     ]:
         shutil.copyfile(schema, directory / schema.name)
-        contracts[role] = {"arquivo": schema.name, "sha256": core.sha256(schema), "versao": 1}
+        contracts[role] = {"arquivo": schema.name, "sha256": core.sha256(schema), "versao": manifest["pessoaSchemaVersao"] if role == "pessoas" else manifest["tipoVersao"]}
         name = role + ".jsonl"
         rules.append({"padrao": name, "papel": role, "formato": "jsonl", "obrigatorio": True})
         row = json.loads((fixture / name).read_text())
@@ -46,7 +46,7 @@ def prepare(directory, gestor, code, nature):
             row["codigoPessoaOrigem"] = "APOIO-1194-" + code
         (inputs / name).write_text(json.dumps(row, ensure_ascii=False) + "\n")
     profile = {"versao": 1, "gestor": gestor, "sistemaOrigem": manifest["codigoSistemaOrigem"],
-               "pessoaSchemaVersao": 1, "dataReferencia": manifest["dataReferencia"], "natureza": nature,
+               "pessoaSchemaVersao": manifest["pessoaSchemaVersao"], "dataReferencia": manifest["dataReferencia"], "natureza": nature,
                "codigoTipo": code, "tipoVersao": 1, "arquivos": rules, "contratos": contracts,
                "enviar": False, "endpoint": API}
     path = directory / "perfil.json"

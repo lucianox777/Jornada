@@ -20,7 +20,7 @@ public sealed class DevConsoleManualZipV1Tests
     [TestCase("Nome+data",null,"Pessoa Data","1990-02-03",null)]
     [TestCase("Nome+mae",null,"Pessoa Mae",null,"Mae da Pessoa")]
     [TestCase("Nome+mae+data",null,"Pessoa Completa","1990-02-03","Mae da Pessoa")]
-    public void Pessoa_v1_accepts_manual_console_identity_combinations(
+    public void Pessoa_v7_accepts_manual_console_identity_combinations(
         string scenario,
         string? cpf,
         string nome,
@@ -28,12 +28,13 @@ public sealed class DevConsoleManualZipV1Tests
         string? mae)
     {
         var root=Root();
-        var schema=Path.Combine(root,"Solution","config","contracts","gestores","SEHAB","pessoa","v1","pessoa.schema.json");
+        var schema=Path.Combine(root,"Solution","config","contracts","gestores","SEHAB","pessoa","v7","pessoa.schema.json");
         var validator=JsonSchemaSubsetValidator.Load(schema);
         var reason=cpf is null?"NAO_INFORMADO_ORIGEM":null;
 
         var json=JsonSerializer.Serialize(new Dictionary<string,object?>
         {
+            ["dataReferenciaCadastral"]="2026-12-04T10:00:00-03:00",
             ["idPessoaEntrega"]="DEV-TEST-"+scenario.Replace("+","-",StringComparison.Ordinal),
             ["codigoPessoaOrigem"]="DEV-ORIGEM-"+scenario.Replace("+","-",StringComparison.Ordinal),
             ["cpf"]=cpf,
@@ -48,17 +49,17 @@ public sealed class DevConsoleManualZipV1Tests
         Assert.Multiple((Action)(()=>
         {
             Assert.DoesNotThrow((Action)(()=>validator.ParseAndValidate(json,"pessoas.jsonl",1)),scenario);
-            Assert.DoesNotThrow((Action)(()=>PersonContractRules.ValidateCpfAbsence(1,cpf,reason)),scenario);
+            Assert.DoesNotThrow((Action)(()=>PersonContractRules.ValidateCpfAbsence(PersonContractRules.CurrentSchemaVersion,cpf,reason)),scenario);
         }));
     }
 
     [Test]
-    public void Pessoa_v1_keeps_identity_core_optional_for_manual_console()
+    public void Pessoa_v7_keeps_identity_core_optional_for_manual_console()
     {
         var root=Root();
-        var schema=Path.Combine(root,"Solution","config","contracts","gestores","SEHAB","pessoa","v1","pessoa.schema.json");
+        var schema=Path.Combine(root,"Solution","config","contracts","gestores","SEHAB","pessoa","v7","pessoa.schema.json");
         var validator=JsonSchemaSubsetValidator.Load(schema);
-        const string json="""{"idPessoaEntrega":"DEV-ONLY-ID","cpf":null,"cpfAusenteMotivo":"NAO_INFORMADO_ORIGEM","nomeCompleto":null,"dataNascimento":null,"nomeMae":null}""";
+        const string json="""{"dataReferenciaCadastral":"2026-08-01T12:00:00Z","idPessoaEntrega":"DEV-ONLY-ID","cpf":null,"cpfAusenteMotivo":"NAO_INFORMADO_ORIGEM","nomeCompleto":null,"dataNascimento":null,"nomeMae":null}""";
 
         Assert.DoesNotThrow((Action)(()=>validator.ParseAndValidate(json,"pessoas.jsonl",1)));
     }

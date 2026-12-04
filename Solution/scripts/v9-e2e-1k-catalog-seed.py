@@ -10,8 +10,8 @@ import hashlib
 from pathlib import Path
 import re
 
-SEED_BLOB = "2e25aaf1b779f16a6b5135afe2c8e3cf825c9722"
-LEGACY = "-- Contrato Pessoa v1 substitui os checkpoints v2-v6 de desenvolvimento."
+SEED_BLOB = "d4b05ee23756d5cc21141aed6f79b9d26abe867b"
+DEMO_DELIVERIES = "-- Entregas de demonstração do seed DEV."
 CREDENTIALS = "-- Credenciais no banco guardam somente secret_ref."
 PERSON = "-- Pessoas Golden sintéticas iniciais:"
 EMPTY = """IF EXISTS(SELECT 1 FROM silver.pessoa_observacao)
@@ -43,15 +43,15 @@ def derive(raw):
     if hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest() != SEED_BLOB:
         raise ValueError("V9_E2E_CATALOG_SEED_DRIFT")
     source = raw.decode("utf-8-sig")
-    markers = (LEGACY, CREDENTIALS, PERSON)
+    markers = (DEMO_DELIVERIES, CREDENTIALS, PERSON)
     if any(source.count(x) != 1 for x in markers):
         raise ValueError("V9_E2E_CATALOG_BOUNDARY_INVALID")
-    legacy, credentials, person = (source.index(x) for x in markers)
-    if not 0 < legacy < credentials < person:
+    demo, credentials, person = (source.index(x) for x in markers)
+    if not 0 < demo < credentials < person:
         raise ValueError("V9_E2E_CATALOG_BOUNDARY_INVALID")
-    # Legacy reconciliation is not needed in a fresh database. Only
+    # Demonstration deliveries are not part of this fixture. Only
     # reference catalog and test credential definitions are copied.
-    payload = source[:legacy] + source[credentials:person]
+    payload = source[:demo] + source[credentials:person]
     if re.search(r"(?im)^\s*(?:INSERT(?:\s+INTO)?|MERGE|DELETE\s+FROM)\s+(?:silver|gold|identidade|ingestao|bronze)\.", payload):
         raise ValueError("V9_E2E_CATALOG_PERSON_WRITE_FORBIDDEN")
     begin = "BEGIN TRANSACTION;"

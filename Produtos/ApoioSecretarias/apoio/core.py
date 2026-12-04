@@ -103,6 +103,29 @@ def _arquivos(entrada: Path, saida: Path) -> list[Path]:
     return output
 
 
+def _instante(value):
+    """Instante com precisão DATETIMEOFFSET(7), inclusive no desempate de 100 ns."""
+    if not isinstance(value, str):
+        raise ValueError("timestamp")
+    match = re.fullmatch(r"([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})(?:\.([0-9]{1,7}))?(Z|[+-][0-9]{2}:[0-9]{2})", value)
+    if not match:
+        raise ValueError("timestamp")
+    seconds, fraction, zone = match.groups()
+    if zone != "Z" and (int(zone[4:]) >= 60 or (int(zone[1:3]), int(zone[4:])) > (14, 0)):
+        raise ValueError("offset")
+    instant = datetime.fromisoformat(seconds + ("+00:00" if zone == "Z" else zone))
+    return instant, int((fraction or "").ljust(7, "0"))
+
+
+def _validar_carimbo(person, reference, path, line):
+    try:
+        if _instante(person.get("dataReferenciaCadastral")) > _instante(reference):
+            raise ValueError("posterior")
+    except (AttributeError, ValueError):
+        raise Falha("CARIMBO_INVALIDO", "Carimbo cadastral ausente, inválido ou posterior ao pacote",
+                    path, line, "dataReferenciaCadastral") from None
+
+
 def _perfil(path: Path) -> tuple[dict, dict[str, tuple[dict, str]]]:
     if not path.is_file() or path.is_symlink() or path.stat().st_size > 128 * 1024:
         raise Falha("PERFIL_INVALIDO", "Perfil não encontrado ou excede limite", str(path))
@@ -119,9 +142,7 @@ def _perfil(path: Path) -> tuple[dict, dict[str, tuple[dict, str]]]:
     if not isinstance(p["sistemaOrigem"], str) or not FILE_NAME.fullmatch(p["sistemaOrigem"]):
         raise Falha("PERFIL_INVALIDO", "Código do sistema de origem inválido", str(path))
     try:
-        d = datetime.fromisoformat(p["dataReferencia"])
-        if d.tzinfo is None or d.utcoffset() is None:
-            raise ValueError("fuso ausente")
+        _instante(p["dataReferencia"])
     except (ValueError, TypeError):
         raise Falha("PERFIL_INVALIDO", "dataReferencia exige ISO 8601 com fuso", str(path))
     facts = (p.get("natureza"), p.get("codigoTipo"), p.get("tipoVersao"))
@@ -287,6 +308,9 @@ def _inventario(entrada: Path, saida: Path, profile: dict, schemas: dict) -> tup
             raise Falha("ORIGEM_ALTERADA", "Arquivo foi alterado durante a leitura", relative)
         if not rows and papel == "pessoas":
             raise Falha("ARQUIVO_VAZIO", "Arquivo de Pessoas sem registros", relative)
+        if papel == "pessoas":
+            for line, row in enumerate(rows, 1):
+                _validar_carimbo(row, profile["dataReferencia"], relative, line)
         groups[papel].extend(rows)
         observations.append({"arquivo": relative, "tamanho": tamanho_inicial, "sha256": hash_inicial, "papel": papel, "linhas": len(rows)})
     if any(not matched[i] and r.get("obrigatorio", True) for i, r in enumerate(profile["arquivos"])):
@@ -519,6 +543,7 @@ def reenviar_zip_existente(arquivo: str | Path, perfil: str | Path, saida: str |
                             raise Falha("CONTRATO_AUSENTE", "Schema factual não configurado", papel + ".jsonl")
                         if papel == "pessoas":
                             _checar_identidade(item, papel + ".jsonl", line_no)
+                            _validar_carimbo(item, cfg["dataReferencia"], papel + ".jsonl", line_no)
                         _validar(item, schemas[papel][0], papel + ".jsonl", line_no)
                         payload[papel].append(item)
                 ids = [p.get("idPessoaEntrega") for p in payload["pessoas"]]

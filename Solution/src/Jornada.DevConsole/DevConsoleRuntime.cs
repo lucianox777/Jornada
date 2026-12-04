@@ -327,6 +327,7 @@ sealed class GoldZipTemplateService(IWebHostEnvironment env)
             ["dataReferencia"]=now.ToString("yyyy-MM-ddTHH:mm:sszzz",System.Globalization.CultureInfo.InvariantCulture)
         };
         var pessoa=new Dictionary<string,object?>{
+            ["dataReferenciaCadastral"]=manifest["dataReferencia"],
             ["idPessoaEntrega"]=pessoaId,
             ["codigoPessoaOrigem"]=pessoaOriginCode,
             ["cpf"]=null,
