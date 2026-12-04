@@ -87,5 +87,10 @@
 :r database/migrations/20261202_A7_Confirmacao_Cadastral.sql
 :r database/migrations/20261204_A7_Captura_Vigencia_Linkage.sql
 :r database/migrations/20261203_V9_Incremental_Corte_SQL.sql
+:r database/migrations/20261010_Ref_Catalogo_Documental_903.sql
+:r database/migrations/20261010_Silver_Documento_Evidencia_903.sql
+:r database/migrations/20261010_Silver_Documento_Admissibilidade_903.sql
+:r database/migrations/20261010_Gold_Documento_Candidatos_903.sql
+:r database/migrations/20261204_Gold_Precedencia_Documental.sql
 :r database/migrations/20261204_V9_Gold_Nome_Publicacao_Por_UUID.sql
 :r database/migrations/20260910_Schema_Consolidation_370.sql

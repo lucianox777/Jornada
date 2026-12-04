@@ -2,7 +2,7 @@
 SET NOCOUNT ON;
 IF OBJECT_ID(N'jornada.schema_migration',N'U') IS NULL
     THROW 51366, 'DT06: ledger ausente.', 1;
-IF (SELECT COUNT(*) FROM jornada.schema_migration) <> 84
+IF (SELECT COUNT(*) FROM jornada.schema_migration) <> 89
     THROW 51367, 'DT06: conjunto de migrations incompleto ou inesperado.', 1;
 IF (SELECT COUNT(*) FROM jornada.schema_migration WHERE migration_name IN (
         N'migrations/20261129_DT10_Vigencia_Cadastral.sql',
@@ -65,6 +65,8 @@ IF NOT EXISTS(
 IF NOT EXISTS (SELECT 1 FROM jornada.schema_migration WHERE migration_name=N'migrations/20261203_V9_Incremental_Corte_SQL.sql')
    OR NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'Jornada.IncrementalPublication' AND CONVERT(nvarchar(60),value)=N'20261203')
    OR OBJECT_ID(N'identidade.sp_publicar_resolucao_progressiva_linkage_lote',N'P') IS NULL
+   OR OBJECT_ID(N'gold.vw_referencia_documental_por_atributo',N'V') IS NULL
+   OR NOT EXISTS (SELECT 1 FROM jornada.schema_migration WHERE migration_name=N'migrations/20261204_Gold_Precedencia_Documental.sql')
    OR NOT EXISTS (SELECT 1 FROM jornada.schema_migration WHERE migration_name=N'migrations/20261204_V9_Gold_Nome_Publicacao_Por_UUID.sql')
    OR NOT EXISTS (SELECT 1 FROM sys.sql_expression_dependencies WHERE referencing_id=OBJECT_ID(N'gold.tr_pessoa_nome_publicacao')
                   AND referenced_id=OBJECT_ID(N'identidade.fn_observacoes_resolvidas_por_uuid'))

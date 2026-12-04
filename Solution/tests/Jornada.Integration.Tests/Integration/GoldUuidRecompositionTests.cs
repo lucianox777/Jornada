@@ -79,6 +79,7 @@ public sealed class GoldUuidRecompositionTests
             .Single(part => part.Contains(definition, StringComparison.Ordinal));
         await ExecuteAsync(first, batch.Replace(definition, "CREATE OR ALTER PROCEDURE #GoldUuidHistoricalOracle", StringComparison.Ordinal));
         await SqlBatchRunner.ExecuteFileAsync(first, Path.Combine(db, "tests", "20261203_Gold_UUID_Equivalencia.sql"));
+        await SqlBatchRunner.ExecuteFileAsync(first, Path.Combine(db, "tests", "20261204_Gold_Precedencia_Documental.sql"));
 
         var target = Guid.Parse(await ScalarAsync(first, "SELECT TOP(1) CONVERT(char(36),pessoa_uuid) FROM gold.pessoa ORDER BY pessoa_uuid"));
         var recompose = $"EXEC identidade.sp_recompor_gold_pessoa '{target:D}';";
