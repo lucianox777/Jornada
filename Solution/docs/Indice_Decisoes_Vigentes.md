@@ -1,3 +1,5 @@
+> **Medição DEV, 03/12.** 1k reproduzido e A/B/C completos. A divergência de qualidade entre ordens foi submetida ao PO. [Resultados e dependências](Relatorio_V9_Serie_Incremental_1k_10k_20261203.md).
+
 > **PO, 03/12.** [Plano da noite da série incremental](Decisao_GOV_V9_Regime_Incremental_20261201.md#plano-da-noite-da-série-incremental). A série DEV precede a consolidação do manifesto e a revisão do hint para produção. A reavaliação dirigida fica para depois de A/B/C.
 
 > **PO, 03/12.** Antes das três ordens 10k, o perfil sintético local do corte completo fundamenta a previsão e o tratamento das fases superlineares. [Decisão e precedência](Decisao_GOV_V9_Regime_Incremental_20261201.md#perfil-local-do-corte-inteiro-antes-das-ordens-abc).
