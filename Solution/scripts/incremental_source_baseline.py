@@ -124,6 +124,10 @@ def evaluation_witness(bases, keys_by_id, witness, before, decisions, truth_memb
         found = {p for target in candidates for p in prior[target] if p in available}
         found.update(keys_by_id[e["target"]] for e in silver[i] if keys_by_id[e["target"]] in available)
         reason = decisions[key]["motivo"]
+        # ResolveRankedCore leaves Motivo null for an accepted decision. Keep the
+        # stored NULL in the decision digest; only the aggregate needs a label.
+        if reason is None and decisions[key]["status"] == "RESOLVIDO":
+            reason = "RESOLVIDO_SEM_MOTIVO_RAW"
         published = decisions[key]["motivo_publicacao"]
         require(all(isinstance(s, str) and re.fullmatch(r"[A-Z0-9_]{1,160}", s) for s in (reason, published)),
                 "DECISION_REASON_CODE")
