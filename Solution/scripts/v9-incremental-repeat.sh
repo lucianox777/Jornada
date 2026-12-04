@@ -77,4 +77,5 @@ if [[ "$factual" == true ]]; then
   scalar() { compose_sql "$1" | tr -d '[:space:]'; }
   source scripts/e2e-apoio-tipo.sh
   [[ "$(scalar 'SELECT CONCAT(admitido,CHAR(124),concluido) FROM ingestao.v9_fila_cursor')" == '10|10' ]]
+  python3 scripts/incremental_directed_fact.py "$round" 11
 fi

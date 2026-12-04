@@ -7,6 +7,10 @@ on:
       - '.github/workflows/jornada-v9-dev-1k-physical.yml'
       - '.github/actions/v9-dev-full-1k/action.yml'
       - 'Solution/scripts/v9-e2e-1k-*'
+      - 'Solution/scripts/incremental_directed_fact.py'
+      - 'Solution/scripts/incremental-directed-fact.sql'
+      - 'Solution/scripts/e2e-prevalidate-directed-fact.sh'
+      - 'Solution/tests/fixtures/ingestao/P3_fato_sem_atribuicao/**'
       - 'Solution/src/Jornada.Linkage.Runner/V9DevE2EFullCommand.cs'
       - 'Solution/src/Jornada.Linkage.Runner/V9DevE2EFirstFullMembershipOracle.cs'
       - 'Solution/src/Jornada.Linkage.Runner/V9DevE2EScalarOracle.cs'
@@ -101,6 +105,11 @@ jobs:
           dotnet build Jornada.sln --no-restore -c Release -warnaserror
       - name: Execute the physical two-wave FULL in DEV
         uses: ./.github/actions/v9-dev-full-1k
+      - name: Pré-validar o fato dirigido em outra base limpa
+        if: github.event_name == 'pull_request'
+        uses: ./.github/actions/v9-dev-full-1k
+        with:
+          directed_preflight: 'true'
       - name: Publish only aggregate evidence of completed physical path
         if: success()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a

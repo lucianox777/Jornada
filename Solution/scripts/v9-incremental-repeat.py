@@ -354,12 +354,13 @@ def compare(root):
         receipt.update(acceptanceEvaluated=False, p3Passed=False, reproducible=not divergent, divergentCuts=divergent)
         try:
             functional = functional_receipt(b,http.get_json(root/"round-2"/"apoio-tipo.json"),
-                                                         os.environ["GITHUB_SHA"],receipt["run"],receipt["attempt"])
+                                                         os.environ["GITHUB_SHA"],receipt["run"],receipt["attempt"],
+                                                         http.get_json(root/"round-2"/"directed-fact.json"))
             require(os.environ["P3_SECOND_ROUND_OUTCOME"] == "success", "INCREMENTAL_ROUND_FAILED")
             receipt["functional1k"] = functional
         except (ValueError, OSError, TypeError, KeyError) as exc:
             receipt["functionalStatus"] = "FAIL"
-            receipt["reason"] = ("FACT_ATTRIBUTION_CLASSES_MISSING" if str(exc)=="FACT_ATTRIBUTION_CLASSES_MISSING"
+            receipt["reason"] = ("DIRECTED_FUNCTIONAL_PROOF_REQUIRED" if str(exc)=="DIRECTED_FUNCTIONAL_PROOF_REQUIRED"
                                  else "INCREMENTAL_FUNCTIONAL_PROOF_INCOMPLETE")
             write(report_path,receipt)
             raise ValueError(receipt["reason"]) from None
