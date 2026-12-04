@@ -64,7 +64,7 @@ class ApoioTestes(unittest.TestCase):
 
     def test_cabecalho_inesperado_rejeitado(self):
         csv = self.origin / 'pessoas.csv'
-        csv.write_text(csv.read_text().replace('mae\n', 'mae;outra\n'))
+        csv.write_text(csv.read_text().replace('carimbo_cadastral\n', 'carimbo_cadastral;outra\n', 1))
         r = self.run_it()
         self.assertEqual(r['erros'][0]['codigo'], 'COLUNAS_INVALIDAS')
         self.assertFalse(list(self.out.glob('*.zip')))
@@ -165,7 +165,7 @@ class ApoioTestes(unittest.TestCase):
 
     def test_duplicate_cpf_or_person_bloqueio(self):
         p = self.origin / 'pessoas.csv'
-        p.write_text(p.read_text() + 'P1;S3;Teste;2000-01-01;11144477735;;Mae\n')
+        p.write_text(p.read_text() + 'P1;S3;Teste;2000-01-01;11144477735;;Mae;2026-09-27T00:00:00-03:00\n')
         result = self.run_it()
         self.assertEqual(result['erros'][0]['codigo'], 'ID_DUPLICADO')
         self.assertFalse(list(self.out.glob('*.zip')))

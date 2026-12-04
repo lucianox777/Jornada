@@ -66,11 +66,12 @@ class RunnerStartupModelGateTests(unittest.TestCase):
         import subprocess
         subprocess.run(['bash', '-n', str(ROOT / 'scripts/local-scale.sh')], check=True)
 
-    def test_replay_preserves_historical_model_binding(self):
+    def test_retired_replay_is_rejected_before_model_selection(self):
         source = PROGRAM.read_text(encoding="utf-8")
-        self.assertIn('options.Mode != LinkageRunType.REPLAY', source)
+        self.assertLess(source.index('LinkageRunOptions.Parse(args)'), source.index('V9ConfiguredArtifactLoader.LoadCohortRuntimeAsync'))
         options = OPTIONS.read_text(encoding="utf-8")
-        self.assertIn('REPLAY exige --replay-source-run-id', options)
+        self.assertIn('mode == LinkageRunType.REPLAY || values.ContainsKey("replay-source-run-id")', options)
+        self.assertIn('throw new InvalidOperationException("RUNNER_OPERATIONAL_REPLAY_RETIRED")', options)
 
 
 if __name__ == "__main__":

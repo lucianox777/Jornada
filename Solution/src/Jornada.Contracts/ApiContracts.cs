@@ -4,7 +4,9 @@ namespace Jornada.Contracts;
 
 public static class ContractVersions
 {
+    // Used by the pinned scientific corpus producer. Its v1 contract remains reproducible.
     public const int CurrentPersonSchemaVersion = 1;
+    public const int IngestionPersonSchemaVersion = 7;
 }
 
 public enum ResolutionStatus { RESOLVIDO, NAO_RESOLVIDO, CONFLITO }
@@ -87,7 +89,7 @@ public sealed record IngestionPackageManifest(
     IntegrationNature? Natureza,
     string? CodigoTipo,
     int? TipoVersao,
-    DateTimeOffset DataReferencia,
+    [property: System.Text.Json.Serialization.JsonRequired] DateTimeOffset DataReferencia,
     string? CodigoBasePessoaOrigem = null);
 
 public sealed record IngestionReceipt(

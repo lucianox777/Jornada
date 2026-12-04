@@ -254,15 +254,17 @@ internal static class LinkagePublicationBatchSql
         SET NOCOUNT ON;
 
         ;WITH afetadas AS (
-            SELECT DISTINCT pessoa_observacao_id
-            FROM identidade.linkage_resultado
-            WHERE linkage_run_id=@run_id
-        ), corrente AS (
-            SELECT a.pessoa_observacao_id,vc.pessoa_uuid,vc.status
-            FROM afetadas a
-            LEFT JOIN identidade.v_vinculo_corrente vc
-              ON vc.pessoa_observacao_id=a.pessoa_observacao_id
+            SELECT r.pessoa_observacao_id FROM identidade.linkage_resultado r WHERE r.linkage_run_id=@run_id
+            UNION
+            SELECT po.pessoa_observacao_id
+            FROM identidade.pessoa_origem_progressiva_evento e
+            JOIN silver.pessoa_observacao po ON po.pessoa_origem_id=e.pessoa_origem_id
+            WHERE e.linkage_run_id=@run_id AND e.estado='REFERENCIA' AND e.completo=1
         )
+        SELECT a.pessoa_observacao_id,vc.pessoa_uuid,vc.status INTO #atribuicoes_correntes
+        FROM afetadas a LEFT JOIN identidade.v_vinculo_corrente vc ON vc.pessoa_observacao_id=a.pessoa_observacao_id;
+        CREATE UNIQUE CLUSTERED INDEX ix_atribuicoes_correntes ON #atribuicoes_correntes(pessoa_observacao_id);
+
         UPDATE b SET
             pessoa_uuid=CASE WHEN c.status='RESOLVIDO' THEN c.pessoa_uuid ELSE NULL END,
             estado_atribuicao_identidade=CASE
@@ -274,19 +276,9 @@ internal static class LinkagePublicationBatchSql
         FROM gold.beneficio_concedido b
         JOIN silver.registro_observacao ro
           ON ro.registro_observacao_id=b.registro_observacao_id
-        JOIN corrente c
+        JOIN #atribuicoes_correntes c
           ON c.pessoa_observacao_id=ro.pessoa_observacao_id;
 
-        ;WITH afetadas AS (
-            SELECT DISTINCT pessoa_observacao_id
-            FROM identidade.linkage_resultado
-            WHERE linkage_run_id=@run_id
-        ), corrente AS (
-            SELECT a.pessoa_observacao_id,vc.pessoa_uuid,vc.status
-            FROM afetadas a
-            LEFT JOIN identidade.v_vinculo_corrente vc
-              ON vc.pessoa_observacao_id=a.pessoa_observacao_id
-        )
         UPDATE s SET
             pessoa_uuid=CASE WHEN c.status='RESOLVIDO' THEN c.pessoa_uuid ELSE NULL END,
             estado_atribuicao_identidade=CASE
@@ -298,19 +290,9 @@ internal static class LinkagePublicationBatchSql
         FROM gold.servico_prestado s
         JOIN silver.registro_observacao ro
           ON ro.registro_observacao_id=s.registro_observacao_id
-        JOIN corrente c
+        JOIN #atribuicoes_correntes c
           ON c.pessoa_observacao_id=ro.pessoa_observacao_id;
 
-        ;WITH afetadas AS (
-            SELECT DISTINCT pessoa_observacao_id
-            FROM identidade.linkage_resultado
-            WHERE linkage_run_id=@run_id
-        ), corrente AS (
-            SELECT a.pessoa_observacao_id,vc.pessoa_uuid,vc.status
-            FROM afetadas a
-            LEFT JOIN identidade.v_vinculo_corrente vc
-              ON vc.pessoa_observacao_id=a.pessoa_observacao_id
-        )
         UPDATE ri SET
             pessoa_uuid=CASE WHEN c.status='RESOLVIDO' THEN c.pessoa_uuid ELSE NULL END,
             estado_atribuicao_identidade=CASE
@@ -322,7 +304,7 @@ internal static class LinkagePublicationBatchSql
         FROM serving.registro_integrado ri
         JOIN silver.registro_observacao ro
           ON ro.registro_observacao_id=ri.registro_observacao_id
-        JOIN corrente c
+        JOIN #atribuicoes_correntes c
           ON c.pessoa_observacao_id=ro.pessoa_observacao_id;
         """;
 }

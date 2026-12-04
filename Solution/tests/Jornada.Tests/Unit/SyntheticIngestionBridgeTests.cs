@@ -36,12 +36,13 @@ public sealed class SyntheticIngestionBridgeTests
 
         foreach (var package in result.Packages)
         {
-            var manifest = IngestionPackageInspector.ParseAndValidate(package.Bytes);
-            Assert.That(manifest.PessoaSchemaVersao, Is.EqualTo(ContractVersions.CurrentPersonSchemaVersion));
-            Assert.That(manifest.DataReferencia, Is.EqualTo(ReferenceDate));
+            Assert.Throws<InvalidDataException>((Action)(() => IngestionPackageInspector.ParseAndValidate(package.Bytes)));
 
             using var stream = new MemoryStream(package.Bytes, writable: false);
             using var zip = new ZipArchive(stream, ZipArchiveMode.Read);
+            using var manifest = JsonDocument.Parse(ReadEntry(zip, "manifest.json"));
+            Assert.That(manifest.RootElement.GetProperty("pessoaSchemaVersao").GetInt32(), Is.EqualTo(1));
+            Assert.That(manifest.RootElement.GetProperty("dataReferencia").GetDateTimeOffset(), Is.EqualTo(ReferenceDate));
             var pessoas = ReadEntry(zip, "pessoas.jsonl");
             var registros = ReadEntry(zip, "registros.jsonl");
 

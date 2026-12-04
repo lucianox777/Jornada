@@ -64,8 +64,12 @@ public sealed class GoldUuidRecompositionTests
             Assert.That(denied!.Number, Is.EqualTo(52993));
             await ExecuteAsync(first, $"EXEC sys.sp_addextendedproperty N'Jornada.EnvironmentProfile',N'Development'; " +
                 $"EXEC sys.sp_addextendedproperty N'Jornada.V9.DevAttempt',N'{id:D}';");
+            const string nameTrigger = "SELECT OBJECT_DEFINITION(OBJECT_ID(N'gold.tr_pessoa_nome_publicacao'))";
+            var canonicalTrigger = await ScalarAsync(first, nameTrigger);
             foreach (var batchToApply in batches)
                 await ExecuteAsync(first, batchToApply);
+            Assert.That((await ScalarAsync(first, nameTrigger)).Trim(), Is.EqualTo(canonicalTrigger.Trim()),
+                "O instalador DEV deve conservar a busca canônica por UUID da #2000.");
         }
 
         // Compile the exact pre-migration batch under a second name in this test database.
@@ -75,6 +79,7 @@ public sealed class GoldUuidRecompositionTests
             .Single(part => part.Contains(definition, StringComparison.Ordinal));
         await ExecuteAsync(first, batch.Replace(definition, "CREATE OR ALTER PROCEDURE #GoldUuidHistoricalOracle", StringComparison.Ordinal));
         await SqlBatchRunner.ExecuteFileAsync(first, Path.Combine(db, "tests", "20261203_Gold_UUID_Equivalencia.sql"));
+        await SqlBatchRunner.ExecuteFileAsync(first, Path.Combine(db, "tests", "20261204_Gold_Precedencia_Documental.sql"));
 
         var target = Guid.Parse(await ScalarAsync(first, "SELECT TOP(1) CONVERT(char(36),pessoa_uuid) FROM gold.pessoa ORDER BY pessoa_uuid"));
         var recompose = $"EXEC identidade.sp_recompor_gold_pessoa '{target:D}';";

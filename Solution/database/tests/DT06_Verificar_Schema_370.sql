@@ -2,7 +2,7 @@
 SET NOCOUNT ON;
 IF OBJECT_ID(N'jornada.schema_migration',N'U') IS NULL
     THROW 51366, 'DT06: ledger ausente.', 1;
-IF (SELECT COUNT(*) FROM jornada.schema_migration) <> 80
+IF (SELECT COUNT(*) FROM jornada.schema_migration) <> 89
     THROW 51367, 'DT06: conjunto de migrations incompleto ou inesperado.', 1;
 IF (SELECT COUNT(*) FROM jornada.schema_migration WHERE migration_name IN (
         N'migrations/20261129_DT10_Vigencia_Cadastral.sql',
@@ -39,7 +39,7 @@ IF COALESCE(CONVERT(nvarchar(32),(SELECT value FROM sys.extended_properties WHER
     THROW 51369, 'DT06: schema esperado 3.70 não confirmado.', 1;
 IF OBJECT_ID(N'gold.pessoa',N'U') IS NULL OR OBJECT_ID(N'identidade.identity_map',N'U') IS NULL OR OBJECT_ID(N'bronze.entrega_arquivo',N'U') IS NULL
     THROW 51370, 'DT06: objetos estruturais obrigatórios ausentes.', 1;
--- DT-10 V9 is part of this 78-migration candidate. A successful ledger count
+-- A successful ledger count
 -- alone must not certify an installation missing the governed SQL contract.
 IF OBJECT_ID(N'identidade.v9_dt10_lower_policy',N'U') IS NULL
    OR OBJECT_ID(N'auditoria.v9_dt10_lower_policy_autorizacao',N'U') IS NULL
@@ -62,6 +62,31 @@ IF NOT EXISTS(
       AND c.name=N'habilitada'
       AND REPLACE(REPLACE(REPLACE(dc.definition,N'(',N''),N')',N''),N' ',N'')=N'0')
     THROW 51373, 'DT06: DT-10 V9 sem default OFF verificavel.', 1;
+IF NOT EXISTS (SELECT 1 FROM jornada.schema_migration WHERE migration_name=N'migrations/20261203_V9_Incremental_Corte_SQL.sql')
+   OR NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'Jornada.IncrementalPublication' AND CONVERT(nvarchar(60),value)=N'20261203')
+   OR OBJECT_ID(N'identidade.sp_publicar_resolucao_progressiva_linkage_lote',N'P') IS NULL
+   OR OBJECT_ID(N'gold.vw_referencia_documental_por_atributo',N'V') IS NULL
+   OR NOT EXISTS (SELECT 1 FROM jornada.schema_migration WHERE migration_name=N'migrations/20261204_Gold_Precedencia_Documental.sql')
+   OR NOT EXISTS (SELECT 1 FROM jornada.schema_migration WHERE migration_name=N'migrations/20261204_V9_Gold_Nome_Publicacao_Por_UUID.sql')
+   OR NOT EXISTS (SELECT 1 FROM sys.sql_expression_dependencies WHERE referencing_id=OBJECT_ID(N'gold.tr_pessoa_nome_publicacao')
+                  AND referenced_id=OBJECT_ID(N'identidade.fn_observacoes_resolvidas_por_uuid'))
+    THROW 51370,'DT06: publicacao incremental canonica ausente.',1;
+
+IF NOT EXISTS (SELECT 1 FROM jornada.schema_migration WHERE migration_name=N'migrations/20261202_A7_Confirmacao_Cadastral.sql')
+   OR NOT EXISTS (SELECT 1 FROM jornada.schema_migration WHERE migration_name=N'migrations/20261204_A7_Captura_Vigencia_Linkage.sql')
+   OR OBJECT_ID(N'silver.pessoa_confirmacao_cadastral',N'U') IS NULL OR OBJECT_ID(N'silver.pessoa_vigencia_legado',N'U') IS NULL
+   OR OBJECT_ID(N'silver.fn_vigencia_pessoa_cadastral',N'IF') IS NULL
+   OR COL_LENGTH(N'ingestao.item_processado',N'data_referencia_cadastral') IS NULL
+   OR COL_LENGTH(N'silver.pessoa_confirmacao_cadastral',N'item_processado_id') IS NULL
+   OR EXISTS(SELECT 1 FROM (VALUES(N'silver.tr_confirmacao_cadastral_imutavel'),
+                                  (N'silver.tr_observacao_source_as_of_imutavel'),
+                                  (N'identidade.tr_progressiva_projetar_fatos_historicos')) exigida(nome)
+             WHERE NOT EXISTS(SELECT 1 FROM sys.triggers WHERE object_id=OBJECT_ID(exigida.nome,N'TR') AND is_disabled=0))
+   OR NOT EXISTS(SELECT 1 FROM sys.sql_expression_dependencies
+                 WHERE referencing_id=OBJECT_ID(N'identidade.sp_capturar_vigencia_cadastral_linkage')
+                 AND referenced_id=OBJECT_ID(N'silver.fn_vigencia_pessoa_cadastral'))
+    THROW 51379,'DT06: confirmacao cadastral duravel A7 ausente.',1;
+
 -- Existence alone is insufficient: a disabled append-only trigger would leave
 -- the DT-15 attestation mutable while a schema-only preflight still passed.
 IF EXISTS(

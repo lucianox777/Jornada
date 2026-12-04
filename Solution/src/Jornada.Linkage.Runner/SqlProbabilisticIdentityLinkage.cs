@@ -76,10 +76,6 @@ public sealed class SqlProbabilisticIdentityLinkage(
         startupPinnedModel = selected;
     }
 
-    private IReadOnlyList<Dt05HistoricalCandidate>? historicalCandidates;
-    private Guid? historicalCandidatesSourceRun;
-    private IReadOnlyList<Dt05HistoricalBlockingProjectionRow>? historicalBlockingProjection;
-
     public async Task<ProbabilisticLinkageModelRef> GetActiveModelAsync(CancellationToken ct)
     {
         if (startupPinnedModel is { } pinned)
@@ -211,23 +207,6 @@ public sealed class SqlProbabilisticIdentityLinkage(
 
     internal async Task<LinkageModel> GetModelForDiagnosticsAsync(Guid modelId, CancellationToken ct) =>
         (await GetOrLoadRuntimeSnapshotAsync(modelId, ct)).Model;
-
-    public void UseHistoricalBlockingProjection(Guid sourceRunId, IReadOnlyList<Dt05HistoricalBlockingProjectionRow> rows)
-    {
-        if(runOptions?.Mode!=LinkageRunType.REPLAY || runOptions.ReplaySourceRunId!=sourceRunId)
-            throw new InvalidOperationException("DT-05: blocking histórico só pode ser instalado no REPLAY exato.");
-        historicalBlockingProjection=rows ?? throw new ArgumentNullException(nameof(rows));
-    }
-
-    public void UseHistoricalCandidates(Guid sourceRunId, IReadOnlyList<Dt05HistoricalCandidate> candidates)
-    {
-        if (runOptions?.Mode != LinkageRunType.REPLAY || runOptions.ReplaySourceRunId != sourceRunId)
-            throw new InvalidOperationException("DT-05: candidate-state histórico só pode ser instalado no REPLAY do run de origem exato.");
-        if (historicalCandidates is not null)
-            throw new InvalidOperationException("DT-05: candidate-state histórico já foi instalado neste processo.");
-        historicalCandidatesSourceRun = sourceRunId;
-        historicalCandidates = candidates ?? throw new ArgumentNullException(nameof(candidates));
-    }
 
     public async Task<ProbabilisticLinkageDecision> ResolveWithoutCpfAsync(
         IdentityObservation observation, Guid modeloId, CancellationToken ct)
@@ -636,14 +615,6 @@ public sealed class SqlProbabilisticIdentityLinkage(
         int? maxCandidatesOverride = null)
     {
         var model = snapshot.Model;
-        if (runOptions?.Mode == LinkageRunType.REPLAY)
-        {
-            if (runOptions.ReplaySourceRunId is not Guid expected
-                || historicalCandidatesSourceRun != expected || historicalCandidates is null)
-                throw new InvalidOperationException(
-                    "DT-05: REPLAY sem candidate-state histórico verificado; fallback para Gold recusado.");
-            return LoadHistoricalCandidates(observation, snapshot, historicalCandidates, maxCandidatesOverride);
-        }
         var maxCandidates = Math.Clamp(
             configuration.GetValue("ProbabilisticLinkage:MaxCandidatesPerBlock", 100000),
             1000, 1000000);
@@ -682,73 +653,6 @@ public sealed class SqlProbabilisticIdentityLinkage(
             maxCandidates,
             commandTimeoutSeconds,
             ct);
-    }
-
-    private IReadOnlyList<LinkageCandidate> LoadHistoricalCandidates(
-        IdentityObservation observation, LinkageRuntimeSnapshot snapshot,
-        IReadOnlyList<Dt05HistoricalCandidate> frozen, int? maxCandidatesOverride)
-    {
-        var maxCandidates = Math.Clamp(
-            configuration.GetValue("ProbabilisticLinkage:MaxCandidatesPerBlock", 100000), 1000, 1000000);
-        if (maxCandidatesOverride is { } synchronousLimit) maxCandidates = Math.Min(maxCandidates, synchronousLimit);
-
-        // Historical replay never touches Gold. The frozen candidate-state is filtered
-        // with the same deterministic birth-based semantics for legacy models. Dynamic
-        // blocking requires the separately frozen projection before it can be enabled.
-        if (snapshot.RuleSet is { } historicalRuleSet)
-        {
-            if(historicalBlockingProjection is null)
-                throw new InvalidOperationException("DT-05: REPLAY dinâmico sem blocking-projection histórica verificada; fallback SQL recusado.");
-            var passes=BlockingRuleSetCandidatePlanner.Plan(historicalRuleSet,observation);
-            if(passes.Count==0) return Array.Empty<LinkageCandidate>();
-            var matching=new HashSet<Guid>();
-            foreach(var pass in passes)
-            {
-                HashSet<Guid>? passSet=null;
-                foreach(var clause in pass.Clauses)
-                {
-                    var stable=BlockingFeatureTemporalCatalog.Get(clause.Feature)
-                        == BlockingFeatureTemporalSemantics.StableIdentityDatum;
-                    var clauseSet=historicalBlockingProjection.Where(x=>x.NormalizacaoVersao==IdentityComparison.NormalizationVersion
-                            && x.Atributo==clause.Feature && clause.Values.Contains(x.ValorNormalizado)
-                            && (!stable || x.Vigente))
-                        .Select(x=>x.PessoaUuid).ToHashSet();
-                    if(passSet is null) passSet=clauseSet; else passSet.IntersectWith(clauseSet);
-                }
-                if(passSet is not null) matching.UnionWith(passSet);
-            }
-            var uuids=matching.OrderBy(x=>x).Take(maxCandidates+1).ToArray();
-            if(uuids.Length>maxCandidates) throw new InvalidOperationException(
-                $"DT-05: blocking histórico excedeu MaxCandidatesPerBlock={maxCandidates}; replay recusado.");
-            var byId=frozen.ToDictionary(x=>x.PessoaUuid);
-            return uuids.Where(byId.ContainsKey).Select(id=>byId[id])
-                .Select(x=>new LinkageCandidate(x.PessoaUuid,x.NomeCompleto,x.DataNascimento,x.NomeMae)).ToArray();
-        }
-        if (observation.DataNascimento is not DateOnly birth) return Array.Empty<LinkageCandidate>();
-
-        var birthComponent = LinkageModelPolicy.SupportsBirthComponentScoring(snapshot.Model);
-        var result = frozen.Where(x => HistoricalBirthMatch(x.DataNascimento, birth, observation, birthComponent))
-            .OrderBy(x => x.PessoaUuid)
-            .Take(maxCandidates + 1)
-            .Select(x => new LinkageCandidate(x.PessoaUuid, x.NomeCompleto, x.DataNascimento, x.NomeMae))
-            .ToArray();
-        if (result.Length > maxCandidates)
-            throw new InvalidOperationException($"DT-05: candidate-state histórico excedeu MaxCandidatesPerBlock={maxCandidates}; replay recusado.");
-        return result;
-    }
-
-    private bool HistoricalBirthMatch(DateOnly? candidate, DateOnly birth, IdentityObservation observation, bool expanded)
-    {
-        if (candidate is null) return false;
-        if (candidate == birth) return true;
-        if (!expanded) return false;
-        var initialEligible = TryInitial(observation.NomeCompleto, out _) || TryInitial(observation.NomeMae, out _);
-        if (initialEligible && candidate.Value.Year == birth.Year && candidate.Value.Month == birth.Month) return true;
-        if (initialEligible && candidate.Value.Year == birth.Year && candidate.Value.Day == birth.Day) return true;
-        if (candidate.Value.Year == birth.Year && candidate.Value.Month == birth.Day && candidate.Value.Day == birth.Month) return true;
-        var tolerance = Math.Clamp(configuration.GetValue("ProbabilisticLinkage:BirthYearTolerance", 1), 0, 2);
-        return candidate.Value.Month == birth.Month && candidate.Value.Day == birth.Day
-            && Math.Abs(candidate.Value.Year - birth.Year) <= tolerance;
     }
 
     private async Task<IReadOnlyList<LinkageCandidate>> LoadLegacyCandidatesAsync(

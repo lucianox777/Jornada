@@ -9,7 +9,7 @@ namespace Jornada.Processor.Worker;
 /// </summary>
 internal static class PersonContractRules
 {
-    public const int CurrentSchemaVersion = ContractVersions.CurrentPersonSchemaVersion;
+    public const int CurrentSchemaVersion = ContractVersions.IngestionPersonSchemaVersion;
 
     private static readonly HashSet<string> CpfAbsenceReasons = new(StringComparer.Ordinal)
     {

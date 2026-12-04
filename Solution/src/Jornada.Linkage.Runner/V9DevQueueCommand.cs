@@ -1,6 +1,7 @@
 using Jornada.Contracts;
 using Jornada.Linkage.Parameters.Worker;
 using Jornada.Operational.Sql;
+using Jornada.Pipeline.Coordination;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
@@ -90,13 +91,19 @@ internal static class V9DevQueueCommand
                 await using var status = new SqlCommand("SELECT status FROM ingestao.entrega WHERE entrega_id=@id", db);
                 status.Parameters.AddWithValue("@id", delivery);
                 if (await status.ExecuteScalarAsync(ct) is "REJEITADA" or "QUARENTENA")
-                    throw new InvalidOperationException("RUNNER_V9_QUEUE_DELIVERY_BLOCKED");
+                {
+                    await using var lease = await new SqlPipelineCoordinator(sql).AcquireExclusiveJobAsync(
+                        "V9_DEV_QUEUE_TERMINAL", TimeSpan.FromSeconds(900), ct);
+                    using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct, lease.LostToken);
+                    await V9DevQueueTerminal.CloseAsync(db, delivery, stop.Token);
+                    continue;
+                }
                 await Task.Delay(TimeSpan.FromSeconds(1), ct);
                 continue;
             }
 
             var scorer = await V9ControlledDevCohortScorer.CreateAsync(config, sql, attempt, ct, effectiveEnvironment: "Development");
-            var runner = V9DevRunnerSetup.CreateRunner(config, sql, scorer, root);
+            var runner = V9DevRunnerSetup.CreateRunner(config, sql, scorer);
             var request = new ProbabilisticLinkageRunRequest(LinkageRunType.INCREMENTAL, 9, null, null, null,
                 100, 1, null, "V9_DEV_QUEUE", "PACKAGE_PROCESSED", delivery, true);
             try { await runner.RunV9ControlledDevAsync(request, attempt, ct); }

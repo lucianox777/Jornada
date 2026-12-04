@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory=$true)]
-    [ValidateSet('system-status','reference-check','bronze-verify','bronze-verify-latest','ingest-latest','pipeline-status','process-latest','blocking','bootstrap-corpus','calibrate-initial','calibrate','linkage','replay-latest','report')]
+    [ValidateSet('system-status','reference-check','bronze-verify','bronze-verify-latest','ingest-latest','pipeline-status','process-latest','blocking','bootstrap-corpus','calibrate-initial','calibrate','linkage','report')]
     [string]$Action,
     [string]$ZipPath
 )
@@ -599,14 +599,6 @@ switch($Action){
             Invoke-Compose @('exec','-T','jornada-node2','dotnet','/opt/jornada/apps/Jornada.Linkage.Runner/Jornada.Linkage.Runner.dll','--mode','ON_DEMAND','--pessoa-observacao-id',([string]$observationId),'--publish','true','--requested-by','DEV_CONSOLE','--reason',"dev-console-entrega:$entregaId")
         }
         Write-Host "Linkage incremental concluído para $($observationIds.Count) observação(ões) da entrega $entregaId. Backlog pendente de outras cargas não foi selecionado."
-    }
-
-    'replay-latest' {
-        Ensure-ClusterRunning
-        $sourceRun=Invoke-SqlScalar "SELECT TOP(1) CONVERT(varchar(36),linkage_run_id) FROM identidade.linkage_run WHERE status=N'PUBLICADO' AND tipo_run<>N'REPLAY' ORDER BY publicado_em DESC,iniciado_em DESC;"
-        if([string]::IsNullOrWhiteSpace($sourceRun)){throw 'Nenhum linkage PUBLICADO elegível para replay.'}
-        Write-Host "Replay histórico do último run publicado: $sourceRun"
-        Invoke-Compose @('exec','-T','jornada-node2','dotnet','/opt/jornada/apps/Jornada.Linkage.Runner/Jornada.Linkage.Runner.dll','--mode','REPLAY','--replay-source-run-id',$sourceRun,'--requested-by','DEV_CONSOLE','--reason','manual-dev-console-replay','--publish','false')
     }
 
     'report' { Invoke-ClusterAction 'linkage-diagnose' }

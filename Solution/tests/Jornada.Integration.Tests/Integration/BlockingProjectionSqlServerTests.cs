@@ -31,7 +31,7 @@ public sealed class BlockingProjectionSqlServerTests
         var verifiedAt = DateTimeOffset.Parse(
             "2026-09-11T10:00:00-03:00",
             System.Globalization.CultureInfo.InvariantCulture);
-        var person = new ParsedPerson(
+        var person = new ParsedPerson(reserved.DataReferencia,
             "BLOCKING-SQLSERVER-001",
             "BLOCKING-SQLSERVER-001",
             new string('a', 64),

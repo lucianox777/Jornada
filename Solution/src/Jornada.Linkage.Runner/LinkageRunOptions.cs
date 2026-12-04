@@ -43,17 +43,13 @@ public sealed record LinkageRunOptions(
         // --publish=false pode ser usado para ensaio controlado.
         var publishDefault = mode != LinkageRunType.MODEL_VALIDATION;
         var publish = ParseBool(values, "publish", publishDefault);
-        var replaySourceRunId = ParseNullableGuid(values, "replay-source-run-id");
+        if (mode == LinkageRunType.REPLAY || values.ContainsKey("replay-source-run-id"))
+            throw new InvalidOperationException("RUNNER_OPERATIONAL_REPLAY_RETIRED");
         if (mode == LinkageRunType.MODEL_VALIDATION && publish)
             throw new InvalidOperationException("MODEL_VALIDATION não pode publicar vínculos correntes.");
-        if (mode == LinkageRunType.REPLAY && replaySourceRunId is null)
-            throw new InvalidOperationException("REPLAY exige --replay-source-run-id para impedir fallback ao estado corrente.");
-        if (mode != LinkageRunType.REPLAY && replaySourceRunId is not null)
-            throw new InvalidOperationException("--replay-source-run-id é exclusivo do modo REPLAY.");
-
         return new LinkageRunOptions(
             mode, modelVersion, observationId, gestor, since, batchSize,
-            maxParallelism, maxRecords, requestedBy, reason, correlation, publish, replaySourceRunId);
+            maxParallelism, maxRecords, requestedBy, reason, correlation, publish, null);
     }
 
     public string ToScopeJson() => System.Text.Json.JsonSerializer.Serialize(new
@@ -71,7 +67,7 @@ public sealed record LinkageRunOptions(
         """
         Jornada.Linkage.Runner — execução única e schedulável
 
-          --mode ON_DEMAND|INCREMENTAL|REPLAY|FULL|MODEL_VALIDATION
+          --mode ON_DEMAND|INCREMENTAL|FULL|MODEL_VALIDATION
           --model-version <N>             opcional; ausente = modelo ATIVO
           --pessoa-observacao-id <ID>     opcional
           --gestor <CODIGO>               opcional
@@ -83,11 +79,9 @@ public sealed record LinkageRunOptions(
           --reason <texto>                opcional
           --correlation-id <UUID>         opcional
           --publish true|false            padrão true; MODEL_VALIDATION exige false
-          --replay-source-run-id <UUID>   obrigatório em REPLAY; run histórico imutável de origem
 
         Exemplos:
           --mode INCREMENTAL --batch-size 20000 --max-parallelism 4
-          --mode REPLAY --model-version 12 --gestor SMADS --reason "recalibração v12"
           --mode FULL --model-version 13 --batch-size 50000
           --mode MODEL_VALIDATION --model-version 13 --max-records 100000 --publish false
         """;

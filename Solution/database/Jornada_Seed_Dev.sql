@@ -130,11 +130,10 @@ ON t.atributo_codigo=s.atributo_codigo
 WHEN MATCHED THEN UPDATE SET nome=s.nome,formato_codigo=s.formato_codigo,regra_temporal_codigo=s.regra_temporal_codigo,cardinalidade=s.cardinalidade,chave_instancia_codigo=s.chave_instancia_codigo
 WHEN NOT MATCHED THEN INSERT(atributo_codigo,nome,formato_codigo,regra_temporal_codigo,cardinalidade,chave_instancia_codigo) VALUES(s.atributo_codigo,s.nome,s.formato_codigo,s.regra_temporal_codigo,s.cardinalidade,s.chave_instancia_codigo);
 
--- Contrato cadastral corrente por Gestor.
--- O sistema ainda esta em desenvolvimento: somente Pessoa v1 participa da execucao atual.
--- Ao evoluir o contrato, substitua este bloco pela nova versão corrente; o Git preserva o histórico.
-DECLARE @PessoaAtual TABLE(codigo NVARCHAR(20) PRIMARY KEY, schema_hash BINARY(32));
-INSERT @PessoaAtual(codigo,schema_hash) VALUES
+-- Conservar as referências históricas. Os números 2 a 6 já foram usados
+-- por contratos de desenvolvimento anteriores. O corpus v2 usa Pessoa v7.
+DECLARE @PessoaV1 TABLE(codigo NVARCHAR(20) PRIMARY KEY, schema_hash BINARY(32));
+INSERT @PessoaV1(codigo,schema_hash) VALUES
  (N'SEHAB',0x114AC02B36A11876BFD88B39642E6D69B1D69B0FB6DC9C5B8933D0058AC9DA16),
  (N'SMADS',0x159338B5F08786B10345DEE191BF9677EF430CCE4BB3923682A995B6461E503E),
  (N'SMDET',0x6B2EFE586A77C29548935968D3A19471A69CEAE6BC8BCD5941998DE357184BC0),
@@ -144,7 +143,7 @@ IF EXISTS(
     SELECT 1
     FROM ref.gestor_pessoa_versao v
     JOIN ref.gestor g ON g.gestor_id=v.gestor_id
-    JOIN @PessoaAtual x ON x.codigo=g.codigo
+    JOIN @PessoaV1 x ON x.codigo=g.codigo
     WHERE v.versao=1
       AND (v.pessoa_schema_ref<>CONCAT(N'config/contracts/gestores/',g.codigo,N'/pessoa/v1/pessoa.schema.json')
            OR v.pessoa_schema_sha256<>x.schema_hash))
@@ -154,77 +153,38 @@ INSERT ref.gestor_pessoa_versao(
     gestor_id,versao,vigencia_inicio,pessoa_schema_ref,pessoa_schema_sha256,status,ativado_em)
 SELECT g.gestor_id,1,'2026-10-06',
        CONCAT(N'config/contracts/gestores/',g.codigo,N'/pessoa/v1/pessoa.schema.json'),
-       x.schema_hash,N'ATIVA','2026-10-06'
+       x.schema_hash,N'ENCERRADA','2026-10-06'
 FROM ref.gestor g
-JOIN @PessoaAtual x ON x.codigo=g.codigo
+JOIN @PessoaV1 x ON x.codigo=g.codigo
 WHERE NOT EXISTS(
     SELECT 1 FROM ref.gestor_pessoa_versao v
     WHERE v.gestor_id=g.gestor_id AND v.versao=1);
 
-UPDATE v
-   SET status='ATIVA',
-       vigencia_inicio='2026-10-06',
-       vigencia_fim=NULL,
-       pessoa_schema_ref=CONCAT(N'config/contracts/gestores/',g.codigo,N'/pessoa/v1/pessoa.schema.json'),
-       pessoa_schema_sha256=x.schema_hash,
-       ativado_em=COALESCE(v.ativado_em,'2026-10-06')
-FROM ref.gestor_pessoa_versao v
-JOIN ref.gestor g ON g.gestor_id=v.gestor_id
-JOIN @PessoaAtual x ON x.codigo=g.codigo
-WHERE v.versao=1;
 
--- Contrato Pessoa v1 substitui os checkpoints v2-v6 de desenvolvimento.
--- Somente as tres Entregas artificiais do seed podem ser convertidas automaticamente.
--- Qualquer outra Entrega vinculada a esquema legado bloqueia o seed (fail-closed).
--- Nao alterar historico real nem executar DROP/RESET em JornadaLocal.
-IF EXISTS (
-    SELECT 1
-    FROM ingestao.entrega e
-    JOIN ref.gestor_pessoa_versao antiga ON antiga.gestor_pessoa_versao_id=e.gestor_pessoa_versao_id
-    JOIN ref.gestor g ON g.gestor_id=e.gestor_id
-    WHERE antiga.versao<>1 AND g.codigo IN ('SMS','SEHAB','SMADS','SMDET')
-      AND NOT (
-           (e.entrega_id='10000000-0000-4000-8000-000000000001' AND e.idempotency_key='dev-entrega-pessoa-sms-1' AND g.codigo='SMS')
-        OR (e.entrega_id='20000000-0000-4000-8000-000000000001' AND e.idempotency_key='dev-entrega-aa01-1' AND g.codigo='SEHAB')
-        OR (e.entrega_id='30000000-0000-4000-8000-000000000001' AND e.idempotency_key='dev-entrega-cra1-1' AND g.codigo='SMADS')
-      )
-)
-    THROW 51594,'Contrato Pessoa antigo em Entrega nao-seed. Preservar JornadaLocal e planejar migracao autorizada.',1;
+DECLARE @PessoaV7 TABLE(codigo nvarchar(20) PRIMARY KEY,schema_hash binary(32));
+INSERT @PessoaV7 VALUES
+ (N'SEHAB',0xAB2C2F9A4143E9DC3764120410838DE925F9763BA2E86257A2DDB08BDD7B84AF),
+ (N'SMADS',0x14DB124D56932DA12319417BD9CCC2F322FCFE687191CE11B2EE456ECFEC9B35),
+ (N'SMDET',0x63084F70A5DE00EE2CD22CB80B208F5AD5CBEB4844462224709E801DC26EAA65),
+ (N'SMS',0x5E2B8E1FF19C9FF81634FD2AE7991A2C835EE3C6DB95DEB9660EB8B0A201CBDC);
+IF EXISTS (SELECT 1 FROM ref.gestor_pessoa_versao v JOIN ref.gestor g ON g.gestor_id=v.gestor_id
+           JOIN @PessoaV7 x ON x.codigo=g.codigo WHERE v.versao=7 AND
+           (v.pessoa_schema_ref<>CONCAT(N'config/contracts/gestores/',g.codigo,N'/pessoa/v7/pessoa.schema.json')
+            OR v.pessoa_schema_sha256 IS NULL OR v.pessoa_schema_sha256<>x.schema_hash))
+    THROW 51593,'Pessoa v7 já cadastrada com referência/hash divergente.',1;
+UPDATE v SET status=N'ENCERRADA',vigencia_fim=COALESCE(v.vigencia_fim,'2026-12-04')
+FROM ref.gestor_pessoa_versao v JOIN ref.gestor g ON g.gestor_id=v.gestor_id
+JOIN @PessoaV7 x ON x.codigo=g.codigo WHERE v.versao<>7 AND v.status=N'ATIVA';
+INSERT ref.gestor_pessoa_versao(gestor_id,versao,vigencia_inicio,pessoa_schema_ref,pessoa_schema_sha256,status,ativado_em)
+SELECT g.gestor_id,7,'2026-12-04',CONCAT(N'config/contracts/gestores/',g.codigo,N'/pessoa/v7/pessoa.schema.json'),
+       x.schema_hash,N'ATIVA','2026-12-04'
+FROM ref.gestor g JOIN @PessoaV7 x ON x.codigo=g.codigo WHERE NOT EXISTS (
+    SELECT 1 FROM ref.gestor_pessoa_versao v WHERE v.gestor_id=g.gestor_id AND v.versao=7);
 
--- Atualiza apenas as tres Entregas de demonstração com IDs e chaves canônicas
--- que pertencem ao seed DEV; a integridade do restante do histórico é preservada.
-UPDATE e
-   SET gestor_pessoa_versao_id=atual.gestor_pessoa_versao_id
-FROM ingestao.entrega e
-JOIN ref.gestor_pessoa_versao antiga ON antiga.gestor_pessoa_versao_id=e.gestor_pessoa_versao_id
-JOIN ref.gestor_pessoa_versao atual ON atual.gestor_id=e.gestor_id AND atual.versao=1
-JOIN ref.gestor g ON g.gestor_id=e.gestor_id
-WHERE antiga.versao<>1
-  AND (
-       (e.entrega_id='10000000-0000-4000-8000-000000000001' AND e.idempotency_key='dev-entrega-pessoa-sms-1' AND g.codigo='SMS')
-    OR (e.entrega_id='20000000-0000-4000-8000-000000000001' AND e.idempotency_key='dev-entrega-aa01-1' AND g.codigo='SEHAB')
-    OR (e.entrega_id='30000000-0000-4000-8000-000000000001' AND e.idempotency_key='dev-entrega-cra1-1' AND g.codigo='SMADS')
-  );
-
--- Remover linhas do catalogo somente depois de comprovar que nenhum dado
--- ainda referencia as versoes anteriores. Em caso de referencia, falha fechado.
-IF EXISTS (
-    SELECT 1
-    FROM ingestao.entrega e
-    JOIN ref.gestor_pessoa_versao v ON v.gestor_pessoa_versao_id=e.gestor_pessoa_versao_id
-    JOIN ref.gestor g ON g.gestor_id=e.gestor_id
-    WHERE v.versao<>1 AND g.codigo IN ('SMS','SEHAB','SMADS','SMDET')
-)
-    THROW 51595,'Entregas ainda referenciam contratos Pessoa legados; limpeza bloqueada.',1;
-
-DELETE v
-FROM ref.gestor_pessoa_versao v
-JOIN ref.gestor g ON g.gestor_id=v.gestor_id
-WHERE v.versao<>1 AND g.codigo IN ('SMS','SEHAB','SMADS','SMDET');
-
-DECLARE @gpvSehab BIGINT=(SELECT gestor_pessoa_versao_id FROM ref.gestor_pessoa_versao WHERE gestor_id=@gSehab AND versao=1),
-        @gpvSmads BIGINT=(SELECT gestor_pessoa_versao_id FROM ref.gestor_pessoa_versao WHERE gestor_id=@gSmads AND versao=1),
-        @gpvSms BIGINT=(SELECT gestor_pessoa_versao_id FROM ref.gestor_pessoa_versao WHERE gestor_id=@gSms AND versao=1);
+-- Entregas de demonstração do seed DEV.
+DECLARE @gpvSehab BIGINT=(SELECT gestor_pessoa_versao_id FROM ref.gestor_pessoa_versao WHERE gestor_id=@gSehab AND versao=7),
+        @gpvSmads BIGINT=(SELECT gestor_pessoa_versao_id FROM ref.gestor_pessoa_versao WHERE gestor_id=@gSmads AND versao=7),
+        @gpvSms BIGINT=(SELECT gestor_pessoa_versao_id FROM ref.gestor_pessoa_versao WHERE gestor_id=@gSms AND versao=7);
 
 -- Credenciais no banco guardam somente secret_ref. Os IDs abaixo são os mesmos da fixture
 -- config/security/test-access-keys.json para que toda chamada DEV possa ser auditada por FK.
@@ -281,15 +241,29 @@ FROM (VALUES
 WHERE NOT EXISTS(SELECT 1 FROM gold.pessoa p WHERE p.pessoa_uuid=v.id);
 
 DECLARE @model UNIQUEIDENTIFIER='44444444-4444-4444-8444-444444444444';
+-- O fixture físico de CPF tardio instala seu ruleset histórico enquanto o modelo
+-- sintético ainda está editável, dentro da transação inicial da base descartável.
+DECLARE @cpf_late_fixture bit=IIF(DB_NAME()=N'JornadaSyntheticDev'
+    AND NOT EXISTS(SELECT 1 FROM identidade.modelo_linkage WHERE modelo_id=@model),1,0);
 IF NOT EXISTS(SELECT 1 FROM identidade.modelo_linkage WHERE modelo_id=@model)
  INSERT identidade.modelo_linkage(modelo_id,versao,status,algoritmo_versao,normalizacao_versao,deduplicacao_metodo,base_referencia,snapshot_referencia,registros_lidos,pessoas_unicas,gerado_em,ativado_em,snapshot_capturado_em,amostra_metodo,amostra_pool_tamanho,amostra_m_tamanho,amostra_u_tamanho)
- VALUES(@model,1,'ATIVO','FELLEGI_SUNTER_ANCHORED_V1','IDENTITY_NORMALIZATION_V1','GOLD_PESSOA_UUID_PK','gold.pessoa','gold.pessoa seed snapshot',4,4,'2026-08-27T08:10:00-03:00','2026-08-27T08:10:00-03:00','2026-08-27T11:10:00','SEED_DEV_FIXO_NAO_TREINADO',4,4,4);
+ VALUES(@model,1,IIF(@cpf_late_fixture=1,'RASCUNHO','ATIVO'),'FELLEGI_SUNTER_ANCHORED_V1','IDENTITY_NORMALIZATION_V1','GOLD_PESSOA_UUID_PK','gold.pessoa','gold.pessoa seed snapshot',4,4,'2026-08-27T08:10:00-03:00','2026-08-27T08:10:00-03:00','2026-08-27T11:10:00','SEED_DEV_FIXO_NAO_TREINADO',4,4,4);
 IF NOT EXISTS(SELECT 1 FROM identidade.estatistica_linkage WHERE modelo_id=@model)
  INSERT identidade.estatistica_linkage(modelo_id,nome,valor,metodo) VALUES
  (@model,'POPULATION_SIZE',4,'COUNT_BIG'),(@model,'POPULATION_WITH_CPF',4,'SUM_CASE'),(@model,'DISTINCT_FULL_NAME',4,'APPROX_COUNT_DISTINCT'),(@model,'DISTINCT_MOTHER_NAME',4,'APPROX_COUNT_DISTINCT'),(@model,'DISTINCT_BIRTH_DATE',4,'APPROX_COUNT_DISTINCT');
 IF NOT EXISTS(SELECT 1 FROM identidade.parametro_linkage WHERE modelo_id=@model)
  INSERT identidade.parametro_linkage(modelo_id,nome,valor) VALUES
  (@model,'POPULATION_SIZE',4),(@model,'POPULATION_WITH_CPF',4),(@model,'DISTINCT_BIRTH_DATE',4),(@model,'TRAINING_SAMPLE_POOL_SIZE',4),(@model,'MIN_M_INDEPENDENT_PAIRS',4),(@model,'M_SAMPLE_SIZE',4),(@model,'U_SAMPLE_SIZE',4),(@model,'SMOOTHING_ALPHA',0.5),(@model,'PRIOR_MATCH_PROBABILITY',0.10),(@model,'PRIOR_BLOCK_MIN',0.000001),(@model,'PRIOR_BLOCK_MAX',0.25),(@model,'T_LINKAGE',0.85),(@model,'CONFLICT_MARGIN',0.03),(@model,'BLOCKING_EXACT_BIRTH_DATE',1),(@model,'M_NOME_EXACT',0.70),(@model,'M_NOME_HIGH',0.20),(@model,'M_NOME_MEDIUM',0.08),(@model,'M_NOME_LOW',0.02),(@model,'U_NOME_EXACT',0.01),(@model,'U_NOME_HIGH',0.03),(@model,'U_NOME_MEDIUM',0.16),(@model,'U_NOME_LOW',0.80),(@model,'M_NOME_MAE_EXACT',0.75),(@model,'M_NOME_MAE_HIGH',0.15),(@model,'M_NOME_MAE_MEDIUM',0.08),(@model,'M_NOME_MAE_LOW',0.02),(@model,'U_NOME_MAE_EXACT',0.01),(@model,'U_NOME_MAE_HIGH',0.03),(@model,'U_NOME_MAE_MEDIUM',0.16),(@model,'U_NOME_MAE_LOW',0.80),(@model,'M_DATA_NASCIMENTO_EXACT',0.90),(@model,'U_DATA_NASCIMENTO_EXACT',0.05);
+
+IF @cpf_late_fixture=1
+BEGIN
+ INSERT identidade.linkage_ruleset(ruleset_id,modelo_id,ruleset_versao,algoritmo_versao,fingerprint_sha256,projection_schema_version,projection_fingerprint_sha256)
+ VALUES(@model,@model,N'DT05_E2E_DYNAMIC_BLOCKING_V1',N'FELLEGI_SUNTER_ANCHORED_V1','43e5db30d034da321362dd8521020298b6a906dd93412f945824baddfb9f49ca',
+        N'PERSON_RESOLUTION_PROJECTION_V2','d186f28c51e18802f7c2df5b8b192b6278d28874833c8d824d483608aa3abbb4');
+ INSERT identidade.linkage_ruleset_passe(ruleset_id,passe_ordem,passe_id) VALUES(@model,0,N'P001');
+ INSERT identidade.linkage_ruleset_passe_campo(ruleset_id,passe_ordem,campo_ordem,atributo) VALUES(@model,0,0,N'birth_year');
+ UPDATE identidade.modelo_linkage SET status='ATIVO' WHERE modelo_id=@model AND status='RASCUNHO';
+END;
 
 -- Entrega cadastral: SMS pode contribuir sem contexto factual; registros.jsonl estaria vazio.
 DECLARE @entPessoa UNIQUEIDENTIFIER='10000000-0000-4000-8000-000000000001', @lotPessoa UNIQUEIDENTIFIER='10000000-0000-4000-8000-000000000002';

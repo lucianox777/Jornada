@@ -21,13 +21,13 @@ public sealed class ProbabilisticLinkageIncrementalEligibilityTests
     }
 
     [Test]
-    public void Replay_remains_explicitly_separate_from_incremental()
+    public void Operational_replay_is_excluded_from_eligible_modes()
     {
         var sql = ProbabilisticLinkageBatchRunner.EligibleFromWhereSql();
 
         Assert.Multiple((Action)(() =>
         {
-            Assert.That(sql, Does.Contain("@mode='REPLAY'"));
+            Assert.That(sql, Does.Not.Contain("REPLAY"));
             Assert.That(sql, Does.Contain("@mode='ON_DEMAND'"));
             Assert.That(sql, Does.Contain("@mode IN('FULL','MODEL_VALIDATION')"));
         }));

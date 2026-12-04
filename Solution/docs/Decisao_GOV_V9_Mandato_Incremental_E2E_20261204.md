@@ -141,3 +141,86 @@ Este complemento orienta o reaproveitamento nas etapas já autorizadas. A #2002 
 A tentativa 47265243398/1 em `0397adc12` terminou com `measured=false`. O artefato 15808692248 preserva o corte 1 da ordem A com 4.915 versões e igualdade das contagens por par com a referência. Houve zero falsos aceites em 4.176 aceites por fonte. O denominador de recall intergestores foi zero. O corte 2 parou na validação de códigos do instrumento, e as ordens B e C foram puladas. Consumo da tentativa de 470 s e saldo da série de 19h53min43s.
 
 O scorer congelado admite `motivo=NULL` para uma decisão bruta `RESOLVIDO`. O teste dirigido reproduziu a recusa `INCREMENTAL_ORDER_DECISION_REASON_CODE` nesse caso. O histograma usa a categoria explícita `RESOLVIDO_SEM_MOTIVO_RAW`. O digest da decisão conserva o NULL original, e o motivo de publicação continua obrigatório. A repetição depende da admissão de nova master.
+
+A [linha de base individual P1](V9_Incremental_Linha_Base_Individual_P1_20261204.md) foi medida na segunda tentativa, com paridade por par em 24/24 cortes e 18h56min55s de saldo.
+
+## Implementação parcial do P2 na candidata
+
+D3 exclui apenas o carimbo na raiz de uma pessoa do hash de conteúdo. O teste discriminante falhou antes da alteração e passou depois. Os dez testes de hash passaram, incluindo a compatibilidade do hash legado e a detecção de mudanças em outros campos.
+
+D5 reaproveita o cursor, os recibos terminais e a guarda de efeitos parciais da #1990. O ingresso HTTP normal reserva um ordinal por transação. Para uma única instrução SQL que admita várias entregas simultaneamente, a reserva ordena pela data de recebimento e pelos campos imutáveis da requisição (gestor, SHA e chave D8). Para recuperações simultâneas, usa o instante da autorização e o ordinal do recibo terminal anterior. O ordinal reservado fica persistido. A prova física local em SQL descartável passou em quatro casos, incluindo reabertura, concorrência, empate de horário com UUIDs invertidos, rejeição, quarentena, recuperação ao fim e recusa de avanço diante de efeito parcial. A prova da vigência cadastral com esse ordinal pertence a D4.
+
+### P2 em DEV — contrato Pessoa e prova de paridade em seed independente
+
+Pessoa v7 é o contrato do corpus v2. Os números de contrato 2 a 6 já identificaram checkpoints anteriores de DEV. O catálogo retém as referências históricas, encerra a admissão das versões anteriores e associa novas entregas à versão 7. O gabarito permanece externo ao ZIP. A #1941 continua separada da candidata.
+
+No ensaio local com 128 pessoas-base da seed 31709, a mesma chave efêmera foi usada nas duas materializações. O comparador verificou as oito entregas e as 287 versões na ordem original. Em cada ZIP, removeu apenas o carimbo cadastral na raiz de cada pessoa antes de calcular o digest. Conferiu também os registros, todos os demais campos do manifesto, as entradas científicas e o gabarito. O nome físico de cada ZIP no gabarito foi conferido contra o pacote da respectiva onda e gestor.
+
+| Onda | Gestor | Versões | SHA-256 dos demais campos, igual em v1 e v2 |
+| --- | --- | ---: | --- |
+| 01 | SEHAB | 59 | `1c06d5f68efc75e6ec3d3fed52a2524badca970d78c104e9372294b469e3e10f` |
+| 01 | SMADS | 62 | `dd2d2b8853c85f6c508f4163f887761ae69d6c45989087eb02cb84252e2e70fa` |
+| 01 | SMDET | 64 | `c37223f3aeb24902ffe63c29f962af8f75b0c3f1ac327f38e339e891b3fa0cde` |
+| 01 | SMS | 60 | `10d88b26492518c6ac3dc6d0b2a8bab8fb2282f63ba3acb1e73e520601095404` |
+| 02 | SEHAB | 6 | `351dfcc84400e740869495c0fe292fb48aa3c237e1da8081b22689b73427486e` |
+| 02 | SMADS | 13 | `bb12872710029c7ba3d828e9c98fc28e6ceee85d351073dd7f747cbe2f054a77` |
+| 02 | SMDET | 11 | `28b2917a10fca217c9f4b8680219427b3a7ed7578dc7127f52c657311be5f03d` |
+| 02 | SMS | 12 | `1fe5cea7d089a559c325341f501855e8b191867c5693dcd00e3a19ef95921128` |
+
+SHA-256 do recibo agregado local `0efa83ce5656d97eaf7b758642dc472de70030c7fe91bdab8803225c42ed6e29`. A paridade física da seed 355 permanece pendente do P3 sob custódia.
+
+### P2 em DEV — confirmações A7 e admissão
+
+A confirmação cadastral guarda o carimbo da pessoa, a observação e o hash efetivos, o lote, o horário de admissão e, na fila incremental, o ordinal durável. Uma recuperação após QUARENTENA recebe o horário e o ordinal da nova admissão. O índice ordena as confirmações por carimbo cadastral, admissão e ordinal. O Processor procura conteúdo idêntico em toda a origem e conserva o carimbo da primeira observação desse conteúdo. A prova física inicial cobriu a retransmissão e os dois caminhos de retorno terminal. A integração com a publicação e os aceites da cadeia continuam em P2/P3.
+
+O gate TF LOCKED da candidata `a8f7d2438` reprovou a alteração do empacotamento dentro da árvore congelada. A correção restitui o arquivo histórico e deriva o corpus v2 depois da geração v1, antes da ingestão. A auditoria histórica voltou a confirmar os dois pins localmente. Com os mesmos ZIPs v1 da seed 31709, os oito digests de campos, os dados científicos e o gabarito coincidiram no segundo ensaio. SHA-256 do novo recibo agregado `a21606f9af5b2524ab09204bd814be587a17e33d9b834dc51bf4eddb242f531a`. A divergência da primeira candidata e seu recibo permanecem no histórico.
+
+### P2 em DEV — consolidação da publicação incremental
+
+A candidata instala a migração da #2000 pelo manifesto canônico 3.70. O pré-requisito físico é o índice corrente e as funções utilizadas pela publicação. Na instalação limpa e no upgrade da base 3.69, o aplicador confirmou as 82 migrações, a reaplicação preservou os checksums e o DT-06 passou nas duas bases. O fingerprint estrutural foi idêntico nos dois caminhos. As extensões administrativas de publicação em lote continuam separadas. O hint da #2000 mantém o escopo da consulta aprovada.
+
+O job 144882189977 em `700afa5c4` recusou o digest antigo do catálogo com `RUNNER_V9_DEV_E2E_CATALOG_PIN_MISMATCH`. A candidata vincula o Runner e o teste de catálogo ao mesmo payload revisado com Pessoa v7. A aceitação física da cadeia continua pendente. Na #1941, a proposta admite diferenças de metadados de manifesto; sua integração continua posterior à comprovação da equivalência exigida para o P3.
+
+Na seed independente 31709 (128 bases, 287 versões), o recibo `V9_CORPUS_V2_PARITY_V2` cobre também todos os arquivos do corpus, todos os campos do plano, os metadados de cada onda e a ordem dos pacotes. Digest comum dos metadados `f00ce66dee5f152c4dc4c7e59faf32d149370c431a6b549648753f1135d846c3`; SHA-256 do recibo agregado `62cfeb03025b19540b34930a6cb4d0d598bb06d50e0d2d25240ab128c755d932`. Os controles negativos detectaram metadado adicional, permutação dos pacotes e alteração do manifesto do gerador, inclusive quando os hashes de transporte foram refeitos. A igualdade das 23.204 versões da seed 355 terá recibo próprio no P3.
+
+Na revisão seguinte, o teste físico identificou que o instalador administrativo da extensão V2 sobrescrevia o trigger Gold canônico da #2000. O instalador DEV agora reaplica o mesmo arquivo normativo do trigger após V2/V3. O teste discriminante passou com o corpo SQL canônico, recomposição por UUID, rollback e bloqueio concorrente. Os dois caminhos de instalação passaram em DT-06 com 83 migrações; o fingerprint final foi `33d0408a12dfa7a26cd77a11d05ebedd5afd342c496df504d8621b9e9105ae5f`.
+
+A execução 47288121262/1 da candidata ultrapassou a instalação do catálogo e reprovou no censo de projeções com `PERSON_SCHEMA_DIVERGENCE`. O oráculo de leitura ainda exigia o schemaRef v1. A candidata passa a exigir exatamente o schemaRef v7 do gestor do ensaio. O controle negativo mantém a recusa ao schemaRef v1. Esse resultado parcial preserva a obrigação de validar a projeção completa no ensaio físico.
+
+### P2 em DEV — captura A7 no corte e atribuição dos fatos históricos
+
+O corte captura as confirmações das origens presentes no universo e guarda o recibo que determinou a vigente. Uma retransmissão pode confirmar conteúdo anterior à última versão física. O item detalhado e a confirmação vinculam o carimbo declarado, o conteúdo, a observação e o lote da entrega. A confirmação durável suporta a retenção do detalhe. Na prova SQL, carimbo adulterado, hash divergente e item sem confirmação produziram `EVIDENCIA_INCOMPLETA`. O resultado do corte de uma origem que continha apenas a observação histórica foi `SEM_PROPOSTA_VIGENTE`.
+
+A publicação usa a observação confirmada para decidir. Uma referência estabelecida no ledger alcança as movimentações anteriores da origem por `PROPAGACAO_NA_ORIGEM`. O vínculo derivado identifica a referência de origem e o run que a estabeleceu, quando aplicável. O teste SQL verificou que o benefício vinculado à observação fora do run recebeu o UUID em Gold e Serving, preservou a data factual e os atributos cadastrais daquela observação e teve zero resultados probabilísticos próprios. O caso de CPF tardio verificou também a atribuição de uma movimentação posterior da mesma origem. Os recibos locais dessas provas estão nos TRX `p2-afe7008708ba4bb0a586dac30ba9b01d` e `p2-a232aef10c3f4a4fb09e7fd7b250ce30`. A suíte unitária passou com 2.527 testes.
+
+O gate da candidata 748a32855 comprovou o censo físico de pessoas em v7 (47289012324/1). O gate 47289012514/1 detectou diferença de definição no DDL achatado. A separação do cabeçalho e do corpo do trigger por lote preserva a definição nos três caminhos. Instalação SQLCMD, upgrade 3.69 e instalação achatada convergiram para o fingerprint `d3497e05d6126ddae03d3c60a9503b00e4e7067ab2115ea9cc2bb9ce862de08d`; DT-06 e reaplicação passaram nas duas instalações com ledger. Os aceites INCREMENTAL dependem de P3 em master protegida.
+
+### Retirada do replay operacional em DEV
+
+A candidata da #2004 retira a execução de REPLAY do Runner e do console DEV, a seleção histórica de observações e candidatos, a publicação de manifests e a captura e manutenção de snapshots nascidas para essa execução. O pedido de REPLAY ou de um run histórico como fonte é rejeitado antes de qualquer operação. O teste de CPF tardio da #540 conserva as três ondas, a assinatura semântica e o encadeamento do ledger. A primeira entrega inclui um benefício AA01 para conferir sua atribuição em Gold e Serving antes da terceira avaliação.
+
+Continuam compartilhados o enum de leitura dos registros históricos, as migrações e pins já emitidos, a retenção e a verificação de integridade da Bronze, o ledger, o restore SQL + Bronze, a recuperação POISON, o instrumento de reprodutibilidade e os snapshots científicos de ReplayDev e ReplayTest. A reprodução histórica operacional passa a depender dos backups e da restauração. A #1972 concentra a autorização da recuperação em produção. A certificação do modelo e a campanha científica seguem as decisões próprias.
+
+A instalação do controle histórico 1199 requer apenas a parte de ingestão da A7. A migração separada de captura e publicação depende do schema posterior, e consta no manifesto normativo da candidata. O controle histórico conserva sua procedure original. Em SQL descartável, a instalação limpa, a atualização desde 3.69 e a instalação por DDL achatado produziram o mesmo fingerprint `c43de3e7080d50a371852813cf1cf49e2b040de5838a9cc23225a59f0971dc16`. O DT-06 aprovou o conjunto exato das 84 migrações nas duas vias com reaplicação.
+
+No gate Gold a fixture de pacotes gravava a observação e o item em Silver sem a confirmação A7. Com a confirmação proveniente da mesma admissão, o ensaio físico de 200 observações voltou a comprovar a publicação pelo Runner, TRX local `p2-5470631047b849b788839fbb4e3cb5ab`. A comparação do P3 reconhece a referência de origem publicada para uma observação pendente, inclusive conflito probabilístico sem destino. Os controles distinguem vínculo protegido, referência obsoleta, evento incompleto e run ainda em execução. A confirmação remota faz parte dos gates da candidata.
+
+Os gates de 52606b261 identificaram expectativas que ainda exigiam o despacho REPLAY e seu custo de snapshot. As asserções atualizadas exigem que o Runner recuse esse modo antes do acesso a SQL, conservam os bloqueios produtivos V9 e exigem a execução física da #540. O gate DT-10 confere separadamente a captura `CONFIRMADA_A7` e a elegibilidade da observação vigente no run. O ensaio 1199 conserva o schema histórico de publicação.
+
+O primeiro ensaio remoto de três ondas terminou antes da primeira decisão porque o modelo sintético v1 estava sem ruleset persistido. A preparação inicial de JornadaSyntheticDev agora anexa o mesmo ruleset da #540 enquanto a fixture está em rascunho. Os triggers de imutabilidade permanecem habilitados. A prova SQL local verificou a associação e a reaplicação do seed. O SHA-256 do catálogo derivado para o E2E permaneceu `1555e6bf4fbe81ab6da8177c195fe2a8eceab536cb7f6fe5eb618fcb8a46de98`. O modelo #38 conserva seu pin.
+
+### P2 em DEV — vigência dos fatos em Gold e Serving
+
+O teste discriminante de benefício AA01 no Processor reprovou na terceira chegada. Uma alteração de 15 de janeiro substituiu a de 20 de janeiro porque a consulta escolhia a maior versão interna. A candidata consulta a data própria do fato, o horário da admissão e seu ordinal durável. Para benefício, usa a data do evento de concessão ou, na sua ausência, a data de início. Para serviço, usa a data e a hora do serviço. O número da próxima versão continua sequencial no histórico Silver, inclusive para observações com conflito de retificação.
+
+O teste físico percorreu oito chegadas, incluindo alteração tardia, retificação na mesma data, exclusão tardia, exclusão vigente, movimento anterior recebido depois da exclusão e reabertura. Conferiu o estado após cada chegada, a associação à observação cadastral original e as datas em Silver, Gold e Serving. O controle da RN-CT-12 continuou preservando a versão vigente quando a retificação conflita. TRX local `p2-0d3bf1b3ed59433fa7d5ea7fbba95a51`, dois testes aprovados. A seleção documental de atributos Gold tem critérios e provas próprios na decisão de 10/10.
+
+### P2 em DEV — evidências documentais em Gold e recibo da paridade
+
+A candidata integra as quatro migrações da #903 ao manifesto. A recomposição escalar e a publicação em lote consultam a referência documental de cada atributo do núcleo. Entre evidências validadas, com cobertura admitida no modelo publicado, prevalece a classe documental e, dentro dela, a data própria. Em empate contraditório ou na ausência de data na classe dominante, a seleção registra a abstenção. A composição cadastral da origem continua disponível. Em empate com o mesmo valor, a proveniência aponta a primeira ocorrência por base e código de ocorrência na ordenação binária. As observações e o conjunto de RGs conservam sua multiplicidade. O CPF protegido conserva precedência e a ingestão de um documento continua produzindo o estado NAO_VALIDADO.
+
+O teste SQL passou pelos dois caminhos de instalação. Conferiu atendimentos em ordem inversa à emissão, documento antigo contra declaração recente, duas declarações, evidência inválida, atributo descoberto, CPF protegido, proveniência do vencedor, empate contraditório e ausência de data. TRX local `p2-97b40d0465d34527a55f29bb7731286d`. Instalação limpa, upgrade, reaplicação e DDL consolidado produziram o mesmo fingerprint `8317b10b2705d369f9e7b6e5436362ad38c6600d566fb4f0c3c0113ed26f0413`. DT-06 confirmou as 89 migrações. A prova remota da #540 passou em três ondas na run 47298499779/1, SHA `2001698ec`.
+
+O instrumento associa o recibo de paridade v1/v2 aos oito SHA-256 efetivamente admitidos no 1k e em cada ordem do 10k. O recibo agregado contém os digests por pacote dos campos de pessoa após retirar o carimbo, dos fatos e dos demais campos do manifesto, além do digest de metadados, inventário do corpus e gabarito. O consolidado exige o mesmo recibo nas três ordens e 23.204 versões. A medição da seed 355 depende do P3 sob custódia.
+
+A derivação factual do 1k acrescenta 16 fatos após a geração científica e muda os ZIPs de quatro entregas. Na seed independente 31710, o controle negativo recusou associar os SHA-256 das remessas factuais ao recibo anterior ao acréscimo. O novo recibo compara as duas derivações factuais, preparadas com o mesmo procedimento a partir do v1 e do v2, inclusive gabarito, pessoas, manifestos e fatos, e vincula o SHA-256 científico ao recibo final. A prova local cobriu 1.000 bases, 2.383 versões, oito entregas e 16 fatos. SHA-256 do recibo factual `ade2a4e9fe2a7fbbc7cbce95abeef337f8c0c038d9b9c0e02458e73638ddd1d4`. A coorte de 10k conserva o recibo científico sem fatos.

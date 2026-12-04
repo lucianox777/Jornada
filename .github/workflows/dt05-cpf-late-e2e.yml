@@ -5,7 +5,6 @@ on:
     paths:
       - '.github/workflows/dt05-cpf-late-e2e.yml'
       - 'Solution/scripts/dt05-cpf-late-wave.ps1'
-      - 'Solution/scripts/verify-dt05-replay-latency-evidence.py'
       - 'Solution/scripts/local-e2e.ps1'
       - 'Solution/docs/DT05_Assinatura_Semantica_V1.md'
       - 'Solution/docs/Dividas_Tecnicas.md'
@@ -64,10 +63,7 @@ jobs:
           sed -i -E 's/^JORNADA_SQL_PORT=.*/JORNADA_SQL_PORT=14333/;s/^JORNADA_SQL_DATABASE=.*/JORNADA_SQL_DATABASE=JornadaSyntheticDev/' .env
       - name: Three real Runner waves with actual synthetic late-CPF ingestion
         shell: pwsh
-        run: ./scripts/local-e2e.ps1 -VerifyLinkageRunner -Dt05CpfLate -Dt05HistoricalReplay -AllowSyntheticReset
-      - name: Verify real historical Replay timing provenance
-        shell: bash
-        run: python3 scripts/verify-dt05-replay-latency-evidence.py
+        run: ./scripts/local-e2e.ps1 -VerifyLinkageRunner -Dt05CpfLate -AllowSyntheticReset
       - name: Upload three-wave evidence, SQL assertions and logs
         if: always()
         uses: ./.github/actions/upload-sql-evidence
@@ -75,7 +71,6 @@ jobs:
           name: dt05-cpf-late-e2e-evidence
           path: |
             Solution/.local/e2e/dt05-cpf-late-evidence.json
-            Solution/.local/e2e/dt05-historical-replay-evidence.json
             Solution/.local/e2e/api.log
             Solution/.local/e2e/api.err.log
             Solution/.local/e2e/processor.log

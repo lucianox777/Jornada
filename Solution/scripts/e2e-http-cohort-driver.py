@@ -32,9 +32,10 @@ def script(name, *args):
 
 def generate(root):
     fixture = root / "fixture"
-    fixture.mkdir(mode=0o700)
+    original = root / "fixture-v1"
+    original.mkdir(mode=0o700)
     binary = "src/Jornada.Linkage.SyntheticCorpus/bin/Release/net10.0/Jornada.Linkage.SyntheticCorpus.dll"
-    command = ["dotnet", binary, "generate-ingestion-waves", "--out", fixture, "--reference-root",
+    command = ["dotnet", binary, "generate-ingestion-waves", "--out", original, "--reference-root",
                "data/reference/ibge-nomes-2022", "--population-profile", "demographic-primary", "--birth-daily-source",
                "data/reference/synthetic-birth-sp/birth_daily_sp_projection2024_2026.json", "--people", "10000",
                "--seed", "355", "--error-profile", "clean", "--gestores", "4", "--wave-count", "2",
@@ -44,6 +45,8 @@ def generate(root):
     with (root / "generator.log").open("x") as log:
         subprocess.run(command, check=True, stdout=log, stderr=log,
                        env={**os.environ, "JORNADA_SYNTH_PSEUDONYMIZATION_KEY": secrets.token_hex(32)})
+    script("e2e-http-cohort-preflight.py", original, root / "cohort-input-v1.json")
+    script("v9_prepare_cadastral_corpus.py", original, fixture)
     script("e2e-http-cohort-preflight.py", fixture, root / "cohort-input.json")
     admit(os.environ, read(root / "cohort-input.json"))
     phase = runpy.run_path(str(Path(__file__).with_name("v9-phase4-scale.py")))

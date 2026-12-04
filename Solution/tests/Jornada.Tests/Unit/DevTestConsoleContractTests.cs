@@ -127,7 +127,7 @@ public sealed class DevTestConsoleContractTests
             Assert.That(program,Does.Contain("executionState=ExecutionState(x)"));
             // C2.2: modos finitos não são confundidos com o default residente de workers.
             Assert.That(runtime,Does.Contain("\"silver\"=>\"RUN_ONCE\""));
-            Assert.That(runtime,Does.Contain("\"linkage\" or \"replay\""));
+            Assert.That(runtime,Does.Not.Contain("\"linkage\" or \"replay\""));
             Assert.That(runtime,Does.Contain("\"ONE_SHOT\""));
             Assert.That(program,Does.Contain("executionMode=x.ExecutionMode"));
             Assert.That(program,Does.Contain("order=Array.IndexOf(CommandCatalog.All,x)"));
@@ -307,8 +307,8 @@ public sealed class DevTestConsoleContractTests
             Assert.That(page,Does.Contain("<b>Bloqueado:</b>"));
             Assert.That(page,Does.Contain("c.disabledReason"));
             Assert.That(page,Does.Contain("Visualizar identidade"));
-            Assert.That(page,Does.Contain("Replay do último run"));
-            Assert.That(page,Does.Contain("5.3 · Replay do último run"));
+            Assert.That(page,Does.Not.Contain("Replay do último run"));
+            Assert.That(page,Does.Not.Contain("5.3 · Replay do último run"));
             Assert.That(runtime,Does.Contain("Blocking integral · reconciliar"));
             Assert.That(runtime,Does.Contain("Blocking incremental · completar ausentes"));
             Assert.That(page,Does.Not.Contain("Reconstruir blocking"));
@@ -372,7 +372,7 @@ public sealed class DevTestConsoleContractTests
             Assert.That(runtime,Does.Contain("dev-console-operations.ps1 -Action blocking"));
             Assert.That(runtime,Does.Contain("dev-console-operations.ps1 -Action calibrate"));
             Assert.That(runtime,Does.Contain("dev-console-operations.ps1 -Action linkage"));
-            Assert.That(runtime,Does.Contain("dev-console-operations.ps1 -Action replay-latest"));
+            Assert.That(runtime,Does.Not.Contain("dev-console-operations.ps1 -Action replay-latest"));
             Assert.That(runtime,Does.Not.Contain("new(\"report\""));
             Assert.That(runtime,Does.Not.Contain("Garantir modelo bootstrap inicial (IBGE)"));
             Assert.That(runtime,Does.Not.Contain("dev-console-operations.ps1 -Action calibrate-initial"));
@@ -586,7 +586,7 @@ public sealed class DevTestConsoleContractTests
             Assert.That(opsScript,Does.Contain("ESTADO GERAL: OK"));
             Assert.That(opsScript,Does.Contain("execução one-shot"));
             Assert.That(opsScript,Does.Not.Contain("[string[]]$Args"));
-            Assert.That(opsScript,Does.Contain("--mode','REPLAY"));
+            Assert.That(opsScript,Does.Not.Contain("--mode','REPLAY"));
             Assert.That(opsScript,Does.Contain("JOIN ingestao.lote l ON l.lote_id=po.lote_id"));
             Assert.That(opsScript,Does.Contain("WHERE l.entrega_id='$entregaId' AND po.cpf IS NULL"));
             Assert.That(opsScript,Does.Contain("if($value -eq 'NULL'){return ''}"));
@@ -693,20 +693,20 @@ public sealed class DevTestConsoleContractTests
         }));
     }
     [Test]
-    public void Dev_person_contract_keeps_only_current_v1_for_all_gestores_and_core_fields_are_nullable()
+    public void Dev_person_contract_uses_v7_for_all_gestores_and_core_fields_are_nullable()
     {
         var root=Root();
         var seed=File.ReadAllText(Path.Combine(root,"Solution","database","Jornada_Seed_Dev.sql"));
         var expectedHashes=new Dictionary<string,string>{
-            ["SEHAB"]="114AC02B36A11876BFD88B39642E6D69B1D69B0FB6DC9C5B8933D0058AC9DA16",
-            ["SMADS"]="159338B5F08786B10345DEE191BF9677EF430CCE4BB3923682A995B6461E503E",
-            ["SMDET"]="6B2EFE586A77C29548935968D3A19471A69CEAE6BC8BCD5941998DE357184BC0",
-            ["SMS"]="D96D85405E756028269F2B14CDE82DFC77AC8B59091AE13365FAC900FDCFED47"
+            ["SEHAB"]="AB2C2F9A4143E9DC3764120410838DE925F9763BA2E86257A2DDB08BDD7B84AF",
+            ["SMADS"]="14DB124D56932DA12319417BD9CCC2F322FCFE687191CE11B2EE456ECFEC9B35",
+            ["SMDET"]="63084F70A5DE00EE2CD22CB80B208F5AD5CBEB4844462224709E801DC26EAA65",
+            ["SMS"]="5E2B8E1FF19C9FF81634FD2AE7991A2C835EE3C6DB95DEB9660EB8B0A201CBDC"
         };
 
         foreach(var gestor in expectedHashes.Keys)
         {
-            var schemaPath=Path.Combine(root,"Solution","config","contracts","gestores",gestor,"pessoa","v1","pessoa.schema.json");
+            var schemaPath=Path.Combine(root,"Solution","config","contracts","gestores",gestor,"pessoa","v7","pessoa.schema.json");
             using var schema=System.Text.Json.JsonDocument.Parse(File.ReadAllText(schemaPath));
             var required=schema.RootElement.GetProperty("required").EnumerateArray().Select(x=>x.GetString()).ToArray();
             var properties=schema.RootElement.GetProperty("properties");
@@ -715,7 +715,7 @@ public sealed class DevTestConsoleContractTests
             var schemaHash=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(schemaPath)));
 
             Assert.Multiple((Action)(()=>{
-                Assert.That(required,Is.EqualTo(new[]{"idPessoaEntrega"}),gestor);
+                Assert.That(required,Is.EqualTo(new[]{"idPessoaEntrega","dataReferenciaCadastral"}),gestor);
                 Assert.That(schemaHash,Is.EqualTo(expectedHashes[gestor]),gestor);
                 Assert.That(nomeTypes,Does.Contain("null"),gestor);
                 Assert.That(nascimentoTypes,Does.Contain("null"),gestor);
@@ -723,9 +723,9 @@ public sealed class DevTestConsoleContractTests
         }
 
         Assert.Multiple((Action)(()=>{
-            Assert.That(seed,Does.Contain("WHERE v.versao<>1"));
+            Assert.That(seed,Does.Contain("WHERE v.versao<>7"));
             Assert.That(seed,Does.Contain("WHERE v.versao=1"));
-            Assert.That(seed,Does.Contain("N'ATIVA','2026-10-06'"));
+            Assert.That(seed,Does.Contain("N'ATIVA','2026-12-04'"));
             Assert.That(seed,Does.Not.Contain("/pessoa/v4/"));
             Assert.That(seed,Does.Not.Contain("/pessoa/v5/"));
         }));

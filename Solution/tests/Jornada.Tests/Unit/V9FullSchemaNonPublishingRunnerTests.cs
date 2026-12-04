@@ -110,12 +110,7 @@ public sealed class V9FullSchemaNonPublishingRunnerTests
             // Passing this attempt off as TEST/production parity is forbidden.
             ProbabilisticLinkageBatchRunner BuildRunner(IProbabilisticIdentityLinkage scorer) =>
                 new(new ConfigurationBuilder().Build(), sql, scorer,
-                    new SqlPipelineCoordinator(sql), new Dt05ReplaySql(sql),
-                    new Dt05ReplayManifestPublisher(new FileSystemBronzeObjectStore(root), root),
-                    new Dt05CandidateStateSnapshotPublisher(sql, root),
-                    new Dt05BlockingProjectionSnapshotPublisher(sql, root),
-                    new Dt05HistoricalCandidateStateVerifier(root),
-                    new Dt05HistoricalBlockingProjectionVerifier(root),
+                    new SqlPipelineCoordinator(sql),
                     NullLogger<ProbabilisticLinkageBatchRunner>.Instance);
 
             static ProbabilisticLinkageRunRequest Request(int batchSize = 100) =>
@@ -1008,7 +1003,7 @@ public sealed class V9FullSchemaNonPublishingRunnerTests
                 VALUES(@s,@b,1);
             INSERT ref.gestor_pessoa_versao(
                 gestor_id,versao,vigencia_inicio,pessoa_schema_ref,status)
-                VALUES(@g,1,'20260101',N'isolated-v9-synthetic',N'RASCUNHO');
+                VALUES(@g,7,'20260101',N'isolated-v9-synthetic',N'RASCUNHO');
             DECLARE @v bigint=SCOPE_IDENTITY();
             IF @stagePackages=0
             BEGIN
@@ -1033,7 +1028,7 @@ public sealed class V9FullSchemaNonPublishingRunnerTests
                 VALUES(@s2,@b2,1);
             INSERT ref.gestor_pessoa_versao(
                 gestor_id,versao,vigencia_inicio,pessoa_schema_ref,status)
-                VALUES(@g2,1,'20260101',N'isolated-v9-synthetic',N'RASCUNHO');
+                VALUES(@g2,7,'20260101',N'isolated-v9-synthetic',N'RASCUNHO');
             DECLARE @v2 bigint=SCOPE_IDENTITY();
             IF @stagePackages=0
             BEGIN

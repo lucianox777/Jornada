@@ -3,7 +3,7 @@
   "status": "PENDENTE",
   "baseNormativa": "3.62",
   "solutionSchema": "3.70",
-  "note": "Inventario criptografico de schemas contratuais: somente Pessoa v1 durante o desenvolvimento. Hashes nao equivalem a assinatura institucional; primeiro congelamento ocorre na primeira Entrega real em HML.",
+  "note": "Inventário criptográfico. Pessoa v7 é o contrato corrente em DEV. Os hashes de Pessoa v1 preservam a referência histórica. O primeiro congelamento institucional continua condicionado à primeira Entrega real em HML.",
   "contracts": [
     {
       "path": "config/contracts/gestores/SEHAB/pessoa/v1/pessoa.json",
@@ -14,6 +14,18 @@
     {
       "path": "config/contracts/gestores/SEHAB/pessoa/v1/pessoa.schema.json",
       "sha256": "114ac02b36a11876bfd88b39642e6d69b1d69b0fb6dc9c5b8933d0058ac9da16",
+      "status": "PENDENTE",
+      "approval": null
+    },
+    {
+      "path": "config/contracts/gestores/SEHAB/pessoa/v7/pessoa.json",
+      "sha256": "15bdbf34a35a4696c5280f8edfc54662e2ceff27d03a4e2e278eaf3a643da353",
+      "status": "PENDENTE",
+      "approval": null
+    },
+    {
+      "path": "config/contracts/gestores/SEHAB/pessoa/v7/pessoa.schema.json",
+      "sha256": "ab2c2f9a4143e9dc3764120410838de925f9763ba2e86257a2ddb08bdd7b84af",
       "status": "PENDENTE",
       "approval": null
     },
@@ -30,6 +42,18 @@
       "approval": null
     },
     {
+      "path": "config/contracts/gestores/SMADS/pessoa/v7/pessoa.json",
+      "sha256": "e125d1690c044b0fedda9030c4adb3553a0210982c79e5be68e06fbc423c22a0",
+      "status": "PENDENTE",
+      "approval": null
+    },
+    {
+      "path": "config/contracts/gestores/SMADS/pessoa/v7/pessoa.schema.json",
+      "sha256": "14db124d56932da12319417bd9ccc2f322fcfe687191ce11b2ee456ecfec9b35",
+      "status": "PENDENTE",
+      "approval": null
+    },
+    {
       "path": "config/contracts/gestores/SMDET/pessoa/v1/pessoa.json",
       "sha256": "2f406c06eb2c11bbf6638295d0f40c9b30e70804003b2c59c6a807c9c8f6e906",
       "status": "PENDENTE",
@@ -42,6 +66,18 @@
       "approval": null
     },
     {
+      "path": "config/contracts/gestores/SMDET/pessoa/v7/pessoa.json",
+      "sha256": "95b56785ad7703218e70264abe47a9b4edf62fa3a64e36c947fa720379bf3dec",
+      "status": "PENDENTE",
+      "approval": null
+    },
+    {
+      "path": "config/contracts/gestores/SMDET/pessoa/v7/pessoa.schema.json",
+      "sha256": "63084f70a5de00ee2cd22cb80b208f5ad5cbeb4844462224709e801dc26eaa65",
+      "status": "PENDENTE",
+      "approval": null
+    },
+    {
       "path": "config/contracts/gestores/SMS/pessoa/v1/pessoa.json",
       "sha256": "688cd802519bc5281e2c1350792bce4445a05b6d2c1776d1af9fe6eb6047ae8a",
       "status": "PENDENTE",
@@ -50,6 +86,18 @@
     {
       "path": "config/contracts/gestores/SMS/pessoa/v1/pessoa.schema.json",
       "sha256": "d96d85405e756028269f2b14cde82dfc77ac8b59091ae13365fac900fdcfed47",
+      "status": "PENDENTE",
+      "approval": null
+    },
+    {
+      "path": "config/contracts/gestores/SMS/pessoa/v7/pessoa.json",
+      "sha256": "474c246eae7299f07881776afa4a9875172c94a70cb5abcc412498c58e6fdaf8",
+      "status": "PENDENTE",
+      "approval": null
+    },
+    {
+      "path": "config/contracts/gestores/SMS/pessoa/v7/pessoa.schema.json",
+      "sha256": "5e2b8e1ff19c9ff81634fd2ae7991a2c835ee3c6db95deb9660eb8b0a201cbdc",
       "status": "PENDENTE",
       "approval": null
     },

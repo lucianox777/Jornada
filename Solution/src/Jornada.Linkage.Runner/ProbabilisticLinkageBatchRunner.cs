@@ -22,12 +22,6 @@ public sealed class ProbabilisticLinkageBatchRunner(
     IOperationalSqlAdapter operationalSql,
     IProbabilisticIdentityLinkage linkage,
     SqlPipelineCoordinator pipelineCoordinator,
-    Dt05ReplaySql replaySql,
-    Dt05ReplayManifestPublisher replayManifestPublisher,
-    Dt05CandidateStateSnapshotPublisher candidateStateSnapshotPublisher,
-    Dt05BlockingProjectionSnapshotPublisher blockingProjectionSnapshotPublisher,
-    Dt05HistoricalCandidateStateVerifier historicalCandidateStateVerifier,
-    Dt05HistoricalBlockingProjectionVerifier historicalBlockingProjectionVerifier,
     ILogger<ProbabilisticLinkageBatchRunner> logger) : IProbabilisticLinkageBatchRunner
 {
     // Installed only by the verified disposable DEV diagnostic CLI.
@@ -160,7 +154,7 @@ public sealed class ProbabilisticLinkageBatchRunner(
         ct.ThrowIfCancellationRequested();
         if (request.Mode == LinkageRunType.REPLAY)
             throw new InvalidOperationException(
-                "RUNNER_V9_REPLAY_NOT_SUPPORTED: REPLAY histórico deve usar o caminho DT-05.");
+                "RUNNER_V9_REPLAY_NOT_SUPPORTED: modo histórico operacional retirado.");
         if (request.ModelVersion is int version && version != 9)
             throw new InvalidOperationException(
                 "RUNNER_V9_SELECTION_VERSION_MISMATCH: despacho tipado exige modelo V9.");
@@ -227,8 +221,7 @@ public sealed class ProbabilisticLinkageBatchRunner(
         // Defense in depth: RunAsync is also callable outside Program.cs.
         // Until the productive V9 adapter is certified, do not let an explicit
         // V9 selection enter the legacy SQL model loader or acquire a pipeline lock.
-        // Historical DT-05 REPLAY retains its separate source-run contract.
-        if (!controlledDev && request.Mode != LinkageRunType.REPLAY
+        if (!controlledDev
             && (request.ModelVersion == 9
                 || configuration.GetValue<int?>("Linkage:SelectedModelVersion") == 9
                 || !string.IsNullOrWhiteSpace(configuration["Linkage:V9SelectionFile"])))
@@ -306,22 +299,9 @@ public sealed class ProbabilisticLinkageBatchRunner(
         }
 
         var started = DateTimeOffset.UtcNow;
-        Dt05HistoricalRunIdentity? replayIdentity = null;
-        if (request.Mode == LinkageRunType.REPLAY)
-        {
-            if (request.ReplaySourceRunId is not Guid source)
-                throw new InvalidOperationException("DT-05: REPLAY exige source run imutável; fallback ao estado corrente recusado.");
-            replayIdentity = await replaySql.ReadHistoricalRunIdentityAsync(source, workCt);
-            if (request.ModelVersion is int requestedVersion && requestedVersion != replayIdentity.ModelVersion)
-                throw new InvalidOperationException("DT-05: --model-version diverge do modelo do source run; replay recusado.");
-        }
-        var model = replayIdentity is not null
-            ? await linkage.GetModelByVersionAsync(replayIdentity.ModelVersion, workCt)
-            : request.ModelVersion is int version
-                ? await linkage.GetModelByVersionAsync(version, workCt)
-                : await linkage.GetActiveModelAsync(workCt);
-        if (replayIdentity is not null && model.ModelId != replayIdentity.ModelId)
-            throw new InvalidOperationException("DT-05: identidade do modelo histórico diverge do source run; replay recusado.");
+        var model = request.ModelVersion is int version
+            ? await linkage.GetModelByVersionAsync(version, workCt)
+            : await linkage.GetActiveModelAsync(workCt);
 
         if (controlledDev)
         {
@@ -330,29 +310,6 @@ public sealed class ProbabilisticLinkageBatchRunner(
             if (linkage is not IV9ControlledDevCohortScorer devScorer)
                 throw new InvalidOperationException("RUNNER_V9_DEV_ADAPTER_NOT_CONFIGURED");
             V9ControlledDevSelection.VerifyRunModelPin(model, devScorer.WinnerSha256);
-        }
-
-        if (request.Mode == LinkageRunType.REPLAY)
-        {
-            if (request.ReplaySourceRunId is not Guid sourceRunId)
-                throw new InvalidOperationException("DT-05: REPLAY exige source run imutável; fallback ao estado corrente recusado.");
-            if (linkage is not SqlProbabilisticIdentityLinkage sqlLinkage)
-                throw new InvalidOperationException("DT-05: implementação de linkage não suporta candidate-state histórico fail-closed.");
-            var binding = await replaySql.ReadHistoricalCandidateStateBindingAsync(sourceRunId, workCt);
-            var verified = await historicalCandidateStateVerifier.VerifyAsync(binding, workCt);
-            sqlLinkage.UseHistoricalCandidates(sourceRunId, verified.Candidates);
-            if(model.BlockingContract is not null)
-            {
-                var blockingBinding=await replaySql.ReadHistoricalBlockingProjectionBindingAsync(sourceRunId,workCt);
-                var blocking=await historicalBlockingProjectionVerifier.VerifyAsync(blockingBinding,workCt);
-                sqlLinkage.UseHistoricalBlockingProjection(sourceRunId,blocking.Rows);
-                logger.LogInformation(
-                    "DT-05 historical blocking projection verified. SourceRunId={SourceRunId}; ManifestSha256={ManifestSha256}; Rows={Rows}.",
-                    sourceRunId,blocking.ManifestSha256,blocking.RowCount);
-            }
-            logger.LogInformation(
-                "DT-05 historical candidate-state verified. SourceRunId={SourceRunId}; ManifestSha256={ManifestSha256}; Rows={Rows}.",
-                sourceRunId, verified.ManifestSha256, verified.RowCount);
         }
 
         var runId = Guid.NewGuid();
@@ -371,59 +328,6 @@ public sealed class ProbabilisticLinkageBatchRunner(
             eligible = universe.Eligible;
             // DT-05: pin the entire visible candidate corpus, not only selected run items.
             // This is opt-in until the immutable NAS manifest and replay verification are gated.
-            if (request.Mode != LinkageRunType.REPLAY
-                && configuration.GetValue("LinkageReplay:CaptureBronzeSources", false))
-            {
-                // DT-05 Marco B: nenhuma decisão pode ser pontuada antes de o universo lógico,
-                // as fontes físicas e as versões executáveis estarem vinculados de forma imutável.
-                await CaptureBronzeSourcesAsync(runId, workCt);
-                await replaySql.CaptureGovernanceStateAsync(runId, workCt);
-                var preparation = await replaySql.ReadPreparationAsync(runId, workCt);
-                var inputSnapshotId = Dt05ReplayManifestPublisher.ComputeInputSnapshotId(
-                    preparation.HighWatermark, preparation.ObservationIds);
-                var ruleSetVersion = model.BlockingContract?.RuleSetVersion
-                    ?? throw new InvalidOperationException(
-                        "DT-05: modelo sem ruleset versionado não pode publicar manifesto de replay.");
-                var projection = model.BlockingContract
-                    ?? throw new InvalidOperationException(
-                        "DT-05: modelo sem contrato de projeção não pode publicar manifesto de replay.");
-                PersonResolutionProjectionContract.ValidateSupported(
-                    projection.ProjectionSchemaVersion, projection.ProjectionFingerprintSha256);
-                if (string.IsNullOrWhiteSpace(projection.ProjectionSchemaVersion)
-                    || string.IsNullOrWhiteSpace(projection.ProjectionFingerprintSha256))
-                    throw new InvalidOperationException(
-                        "DT-05: modelo sem identidade exata da projeção não pode publicar manifesto de replay.");
-                var identity = new Dt05ReplayManifestIdentity(
-                    model.AlgorithmVersion,
-                    ruleSetVersion,
-                    $"modelo:{model.ModelId:D}:v{model.Version}",
-                    inputSnapshotId,
-                    IdentityComparison.NormalizationVersion,
-                    PersonResolutionContractCatalog.CatalogVersion,
-                    projection.ProjectionSchemaVersion,
-                    projection.ProjectionFingerprintSha256,
-                    preparation.CandidateReferenceCount,
-                    preparation.CandidateSetSha256,
-                    preparation.GovernanceEventHighWatermark);
-                var candidateState = await candidateStateSnapshotPublisher.CaptureAsync(
-                    runId, preparation, identity, workCt);
-                logger.LogInformation(
-                    "DT-05 candidate-state frozen before scoring. RunId={RunId}; ManifestSha256={ManifestSha256}; Rows={Rows}.",
-                    runId, candidateState.ManifestSha256, candidateState.RowCount);
-                var blockingProjection = await blockingProjectionSnapshotPublisher.CaptureAsync(runId, identity, workCt);
-                logger.LogInformation(
-                    "DT-05 blocking projection frozen before scoring. RunId={RunId}; ManifestSha256={ManifestSha256}; Rows={Rows}.",
-                    runId, blockingProjection.ManifestSha256, blockingProjection.RowCount);
-                var manifest = await replayManifestPublisher.PublishAsync(
-                    runId, preparation.Pins, identity, workCt);
-                await replaySql.RegisterAsync(
-                    runId, manifest.LogicalPath, manifest.ManifestSha256,
-                    manifest.BronzeSetSha256, identity, candidateState, blockingProjection, workCt);
-                logger.LogInformation(
-                    "DT-05 replay manifest bound before scoring. RunId={RunId}; ManifestSha256={ManifestSha256}; InputSnapshotId={InputSnapshotId}.",
-                    runId, manifest.ManifestSha256, inputSnapshotId);
-            }
-
             if (request.Mode == LinkageRunType.INCREMENTAL
                 && universe.FreshPending + universe.Reevaluated != universe.Eligible)
                 throw new InvalidOperationException(
@@ -548,21 +452,6 @@ public sealed class ProbabilisticLinkageBatchRunner(
         }
     }
 
-    private async Task CaptureBronzeSourcesAsync(Guid runId, CancellationToken ct)
-    {
-        await using var connection = await operationalSql.OpenAsync(ct);
-        await using var command = new SqlCommand(
-            "EXEC identidade.sp_capturar_fontes_bronze_linkage @linkage_run_id;",
-            connection)
-        {
-            CommandTimeout = Math.Max(30, configuration.GetValue(
-                "LinkageReplay:CaptureCommandTimeoutSeconds", 3600))
-        };
-        command.Parameters.Add("@linkage_run_id", SqlDbType.UniqueIdentifier).Value = runId;
-        await command.ExecuteNonQueryAsync(ct);
-        logger.LogInformation("DT-05 Bronze source pins captured for run {RunId}.", runId);
-    }
-
     private async Task EnsureBatchPublicationProcedureAvailableAsync(CancellationToken ct)
     {
         await using var connection = await operationalSql.OpenAsync(ct);
@@ -651,28 +540,13 @@ public sealed class ProbabilisticLinkageBatchRunner(
                     @high_watermark,0,0,0,0,0,0,@solicitado_por,@motivo,@correlation_id,@inicio);
 
                 DECLARE @top_limit BIGINT = COALESCE(@limite,2147483647);
-                IF @tipo_run=N'REPLAY'
-                BEGIN
-                    IF @replay_source_run_id IS NULL
-                        THROW 51988, 'DT-05: REPLAY sem source run.', 1;
-                    INSERT identidade.linkage_run_item(linkage_run_id,pessoa_observacao_id)
-                    SELECT @run_id,li.pessoa_observacao_id
-                    FROM identidade.linkage_run_item li
-                    WHERE li.linkage_run_id=@replay_source_run_id
-                    ORDER BY li.pessoa_observacao_id;
-                    IF @limite IS NOT NULL OR @obs IS NOT NULL OR @gestor IS NOT NULL OR @desde IS NOT NULL
-                        THROW 51989, 'DT-05: REPLAY histórico não aceita filtros que alterem o universo do source run.', 1;
-                END
-                ELSE
-                BEGIN
-                    INSERT identidade.linkage_run_item(linkage_run_id,pessoa_observacao_id)
-                    SELECT @run_id,x.pessoa_observacao_id
-                    FROM (
-                        SELECT TOP (@top_limit) po.pessoa_observacao_id
-                        {EligibleFromWhereSql()}
-                        ORDER BY po.pessoa_observacao_id
-                    ) x;
-                END;
+                INSERT identidade.linkage_run_item(linkage_run_id,pessoa_observacao_id)
+                SELECT @run_id,x.pessoa_observacao_id
+                FROM (
+                    SELECT TOP (@top_limit) po.pessoa_observacao_id
+                    {EligibleFromWhereSql()}
+                    ORDER BY po.pessoa_observacao_id
+                ) x;
 
                 DECLARE @elegiveis BIGINT = (SELECT COUNT_BIG(*) FROM identidade.linkage_run_item WHERE linkage_run_id=@run_id);
                 DECLARE @reavaliados BIGINT=0;
@@ -691,7 +565,7 @@ public sealed class ProbabilisticLinkageBatchRunner(
                 END;
 
                 IF @capturar_vigencia=1
-                    EXEC identidade.sp_capturar_vigencia_cadastral_linkage @run=@run_id,@replay_de=@replay_source_run_id;
+                    EXEC identidade.sp_capturar_vigencia_cadastral_linkage @run=@run_id;
 
                 UPDATE identidade.linkage_run
                 SET status='EXECUTANDO', registros_elegiveis=@elegiveis,
@@ -723,10 +597,7 @@ public sealed class ProbabilisticLinkageBatchRunner(
             command.Parameters.Add("@pessoa_observacao_id", SqlDbType.BigInt).Value = (object?)request.PessoaObservacaoId ?? DBNull.Value;
             command.Parameters.Add("@gestor_codigo", SqlDbType.NVarChar, 30).Value = (object?)request.GestorCodigo ?? DBNull.Value;
             command.Parameters.Add("@mode", SqlDbType.NVarChar, 30).Value = request.Mode.ToString();
-            command.Parameters.Add("@capturar_vigencia", SqlDbType.Bit).Value =
-                request.Publish || request.Mode == LinkageRunType.REPLAY;
-            command.Parameters.Add("@replay_source_run_id", SqlDbType.UniqueIdentifier).Value =
-                (object?)request.ReplaySourceRunId ?? DBNull.Value;
+            command.Parameters.Add("@capturar_vigencia", SqlDbType.Bit).Value = request.Publish;
 
             await using var reader = await command.ExecuteReaderAsync(ct);
             if (!await reader.ReadAsync(ct))
@@ -851,7 +722,6 @@ public sealed class ProbabilisticLinkageBatchRunner(
           AND (@desde IS NULL OR po.source_as_of>=@desde)
           AND (
                 @mode IN('FULL','MODEL_VALIDATION')
-                OR (@mode='REPLAY' AND (vc.status IN('NAO_RESOLVIDO','CONFLITO') OR vc.metodo_resolucao='PENDENTE_PROBABILISTICO'))
                 OR (@mode='INCREMENTAL' AND (
                     vc.pessoa_observacao_id IS NULL
                     OR vc.status IN('NAO_RESOLVIDO','CONFLITO')
@@ -1430,6 +1300,8 @@ public sealed class ProbabilisticLinkageBatchRunner(
 
     private static void ValidateRequest(ProbabilisticLinkageRunRequest request)
     {
+        if (request.Mode == LinkageRunType.REPLAY || request.ReplaySourceRunId is not null)
+            throw new InvalidOperationException("RUNNER_OPERATIONAL_REPLAY_RETIRED");
         if (request.BatchSize is < 100 or > 100_000)
             throw new ArgumentOutOfRangeException(nameof(request), request.BatchSize, "BatchSize deve estar entre 100 e 100000.");
         if (request.MaxParallelism is < 1 or > 32)

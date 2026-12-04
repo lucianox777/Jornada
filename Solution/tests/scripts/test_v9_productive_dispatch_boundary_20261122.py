@@ -18,7 +18,7 @@ class V9ProductiveDispatchBoundary(unittest.TestCase):
             "public Task<ProbabilisticLinkageRunSummary> RunAsync(", dev_start)
         core_start = source.index(
             "private async Task<ProbabilisticLinkageRunSummary> RunCoreAsync(", facade_start)
-        core_end = source.index("private async Task CaptureBronzeSourcesAsync(", core_start)
+        core_end = source.index("private async Task EnsureBatchPublicationProcedureAvailableAsync(", core_start)
         # The DEV entry has its own XML documentation preceding its signature.
         # Stop at the real RunV9Async closing brace, not at the next signature:
         # including that comment caused the observed CI endswith("}") failure.
@@ -64,7 +64,7 @@ class V9ProductiveDispatchBoundary(unittest.TestCase):
                          'configuration.GetValue<int?>("Linkage:SelectedModelVersion") == 9',
                          'configuration["Linkage:V9SelectionFile"]'):
             self.assertIn(selector, run[start:guard])
-        self.assertIn("request.Mode != LinkageRunType.REPLAY", run[start:guard])
+        self.assertIn("ValidateRequest(request);", run[start:guard])
 
     def test_synthetic_scorer_cannot_publish_or_target_operational_db(self):
         run = self.run_source

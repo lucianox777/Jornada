@@ -16,6 +16,10 @@ import re
 import time
 import uuid
 import zipfile
+import tempfile
+import shutil
+
+from v9_corpus_parity import canonical, compare_packages, file_digest
 
 SPEC = importlib.util.spec_from_file_location("http_driver", Path(__file__).with_name("v9-e2e-1k-http.py"))
 HTTP = importlib.util.module_from_spec(SPEC)
@@ -193,6 +197,52 @@ def prepare(root):
     write_new(root / "delivery-preflight-receipt.json", encoded(delivery_pre))
     verify_delivery_seals(root)
     print("V9_E2E_FACTUAL_FIXTURE_PREPARED facts=16")
+
+
+def factual_parity(root):
+    """Check the independently prepared factual v1 against the eight final v2 deliveries."""
+    original = root.with_name(root.name + "-v1")
+    scientific = HTTP.get_json(root / "corpus-v2-parity.json")
+    require(scientific["schema"] == "V9_CORPUS_V2_PARITY_V2", "FACT_SCIENTIFIC_PARITY")
+    def packages(fixture):
+        by_slot = {}
+        for group in HTTP.get_json(fixture / "delivery-preflight-receipt.json")["packagesByWave"]:
+            wave = group["wave"]
+            for item in group["packages"]:
+                key = (wave,item["manager"])
+                name = item["fileName"]
+                require(key not in by_slot and Path(name).name == name, "FACT_PACKAGE_ID")
+                path = fixture / "ingestion" / f"wave-{wave:02}" / "delivery" / name
+                require(file_digest(path) == item["zipSha256"].lower(), "FACT_PACKAGE_SHA")
+                by_slot[key] = path
+        return by_slot
+
+    def logical_truth(fixture, by_slot):
+        rows = checked_facts(fixture)
+        for row in rows:
+            path = by_slot[row["wave"],row["manager"]]
+            require(row.pop("package") == path.name and row.pop("zipSha256").lower() == file_digest(path),
+                    "FACT_TRUTH_TRANSPORT")
+        return canonical(rows).encode()
+
+    with tempfile.TemporaryDirectory(dir=root.parent) as directory:
+        v1 = Path(directory) / "factual-v1"
+        shutil.copytree(original, v1)
+        prepare(v1)
+        left, right = packages(v1), packages(root)
+        slots = {(w,m) for w in (1,2) for m in ("SEHAB","SMADS","SMDET","SMS")}
+        require(left.keys() == right.keys() == slots, "FACT_PARITY_SLOTS")
+        oracle = logical_truth(v1,left)
+        require(oracle == logical_truth(root,right), "FACT_PARITY_ORACLE")
+        compared = []
+        for w,m in sorted(slots):
+            a,b = left[w,m],right[w,m]
+            compared.append(dict(wave=f"wave-{w:02}",manager=m,zipV1Sha256=file_digest(a),
+                                 zipV2Sha256=file_digest(b),**compare_packages(a,b)))
+    receipt = dict(scientific, schema="V9_CORPUS_V2_FACTUAL_PARITY_V1", packages=compared,
+                   scientificReceiptSha256=file_digest(root / "corpus-v2-parity.json"),
+                   factualTruthSha256=hashlib.sha256(oracle).hexdigest())
+    write_new(root / "corpus-v2-factual-parity.json", encoded(receipt))
 
 
 def checked_facts(root):
@@ -388,6 +438,7 @@ def main():
                 and a.root.is_dir() and not a.root.is_symlink(), "FACT_DISPOSABLE_CI_REQUIRED")
         if a.mode == "prepare":
             prepare(a.root)
+            factual_parity(a.root)
         else:
             verify(a.root, uuid.UUID(os.environ["JORNADA_V9_DEV_ATTEMPT"]))
     except (OSError, ValueError, KeyError, TypeError, AttributeError, zipfile.BadZipFile):

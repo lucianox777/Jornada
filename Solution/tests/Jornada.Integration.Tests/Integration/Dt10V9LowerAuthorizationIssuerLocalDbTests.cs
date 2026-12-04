@@ -95,7 +95,9 @@ public sealed class Dt10V9LowerAuthorizationIssuerLocalDbTests
         const string Capture = """
               EXEC identidade.sp_capturar_vigencia_cadastral_linkage @run;
               IF NOT EXISTS(SELECT 1 FROM identidade.linkage_run_vigencia_origem WHERE linkage_run_id=@run
-                    AND pessoa_origem_id=@source AND estado='VIGENTE_NO_RUN' AND quantidade_versoes_maxima=1)
+                    AND pessoa_origem_id=@source AND estado='CONFIRMADA_A7' AND quantidade_versoes_maxima=1)
+                 OR NOT EXISTS(SELECT 1 FROM identidade.fn_vigencia_publicacao_linkage(@run)
+                    WHERE pessoa_origem_id=@source AND estado='VIGENTE_NO_RUN' AND representante_observacao_id=@obs)
                   THROW 51911,'D requires a covered current version before evaluating the sealed lower band.',1;
             """;
         const string Pending = """
