@@ -8,7 +8,8 @@ umask 077
 }
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT="$1"
-mkdir -m 700 -- "$OUT"
+ORIGINAL="${OUT}-v1"
+mkdir -m 700 -- "$ORIGINAL"
 # Two HTTP delivery waves in the eventual E2E, followed by ONE FULL.
 # Keep the existing seed/profile; do not reveal CPF in the second wave.
 # Recover the already-generated truth's nominal attributes so some CPF
@@ -24,9 +25,12 @@ if ! JORNADA_SYNTH_PSEUDONYMIZATION_KEY="$(python3 -c 'import secrets; print(sec
     --wave-count 2 --wave-delayed-arrival-rate 0 --wave-cpf-reveal-rate 0 \
     --wave-name-correction-rate 1 --wave-mother-correction-rate 1 --wave-birth-recovery-rate 1 \
     --data-referencia 2026-11-22T00:00:00+00:00 \
-    --out "$OUT" >"$OUT/generator-private.log" 2>&1; then
+    --out "$ORIGINAL" >"$ORIGINAL/generator-private.log" 2>&1; then
   echo 'V9_E2E_1K_PRIVATE_FIXTURE_GENERATION_FAILED' >&2; exit 1
 fi
-rm -f -- "$OUT/generator-private.log"
+rm -f -- "$ORIGINAL/generator-private.log"
+python3 "$ROOT/scripts/v9-e2e-1k-wave-preflight.py" \
+  --root "$ORIGINAL" --receipt "$ORIGINAL/wave-preflight-receipt.json"
+python3 "$ROOT/scripts/v9_prepare_cadastral_corpus.py" "$ORIGINAL" "$OUT"
 python3 "$ROOT/scripts/v9-e2e-1k-wave-preflight.py" \
   --root "$OUT" --receipt "$OUT/wave-preflight-receipt.json"

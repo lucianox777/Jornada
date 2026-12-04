@@ -233,6 +233,29 @@ public sealed partial class BronzeReplayInvariantTests
                     ON e.entrega_id=q.entrega_id WHERE (e.idempotency_key='TIE-A' AND q.ordinal=@base+1)
                     OR (e.idempotency_key='TIE-B' AND q.ordinal=@base+2))<>2
                     THROW 52969,'V9_QUEUE_SIMULTANEOUS_ADMISSION_ORDINAL',1;
+
+                DECLARE @origin bigint=(SELECT pessoa_origem_id FROM silver.pessoa_origem WHERE codigo_pessoa_origem='QUEUE-001-A');
+                INSERT ingestao.lote(lote_id,entrega_id,lote_seq,lote_total,qtd_pessoas,status)
+                SELECT NEWID(),entrega_id,1,1,1,'PROCESSADO' FROM ingestao.entrega WHERE idempotency_key IN ('TIE-A','TIE-B');
+                INSERT silver.pessoa_observacao(pessoa_origem_id,lote_id,id_pessoa_entrega,gestor_id,codigo_pessoa_origem,
+                    versao_interna,conteudo_hash,cpf_ausente_motivo,nome_completo,source_as_of)
+                SELECT @origin,l.lote_id,e.idempotency_key,e.gestor_id,'QUEUE-001-A',
+                    CASE e.idempotency_key WHEN 'TIE-A' THEN 3 ELSE 2 END,e.payload_sha256,
+                    'NAO_INFORMADO_ORIGEM',e.idempotency_key,@time
+                FROM ingestao.lote l JOIN ingestao.entrega e ON e.entrega_id=l.entrega_id
+                WHERE e.idempotency_key IN ('TIE-A','TIE-B');
+                INSERT silver.pessoa_confirmacao_cadastral(pessoa_origem_id,pessoa_observacao_id,lote_id,codigo_entrega,
+                    conteudo_hash,data_referencia,recebido_em,ordinal_admissao)
+                SELECT p.pessoa_origem_id,p.pessoa_observacao_id,p.lote_id,p.id_pessoa_entrega,p.conteudo_hash,
+                    p.source_as_of,a.recebido_em,a.ordinal_admissao
+                FROM silver.pessoa_observacao p JOIN ingestao.lote l ON l.lote_id=p.lote_id
+                JOIN ingestao.v_admissao_cadastral a ON a.entrega_id=l.entrega_id
+                WHERE p.pessoa_origem_id=@origin AND p.id_pessoa_entrega IN ('TIE-A','TIE-B');
+                IF @@ROWCOUNT<>2 OR NOT EXISTS (
+                    SELECT 1 FROM silver.fn_vigencia_pessoa_cadastral(@origin,NULL) v
+                    JOIN silver.pessoa_observacao p ON p.pessoa_observacao_id=v.pessoa_observacao_id
+                    WHERE v.estado='VIGENTE' AND p.id_pessoa_entrega='TIE-B' AND p.versao_interna=2)
+                    THROW 52969,'A7_VIGENCIA_REQUIRES_DURABLE_QUEUE_ORDINAL',1;
                 ROLLBACK;
                 """);
             // The ordinary SQL job exercises reservation without model custody. With a verified

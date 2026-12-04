@@ -1,6 +1,7 @@
 """Compare private v1/v2 delivery ZIPs and emit only aggregate SHA-256 receipts."""
 import hashlib
 import json
+import re
 import zipfile
 from decimal import Decimal
 from itertools import zip_longest
@@ -50,6 +51,9 @@ def compare_packages(v1, v2):
                 "CONTRACT_VERSION")
         require(canonical(old) == canonical(new), "MANIFEST")
         package_stamp = old["dataReferencia"]
+        require(isinstance(package_stamp, str) and re.fullmatch(
+            r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,7})?(?:Z|[+-][0-9]{2}:[0-9]{2})",
+            package_stamp), "PACKAGE_STAMP")
         count = 0
         with left.open(names[1]) as originals, right.open(names[1]) as candidates:
             for original, candidate in zip_longest(originals, candidates):

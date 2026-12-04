@@ -24,10 +24,10 @@ public sealed record SyntheticIngestionBridgeOptions(
 
     public void Validate()
     {
-        if (PessoaSchemaVersao is not (1 or ContractVersions.CurrentPersonSchemaVersion))
+        if (PessoaSchemaVersao != ContractVersions.CurrentPersonSchemaVersion)
             throw new ArgumentOutOfRangeException(
                 nameof(PessoaSchemaVersao),
-                "A ponte materializa o contrato Pessoa corrente ou a referência científica v1.");
+                "A ponte materializa somente o contrato Pessoa corrente.");
         if (DataReferencia == default)
             throw new ArgumentException("dataReferencia deve ser explícita.", nameof(DataReferencia));
         if (string.IsNullOrWhiteSpace(PseudonymizationKey)
@@ -157,7 +157,7 @@ public static class SyntheticIngestionBridge
                 .OrderBy(x => x.OpaqueId, StringComparer.Ordinal)
                 .ToArray();
 
-            var peopleBytes = BuildPeopleJsonl(payloadRows, options.PessoaSchemaVersao == 1 ? null : options.DataReferencia);
+            var peopleBytes = BuildPeopleJsonl(payloadRows);
             var manifest = new IngestionPackageManifest(
                 IngestionPackageInspector.CurrentFormatVersion,
                 options.PessoaSchemaVersao,
@@ -230,8 +230,7 @@ public static class SyntheticIngestionBridge
     }
 
     private static byte[] BuildPeopleJsonl(
-        IReadOnlyList<(SyntheticObservation Observation, SyntheticIngestionRoute Route, string OpaqueId, string DeliveryId)> rows,
-        DateTimeOffset? cadastralTimestamp)
+        IReadOnlyList<(SyntheticObservation Observation, SyntheticIngestionRoute Route, string OpaqueId, string DeliveryId)> rows)
     {
         using var stream = new MemoryStream();
         foreach (var row in rows)
@@ -257,8 +256,7 @@ public static class SyntheticIngestionBridge
                 row.Observation.BirthDate?.ToString(
                     "yyyy-MM-dd",
                     System.Globalization.CultureInfo.InvariantCulture),
-                row.Observation.MotherName,
-                cadastralTimestamp);
+                row.Observation.MotherName);
 
             JsonSerializer.Serialize(stream, person, JsonOptions);
             stream.WriteByte((byte)'\n');
@@ -314,7 +312,5 @@ public static class SyntheticIngestionBridge
         IReadOnlyList<SyntheticIngestionIdentifier>? Identificadores,
         string? NomeCompleto,
         string? DataNascimento,
-        string? NomeMae,
-        [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-        DateTimeOffset? DataReferenciaCadastral);
+        string? NomeMae);
 }

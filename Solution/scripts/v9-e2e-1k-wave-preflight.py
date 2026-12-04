@@ -122,7 +122,7 @@ def check_wave(directory, report, fingerprint, key_sha, people):
                 # Retain only booleans and digest of payload excluding delivery ID.
                 cpf = row.get("cpf")
                 require(cpf is None or isinstance(cpf, str), "Invalid CPF field type")
-                content = {k: v for k, v in row.items() if k != "idPessoaEntrega"}
+                content = {k: v for k, v in row.items() if k not in ("idPessoaEntrega", "dataReferenciaCadastral")}
                 private.append((manager, opaque, truth[opaque][2], delivery,
                                 cpf is not None,
                                 digest_bytes(json.dumps(content, sort_keys=True).encode())))

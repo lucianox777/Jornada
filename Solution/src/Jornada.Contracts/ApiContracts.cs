@@ -4,7 +4,9 @@ namespace Jornada.Contracts;
 
 public static class ContractVersions
 {
-    public const int CurrentPersonSchemaVersion = 7;
+    // Used by the pinned scientific corpus producer. Its v1 contract remains reproducible.
+    public const int CurrentPersonSchemaVersion = 1;
+    public const int IngestionPersonSchemaVersion = 7;
 }
 
 public enum ResolutionStatus { RESOLVIDO, NAO_RESOLVIDO, CONFLITO }
