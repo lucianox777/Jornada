@@ -12,4 +12,7 @@ GO
 :r database/migrations/20261125_Linkage_Publication_Scale.sql
 :r database/migrations/20261126_Linkage_Publication_Scale_V2.sql
 :r database/migrations/20261126_Linkage_Publication_Scale_V3.sql
-:r database/migrations/20261203_V9_Incremental_Corte_SQL.sql
+IF NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'Jornada.IncrementalPublication'
+               AND CONVERT(nvarchar(60),value)=N'20261203')
+    THROW 52993,'Missing canonical incremental publication migration.',1;
+GO

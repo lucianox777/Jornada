@@ -1,6 +1,5 @@
--- Extensão administrativa para o runtime incremental DEV, após PublicationScale V3.
+-- Publicação incremental canônica, instalada pelo manifesto 3.70.
 -- O lote DT-10 é o de 20261129, com um hint restrito à leitura do consenso vigente.
-:on error exit
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 SET XACT_ABORT ON;
@@ -10,8 +9,9 @@ DECLARE @lock int;
 EXEC @lock=sys.sp_getapplock @Resource=N'Jornada.Linkage.Runner.Publish',
     @LockMode=N'Exclusive',@LockOwner=N'Transaction',@LockTimeout=60000;
 IF @lock<0 THROW 52991,'Publication migration lock unavailable.',1;
-IF NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'Jornada.LinkagePublicationScale'
-               AND CONVERT(nvarchar(60),value)=N'20261126_V3')
+-- Dependências estruturais do manifesto, inclusive o índice usado no FORCESEEK.
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'identidade.linkage_resultado')
+               AND name=N'IX_identidade_linkage_resultado_corrente' AND is_disabled=0)
     OR OBJECT_ID(N'identidade.fn_observacoes_resolvidas_por_uuid',N'IF') IS NULL
     OR OBJECT_ID(N'identidade.fn_vigencia_publicacao_linkage',N'IF') IS NULL
     THROW 52993,'Incremental publication prerequisites missing.',1;

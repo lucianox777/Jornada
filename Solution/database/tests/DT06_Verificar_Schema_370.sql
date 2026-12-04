@@ -2,7 +2,7 @@
 SET NOCOUNT ON;
 IF OBJECT_ID(N'jornada.schema_migration',N'U') IS NULL
     THROW 51366, 'DT06: ledger ausente.', 1;
-IF (SELECT COUNT(*) FROM jornada.schema_migration) <> 80
+IF (SELECT COUNT(*) FROM jornada.schema_migration) <> 82
     THROW 51367, 'DT06: conjunto de migrations incompleto ou inesperado.', 1;
 IF (SELECT COUNT(*) FROM jornada.schema_migration WHERE migration_name IN (
         N'migrations/20261129_DT10_Vigencia_Cadastral.sql',
@@ -62,6 +62,16 @@ IF NOT EXISTS(
       AND c.name=N'habilitada'
       AND REPLACE(REPLACE(REPLACE(dc.definition,N'(',N''),N')',N''),N' ',N'')=N'0')
     THROW 51373, 'DT06: DT-10 V9 sem default OFF verificavel.', 1;
+IF NOT EXISTS (SELECT 1 FROM jornada.schema_migration WHERE migration_name=N'migrations/20261203_V9_Incremental_Corte_SQL.sql')
+   OR NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'Jornada.IncrementalPublication' AND CONVERT(nvarchar(60),value)=N'20261203')
+   OR OBJECT_ID(N'identidade.sp_publicar_resolucao_progressiva_linkage_lote',N'P') IS NULL
+    THROW 51370,'DT06: publicacao incremental canonica ausente.',1;
+
+IF NOT EXISTS (SELECT 1 FROM jornada.schema_migration WHERE migration_name=N'migrations/20261202_A7_Confirmacao_Cadastral.sql')
+   OR OBJECT_ID(N'silver.pessoa_confirmacao_cadastral',N'U') IS NULL OR OBJECT_ID(N'silver.pessoa_vigencia_legado',N'U') IS NULL
+   OR OBJECT_ID(N'silver.fn_vigencia_pessoa_cadastral',N'IF') IS NULL
+    THROW 51379,'DT06: confirmacao cadastral duravel A7 ausente.',1;
+
 -- Existence alone is insufficient: a disabled append-only trigger would leave
 -- the DT-15 attestation mutable while a schema-only preflight still passed.
 IF EXISTS(
@@ -69,9 +79,5 @@ IF EXISTS(
     WHERE t.object_id=OBJECT_ID(N'auditoria.tr_v9_dt10_lower_policy_autorizacao_append_only',N'TR')
       AND t.is_disabled=1)
     THROW 51374, 'DT06: trigger append-only DT-15 desabilitada.', 1;
-IF NOT EXISTS (SELECT 1 FROM jornada.schema_migration WHERE migration_name=N'migrations/20261202_A7_Confirmacao_Cadastral.sql')
-   OR OBJECT_ID(N'silver.pessoa_confirmacao_cadastral',N'U') IS NULL OR OBJECT_ID(N'silver.pessoa_vigencia_legado',N'U') IS NULL
-   OR OBJECT_ID(N'silver.fn_vigencia_pessoa_cadastral',N'IF') IS NULL
-    THROW 51379,'DT06: confirmacao cadastral duravel A7 ausente.',1;
 SELECT N'DT06_VERIFY_OK' AS resultado, (SELECT COUNT(*) FROM jornada.schema_migration) AS migrations;
 GO

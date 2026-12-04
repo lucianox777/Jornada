@@ -22,10 +22,13 @@ class IncrementalPublicationSqlTests(unittest.TestCase):
 
     def test_incremental_installer_uses_the_versioned_publication_extensions_in_order(self):
         installer = (ROOT / "database/Jornada_Dev_Incremental_Publicacao.sql").read_text(encoding="utf-8")
+        canonical = (MIGRATIONS / "manifest.txt").read_text().splitlines()
+        self.assertIn("migrations/20261203_V9_Incremental_Corte_SQL.sql", canonical)
+        self.assertIn("Missing canonical incremental publication migration", installer)
         includes = [line.removeprefix(":r database/migrations/") for line in installer.splitlines() if line.startswith(":r ")]
         self.assertEqual(includes, [
             "20261125_Linkage_Publication_Scale.sql", "20261126_Linkage_Publication_Scale_V2.sql",
-            "20261126_Linkage_Publication_Scale_V3.sql", "20261203_V9_Incremental_Corte_SQL.sql",
+            "20261126_Linkage_Publication_Scale_V3.sql",
         ])
         # This administrative extension is separate from the installed canonical 3.70 manifest.
         manifest = (MIGRATIONS / "manifest.txt").read_text(encoding="utf-8").splitlines()

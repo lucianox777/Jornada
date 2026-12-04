@@ -95,7 +95,7 @@ public static partial class V9DevE2EFullCommand
             await V9ControlledDevSelection.VerifyDisposableAttemptDatabaseAsync(connection, attempt, CancellationToken.None);
             var catalog = await ReadPrivateAsync(root, "catalog.sql");
             if (Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(
-                Encoding.UTF8.GetBytes(catalog))) != "a976dfda5ef42e15120d1318f80fd3274f54c85310567e5081fab6f73126f728")
+                Encoding.UTF8.GetBytes(catalog))) != "1555e6bf4fbe81ab6da8177c195fe2a8eceab536cb7f6fe5eb618fcb8a46de98")
                 throw new InvalidDataException("RUNNER_V9_DEV_E2E_CATALOG_PIN_MISMATCH");
             await using var command = new SqlCommand(catalog, connection);
             command.Parameters.Add("@attempt", SqlDbType.UniqueIdentifier).Value = attempt;
