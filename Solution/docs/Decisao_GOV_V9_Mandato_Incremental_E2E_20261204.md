@@ -1,0 +1,119 @@
+# Mandato V9 incremental até o aceite E2E e a escala
+
+**DECIDIDO pelo PO em 04/12/2026.** refazer no regime INCREMENTAL os dois aceites E2E e prosseguir para a escala. Autonomia total em DEV dentro dos limites abaixo.
+
+Esta versão substitui os planos anteriores nos pontos de conflito. A linha de base histórica da série permanece na [#1851](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7397309887).
+
+## DECISÕES DO PO (não rediscutir)
+
+
+**D1.** Retirada do replay histórico operacional; a função passa à infraestrutura de backups e restauração.
+
+**D2.** Campo obrigatório "dataReferenciaCadastral" em cada registro de pessoas.jsonl: carimbo completo de data, hora e fuso (timestamp ISO 8601 com offset), mesmo tipo da dataReferencia do manifesto (DATETIMEOFFSET), em nova versão do contrato. A dataReferencia do pacote também passa a exigir o carimbo completo. Sem data própria, o gestor informa o carimbo do pacote; o Jornada não preenche nem infere. Ausente, inválido ou posterior à dataReferencia do pacote: pacote inteiro REJEITADO por erro de contrato, validado antes de qualquer efeito, inclusive com vários lotes. Em DEV, só a nova versão é aceita após migrar fixtures e geradores.
+
+**D3.** dataReferenciaCadastral fica fora do hash (exclusões de CanonicalJsonHash.ComputePerson). Conteúdo idêntico com carimbo novo é confirmação A7, sem nova versão; conteúdo diferente gera nova versão.
+
+**D4.** Origem persistente (base_pessoa_origem_id, codigo_pessoa_origem):
+- O source_as_of de cada nova observação é o carimbo informado, imutável.
+- Vigente é o conteúdo confirmado pelo maior carimbo entre as confirmações A7 (inclusão, versionamento e retransmissão registram confirmação).
+- Em empate exato de carimbo com conteúdo diferente, prevalece o último admitido na fila (ordem de recebido_em). Esta regra substitui a pendência por empate contraditório de 29/11. Eliminar o consenso entre versões do mesmo carimbo: representante por menor hash, evidência incompleta, decisões divergentes e vigente fora do run.
+- Conteúdo de carimbo anterior fica no histórico, sem voto nem veto. UUID e versão interna nunca decidem.
+- Todas as versões da origem são a mesma pessoa (DC-ID-01). Quando houver referência confiavelmente estabelecida para a origem, inclusive por informação posterior, resolver por propagação as observações e movimentações históricas pendentes da origem, sem alterar atributos históricos, sem violar vínculos protegidos e sem transformar associação probabilística em evidência determinística.
+
+**D5.** Fila FIFO única por admissão (recebido_em), com um único executor global. Quarentena ou rejeição não param a fila: o cursor avança com recibo auditável e prova de ausência de efeitos parciais; o pacote recuperado volta ao fim da fila. Nenhum pacote é rejeitado por ser mais antigo; só erro de contrato rejeita.
+
+**D6.** Gold: hierarquia documental da decisão de 10/10. Fatos conservam suas datas e continuam associados à observação cadastral da sua entrega. O estado corrente de cada fato é decidido pela data do próprio fato; em empate exato, prevalece o último admitido; chegada tardia vira histórico.
+
+**D7.** Calibrador, modelo #38, scorer, limiar 0,95 e margem 0,5 congelados, no calibrador e no processamento incremental. Não haverá estudo de limiar ou margem.
+
+## AVALIAÇÃO (régua do calibrador)
+
+- Régua principal:
+  - FDR na unidade da decisão GOV-V9-FASE-A de 28/11: versão-fonte elegível não protegida RESOLVIDA após r1, agrupada pela base; aceite verdadeiro somente em destino publicado com uma única base, a da fonte. Reutilizar o contador implementado.
+  - Recall por fonte com a definição do calibrador (perdas de blocking, abstenções e pendências no denominador; fontes sem contraparte já recebida fora dele), com a reconciliação documentada e testada.
+- Indicadores operacionais obrigatórios: métricas por par, fusões, bases divididas, pendências e pessoas-base afetadas.
+- Medir cada ordem e cada corte. O consolidado A/B/C é apenas descritivo: as ordens compartilham a população. Apresentar também o pior resultado por ordem.
+- Limite superior condicional de FDR por ordem, com o estimador vigente, cap 8 e multiplicidade pré-declarada para a nova família de comparações.
+- Denominador zero é não calculável. A referência de comparação é a linha de base do P1; não há piso fixo de recall.
+
+## GATES DE QUALIDADE EM DEV (decisão de 28/11 estendida ao incremental; teto de FDR de 1% inalterado), em cada ordem e corte:
+- FDR observado ≤ 1% na unidade de 28/11, quando calculável;
+- todas as fusões classificadas;
+- zero erros de publicação e propagação, de política de identidade e de precedência temporal;
+- vínculos protegidos preservados; cap 8 respeitado; contagens e denominadores reconciliados.
+O limite condicional é calculado e publicado. Insuficiência estatística não é reprovação nem certificação; a certificação permanece no TEST lacrado do calibrador.
+
+## CLASSES DE MUDANÇA (o Codex integra sem consultar o PO quando o critério da classe for cumprido)
+A. Simplificação, refatoração ou desempenho: equivalência semântica de decisões, vínculos, partições, vigências e efeitos publicados.
+B. Correção de defeito: prova causal, conformidade com a especificação, testes discriminantes, gates cumpridos, nenhuma regressão nos casos não afetados.
+C. Melhoria experimental de qualidade:
+  - fronteira de Pareto recall × FDR na régua do calibrador, contra a linha de base;
+  - entre as não dominadas, o seletor do calibrador: menos falsos aceites, depois maior recall, depois menor limite condicional, depois SHA;
+  - selecionar na seed 355 e confirmar em seed independente sob custódia, com a variante congelada antes da confirmação; se o vencedor mudar, mantém-se a referência.
+D. Mudança funcional aprovada pelo PO (D1 a D6): conformidade com a nova regra, testes discriminantes, gates cumpridos, proteções preservadas e nenhuma regressão fora do comportamento alterado. Não exigir equivalência com a regra substituída nos pontos alterados.
+
+## LIMITES (únicos motivos para parar e chamar o PO): alteração de D7; HML, produção ou dados reais; incidente de segurança ou custódia; teto de orçamento.
+
+## PASSOS
+
+
+### P1. Linha de base individual e diagnóstico (PR somente de instrumento, antes de qualquer mudança em Solution/src).
+- Instrumento validado por testes dirigidos e prova de não interferência nas decisões. Acrescentar por corte:
+  a) digests SHA-256 por componente (decisões por origem, partições de identidade, pendências, vigências, efeitos publicados, bases fundidas e divididas), com chaves semânticas estáveis e a normalização de UUIDs e relógios técnicos já aprovada;
+  b) a régua do calibrador ao lado das métricas por par, sobre o mesmo estado operacional;
+  c) diagnóstico das bases fundidas: corte de surgimento, presença da pessoa verdadeira em cada corte, candidatos recuperados e descartados pelo blocking, escores, posterior, margem, R1/b1/S4b, referências protegidas, intervalos de vigência do índice;
+  d) decomposição dos falsos negativos, cada um atribuído a uma única causa, na primeira etapa do pipeline em que se perdeu: contraparte ainda indisponível; não recuperado pelo blocking; abaixo do limiar; barrado pela margem; abstenção por regra de resolução; versão histórica pendente de origem já resolvida; pendência não resolvida; referência estabelecida; causa múltipla ou indeterminada. A soma deve fechar com o total.
+- Publicar somente agregados, digests e diagnósticos sanitizados.
+- Rodar 10k A/B/C uma vez nessa SHA. As métricas por par devem ser idênticas às de 47228152911. Digests e régua passam a ser a linha de base.
+- Relatar o efeito da unidade de medida (por par × por fonte no mesmo estado), o peso de cada causa de falso negativo e a classificação da fusão da ordem A, explicando por que B e C não fundiram.
+
+### P2. PR única de simplificação (classes A e D), com commits separáveis e verificáveis. O Codex pode dividi-la se precisar isolar uma divergência.
+- Retirada do replay operacional:
+  - Remover o modo REPLAY do Runner e tudo o que for alcançável somente a partir dele, inclusive a captura histórica da DT-05 e os snapshots Parquet no NAS exclusivos desse modo.
+  - Preservar: V9FrozenSourceResolveReplay (ReplayDev e ReplayTest); a reprodução científica do calibrador (#1830, #1835) e seus snapshots; o instrumento de reprodutibilidade; a idempotência de reenvio; retentativas, rollback, recuperação, recibos terminais, QUARENTENA, REJEITADA e cursor; ledger, UUIDs, auditoria, histórico e evidências.
+  - Componente compartilhado ou de uso incerto: manter e listar.
+- Carimbo cadastral (D2, D3) no contrato, na Solução de Apoio ao Gestor, nos geradores, na API, no Processor, na Silver e no A7 (aproveitar o útil da #1990).
+- Prova de coerência temporal, substituindo a atual:
+  a) carimbo informado ≤ carimbo do pacote;
+  b) source_as_of da nova observação = carimbo informado;
+  c) confirmação com o mesmo carimbo, hash, origem, lote e entrega;
+  d) retransmissão confirma observação histórica sem alterá-la.
+- Vigência (D4): manter o estado corrente transacionalmente via A7. Eliminar as reconstruções globais da vigência e o consenso entre versões do mesmo carimbo. Não conservar complexidade exigida apenas por regras revogadas.
+- Resolução das pendências históricas por propagação (D4). Fila sem bloqueio e recuperação ao fim da fila (D5, aproveitando a #1990). Regra temporal dos fatos (D6).
+- Testes obrigatórios:
+  - prova discriminante: A em 01/10 10h, A em 01/12 10h (confirmação), B em 01/11 10h. Resultado: vigente A em 01/12, sem nova versão pela confirmação, B só no histórico; repetir em todas as ordens de admissão;
+  - mesmo dia com horas diferentes (vence o carimbo maior); empate exato de carimbo (vence o último admitido); base compartilhada por dois gestores;
+  - pacote antigo admitido depois de um novo; quarentena que avança o cursor; recuperado ao fim da fila sem efeito parcial;
+  - propagação para versões históricas pendentes; fato tardio vira histórico;
+  - carimbo ausente, inválido, sem hora ou fuso, ou posterior: rejeição sem efeito parcial, inclusive com vários lotes;
+  - controles negativos: carimbo adulterado, hash divergente, confirmação ausente;
+  - CPF tardio; reenvio idempotente; concorrência e rollback.
+- Integrar com os gates ordinários e a CI completa.
+
+### P3. Regressão e aceites E2E.
+- Corpus v2 com dataReferenciaCadastral igual ao carimbo do pacote; preservar o v1; registrar digests, pins e relação com o gabarito.
+- 1k: duas repetições idênticas entre si. 10k A/B/C contra a linha de base do P1:
+  - a retirada do replay deve ser equivalente;
+  - diferenças só são admitidas se causadas pelas mudanças D4 a D6, com causa demonstrada pela decomposição e pela comparação individual;
+  - se algum digest divergir sem causa clara, rodar referência e candidata no mesmo job de custódia, comparar em privado e publicar só o diagnóstico sanitizado.
+- Refazer no INCREMENTAL os dois aceites E2E da decisão do regime (integral 10k seed 355 e prova factual 1k: APIs, fatos, Monitor, Serving, AA01 e CRA1 do Apoio até o Serving), com os gates acima e as verificações funcionais originais. O Codex declara o aceite DEV pelos critérios e o registra.
+
+### P4. Após os aceites E2E.
+- Retirar o FULL V9 de código, workflows e gates, preservando o que o calibrador usa (MODEL_VALIDATION e reprodução científica) e o V8.
+- Encerrar #1988, #1990 e #2001, registrando o que foi aproveitado.
+
+### P5. Escala §3.5 até 100k, somente em DEV, após P3:
+- pré-registro do §3.3, previsão de custo com dados medidos, limites por job e saldo cumulativo, custódia, isolamento e gates na SHA admitida;
+- se couber em 330 min por job e no teto cumulativo, despachar; senão, registrar a previsão e o plano de particionamento;
+- medição diagnóstica de desempenho, sem certificação e sem autorizar a campanha 100k do calibrador.
+
+### P6. Se sobrar orçamento após P5: frente de recuperação de recall (classe C), guiada pela decomposição do P1.
+
+## CONDUTA
+
+- Não pedir autorização para o que este mandato abrange. Não reabrir decisões do PO.
+- Após cada merge, confirmar gates pós-merge e Diagnostics na SHA admitida antes de despachar medição.
+- Passo bloqueado não impede os independentes. Até duas repetições por etapa, com diagnóstico; duas falhas seguidas sem causa suspendem a etapa.
+- Orçamento: teto cumulativo de 24 h de runner; consumidos 3h58min27s.
+- Checkpoints na #1851 antes e depois de merges, despachos, falhas e resultados materiais. Pela manhã, checkpoint consolidado separando implementação, equivalência, qualidade observada, precisão estatística, aceite funcional e certificação.
+Economizar créditos.
