@@ -15,11 +15,13 @@ import uuid
 from e2e_http_admission import admit
 from e2e_http_cohort import INPUT_FINGERPRINT, VERSION_DIGEST, WINNER
 from e2e_http_resources import ResourceWindow
+import incremental_source_baseline as baseline
 from incremental_order_census import ORDERS, metrics, pending_census, require
 
 repeat = runpy.run_path(str(Path(__file__).with_name("v9-incremental-repeat.py")))
 http = repeat["http"]
-protected = runpy.run_path(str(Path(__file__).with_name("v9-e2e-1k-identity-census.py")))["PROTECTED"]
+identity = runpy.run_path(str(Path(__file__).with_name("v9-e2e-1k-identity-census.py")))
+protected = identity["PROTECTED"]
 
 
 def emit(path, value):
@@ -66,6 +68,8 @@ def measure(root, order, diagnostic=None):
     pending = set()
     established = {}
     previous_gold = {}
+    population = set(oracle.values())
+    clocks, names, latest_evaluation, latest_decision = {}, {}, {}, {}
     cuts = []
     affected = []
     def published(ordinal, wave, item, observed):
@@ -82,6 +86,10 @@ def measure(root, order, diagnostic=None):
             UNION ALL
             SELECT CONCAT('protected|',pessoa_observacao_id,'|',LOWER(CONVERT(char(36),pessoa_uuid)))
             FROM #current WHERE status='RESOLVIDO' AND metodo_resolucao IN ({methods}); COMMIT;"""
+        if diagnostic is None:
+            precheck = precheck.replace("COMMIT;", """SELECT CONCAT('resident|',pessoa_observacao_id,'|',pessoa_uuid)
+                FROM #current WHERE status='RESOLVIDO' AND pessoa_uuid IS NOT NULL; COMMIT;""")
+        before = {}
         rows = http.sql_rows(precheck, attempt)
         expected_ids = set()
         anchors = {}
@@ -89,6 +97,9 @@ def measure(root, order, diagnostic=None):
             tag, *fields = row.split("|")
             if tag == "eligible" and len(fields) == 1:
                 expected_ids.add(int(fields[0]))
+            elif tag == "resident" and len(fields) == 2:
+                require(int(fields[0]) not in before, "DUPLICATE_RESIDENT")
+                before[int(fields[0])] = str(uuid.UUID(fields[1]))
             else:
                 require(tag == "protected" and len(fields) == 2, "PRECHECK_ROW")
                 observation, target = fields
@@ -109,7 +120,7 @@ def measure(root, order, diagnostic=None):
         require(http.sql_scalar(repeat["receipt_query"](ordinal,item["deliveryId"],item["zipSha256"],WINNER),attempt)=="1", "PUBLICATION")
         if diagnostic:
             diagnostic.mark(ordinal, "snapshot")
-        rows=repeat["snapshot"](attempt,order_census=True)
+        rows=repeat["snapshot"](attempt,order_census=True,individual=diagnostic is None)
         require(len(rows["versions"])==observed and len(rows["deliveries"])==ordinal and not rows["facts"], "CENSUS")
         gold={r["personUuid"]:r["goldState"] for r in rows["gold"]}
         require(all(r["goldState"]==r["servingState"] for r in rows["gold"]), "GOLD_SERVING")
@@ -189,6 +200,34 @@ def measure(root, order, diagnostic=None):
                          pending=trajectory, protectedVerified=len(anchors), goldIdentities=touched, indexRows=index_rows, workload=workload, scorerTiming=phase_times, referencesConsulted=len({p for r in witness["sources"] for p in r["candidates"]}),
                          goldRecordScoreRows=len(witness["gold"]),silverDirectionalScoreRows=len(witness["silver"]),
                          newVersions=item["versions"],linkage=timing.receipt(len(decisions)),http=item["submit"],processor=item["processor"]))
+        if diagnostic is None:
+            stable = {k:(k[0], bases[k], source_key(k)[2]) for k in by_key}
+            require(len(set(stable.values())) == len(by_key), "ORACLE_VERSION_KEYS")
+            latest_decision.update(decisions)
+            source, groups, misses, truth_members = baseline.published_sources(
+                bases, by_key, destinations, latest_decision, protected, population, identity["source_fdr_groups"])
+            evidence = baseline.evaluation_witness(bases, keys_by_id, witness, before, decisions, truth_members)
+            latest_evaluation.update(evidence)
+            causes = baseline.loss_counts(misses, truth_members, latest_evaluation, by_key, destinations, quality["fn"])
+            # temporal_state consumes only this post-publication snapshot. No further runtime call reads it.
+            repeat["temporal_state"](rows, clocks, ordinal)
+            components = baseline.semantic_components(rows, stable, by_key, destinations, next_pending,
+                                                     fused, split, names)
+            baseline.fusion_history(folder/f"fusion-private-{ordinal}.jsonl", bases, by_key, destinations,
+                                    protected, evidence, truth_members, rows, before, keys_by_id)
+            emit(folder/f"source-groups-{ordinal}.json",groups)
+            with (folder/f"source-bound-{ordinal}.log").open("xb") as log:
+                subprocess.run(["dotnet","tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll",
+                                item["deliveryId"],str(ordinal),"source-fdr"],stdout=log,stderr=log,check=True,
+                               env={**os.environ,"JORNADA_V9_E2E_PRIVATE_ROOT":str(folder)},timeout=60)
+            bound = http.get_json(folder/f"source-bound-{ordinal}.json")
+            require(bound["TotalAccepted"] == source["accepted"] and bound["FalseAccepted"] == source["falseAccepted"]
+                    and bound["ComparedConfigurations"] == 24 and bound["PredeclaredMaximumAcceptedPerIdentity"] == 8
+                    and bound["IndependentGroups"] == len(population) and bound["OperationallyCertified"] is False,
+                    "SOURCE_BOUND_RECONCILIATION")
+            cuts[-1]["individual"] = dict(componentSha256=components, source=source, bound=bound,
+                                          falseNegativeCauses=causes,
+                                          historicalPairParity=baseline.historical_pairs(order, ordinal, quality))
         emit(folder/f"aggregate-cut-{ordinal}.json",cuts[-1])
         if diagnostic:
             diagnostic.completed=ordinal
@@ -199,13 +238,13 @@ def measure(root, order, diagnostic=None):
     result = dict(plan=plan, cuts=cuts)
     emit(folder/"order.json", result)
     emit(Path(os.environ["RUNNER_TEMP"]) / f"v9-incremental-order-{order}.json",
-         dict(schema="V9_DEV_INCREMENTAL_10K_ORDER_V1", run=os.environ["GITHUB_RUN_ID"],
+         dict(schema="V9_DEV_INCREMENTAL_10K_ORDER_P1_V2", run=os.environ["GITHUB_RUN_ID"],
               attempt=os.environ["GITHUB_RUN_ATTEMPT"], **result))
 
 
 def consolidate(root):
     from itertools import combinations
-    meta = dict(schema="V9_DEV_INCREMENTAL_10K_ORDERS_V1", run=os.environ["GITHUB_RUN_ID"],
+    meta = dict(schema="V9_DEV_INCREMENTAL_10K_ORDERS_P1_V2", run=os.environ["GITHUB_RUN_ID"],
                 attempt=os.environ["GITHUB_RUN_ATTEMPT"], sha=os.environ["GITHUB_SHA"])
     path = Path(os.environ["RUNNER_TEMP"])/"v9-incremental-orders.json"
     states = {order:os.environ[f"ORDER_{order}_OUTCOME"] for order in ORDERS}
@@ -249,7 +288,9 @@ def consolidate(root):
                 left,right=[set(impacts[i][cut-1][field]) for i in (a,b)]
                 changes[field]=dict(onlyFirst=len(left-right),onlySecond=len(right-left),both=len(left&right))
             differences.append(dict(first="ABC"[a],second="ABC"[b],cut=cut,delta=delta,affected=changes))
-    emit(path, dict(**meta, measured=True, rounds=rounds, comparisons=differences))
+    matching = all(c["individual"]["historicalPairParity"] for r in rounds for c in r["cuts"])
+    emit(path, dict(**meta, measured=True, rounds=rounds, comparisons=differences,
+                    historicalPairParity=matching, fusionContrast=baseline.contrast_fusions(root, impacts)))
 
 
 if __name__=="__main__":

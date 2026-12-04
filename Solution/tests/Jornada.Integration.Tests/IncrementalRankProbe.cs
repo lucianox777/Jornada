@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text.Json;
 using Jornada.Contracts;
 using Jornada.Linkage.Runner;
+using Jornada.Linkage.Parameters.Worker;
 using Jornada.Operational.Sql;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -21,7 +22,8 @@ internal static class IncrementalRankProbe
         string? Env(string key) => Environment.GetEnvironmentVariable(key);
         var config = Host.CreateApplicationBuilder(Array.Empty<string>()).Configuration;
         var attempt = Guid.ParseExact(Env("JORNADA_V9_DEV_ATTEMPT")!, "D");
-        if (args.Length != 2 || !Guid.TryParseExact(args[0], "D", out var delivery)
+        var measureBound = args.Length == 3 && args[2] == "source-fdr";
+        if ((args.Length != 2 && !measureBound) || !Guid.TryParseExact(args[0], "D", out var delivery)
             || !int.TryParse(args[1], out var cut) || cut is < 1 or > 8
             || Env("JORNADA_INCREMENTAL_RANK_WITNESS") != "true" || Env("GITHUB_REF_PROTECTED") != "true"
             || Env("GITHUB_REPOSITORY") != "lucianox777/Jornada" || Env("GITHUB_REF") != "refs/heads/master"
@@ -33,6 +35,21 @@ internal static class IncrementalRankProbe
             || root.Parent?.LinkTarget != null || root.Parent?.Name.StartsWith("winner38.", StringComparison.Ordinal) != true
             || root.Parent.Parent?.FullName != Env("RUNNER_TEMP"))
             throw new InvalidOperationException("INCREMENTAL_PROBE_PRIVATE_ROOT");
+        if (measureBound)
+        {
+            if (Env("JORNADA_INCREMENTAL_ORDER") is not ("A" or "B" or "C"))
+                throw new InvalidDataException("INCREMENTAL_PROBE_ORDER");
+            var path = new FileInfo(Path.Combine(root.FullName, $"source-groups-{cut}.json"));
+            if (!path.Exists || path.LinkTarget != null || path.Length is <= 0 or > 4 * 1024 * 1024)
+                throw new InvalidDataException("INCREMENTAL_SOURCE_GROUP_INPUT");
+            var groups = JsonSerializer.Deserialize<V9IdentityClusterFdr.IdentityGroup[]>(await File.ReadAllBytesAsync(path.FullName));
+            if (groups is not { Length: 10000 })
+                throw new InvalidDataException("INCREMENTAL_SOURCE_GROUP_POPULATION");
+            var bound = V9IdentityClusterFdr.UpperBoundForPopulationMeanRatioByAnyErrorCp(groups, 8, 24, .05);
+            using var output = new FileStream(Path.Combine(root.FullName, $"source-bound-{cut}.json"), FileMode.CreateNew);
+            await JsonSerializer.SerializeAsync(output, bound);
+            return;
+        }
         var diagnostics = Env("JORNADA_ORDER_A_DIAGNOSTIC") == "true" && Env("JORNADA_INCREMENTAL_ORDER") == "A"
             ? new IncrementalDiagnosticPhases(Path.Combine(root.FullName, $"phases-{cut}.log")) : null;
         diagnostics?.Record("ok");

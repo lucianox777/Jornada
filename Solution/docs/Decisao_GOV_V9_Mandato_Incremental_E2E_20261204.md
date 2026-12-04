@@ -119,3 +119,19 @@ Economizar créditos.
 ## Pré-registro do instrumento P1
 
 A família simultânea contém 24 comparações (três ordens, oito cortes). Para cada comparação, aplicar o estimador do calibrador com alfa global 0,05 e cap 8 por pessoa-base. Publicar o limite como condicional às hipóteses do estimador. As três ordens compartilham o corpus. A comparação de não interferência exige igualdade das contagens por par nos 24 cortes com a tentativa 47228152911/1.
+
+A avaliação usa o estoque já admitido em cada corte. O contador da Fase A inclui uma vez cada versão-fonte não protegida aceita e atribui falso aceite a todo destino impuro. No recall, a contraparte verdadeira deve pertencer a outro gestor já recebido, conforme o censo anterior ao blocking do calibrador. Um singleton puro pode contar como verdadeiro aceite no FDR, mas a recuperação exige a contraparte publicada no mesmo destino puro. Fontes sem contraparte recebida são inventariadas à parte. Para o limite condicional, as 10.000 bases pré-declaradas incluem grupos com zero aceites. A decomposição conserva separadamente os totais de FN por fonte e por par. A comparação de fusões acompanha a união das bases afetadas nas três ordens e só exporta resumos do conjunto.
+
+## Complemento técnico do PO de 04/12/2026
+
+Este complemento orienta o reaproveitamento nas etapas já autorizadas. A #2002 permanece instrumental. A sequência, os gates e D1–D7 continuam vigentes. O inventário identifica trabalho a verificar e evidências históricas a preservar.
+
+| Etapa | Origem | Aplicação e prova exigida |
+| --- | --- | --- |
+| P2, A7 | #1990 | Aproveitar a migração `20261202_A7_Confirmacao_Cadastral.sql`, as confirmações duráveis e os testes do Processor. Simplificar `fn_vigencia_pessoa_cadastral` segundo D4, preservando as verificações de integridade. |
+| P2, fila | #1986, #1970, #1990 | Reutilizar fila, cursor, publicação atômica, recuperação POISON, `V9DevQueueTerminal` e testes. D5 prevalece sobre o comportamento anterior da #1986. O cursor avança sob as guardas de D5 e o pacote recuperado retorna ao fim. Em igualdade exata de `recebido_em`, desempatar pelo ordinal durável da fila. |
+| P2/P3, propagação | #540 | Preservar o ensaio físico de CPF tardio em três ondas. Demonstrar que a referência estabelecida alcança observações anteriores fora do run e suas movimentações, mantendo atributos históricos, vínculos protegidos e a contagem de decisões probabilísticas. |
+| P2, replay e recuperação | #719, #1708, #1604, #1947, #1972 | Inventariar dependências exclusivas do replay. Preservar ledger, auditoria, backups e reprodução científica #1830/#1835. Separar ajustes DT-05 e de incidências do Calibrador na #1708. Preservar o diagnóstico SQL/C# da #1604 e o drill SQL + Bronze com objetos ausentes ou corrompidos. Recuperação em produção continua na #1972. |
+| P2/P3, persistência | #1998, #1999, #2000, #1936 | Preservar as otimizações SQL. Verificar manifesto, instalação limpa, upgrade, reaplicação e DT-06 para `20261203_V9_Incremental_Corte_SQL.sql`. Comprovar atualização automática do índice no fluxo operacional. |
+| P2/P3, corpus e fatos | #1941, #1946 | O corpus v2 deve ser idêntico ao v1 após excluir apenas `dataReferenciaCadastral`. Comprovar por digest dos demais campos e manter o v1 sob custódia. Adiar a #1941 para depois do P3 se ela mudar qualquer outro conteúdo do corpus. Reaproveitar a preparação de AA01/CRA1, identificando a prova offline e a evidência física do Apoio até Serving. |
+| P4, consolidação | #1988, #1990, #2001, #1973 | Reconciliar o que foi aproveitado e os requisitos superados após os dois aceites. Preservar a evidência histórica do FULL. Avaliar cada componente pelo uso efetivo. |

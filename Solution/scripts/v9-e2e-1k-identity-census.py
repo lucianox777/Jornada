@@ -79,6 +79,28 @@ def has_cross_origin_cpf_reference(origin, base, destination, source_bases, cpf_
                for other, refs in cpf_refs.items())
 
 
+def source_fdr_groups(expected, actual, accepted_noncpf, population):
+    """Fase A. Count every accepted source once, using the whole published destination."""
+    truths_by_destination = defaultdict(set)
+    for key, destination in actual.items():
+        if destination is not None:
+            truths_by_destination[destination].add(expected[key])
+    contributions = {base: [0, 0] for base in population}
+    for key, destination in accepted_noncpf:
+        source = expected[key]
+        target_truths = truths_by_destination[destination]
+        index = 0 if target_truths == {source} else 1
+        contributions[source][index] += 1
+    require(len(contributions) == len(population)
+            and sum(a + b for a, b in contributions.values()) == len(accepted_noncpf),
+            "FDR_GROUP_RECONCILIATION")
+    return [
+        {"BaseIdentityFingerprint": base, "TrueAccepted": counts[0],
+         "FalseAccepted": counts[1]}
+        for base, counts in sorted(contributions.items())
+    ]
+
+
 def compare(waves, observed, runner, required_identities=1000, include_fdr_groups=False):
     # A version is identified by manager + ZIP basename + opaque source ID.
     # A persistent origin is manager + opaque ID across the sealed waves.
@@ -228,24 +250,7 @@ def compare(waves, observed, runner, required_identities=1000, include_fdr_group
         # Private handoff only. This is the same source-observation unit used
         # by #38 after Resolve, grouped by the source base identity. Anchors
         # and abstentions contribute zero accepted decisions.
-        truths_by_destination = defaultdict(set)
-        for key, destination in actual.items():
-            if destination is not None:
-                truths_by_destination[destination].add(expected[key])
-        contributions = {base: [0, 0] for base in set(expected.values())}
-        for key, destination in accepted_noncpf:
-            source = expected[key]
-            target_truths = truths_by_destination[destination]
-            index = 0 if target_truths == {source} else 1
-            contributions[source][index] += 1
-        require(len(contributions) == required_identities
-                and sum(a + b for a, b in contributions.values()) == len(accepted_noncpf),
-                "FDR_GROUP_RECONCILIATION")
-        report["_fdrGroups"] = [
-            {"BaseIdentityFingerprint": base, "TrueAccepted": counts[0],
-             "FalseAccepted": counts[1]}
-            for base, counts in sorted(contributions.items())
-        ]
+        report["_fdrGroups"] = source_fdr_groups(expected, actual, accepted_noncpf, set(expected.values()))
     return report
 
 
