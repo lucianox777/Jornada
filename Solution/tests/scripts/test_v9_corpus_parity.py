@@ -81,6 +81,20 @@ class ParityTests(unittest.TestCase):
             proof = json.loads((v2 / "corpus-v2-parity.json").read_bytes())
             admitted = [(int(p["wave"][-2:]), p["manager"], p["zipV2Sha256"]) for p in proof["packages"]]
             self.assertEqual(admission_receipt(v2, admitted)["receiptSha256"], file_digest(v2 / "corpus-v2-parity.json"))
+            enriched = dict(proof, schema="V9_CORPUS_V2_FACTUAL_PARITY_V1",
+                            scientificReceiptSha256=file_digest(v2/"corpus-v2-parity.json"),
+                            factualTruthSha256="e"*64, packages=[dict(item) for item in proof["packages"]])
+            enriched["packages"][0]["zipV2Sha256"] = "1"*64
+            factual_path = v2/"corpus-v2-factual-parity.json"
+            factual_path.write_text(json.dumps(enriched))
+            final = [(admitted[0][0],admitted[0][1],"1"*64), *admitted[1:]]
+            self.assertEqual(admission_receipt(v2,final,factual=True)["factualTruthSha256"],"e"*64)
+            with self.assertRaisesRegex(ValueError,"ZIP_BINDING"):
+                admission_receipt(v2,admitted,factual=True)
+            enriched["scientificReceiptSha256"]="f"*64
+            factual_path.write_text(json.dumps(enriched))
+            with self.assertRaisesRegex(ValueError,"SCIENTIFIC_BINDING"):
+                admission_receipt(v2,final,factual=True)
             for wrong in (admitted[:-1], admitted + admitted[:1], [(1, "SEHAB", "0" * 64)] + admitted[1:]):
                 with self.assertRaises(ValueError):
                     admission_receipt(v2, wrong)

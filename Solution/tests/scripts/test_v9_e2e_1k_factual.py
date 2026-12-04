@@ -3,8 +3,10 @@ import copy
 import json
 from pathlib import Path
 import unittest
+import sys
 
 SOURCE = Path(__file__).resolve().parents[2] / "scripts" / "v9-e2e-1k-factual.py"
+sys.path.insert(0, str(SOURCE.parent))
 spec = importlib.util.spec_from_file_location("factual", SOURCE)
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
