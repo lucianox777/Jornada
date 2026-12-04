@@ -41,6 +41,20 @@ class DiagnosticTests(unittest.TestCase):
         self.assertEqual((r["runnerPeakRssBytes"],r["runnerPeakDiskBytes"]),(101,202))
         self.assertEqual(r["universe"],{"1":{"newVersions":10}})
 
+    def test_p3_comparison_failure_exposes_location_without_private_values(self):
+        from incremental_p3_baseline import compare_cut
+        diagnostic = Diagnostic(self.root,self.root)
+        diagnostic.resources.sample = lambda _: (101,202)
+        with self.assertRaises(KeyError), diagnostic:
+            diagnostic.mark(3,"individual_comparison")
+            compare_cut({},{"private-observation":42})
+        report = json.loads(diagnostic.path.read_text())
+        self.assertFalse(report["acceptanceEvaluated"])
+        self.assertEqual((report["ordinal"],report["phase"]), (3,"comparison"))
+        self.assertEqual(report["errorEvidence"]["module"],"incremental_p3_baseline.py")
+        self.assertEqual(report["errorEvidence"]["category"],"missing_key")
+        self.assertNotIn("private-observation",diagnostic.path.read_text())
+
     def test_closed_sets_and_exclusive_dispatch(self):
         d=Diagnostic(self.root,self.root)
         with self.assertRaises(ValueError): d.mark(1,"private")
