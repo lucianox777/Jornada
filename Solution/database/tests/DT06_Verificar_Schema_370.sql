@@ -2,7 +2,7 @@
 SET NOCOUNT ON;
 IF OBJECT_ID(N'jornada.schema_migration',N'U') IS NULL
     THROW 51366, 'DT06: ledger ausente.', 1;
-IF (SELECT COUNT(*) FROM jornada.schema_migration) <> 83
+IF (SELECT COUNT(*) FROM jornada.schema_migration) <> 84
     THROW 51367, 'DT06: conjunto de migrations incompleto ou inesperado.', 1;
 IF (SELECT COUNT(*) FROM jornada.schema_migration WHERE migration_name IN (
         N'migrations/20261129_DT10_Vigencia_Cadastral.sql',
@@ -71,6 +71,7 @@ IF NOT EXISTS (SELECT 1 FROM jornada.schema_migration WHERE migration_name=N'mig
     THROW 51370,'DT06: publicacao incremental canonica ausente.',1;
 
 IF NOT EXISTS (SELECT 1 FROM jornada.schema_migration WHERE migration_name=N'migrations/20261202_A7_Confirmacao_Cadastral.sql')
+   OR NOT EXISTS (SELECT 1 FROM jornada.schema_migration WHERE migration_name=N'migrations/20261204_A7_Captura_Vigencia_Linkage.sql')
    OR OBJECT_ID(N'silver.pessoa_confirmacao_cadastral',N'U') IS NULL OR OBJECT_ID(N'silver.pessoa_vigencia_legado',N'U') IS NULL
    OR OBJECT_ID(N'silver.fn_vigencia_pessoa_cadastral',N'IF') IS NULL
    OR COL_LENGTH(N'ingestao.item_processado',N'data_referencia_cadastral') IS NULL

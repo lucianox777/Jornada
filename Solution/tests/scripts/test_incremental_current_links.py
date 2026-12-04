@@ -12,9 +12,12 @@ class CurrentLinksTests(unittest.TestCase):
         self.addCleanup(db.close)
         # Keep the two SQL implementations independent. The adaptations are SQL dialect only.
         def portable(text):
-            return text.replace("identidade.","").replace("N'","'").replace("#","temp_").replace(
+            return text.replace("identidade.","").replace("silver.","").replace("N'","'").replace("#","temp_").replace(
                 "SET TRANSACTION ISOLATION LEVEL SNAPSHOT;","").replace("CLUSTERED INDEX","INDEX").replace(" COLLATE DATABASE_DEFAULT","")
         db.executescript("""
+            CREATE TABLE pessoa_observacao(pessoa_observacao_id int,pessoa_origem_id int);
+            CREATE TABLE pessoa_origem_progressiva(pessoa_origem_id int,versao int,estado text,canonical_uuid text);
+            CREATE TABLE pessoa_origem_progressiva_evento(pessoa_origem_id int,versao int,estado text,canonical_uuid text,completo int,linkage_run_id int);
             CREATE TABLE linkage_run(linkage_run_id int, publicado_em int,iniciado_em int,status text);
             CREATE TABLE linkage_resultado(pessoa_observacao_id int,pessoa_uuid_publicado text,resultado_publicacao text,
                 status text,pessoa_uuid_resolvido text,score_melhor real,status_publicacao text,motivo_publicacao text,
@@ -46,3 +49,26 @@ class CurrentLinksTests(unittest.TestCase):
         self.assertEqual(rows('temp_current'),rows('canonical'))
         by_obs={row[0]:row[1] for row in rows('temp_current')}
         self.assertEqual([by_obs[i] for i in range(1,10)],['base','base','base',None,'new','new',None,'new','base'])
+
+        # Exercise the new projection independently of the historical view.
+        # Protected conflict, completed reference, obsolete event, unpublished run,
+        # incomplete event, and an established different individual link.
+        db.execute('DROP TABLE temp_current')
+        db.execute('DROP TABLE temp_active')
+        db.execute('DROP TABLE temp_latest')
+        for obs in (4,5,7,10,11,12,13):
+            db.execute('INSERT INTO pessoa_observacao VALUES (?,?)',(obs,obs))
+            db.execute("INSERT INTO pessoa_origem_progressiva VALUES (?,2,'REFERENCIA','ref')",(obs,))
+            db.execute("INSERT INTO pessoa_origem_progressiva_evento VALUES (?,?,'REFERENCIA','ref',?,?)",
+                       (obs,1 if obs==10 else 2,int(obs!=12),5 if obs==11 else None))
+            if obs>=10:
+                db.execute("INSERT INTO vinculo_fonte VALUES(1,?,NULL,'PENDENTE_PROBABILISTICO',NULL,'NAO_RESOLVIDO',NULL,NULL,NULL,NULL,1)",(obs,))
+        db.commit()
+        db.executescript(portable((ROOT/'scripts/incremental-current-links.sql').read_text()))
+        projected={obs:(uuid,method,status) for obs,uuid,method,status in rows('temp_current')}
+        self.assertEqual(projected[4],(None,'CONFLITO_GOVERNADO','CONFLITO'))
+        self.assertEqual(projected[5],('new','LINKAGE_PROBABILISTICO','RESOLVIDO'))
+        for obs in (7,13):
+            self.assertEqual(projected[obs],('ref','PROPAGACAO_NA_ORIGEM','RESOLVIDO'))
+        for obs in (10,11,12):
+            self.assertEqual(projected[obs],(None,'PENDENTE_PROBABILISTICO','NAO_RESOLVIDO'))

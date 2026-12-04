@@ -69,7 +69,7 @@ OUTER APPLY (
     WHERE po.pessoa_observacao_id=i.pessoa_observacao_id AND p.estado='REFERENCIA'
       AND e.estado='REFERENCIA' AND e.canonical_uuid=p.canonical_uuid AND e.completo=1
       AND (e.linkage_run_id IS NULL OR r.status='PUBLICADO')
-      AND i.status=N'NAO_RESOLVIDO' AND i.pessoa_uuid IS NULL
+      AND i.status IN (N'NAO_RESOLVIDO',N'CONFLITO') AND i.pessoa_uuid IS NULL
       AND i.metodo_resolucao IN (N'PENDENTE_PROBABILISTICO',N'LINKAGE_PROBABILISTICO')
 ) ref;
 GO

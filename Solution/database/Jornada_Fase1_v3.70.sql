@@ -85,6 +85,7 @@
 :r database/migrations/20261130_Recuperacao_Lote_Poison.sql
 :r database/migrations/20261203_Gold_Recomposicao_Por_UUID.sql
 :r database/migrations/20261202_A7_Confirmacao_Cadastral.sql
+:r database/migrations/20261204_A7_Captura_Vigencia_Linkage.sql
 :r database/migrations/20261203_V9_Incremental_Corte_SQL.sql
 :r database/migrations/20261204_V9_Gold_Nome_Publicacao_Por_UUID.sql
 :r database/migrations/20260910_Schema_Consolidation_370.sql

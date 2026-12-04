@@ -29,7 +29,7 @@ internal static class V9PersonPackageFixture
             FROM #v9_package_person WHERE emitted=0 ORDER BY seq;
           SELECT @pkgSystem=s.sistema_origem_id,@pkgBase=b.base_pessoa_origem_id,@pkgSchemaVersion=p.gestor_pessoa_versao_id
             FROM ref.sistema_origem s JOIN ref.sistema_origem_base_pessoa b ON b.sistema_origem_id=s.sistema_origem_id AND b.padrao=1
-            JOIN ref.gestor_pessoa_versao p ON p.gestor_id=s.gestor_id AND p.versao=1
+            JOIN ref.gestor_pessoa_versao p ON p.gestor_id=s.gestor_id AND p.versao=7
             WHERE s.gestor_id=@pkgManager;
           IF @@ROWCOUNT<>1 THROW 52994,'Ambiguous synthetic package context.',1;
           SET @pkgOrigin=(SELECT pessoa_origem_id FROM silver.pessoa_origem
@@ -60,8 +60,15 @@ internal static class V9PersonPackageFixture
               versao_interna,conteudo_hash,cpf,cpf_ausente_motivo,nome_completo,nome_cmp,data_nascimento,nome_mae,nome_mae_cmp,source_as_of)
             SELECT @pkgOrigin,@pkgLot,@pkgManager,@pkgCode,@pkgCode,@pkgVersion,@pkgHash,cpf,cpf_ausente_motivo,nome_completo,nome_cmp,
                    data_nascimento,nome_mae,nome_mae_cmp,@pkgReference FROM #v9_package_person WHERE seq=@pkgSequence;
-          INSERT ingestao.item_processado(lote_id,classe_item,pessoa_origem_id,codigo_origem,resultado,versao_interna,conteudo_hash,data_referencia)
-            VALUES(@pkgLot,'PESSOA',@pkgOrigin,@pkgCode,IIF(@pkgVersion=1,'INCLUIDO','VERSIONADO'),@pkgVersion,@pkgHash,@pkgReference);
+          DECLARE @pkgObservation bigint=CONVERT(bigint,SCOPE_IDENTITY());
+          INSERT ingestao.item_processado(lote_id,classe_item,pessoa_origem_id,codigo_origem,resultado,versao_interna,conteudo_hash,data_referencia,data_referencia_cadastral)
+            VALUES(@pkgLot,'PESSOA',@pkgOrigin,@pkgCode,IIF(@pkgVersion=1,'INCLUIDO','VERSIONADO'),@pkgVersion,@pkgHash,@pkgReference,@pkgReference);
+          DECLARE @pkgItem bigint=CONVERT(bigint,SCOPE_IDENTITY());
+          INSERT silver.pessoa_confirmacao_cadastral(item_processado_id,pessoa_origem_id,pessoa_observacao_id,
+              lote_id,codigo_entrega,conteudo_hash,data_referencia,recebido_em,ordinal_admissao)
+            SELECT @pkgItem,@pkgOrigin,@pkgObservation,@pkgLot,@pkgCode,@pkgHash,@pkgReference,recebido_em,ordinal_admissao
+            FROM ingestao.v_admissao_cadastral WHERE entrega_id=@pkgDelivery;
+          IF @@ROWCOUNT<>1 THROW 52994,'Synthetic package admission missing.',1;
           IF @pkgVersion=1 INSERT @pkgShell EXEC identidade.sp_assegurar_origem_progressiva @pessoa_origem_id=@pkgOrigin;
           UPDATE #v9_package_person SET emitted=1 WHERE seq=@pkgSequence;
         END;

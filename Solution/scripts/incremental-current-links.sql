@@ -35,3 +35,21 @@ UNION ALL
 SELECT p.pessoa_observacao_id,p.pessoa_uuid_publicado,N'LINKAGE_PROBABILISTICO',p.status_publicacao
 FROM #latest p
 WHERE NOT EXISTS (SELECT 1 FROM #active b WHERE b.pessoa_observacao_id=p.pessoa_observacao_id AND b.protected=1);
+
+-- A resolved origin can project its last complete reference onto otherwise
+-- unassigned observations. The raw per-observation ranking above stays intact.
+WITH origin_reference AS (
+    SELECT o.pessoa_observacao_id, p.canonical_uuid
+    FROM silver.pessoa_observacao o
+    JOIN identidade.pessoa_origem_progressiva p ON p.pessoa_origem_id=o.pessoa_origem_id
+    JOIN identidade.pessoa_origem_progressiva_evento e
+      ON e.pessoa_origem_id=p.pessoa_origem_id AND e.versao=p.versao AND e.canonical_uuid=p.canonical_uuid
+    WHERE p.estado=N'REFERENCIA' AND e.estado=N'REFERENCIA' AND e.completo=1
+      AND (e.linkage_run_id IS NULL OR EXISTS (
+          SELECT 1 FROM identidade.linkage_run r WHERE r.linkage_run_id=e.linkage_run_id AND r.status=N'PUBLICADO'))
+)
+UPDATE #current SET pessoa_uuid=ref.canonical_uuid, metodo_resolucao=N'PROPAGACAO_NA_ORIGEM', status=N'RESOLVIDO'
+FROM origin_reference ref
+WHERE ref.pessoa_observacao_id=#current.pessoa_observacao_id
+  AND #current.pessoa_uuid IS NULL AND #current.status IN (N'NAO_RESOLVIDO',N'CONFLITO')
+  AND #current.metodo_resolucao IN (N'PENDENTE_PROBABILISTICO',N'LINKAGE_PROBABILISTICO');
