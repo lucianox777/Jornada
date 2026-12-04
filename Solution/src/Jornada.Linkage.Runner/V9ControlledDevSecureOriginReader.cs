@@ -46,23 +46,47 @@ internal static class V9ControlledDevSecureOriginReader
         // separate: neither a matching UUID nor a probabilistic link is
         // sufficient to establish secure origin membership.
         await using var command = new SqlCommand("""
-            WITH candidates AS (
-                SELECT pessoa_uuid
-                  FROM OPENJSON(@people) WITH (pessoa_uuid uniqueidentifier '$')
-            ), origin_targets AS (
-                SELECT c.pessoa_uuid,p.pessoa_origem_id
-                  FROM candidates c
-                  JOIN identidade.pessoa_origem_progressiva p
-                    ON p.canonical_uuid=c.pessoa_uuid AND p.estado=N'REFERENCIA'
-                UNION
-                SELECT c.pessoa_uuid,po.pessoa_origem_id
-                  FROM candidates c
-                  JOIN identidade.v_vinculo_corrente v
-                    ON v.pessoa_uuid=c.pessoa_uuid AND v.status=N'RESOLVIDO'
-                  JOIN silver.pessoa_observacao po
-                    ON po.pessoa_observacao_id=v.pessoa_observacao_id
-                 WHERE po.pessoa_origem_id IS NOT NULL
-            ), origin_links AS (
+            CREATE TABLE #b1_people(pessoa_uuid uniqueidentifier PRIMARY KEY);
+            INSERT #b1_people SELECT pessoa_uuid
+            FROM OPENJSON(@people) WITH (pessoa_uuid uniqueidentifier '$');
+
+            -- Bound the search by origin, never by filtering the result history
+            -- before selecting the effective current link. Propagated links
+            -- originate from the current canonical reference of the same origin.
+            CREATE TABLE #b1_scope(pessoa_origem_id bigint PRIMARY KEY);
+            INSERT #b1_scope SELECT p.pessoa_origem_id
+            FROM #b1_people c JOIN identidade.pessoa_origem_progressiva p
+              ON p.canonical_uuid=c.pessoa_uuid AND p.estado=N'REFERENCIA'
+            UNION
+            SELECT po.pessoa_origem_id FROM #b1_people c
+            JOIN identidade.vinculo_fonte v ON v.pessoa_uuid=c.pessoa_uuid AND v.ativo=1
+            JOIN silver.pessoa_observacao po ON po.pessoa_observacao_id=v.pessoa_observacao_id
+            WHERE po.pessoa_origem_id IS NOT NULL
+            UNION
+            SELECT po.pessoa_origem_id FROM #b1_people c
+            JOIN identidade.linkage_resultado r ON r.pessoa_uuid_publicado=c.pessoa_uuid
+            JOIN silver.pessoa_observacao po ON po.pessoa_observacao_id=r.pessoa_observacao_id
+            WHERE po.pessoa_origem_id IS NOT NULL;
+
+            CREATE TABLE #b1_links(
+                pessoa_origem_id bigint NOT NULL, pessoa_uuid uniqueidentifier NULL,
+                status nvarchar(30) COLLATE DATABASE_DEFAULT NULL,
+                metodo_resolucao nvarchar(80) COLLATE DATABASE_DEFAULT NULL,
+                INDEX ix_b1_links CLUSTERED(pessoa_origem_id));
+            INSERT #b1_links SELECT po.pessoa_origem_id,v.pessoa_uuid,v.status,v.metodo_resolucao
+            FROM #b1_scope s JOIN silver.pessoa_observacao po ON po.pessoa_origem_id=s.pessoa_origem_id
+            LEFT JOIN identidade.v_vinculo_corrente v ON v.pessoa_observacao_id=po.pessoa_observacao_id;
+
+            CREATE TABLE #b1_targets(pessoa_uuid uniqueidentifier NOT NULL, pessoa_origem_id bigint NOT NULL,
+                                    PRIMARY KEY(pessoa_origem_id,pessoa_uuid));
+            INSERT #b1_targets SELECT c.pessoa_uuid,p.pessoa_origem_id
+            FROM #b1_people c JOIN identidade.pessoa_origem_progressiva p
+              ON p.canonical_uuid=c.pessoa_uuid AND p.estado=N'REFERENCIA'
+            UNION
+            SELECT c.pessoa_uuid,v.pessoa_origem_id FROM #b1_people c
+            JOIN #b1_links v ON v.pessoa_uuid=c.pessoa_uuid AND v.status=N'RESOLVIDO';
+
+            WITH origin_links AS (
                 SELECT t.pessoa_uuid,t.pessoa_origem_id,
                        MAX(CASE WHEN v.status=N'RESOLVIDO' AND v.pessoa_uuid=t.pessoa_uuid
                                 AND v.metodo_resolucao=N'CPF_DETERMINISTICO' THEN 1 ELSE 0 END) AS cpf,
@@ -75,10 +99,8 @@ internal static class V9ControlledDevSecureOriginReader
                                 AND (v.status=N'CONFLITO' OR v.metodo_resolucao=N'CONFLITO_GOVERNADO'
                                   OR (v.status=N'RESOLVIDO' AND v.pessoa_uuid<>t.pessoa_uuid))
                                 THEN 1 ELSE 0 END) AS conflict
-                  FROM origin_targets t
-                  JOIN silver.pessoa_observacao po ON po.pessoa_origem_id=t.pessoa_origem_id
-                  LEFT JOIN identidade.v_vinculo_corrente v
-                    ON v.pessoa_observacao_id=po.pessoa_observacao_id
+                  FROM #b1_targets t
+                  JOIN #b1_links v ON v.pessoa_origem_id=t.pessoa_origem_id
                  GROUP BY t.pessoa_uuid,t.pessoa_origem_id
             ), origin_facts AS (
                 SELECT t.pessoa_uuid,p.pessoa_origem_id,p.initial_uuid,p.canonical_uuid,p.estado,p.versao,
@@ -145,7 +167,7 @@ internal static class V9ControlledDevSecureOriginReader
                                       OR other.segundo_candidato_uuid IS NOT NULL
                                       OR other.pessoa_uuid_resolvido IS NOT NULL))
                        ) THEN 1 ELSE 0 END AS founder_proof
-                  FROM origin_targets t
+                  FROM #b1_targets t
                   JOIN identidade.pessoa_origem_progressiva p ON p.pessoa_origem_id=t.pessoa_origem_id
                   JOIN origin_links l ON l.pessoa_uuid=t.pessoa_uuid AND l.pessoa_origem_id=t.pessoa_origem_id
             )

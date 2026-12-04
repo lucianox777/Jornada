@@ -130,6 +130,12 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
             await using var snapshot = (SqlTransaction)await db.BeginTransactionAsync(IsolationLevel.Snapshot);
             var census = await V9ControlledDevSecureOriginReader.ReadAsync(
                 db, snapshot, new[] { person }, CancellationToken.None);
+            // A second command on the same SQL snapshot must see only its own candidate universe.
+            var absent = Guid.Parse("17171717-1717-4717-8717-171717171717");
+            var other = await V9ControlledDevSecureOriginReader.ReadAsync(db, snapshot,
+                new[] { absent }, CancellationToken.None);
+            Assert.That(other.Keys, Is.EquivalentTo(new[] { absent }));
+            Assert.That(other[absent], Is.Empty);
             var a = census[person].Single(o => o.InitialUuid != person);
             Assert.That(a.HasPriorProbabilisticAssociation, Is.True);
             Assert.That(a.HasUuidFeedback, Is.EqualTo(feedback));
