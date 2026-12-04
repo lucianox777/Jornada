@@ -1,4 +1,9 @@
 import copy
+import gzip
+import json
+import os
+import uuid
+from unittest.mock import patch
 from collections import defaultdict
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -6,7 +11,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
-from incremental_paired_2011 import additional_tables, factual_clocks, seal
+from incremental_paired_2011 import REFERENCE, OPTIMIZED, additional_tables, factual_clocks, seal
 from incremental_rank_diagnostic import compare_cut, key
 
 
@@ -80,3 +85,52 @@ class PairedProofTests(unittest.TestCase):
                        dict(si_vigencia_versao_inicio="t2",sp_vigencia_versao_inicio="t2")):
             with self.assertRaises(ValueError):
                 factual_clocks([dict(row, **change)], 2, clocks)
+
+    def test_paired_entry_point_writes_only_aggregate_and_rejects_changed_flag(self):
+        from test_incremental_rank_diagnostic import compare_receipt, fixture
+        for flip in (False, True):
+            with self.subTest(flip=flip), TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                for name in ("fixture/corpus/gabarito.json", "selection/selection.json"):
+                    path = root / name
+                    path.parent.mkdir(parents=True)
+                    path.write_text("{}")
+                plan = dict(commit="sha", sealedInputs=seal(root, create=True), winner="model",
+                            corpusParity={"receiptSha256":"parity"})
+                for number, variant in enumerate((REFERENCE, OPTIMIZED), 1):
+                    (root/f"paired-build-{number}.json").write_text(json.dumps(dict(commit=variant, assembly=str(number))))
+                    folder = root/f"round-{number}"
+                    folder.mkdir()
+                    cuts = []
+                    for cut in range(1,9):
+                        rows, witness = fixture()
+                        rows["decisions"][0]["ordinal"] = cut
+                        rows["pairedOrigins"] = [dict(id=1,gestor="G",origem="1")]
+                        rows["pairedValidity"] = [dict(cut=cut,gestor="G",origem="1",estado="CONFIRMADA_A7")]
+                        rows["facts"] = [dict(gestor="G",fato=str(i),versao_interna=1) for i in range(16)]
+                        run, delivery = str(uuid.uuid4()), str(uuid.uuid4())
+                        witness.update(run=run,delivery=delivery,cut=cut)
+                        ids = [[i,key("G",str(i),1)] for i in (1,2)]
+                        (folder/f"rank-{cut}.json").write_text(json.dumps(witness))
+                        with gzip.open(folder/f"private-cut-{cut}.json.gz","wt") as f:
+                            json.dump(dict(run=run,delivery=delivery,ids=ids,rows=rows),f)
+                        origins = self.witness("a",1,1)[-1]
+                        origins["b"] = []
+                        if flip and number == 2 and cut == 4:
+                            origins["a"][0]["HasCpf"] = False
+                        (folder/f"provenance-{cut}.json").write_text(json.dumps(origins))
+                        cuts.append(dict(ordinal=cut,wave=1,manager="G",zipSha256="zip",sourcesSha256="sources",
+                                         state="state",publicationProof={}))
+                    (folder/"cuts.json").write_text(json.dumps(dict(attempt=number,plan=plan,cuts=cuts)))
+                with patch.dict(os.environ, RUNNER_TEMP=tmp, GITHUB_RUN_ID="run", GITHUB_RUN_ATTEMPT="1",
+                                JORNADA_RANK_DIAGNOSTIC="false", JORNADA_PAIRED_2011="true"):
+                    if flip:
+                        with self.assertRaisesRegex(ValueError,"PAIRED_SEMANTIC_DIVERGENCE"):
+                            compare_receipt(root)
+                    else:
+                        compare_receipt(root)
+                result = json.loads((root/"p3-paired-2011.json").read_text())
+                self.assertEqual(result["equivalent"],not flip)
+                self.assertEqual([c["cut"] for c in result["cuts"] if not c["equivalent"]], [4] if flip else [])
+                self.assertEqual(result["cuts"][3]["tables"]["provenance"]["fields"], {"HasCpf":1} if flip else {})
+                self.assertNotIn("Observations",json.dumps(result))

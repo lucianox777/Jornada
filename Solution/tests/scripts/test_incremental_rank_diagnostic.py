@@ -123,7 +123,7 @@ class IncrementalRankTests(unittest.TestCase):
                         (folder/"directed-fact.json").write_text(json.dumps(directed))
                     (folder / "cuts.json").write_text(json.dumps(result))
                 with patch.dict(os.environ, RUNNER_TEMP=directory, GITHUB_RUN_ID="run", GITHUB_RUN_ATTEMPT="1", GITHUB_SHA="sha",
-                                JORNADA_RANK_DIAGNOSTIC="false",
+                                JORNADA_RANK_DIAGNOSTIC="false", JORNADA_PAIRED_2011="false",
                                 P3_SECOND_ROUND_OUTCOME="failure" if change == "roundFailure" else "success"):
                     if change == "exactTie":
                         compare_receipt(root)
