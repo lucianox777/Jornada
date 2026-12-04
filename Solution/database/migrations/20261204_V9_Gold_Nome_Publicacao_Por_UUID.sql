@@ -1,3 +1,6 @@
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+GO
 CREATE OR ALTER TRIGGER gold.tr_pessoa_nome_publicacao
 ON gold.pessoa
 AFTER INSERT,UPDATE

@@ -244,11 +244,17 @@ public sealed partial class BronzeReplayInvariantTests
                     'NAO_INFORMADO_ORIGEM',e.idempotency_key,@time
                 FROM ingestao.lote l JOIN ingestao.entrega e ON e.entrega_id=l.entrega_id
                 WHERE e.idempotency_key IN ('TIE-A','TIE-B');
+                INSERT ingestao.item_processado(lote_id,classe_item,pessoa_origem_id,codigo_origem,resultado,versao_interna,
+                    conteudo_hash,data_referencia,data_referencia_cadastral)
+                SELECT p.lote_id,'PESSOA',p.pessoa_origem_id,p.id_pessoa_entrega,'VERSIONADO',p.versao_interna,
+                    p.conteudo_hash,@time,@time FROM silver.pessoa_observacao p
+                WHERE p.pessoa_origem_id=@origin AND p.id_pessoa_entrega IN ('TIE-A','TIE-B');
                 INSERT silver.pessoa_confirmacao_cadastral(pessoa_origem_id,pessoa_observacao_id,lote_id,codigo_entrega,
-                    conteudo_hash,data_referencia,recebido_em,ordinal_admissao)
+                    conteudo_hash,data_referencia,recebido_em,ordinal_admissao,item_processado_id)
                 SELECT p.pessoa_origem_id,p.pessoa_observacao_id,p.lote_id,p.id_pessoa_entrega,p.conteudo_hash,
-                    p.source_as_of,a.recebido_em,a.ordinal_admissao
+                    p.source_as_of,a.recebido_em,a.ordinal_admissao,i.item_processado_id
                 FROM silver.pessoa_observacao p JOIN ingestao.lote l ON l.lote_id=p.lote_id
+                JOIN ingestao.item_processado i ON i.lote_id=p.lote_id AND i.classe_item='PESSOA' AND i.codigo_origem=p.id_pessoa_entrega
                 JOIN ingestao.v_admissao_cadastral a ON a.entrega_id=l.entrega_id
                 WHERE p.pessoa_origem_id=@origin AND p.id_pessoa_entrega IN ('TIE-A','TIE-B');
                 IF @@ROWCOUNT<>2 OR NOT EXISTS (

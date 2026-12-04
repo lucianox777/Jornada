@@ -326,8 +326,24 @@ internal sealed partial class SqlProcessorRepository
         }
 
         var selectedGeography = await SelectTerritorialReferenceAsync(connection, tx, observationId, ct);
-
-        await RefreshGoldRepresentationsAsync(connection, tx, pessoaOrigemId, uuid, ct);
+        var assignedUuid = uuid;
+        var assignment = ToAssignmentState(resolutionStatus);
+        if (resolutionStatus == ResolutionStatus.NAO_RESOLVIDO && pessoaOrigemId.HasValue)
+        {
+            using var propagated = connection.CreateCommand();
+            propagated.Transaction = tx;
+            propagated.CommandText = """
+                SELECT pessoa_uuid FROM identidade.v_vinculo_corrente
+                WHERE pessoa_observacao_id=@obs AND metodo_resolucao='PROPAGACAO_NA_ORIGEM' AND status='RESOLVIDO';
+                """;
+            propagated.Parameters.AddWithValue("@obs", observationId);
+            if (await propagated.ExecuteScalarAsync(ct) is Guid established)
+            {
+                assignedUuid = established;
+                assignment = "ATRIBUIDA";
+            }
+        }
+        await RefreshGoldRepresentationsAsync(connection, tx, pessoaOrigemId, assignedUuid, ct);
         if (uuid.HasValue)
         {
             foreach (var attribute in attributes.Where(a => string.Equals(a.Value.StatusEvidencia, "COMPROVADO", StringComparison.OrdinalIgnoreCase)))
@@ -340,7 +356,7 @@ internal sealed partial class SqlProcessorRepository
             person.IdPessoaEntrega,
             lastAllocated == 0 ? "INCLUIDO" : "VERSIONADO", internalVersion, person.ConteudoHash, ct, person.DataReferenciaCadastral);
 
-        return new ProcessedPerson(observationId, pessoaOrigemId, batch.SistemaOrigemId, person.CodigoPessoaOrigem, person.Cpf, person.CpfAusenteMotivo, uuid, ToAssignmentState(resolutionStatus), selectedGeography.ReferenciaTerritorialObservacaoId, selectedGeography.NaturezaReferenciaTerritorial, selectedGeography.SubprefeituraId, selectedGeography.DistritoId);
+        return new ProcessedPerson(observationId, pessoaOrigemId, batch.SistemaOrigemId, person.CodigoPessoaOrigem, person.Cpf, person.CpfAusenteMotivo, assignedUuid, assignment, selectedGeography.ReferenciaTerritorialObservacaoId, selectedGeography.NaturezaReferenciaTerritorial, selectedGeography.SubprefeituraId, selectedGeography.DistritoId);
     }
 
     private static async Task<AttributeIdentityRule> ResolveAttributeIdentityRuleAsync(
@@ -746,22 +762,29 @@ internal sealed partial class SqlProcessorRepository
                 JOIN silver.pessoa_confirmacao_cadastral c ON c.lote_id=i.lote_id AND c.codigo_entrega=i.codigo_origem
                 WHERE i.lote_id=@lote AND i.classe_item=@classe AND i.codigo_origem=@codigo
                   AND i.pessoa_origem_id=@pessoa AND i.conteudo_hash=@hash AND i.versao_interna=@versao
-                  AND i.data_referencia=@ref AND c.pessoa_origem_id=@pessoa AND c.data_referencia=@cadastro AND c.conteudo_hash=@hash)
+                  AND i.data_referencia=@ref AND i.data_referencia_cadastral=@cadastro
+                  AND c.item_processado_id=i.item_processado_id AND c.pessoa_origem_id=@pessoa
+                  AND c.data_referencia=@cadastro AND c.conteudo_hash=@hash)
                 RETURN;
             INSERT ingestao.item_processado(
-                lote_id,classe_item,pessoa_origem_id,registro_origem_id,codigo_origem,resultado,versao_interna,conteudo_hash,data_referencia)
-            VALUES(@lote,@classe,@pessoa,@registro,@codigo,@resultado,@versao,@hash,@ref);
+                lote_id,classe_item,pessoa_origem_id,registro_origem_id,codigo_origem,resultado,versao_interna,conteudo_hash,data_referencia,data_referencia_cadastral)
+            VALUES(@lote,@classe,@pessoa,@registro,@codigo,@resultado,@versao,@hash,@ref,@cadastro);
             IF @classe='PESSOA' AND @pessoa IS NOT NULL
             BEGIN
-                INSERT silver.pessoa_confirmacao_cadastral(pessoa_origem_id,pessoa_observacao_id,lote_id,codigo_entrega,conteudo_hash,data_referencia,recebido_em,ordinal_admissao)
-                SELECT @pessoa,p.pessoa_observacao_id,@lote,@codigo,@hash,@cadastro,a.recebido_em,a.ordinal_admissao
+                DECLARE @item bigint=CONVERT(bigint,SCOPE_IDENTITY());
+                INSERT silver.pessoa_confirmacao_cadastral(pessoa_origem_id,pessoa_observacao_id,lote_id,codigo_entrega,
+                    conteudo_hash,data_referencia,recebido_em,ordinal_admissao,item_processado_id)
+                SELECT @pessoa,p.pessoa_observacao_id,@lote,@codigo,@hash,@cadastro,a.recebido_em,a.ordinal_admissao,@item
                 FROM silver.pessoa_observacao p
-                JOIN ingestao.lote lote ON lote.lote_id=@lote
+                JOIN ingestao.lote lote ON lote.lote_id=@lote AND lote.entrega_id=@entrega
                 JOIN ingestao.v_admissao_cadastral a ON a.entrega_id=lote.entrega_id
-                WHERE p.pessoa_origem_id=@pessoa AND p.versao_interna=@versao AND p.conteudo_hash=@hash;
+                JOIN ingestao.entrega e ON e.entrega_id=lote.entrega_id AND e.data_referencia=@ref
+                WHERE p.pessoa_origem_id=@pessoa AND p.versao_interna=@versao AND p.conteudo_hash=@hash
+                  AND (@resultado='RETRANSMITIDO' OR (p.lote_id=@lote AND p.id_pessoa_entrega=@codigo AND p.source_as_of=@cadastro));
                 IF @@ROWCOUNT<>1 THROW 52966,'A7_CONFIRMACAO_SEM_VERSAO',1;
             END;
             """;
+        command.Parameters.AddWithValue("@entrega", batch.EntregaId);
         command.Parameters.AddWithValue("@lote", batch.LoteId);
         command.Parameters.Add(new SqlParameter("@classe", SqlDbType.NVarChar, 20) { Value = itemClass });
         command.Parameters.Add(new SqlParameter("@pessoa", SqlDbType.BigInt) { Value = (object?)pessoaOrigemId ?? DBNull.Value });

@@ -73,6 +73,15 @@ IF NOT EXISTS (SELECT 1 FROM jornada.schema_migration WHERE migration_name=N'mig
 IF NOT EXISTS (SELECT 1 FROM jornada.schema_migration WHERE migration_name=N'migrations/20261202_A7_Confirmacao_Cadastral.sql')
    OR OBJECT_ID(N'silver.pessoa_confirmacao_cadastral',N'U') IS NULL OR OBJECT_ID(N'silver.pessoa_vigencia_legado',N'U') IS NULL
    OR OBJECT_ID(N'silver.fn_vigencia_pessoa_cadastral',N'IF') IS NULL
+   OR COL_LENGTH(N'ingestao.item_processado',N'data_referencia_cadastral') IS NULL
+   OR COL_LENGTH(N'silver.pessoa_confirmacao_cadastral',N'item_processado_id') IS NULL
+   OR EXISTS(SELECT 1 FROM (VALUES(N'silver.tr_confirmacao_cadastral_imutavel'),
+                                  (N'silver.tr_observacao_source_as_of_imutavel'),
+                                  (N'identidade.tr_progressiva_projetar_fatos_historicos')) exigida(nome)
+             WHERE NOT EXISTS(SELECT 1 FROM sys.triggers WHERE object_id=OBJECT_ID(exigida.nome,N'TR') AND is_disabled=0))
+   OR NOT EXISTS(SELECT 1 FROM sys.sql_expression_dependencies
+                 WHERE referencing_id=OBJECT_ID(N'identidade.sp_capturar_vigencia_cadastral_linkage')
+                 AND referenced_id=OBJECT_ID(N'silver.fn_vigencia_pessoa_cadastral'))
     THROW 51379,'DT06: confirmacao cadastral duravel A7 ausente.',1;
 
 -- Existence alone is insufficient: a disabled append-only trigger would leave

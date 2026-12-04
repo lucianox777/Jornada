@@ -1,5 +1,5 @@
 -- Publicação incremental canônica, instalada pelo manifesto 3.70.
--- O lote DT-10 é o de 20261129, com um hint restrito à leitura do consenso vigente.
+-- Publicação D4 a partir da confirmação durável da origem no corte.
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 SET XACT_ABORT ON;
@@ -17,6 +17,7 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'identidade.
     THROW 52993,'Incremental publication prerequisites missing.',1;
 GO
 CREATE OR ALTER VIEW identidade.v_vinculo_corrente AS
+WITH individual AS (
 SELECT b.vinculo_id,b.pessoa_observacao_id,b.pessoa_uuid,b.metodo_resolucao,b.score,b.status,b.motivo,b.modelo_id,b.linkage_run_id,b.resolvido_em
 FROM identidade.vinculo_fonte b
 WHERE b.ativo=1 AND (
@@ -49,7 +50,110 @@ WHERE r.linkage_run_id=(
     SELECT 1 FROM identidade.vinculo_fonte b
     WHERE b.pessoa_observacao_id=r.pessoa_observacao_id AND b.ativo=1 AND
       b.metodo_resolucao IN(N'CPF_DETERMINISTICO',N'UUID_JORNADA_RETROALIMENTACAO',N'CORRECAO_GOVERNADA',N'CONFLITO_GOVERNADO')
+)
+)
+SELECT i.vinculo_id,i.pessoa_observacao_id,COALESCE(ref.canonical_uuid,i.pessoa_uuid) pessoa_uuid,
+       CASE WHEN ref.canonical_uuid IS NULL THEN i.metodo_resolucao ELSE N'PROPAGACAO_NA_ORIGEM' END metodo_resolucao,
+       CASE WHEN ref.canonical_uuid IS NULL THEN i.score END score,
+       CASE WHEN ref.canonical_uuid IS NULL THEN i.status ELSE N'RESOLVIDO' END status,
+       CASE WHEN ref.canonical_uuid IS NULL THEN i.motivo ELSE N'REFERENCIA_PROGRESSIVA_PROPAGADA_NA_ORIGEM' END motivo,
+       CASE WHEN ref.canonical_uuid IS NULL THEN i.modelo_id ELSE ref.modelo_id END modelo_id,
+       CASE WHEN ref.canonical_uuid IS NULL THEN i.linkage_run_id ELSE ref.linkage_run_id END linkage_run_id,
+       COALESCE(ref.ocorrido_em,i.resolvido_em) resolvido_em
+FROM individual i
+OUTER APPLY (
+    SELECT e.canonical_uuid,e.ocorrido_em,e.linkage_run_id,r.modelo_id
+    FROM silver.pessoa_observacao po JOIN identidade.pessoa_origem_progressiva p ON p.pessoa_origem_id=po.pessoa_origem_id
+    JOIN identidade.pessoa_origem_progressiva_evento e ON e.pessoa_origem_id=p.pessoa_origem_id AND e.versao=p.versao
+    LEFT JOIN identidade.linkage_run r ON r.linkage_run_id=e.linkage_run_id
+    WHERE po.pessoa_observacao_id=i.pessoa_observacao_id AND p.estado='REFERENCIA'
+      AND e.estado='REFERENCIA' AND e.canonical_uuid=p.canonical_uuid AND e.completo=1
+      AND (e.linkage_run_id IS NULL OR r.status='PUBLICADO')
+      AND i.status=N'NAO_RESOLVIDO' AND i.pessoa_uuid IS NULL
+      AND i.metodo_resolucao IN (N'PENDENTE_PROBABILISTICO',N'LINKAGE_PROBABILISTICO')
+) ref;
+GO
+
+CREATE OR ALTER FUNCTION identidade.fn_observacoes_resolvidas_por_uuid(@pessoa_uuid UNIQUEIDENTIFIER)
+RETURNS TABLE
+AS RETURN (
+    -- O destino histórico serve apenas para encontrar observações candidatas.
+    -- O TOP(1) usa TODOS os destinos e também abstenções e conflitos.
+    WITH candidatas AS (
+        SELECT pessoa_observacao_id FROM identidade.vinculo_fonte
+        WHERE pessoa_uuid=@pessoa_uuid AND ativo=1
+        UNION
+        SELECT pessoa_observacao_id FROM identidade.linkage_resultado
+             WITH (FORCESEEK (IX_linkage_resultado_destino_publicado (pessoa_uuid_publicado)))
+        WHERE pessoa_uuid_publicado IS NOT NULL AND pessoa_uuid_publicado=@pessoa_uuid
+    )
+    SELECT c.pessoa_observacao_id FROM candidatas c
+    OUTER APPLY (
+        SELECT TOP(1) r.linkage_run_id,r.pessoa_uuid_publicado,r.status_publicacao
+        FROM identidade.linkage_resultado r
+             WITH (FORCESEEK (IX_identidade_linkage_resultado_corrente (pessoa_observacao_id)))
+        JOIN identidade.linkage_run lr ON lr.linkage_run_id=r.linkage_run_id
+        WHERE r.pessoa_observacao_id=c.pessoa_observacao_id AND lr.status=N'PUBLICADO'
+          AND r.resultado_publicacao IS NOT NULL AND r.status_publicacao IS NOT NULL AND r.publicado_em IS NOT NULL
+        ORDER BY lr.publicado_em DESC,lr.iniciado_em DESC,lr.linkage_run_id DESC
+    ) corrente
+    WHERE EXISTS (
+        SELECT 1 FROM identidade.vinculo_fonte base
+        WHERE base.pessoa_observacao_id=c.pessoa_observacao_id AND base.ativo=1
+          AND base.pessoa_uuid=@pessoa_uuid AND base.status=N'RESOLVIDO'
+          AND (corrente.linkage_run_id IS NULL OR base.metodo_resolucao IN
+                (N'CPF_DETERMINISTICO',N'UUID_JORNADA_RETROALIMENTACAO',N'CORRECAO_GOVERNADA',N'CONFLITO_GOVERNADO'))
+    ) OR (
+        corrente.pessoa_uuid_publicado=@pessoa_uuid AND corrente.status_publicacao=N'RESOLVIDO'
+        AND NOT EXISTS (
+            SELECT 1 FROM identidade.vinculo_fonte base
+            WHERE base.pessoa_observacao_id=c.pessoa_observacao_id AND base.ativo=1
+              AND base.metodo_resolucao IN
+                (N'CPF_DETERMINISTICO',N'UUID_JORNADA_RETROALIMENTACAO',N'CORRECAO_GOVERNADA',N'CONFLITO_GOVERNADO')
+        )
+    )
+
+    UNION ALL
+    -- Existing resolved links use the indexed paths above. Only a formerly
+    -- unresolved observation can enter via the published origin ledger.
+    SELECT po.pessoa_observacao_id
+    FROM identidade.pessoa_origem_progressiva p
+    JOIN silver.pessoa_observacao po ON po.pessoa_origem_id=p.pessoa_origem_id
+    JOIN identidade.v_vinculo_corrente vc ON vc.pessoa_observacao_id=po.pessoa_observacao_id
+    WHERE p.estado='REFERENCIA' AND p.canonical_uuid=@pessoa_uuid
+      AND vc.pessoa_uuid=@pessoa_uuid AND vc.metodo_resolucao=N'PROPAGACAO_NA_ORIGEM'
 );
+GO
+
+-- Um CPF tardio pode estabelecer a referência no Processor, entre dois runs.
+-- As movimentações permanecem ligadas à observação que foi recebida com elas.
+CREATE OR ALTER TRIGGER identidade.tr_progressiva_projetar_fatos_historicos
+ON identidade.pessoa_origem_progressiva AFTER UPDATE AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT UPDATE(canonical_uuid) RETURN;
+    SELECT ro.registro_observacao_id,vc.pessoa_uuid INTO #fatos_pendentes_origem
+    FROM inserted i JOIN deleted d ON d.pessoa_origem_id=i.pessoa_origem_id
+    JOIN identidade.pessoa_origem_progressiva_evento e ON e.pessoa_origem_id=i.pessoa_origem_id AND e.versao=i.versao
+    JOIN silver.pessoa_observacao po ON po.pessoa_origem_id=i.pessoa_origem_id
+    JOIN silver.registro_observacao ro ON ro.pessoa_observacao_id=po.pessoa_observacao_id
+    JOIN identidade.v_vinculo_corrente vc ON vc.pessoa_observacao_id=po.pessoa_observacao_id
+    WHERE i.estado='REFERENCIA' AND (d.canonical_uuid IS NULL OR d.canonical_uuid<>i.canonical_uuid)
+      AND e.linkage_run_id IS NULL AND vc.metodo_resolucao=N'PROPAGACAO_NA_ORIGEM'
+      AND vc.pessoa_uuid=i.canonical_uuid;
+    IF @@ROWCOUNT=0 RETURN;
+    CREATE UNIQUE CLUSTERED INDEX ix_fatos_pendentes_origem ON #fatos_pendentes_origem(registro_observacao_id);
+
+    UPDATE f SET pessoa_uuid=p.pessoa_uuid,estado_atribuicao_identidade='ATRIBUIDA',atualizado_em=SYSDATETIMEOFFSET()
+    FROM gold.beneficio_concedido f JOIN #fatos_pendentes_origem p ON p.registro_observacao_id=f.registro_observacao_id
+    WHERE f.pessoa_uuid IS NULL OR f.pessoa_uuid<>p.pessoa_uuid;
+    UPDATE f SET pessoa_uuid=p.pessoa_uuid,estado_atribuicao_identidade='ATRIBUIDA',atualizado_em=SYSDATETIMEOFFSET()
+    FROM gold.servico_prestado f JOIN #fatos_pendentes_origem p ON p.registro_observacao_id=f.registro_observacao_id
+    WHERE f.pessoa_uuid IS NULL OR f.pessoa_uuid<>p.pessoa_uuid;
+    UPDATE f SET pessoa_uuid=p.pessoa_uuid,estado_atribuicao_identidade='ATRIBUIDA',atualizado_em=SYSDATETIMEOFFSET()
+    FROM serving.registro_integrado f JOIN #fatos_pendentes_origem p ON p.registro_observacao_id=f.registro_observacao_id
+    WHERE f.pessoa_uuid IS NULL OR f.pessoa_uuid<>p.pessoa_uuid;
+END;
 GO
 
 CREATE OR ALTER PROCEDURE identidade.sp_publicar_resolucao_progressiva_linkage_lote
@@ -167,13 +271,30 @@ BEGIN
     DELETE x FROM #dt10_rows x JOIN identidade.linkage_run_decisao_origem d
       ON d.linkage_run_id=@linkage_run_id AND d.pessoa_origem_id=x.pessoa_origem_id;
 
-    -- Consenso usa a proposta antes de qualquer propagação sobre as irmãs.
+    -- A7 já fixou a observação vigente antes do score.
     SELECT o.pessoa_origem_id,COALESCE(a.estado,'EVIDENCIA_INCOMPLETA') AS estado,
            a.representante_observacao_id
     INTO #vigencia
     FROM (SELECT DISTINCT pessoa_origem_id FROM #dt10_rows WHERE pessoa_origem_id IS NOT NULL) o
     LEFT JOIN identidade.fn_vigencia_publicacao_linkage(@linkage_run_id) a ON a.pessoa_origem_id=o.pessoa_origem_id
     OPTION (HASH JOIN, RECOMPILE);
+
+    -- Um corte somente histórico não emite evento de decisão para a origem.
+    -- Guardar a referência do ledger, quando existente, sem votar sobre o score histórico.
+    UPDATE r SET progressiva_versao=p.versao,
+        resultado_publicacao=IIF(p.estado='REFERENCIA',N'ASSOCIACAO_EXISTENTE',N'INDEFINIDA'),
+        pessoa_uuid_publicado=IIF(p.estado='REFERENCIA',p.canonical_uuid,NULL),
+        status_publicacao=IIF(p.estado='REFERENCIA',N'RESOLVIDO',IIF(x.raw_status='CONFLITO',N'CONFLITO',N'NAO_RESOLVIDO')),
+        motivo_publicacao=IIF(p.estado='REFERENCIA',N'REFERENCIA_PROGRESSIVA_PROPAGADA_NA_ORIGEM',N'SEM_PROPOSTA_VIGENTE')
+    FROM #dt10_rows x JOIN #vigencia v ON v.pessoa_origem_id=x.pessoa_origem_id
+    JOIN identidade.pessoa_origem_progressiva p WITH(UPDLOCK,HOLDLOCK) ON p.pessoa_origem_id=x.pessoa_origem_id
+    JOIN identidade.linkage_resultado r ON r.linkage_resultado_id=x.linkage_resultado_id
+    WHERE v.estado='SEM_PROPOSTA_VIGENTE' AND x.protegido=0;
+
+    INSERT identidade.linkage_run_decisao_origem(linkage_run_id,pessoa_origem_id,estado,representante_observacao_id,progressiva_versao)
+    SELECT @linkage_run_id,v.pessoa_origem_id,v.estado,v.representante_observacao_id,p.versao
+    FROM #vigencia v JOIN identidade.pessoa_origem_progressiva p ON p.pessoa_origem_id=v.pessoa_origem_id
+    WHERE v.estado='SEM_PROPOSTA_VIGENTE';
 
     ;WITH propostas AS (
         SELECT x.*,MAX(x.protegido) OVER(PARTITION BY x.pessoa_origem_id) AS origem_protegida
@@ -200,7 +321,9 @@ BEGIN
     LEFT JOIN identidade.pessoa_origem_progressiva_evento e WITH(HOLDLOCK)
       ON e.pessoa_origem_id=x.pessoa_origem_id
      AND e.linkage_run_id=@linkage_run_id
-    WHERE x.origem_protegida=0;
+    JOIN #vigencia v ON v.pessoa_origem_id=x.pessoa_origem_id
+    WHERE x.origem_protegida=0 AND v.estado<>'SEM_PROPOSTA_VIGENTE'
+      AND (v.estado<>'VIGENTE_NO_RUN' OR x.pessoa_observacao_id=v.representante_observacao_id);
 
     -- Mesmos guardas da procedure escalar, aplicados a TODAS as origens antes
     -- de escrever o primeiro evento. Replay do mesmo run retém a versão já emitida.
