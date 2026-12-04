@@ -228,7 +228,7 @@ jobs:
         working-directory: Solution
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD:Solution/src)" = 4dea8b8e09a83e3b3c3880d2fc5c4c89f8c4334e
+          test "$(git rev-parse HEAD:Solution/src)" = 8a04a4ce6c0ba5943344101a5ab0810c401c792e
           python3 -m unittest discover -s tests/scripts -p 'test_*incremental*.py'
           dotnet build Jornada.sln -c Release --no-restore
           dotnet build tests/Jornada.Integration.Tests/Jornada.Integration.Tests.csproj -c Release --no-restore --no-dependencies -p:IncrementalRankProbe=true
