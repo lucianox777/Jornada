@@ -165,6 +165,40 @@ def compare_waves(v1, v2):
             "truthRowsSha256": truth[0].hexdigest(), "packages": packages}
 
 
+def admission_receipt(fixture, admitted):
+    """Bind the private preparation proof to the ZIPs actually admitted for this order."""
+    path = fixture / "corpus-v2-parity.json"
+    receipt = parse(path.read_bytes())
+    require(receipt["schema"] == "V9_CORPUS_V2_PARITY_V2", "SCHEMA")
+    expected = {(wave, manager): sha.lower() for wave, manager, sha in admitted}
+    slots = {(wave, manager) for wave in (1, 2) for manager in ("SEHAB", "SMADS", "SMDET", "SMS")}
+    require(expected.keys() == slots and len(admitted) == len(slots), "ADMITTED_PACKAGES")
+    packages = []
+    seen = set()
+    def digest(value):
+        require(isinstance(value, str) and re.fullmatch("[a-f0-9]{64}", value), "DIGEST")
+        return value
+    for p in receipt["packages"]:
+        wave, manager = p["wave"], p["manager"]
+        require(wave in ("wave-01", "wave-02"), "WAVES")
+        key = (int(wave[-2:]), manager)
+        require(key in expected and key not in seen and expected[key] == digest(p["zipV2Sha256"]), "ZIP_BINDING")
+        seen.add(key)
+        require(type(p["people"]) is int and p["people"] > 0 and
+                digest(p["peopleV1Sha256"]) == digest(p["peopleV2WithoutStampSha256"]), "OTHER_FIELDS")
+        packages.append(dict(wave=key[0], manager=manager, versions=p["people"],
+                             peopleWithoutStampSha256=p["peopleV1Sha256"],
+                             originalZipSha256=digest(p["zipV1Sha256"]), zipSha256=p["zipV2Sha256"],
+                             recordsSha256=digest(p["recordsSha256"]),
+                             manifestWithoutSchemaVersionSha256=digest(p["manifestWithoutSchemaVersionSha256"])))
+    require(seen == slots, "MISSING_PACKAGE")
+    return dict(schema=receipt["schema"], receiptSha256=file_digest(path),
+                waveMetadataSha256=digest(receipt["waveMetadataSha256"]),
+                truthRowsSha256=digest(receipt["truthRowsSha256"]),
+                sourceInventorySha256=hashlib.sha256(canonical(receipt["sourceSha256"]).encode()).hexdigest(),
+                packages=packages)
+
+
 if __name__ == "__main__":
     import argparse
 

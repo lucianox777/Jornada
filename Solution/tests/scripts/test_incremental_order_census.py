@@ -47,7 +47,7 @@ class IncrementalOrdersTests(unittest.TestCase):
         from e2e_http_cohort import INPUT_FINGERPRINT, VERSION_DIGEST, WINNER
 
         consolidate=runpy.run_path(str(Path(__file__).resolve().parents[2]/"scripts/v9-incremental-orders.py"))["consolidate"]
-        for fault in ("none","partial","zip","metrics","duplicate-attempt"):
+        for fault in ("none","partial","zip","metrics","duplicate-attempt","parity"):
             with self.subTest(fault=fault), TemporaryDirectory() as tmp:
                 root=Path(tmp)
                 env=dict(RUNNER_TEMP=tmp,GITHUB_SHA="f"*40,GITHUB_RUN_ID="1",GITHUB_RUN_ATTEMPT="1")
@@ -79,10 +79,15 @@ class IncrementalOrdersTests(unittest.TestCase):
                                 (folder/f"aggregate-cut-{ordinal}.json").write_text(json.dumps(cut))
                     plan=dict(order=order,attempt="1" if fault=="duplicate-attempt" else str(i),sha=env["GITHUB_SHA"],
                               corpus=INPUT_FINGERPRINT,truth=VERSION_DIGEST,winner=WINNER,packages=packages)
+                    plan["corpusParity"] = dict(schema="V9_CORPUS_V2_PARITY_V2",receiptSha256="c"*64,
+                        packages=[dict(**p,versions=2900 + int(j<4)) for j,p in
+                                  enumerate(sorted(packages,key=lambda p:(p["wave"],p["manager"])))])
+                    if fault=="parity" and order=="C":
+                        plan["corpusParity"]["receiptSha256"]="d"*64
                     (folder/"order.json").write_text(json.dumps(dict(plan=plan,cuts=cuts)))
                     (folder/"affected-private.json").write_text(json.dumps([dict(fused=["private1","private2"],split=["private1"])]*8))
                 with patch.dict(os.environ,env):
-                    if fault in ("zip","metrics","duplicate-attempt"):
+                    if fault in ("zip","metrics","duplicate-attempt","parity"):
                         with self.assertRaises(ValueError):consolidate(root)
                     else:
                         consolidate(root)

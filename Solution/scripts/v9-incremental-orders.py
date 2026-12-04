@@ -12,6 +12,7 @@ import subprocess
 import sys
 import uuid
 
+from v9_corpus_parity import admission_receipt
 from e2e_http_admission import admit
 from e2e_http_cohort import INPUT_FINGERPRINT, VERSION_DIGEST, WINNER
 from e2e_http_resources import ResourceWindow
@@ -64,6 +65,8 @@ def measure(root, order, diagnostic=None):
     plan = dict(order=order, sha=os.environ["GITHUB_SHA"], attempt=str(attempt), winner=WINNER,
                 corpus=pre["inputFingerprint"], truth=pre["originalVersionsDigest"],
                 packages=[dict(wave=w, manager=g, zipSha256=packages[w,g]["zipSha256"]) for w,g in sequence])
+    plan["corpusParity"] = admission_receipt(fixture, [(w,g,packages[w,g]["zipSha256"]) for w,g in sequence])
+    require(sum(p["versions"] for p in plan["corpusParity"]["packages"]) == 23204, "CORPUS_PARITY_VOLUME")
     emit(folder/"order-plan.json",plan)
     pending = set()
     established = {}
@@ -262,6 +265,13 @@ def consolidate(root):
     require([r["plan"]["order"] for r in rounds]==list("ABC") and len({r["plan"]["attempt"] for r in rounds})==3,"DISTINCT_ORDERS")
     def packages(r):return {(p["wave"],p["manager"]):p["zipSha256"] for p in r["plan"]["packages"]}
     require(all(packages(r)==packages(rounds[0]) and len(packages(r))==8 and r["plan"]["sha"]==os.environ["GITHUB_SHA"] for r in rounds),"SHARED_INPUT")
+    parity = rounds[0]["plan"].get("corpusParity", {})
+    require(parity.get("schema") == "V9_CORPUS_V2_PARITY_V2" and
+            re.fullmatch(r"[0-9a-f]{64}", parity.get("receiptSha256", "")) and
+            all(r["plan"].get("corpusParity") == parity for r in rounds), "SHARED_CORPUS_PARITY")
+    evidence = parity.get("packages", [])
+    require(len(evidence) == 8 and sum(p["versions"] for p in evidence) == 23204 and
+            {(p["wave"], p["manager"]): p["zipSha256"] for p in evidence} == packages(rounds[0]), "PARITY_BINDING")
     for round_, changed in zip(rounds, impacts):
         plan, cuts = round_["plan"], round_["cuts"]
         require((plan["corpus"],plan["truth"],plan["winner"])==(INPUT_FINGERPRINT,VERSION_DIGEST,WINNER), "SCIENTIFIC_PINS")

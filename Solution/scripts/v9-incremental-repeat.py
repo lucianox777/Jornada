@@ -13,6 +13,8 @@ import sys
 import time
 import uuid
 
+from v9_corpus_parity import admission_receipt
+
 spec = importlib.util.spec_from_file_location("delivery", Path(__file__).with_name("v9-e2e-1k-http.py"))
 http = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(http)
@@ -219,7 +221,7 @@ def measure(root):
         "SELECT CONCAT(admitido,'|',concluido) FROM ingestao.v9_fila_cursor",attempt)=="0|0","INCREMENTAL_INITIAL_STATE")
     order = [(group["wave"],item["manager"],item["zipSha256"]) for group in pre["packagesByWave"] for item in group["packages"]]
     require(len(order)==8,"INCREMENTAL_ORDER")
-    plan = {"commit":os.environ["GITHUB_SHA"],"inputPins":input_pins,"corpus":digest(order),"truth":oracles,"initial":initial,
+    plan = {"commit":os.environ["GITHUB_SHA"],"inputPins":input_pins,"corpus":digest(order),"corpusParity":admission_receipt(fixture,order),"truth":oracles,"initial":initial,
             "winner":"6655a82cdda7f46f95896ce0a9abe26cc17ff290665a8347adb1a13683ec68ee"}
     write(dest/"before-ingestion.json",plan)
     if number == 2:

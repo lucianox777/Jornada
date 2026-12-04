@@ -42,7 +42,7 @@ class ParityTests(unittest.TestCase):
 
     def test_wave_metadata_and_external_corpus_files_are_covered(self):
         from tempfile import TemporaryDirectory
-        from v9_corpus_parity import compare_waves, file_digest
+        from v9_corpus_parity import admission_receipt, compare_waves, file_digest
         from v9_prepare_cadastral_corpus import materialize
 
         with TemporaryDirectory() as directory:
@@ -78,6 +78,12 @@ class ParityTests(unittest.TestCase):
                                     truthSha256=file_digest(truth)))
             (v1 / "ingestion/waves-manifest.json").write_text(json.dumps(dict(waves=entries)))
             receipt = materialize(v1, v2)
+            proof = json.loads((v2 / "corpus-v2-parity.json").read_bytes())
+            admitted = [(int(p["wave"][-2:]), p["manager"], p["zipV2Sha256"]) for p in proof["packages"]]
+            self.assertEqual(admission_receipt(v2, admitted)["receiptSha256"], file_digest(v2 / "corpus-v2-parity.json"))
+            for wrong in (admitted[:-1], admitted + admitted[:1], [(1, "SEHAB", "0" * 64)] + admitted[1:]):
+                with self.assertRaises(ValueError):
+                    admission_receipt(v2, wrong)
             self.assertEqual(len(receipt["waveMetadataSha256"]), 64)
             self.assertIn("generation-manifest.json", receipt["sourceSha256"])
             (v2 / "corpus/generation-manifest.json").write_text('{"change":true}')
