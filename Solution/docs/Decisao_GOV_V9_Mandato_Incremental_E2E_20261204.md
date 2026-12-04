@@ -141,3 +141,5 @@ Este complemento orienta o reaproveitamento nas etapas já autorizadas. A #2002 
 A tentativa 47265243398/1 em `0397adc12` terminou com `measured=false`. O artefato 15808692248 preserva o corte 1 da ordem A com 4.915 versões e igualdade das contagens por par com a referência. Houve zero falsos aceites em 4.176 aceites por fonte. O denominador de recall intergestores foi zero. O corte 2 parou na validação de códigos do instrumento, e as ordens B e C foram puladas. Consumo da tentativa de 470 s e saldo da série de 19h53min43s.
 
 O scorer congelado admite `motivo=NULL` para uma decisão bruta `RESOLVIDO`. O teste dirigido reproduziu a recusa `INCREMENTAL_ORDER_DECISION_REASON_CODE` nesse caso. O histograma usa a categoria explícita `RESOLVIDO_SEM_MOTIVO_RAW`. O digest da decisão conserva o NULL original, e o motivo de publicação continua obrigatório. A repetição depende da admissão de nova master.
+
+A [linha de base individual P1](V9_Incremental_Linha_Base_Individual_P1_20261204.md) foi medida na segunda tentativa, com paridade por par em 24/24 cortes e 18h56min55s de saldo.

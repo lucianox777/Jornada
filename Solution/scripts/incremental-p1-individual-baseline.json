@@ -1,0 +1,1929 @@
+{
+  "run": "47272111210",
+  "attempt": "1",
+  "sha": "a3f2e8eca9578483bcf699ac943846e4881c6e44",
+  "artifact": 15814452692,
+  "zipSha256": "207e14e0159260ab6e5a95266ccd2ab53e7c09959b5ef1e249ff6efd5aa6e588",
+  "cuts": [
+    {
+      "order": "A",
+      "cut": 1,
+      "pair": {
+        "fdr": null,
+        "fn": 0,
+        "fp": 0,
+        "fusedBases": 0,
+        "fusedGold": 0,
+        "people": 4915,
+        "predictedPairs": 0,
+        "recall": null,
+        "resolved": 4744,
+        "splitBases": 0,
+        "tp": 0,
+        "truePairs": 0,
+        "versions": 4915
+      },
+      "source": {
+        "accepted": 4176,
+        "eligible": 4347,
+        "falseAccepted": 0,
+        "falseNegatives": 0,
+        "linkedToTrueCounterpart": 0,
+        "observedFdr": 0.0,
+        "recall": null,
+        "recallEligible": 0,
+        "trueAccepted": 4176,
+        "withoutCrossManagerCounterpart": 4347
+      },
+      "bound": {
+        "Alpha": 0.05,
+        "ComparedConfigurations": 24,
+        "DenominatorSupported": true,
+        "FalseAccepted": 0,
+        "GroupsWithAnyFalseAccepted": 0,
+        "IidClusterAssumptionIndependentlyValidated": false,
+        "IndependentGroups": 10000,
+        "LowerMeanAcceptedPerGroupHoeffding": 0.26936307305439033,
+        "ObservedFdr": 0,
+        "OperationallyCertified": false,
+        "PredeclaredMaximumAcceptedPerIdentity": 8,
+        "TotalAccepted": 4176,
+        "UpperFdrConditional": 0.020387578765193155,
+        "UpperProbabilityOfAnyGroupErrorClopperPearson": 0.0006864576085413576
+      },
+      "sha256": {
+        "decisionsByOrigin": "e54c2cb29c960645a2197e17332f6610d8d2fb6e23a1278ce7c828e64bbe388d",
+        "fusedBases": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "identityPartitions": "e558055610e38fd0b2ba4a55faa4cc353f955d59a61ca0d5194d30de3528cb80",
+        "pendingVersions": "30f24f3a9a7925f3340de7f3a0366078c3592de306c538e77079b68c75034ba6",
+        "publishedEffects": "d93c4e38dd9d69da0335c230215d1fcda8000dfcebd330216c14184ddd3debca",
+        "splitBases": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "validity": "0b57ac08ee3e3e8e512f3b29b2163e4241b65a62a91028e8073f642c1c8b0016"
+      },
+      "fn": {
+        "pairs": {
+          "belowThreshold": 0,
+          "blockingMiss": 0,
+          "counterpartUnavailable": 0,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 0,
+          "multipleOrUndetermined": 0,
+          "pending": 0,
+          "resolutionRule": 0
+        },
+        "sources": {
+          "belowThreshold": 0,
+          "blockingMiss": 0,
+          "counterpartUnavailable": 0,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 0,
+          "multipleOrUndetermined": 0,
+          "pending": 0,
+          "resolutionRule": 0
+        }
+      }
+    },
+    {
+      "order": "A",
+      "cut": 2,
+      "pair": {
+        "fdr": 0.0,
+        "fn": 207,
+        "fp": 0,
+        "fusedBases": 0,
+        "fusedGold": 0,
+        "people": 7463,
+        "predictedPairs": 2015,
+        "recall": 0.9068406840684068,
+        "resolved": 9016,
+        "splitBases": 140,
+        "tp": 2015,
+        "truePairs": 2222,
+        "versions": 9685
+      },
+      "source": {
+        "accepted": 7883,
+        "eligible": 8552,
+        "falseAccepted": 0,
+        "falseNegatives": 306,
+        "linkedToTrueCounterpart": 3631,
+        "observedFdr": 0.0,
+        "recall": 0.9222758445516891,
+        "recallEligible": 3937,
+        "trueAccepted": 7883,
+        "withoutCrossManagerCounterpart": 4615
+      },
+      "bound": {
+        "Alpha": 0.05,
+        "ComparedConfigurations": 24,
+        "DenominatorSupported": true,
+        "FalseAccepted": 0,
+        "GroupsWithAnyFalseAccepted": 0,
+        "IidClusterAssumptionIndependentlyValidated": false,
+        "IndependentGroups": 10000,
+        "LowerMeanAcceptedPerGroupHoeffding": 0.6400630730543904,
+        "ObservedFdr": 0,
+        "OperationallyCertified": false,
+        "PredeclaredMaximumAcceptedPerIdentity": 8,
+        "TotalAccepted": 7883,
+        "UpperFdrConditional": 0.008579874545995248,
+        "UpperProbabilityOfAnyGroupErrorClopperPearson": 0.0006864576085413576
+      },
+      "sha256": {
+        "decisionsByOrigin": "4bc5c6f8cfc4b07bc2d25708bdddd452dce3dff4e5748e04605740a1615b129b",
+        "fusedBases": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "identityPartitions": "564c73d6967dc31c7db2520af865023752d51f96d389b019530a1a0eddc6ec17",
+        "pendingVersions": "690d712509d8180ace69a4e558f46c14940a5dd38b8a6b7bf5e945b1ed494c7c",
+        "publishedEffects": "208e0b15508a480cbd33fd8c58e7d2b9ea3ffa902600936fd8b90f34e5e0f805",
+        "splitBases": "ab04b38fce1b799e38b1360e07e3356b2c84b4a38e2c764e8d96916fb858961e",
+        "validity": "c2689d465d00a85dc578a0b58c477887199c0b835d05b513ee2903d9100afae4"
+      },
+      "fn": {
+        "pairs": {
+          "belowThreshold": 57,
+          "blockingMiss": 2,
+          "counterpartUnavailable": 0,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 0,
+          "multipleOrUndetermined": 147,
+          "pending": 0,
+          "resolutionRule": 1
+        },
+        "sources": {
+          "belowThreshold": 117,
+          "blockingMiss": 42,
+          "counterpartUnavailable": 144,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 0,
+          "multipleOrUndetermined": 0,
+          "pending": 0,
+          "resolutionRule": 3
+        }
+      }
+    },
+    {
+      "order": "A",
+      "cut": 3,
+      "pair": {
+        "fdr": 0.0,
+        "fn": 773,
+        "fp": 0,
+        "fusedBases": 0,
+        "fusedGold": 0,
+        "people": 8999,
+        "predictedPairs": 5935,
+        "recall": 0.8847644603458557,
+        "resolved": 13257,
+        "splitBases": 304,
+        "tp": 5935,
+        "truePairs": 6708,
+        "versions": 14483
+      },
+      "source": {
+        "accepted": 11553,
+        "eligible": 12779,
+        "falseAccepted": 0,
+        "falseNegatives": 877,
+        "linkedToTrueCounterpart": 7716,
+        "observedFdr": 0.0,
+        "recall": 0.8979401838705924,
+        "recallEligible": 8593,
+        "trueAccepted": 11553,
+        "withoutCrossManagerCounterpart": 4186
+      },
+      "bound": {
+        "Alpha": 0.05,
+        "ComparedConfigurations": 24,
+        "DenominatorSupported": true,
+        "FalseAccepted": 0,
+        "GroupsWithAnyFalseAccepted": 0,
+        "IidClusterAssumptionIndependentlyValidated": false,
+        "IndependentGroups": 10000,
+        "LowerMeanAcceptedPerGroupHoeffding": 1.0070630730543904,
+        "ObservedFdr": 0,
+        "OperationallyCertified": false,
+        "PredeclaredMaximumAcceptedPerIdentity": 8,
+        "TotalAccepted": 11553,
+        "UpperFdrConditional": 0.005453144907473201,
+        "UpperProbabilityOfAnyGroupErrorClopperPearson": 0.0006864576085413576
+      },
+      "sha256": {
+        "decisionsByOrigin": "ac8a7288b10d613476d8213450c288fe20f8d6bd3aa1a6db6fb41887e9982192",
+        "fusedBases": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "identityPartitions": "51e973825bb4fd17f9f39d9b32d36606f0509343d9aebf0fa2a958a49afc7e7d",
+        "pendingVersions": "d538975056616812e067d05f6abcf977c4f67de7bdcb719664b7cd212227c3f0",
+        "publishedEffects": "f8330da8514562d63fbf76adb6a0723b1a22d6f2f379489736f22793a29d79cb",
+        "splitBases": "8f04f18a31f3e19900da79734dfa355a92dd6548e3103de58d1c6c6a392a308a",
+        "validity": "60434ba3959ac7bce4d834a1d40ce04e00dbba9c50b7c8c7ce3f06165f00af33"
+      },
+      "fn": {
+        "pairs": {
+          "belowThreshold": 286,
+          "blockingMiss": 5,
+          "counterpartUnavailable": 0,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 0,
+          "multipleOrUndetermined": 479,
+          "pending": 0,
+          "resolutionRule": 3
+        },
+        "sources": {
+          "belowThreshold": 508,
+          "blockingMiss": 84,
+          "counterpartUnavailable": 257,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 19,
+          "multipleOrUndetermined": 0,
+          "pending": 0,
+          "resolutionRule": 9
+        }
+      }
+    },
+    {
+      "order": "A",
+      "cut": 4,
+      "pair": {
+        "fdr": 0.0,
+        "fn": 1761,
+        "fp": 0,
+        "fusedBases": 0,
+        "fusedGold": 0,
+        "people": 10000,
+        "predictedPairs": 11720,
+        "recall": 0.8693717083302426,
+        "resolved": 17526,
+        "splitBases": 458,
+        "tp": 11720,
+        "truePairs": 13481,
+        "versions": 19371
+      },
+      "source": {
+        "accepted": 15247,
+        "eligible": 17092,
+        "falseAccepted": 0,
+        "falseNegatives": 1671,
+        "linkedToTrueCounterpart": 11919,
+        "observedFdr": 0.0,
+        "recall": 0.8770419426048565,
+        "recallEligible": 13590,
+        "trueAccepted": 15247,
+        "withoutCrossManagerCounterpart": 3502
+      },
+      "bound": {
+        "Alpha": 0.05,
+        "ComparedConfigurations": 24,
+        "DenominatorSupported": true,
+        "FalseAccepted": 0,
+        "GroupsWithAnyFalseAccepted": 0,
+        "IidClusterAssumptionIndependentlyValidated": false,
+        "IndependentGroups": 10000,
+        "LowerMeanAcceptedPerGroupHoeffding": 1.3764630730543903,
+        "ObservedFdr": 0,
+        "OperationallyCertified": false,
+        "PredeclaredMaximumAcceptedPerIdentity": 8,
+        "TotalAccepted": 15247,
+        "UpperFdrConditional": 0.003989689934903078,
+        "UpperProbabilityOfAnyGroupErrorClopperPearson": 0.0006864576085413576
+      },
+      "sha256": {
+        "decisionsByOrigin": "e072c950c2e135a7120099d65adc69eacb58507da95cc8604e57ba40b6b30d5c",
+        "fusedBases": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "identityPartitions": "af762a112557e638b660a1595894c4d7d459d9e5d82beb329dc55ddca408259c",
+        "pendingVersions": "0590adb97f5343103bfe306ebf50ef8cc4b10e69282904a602039e361ed55f54",
+        "publishedEffects": "ef280281c57c47b9d43260b9250dee093ca60e014a61904a54d3923fd05ce554",
+        "splitBases": "315e32d070b19af300189052349e183cca6386a196e682fdaf0de48561cb6617",
+        "validity": "6488c66497f1a4f0a2c89d29c73c49d90c751923f1a13aedbe502df63697d8c4"
+      },
+      "fn": {
+        "pairs": {
+          "belowThreshold": 775,
+          "blockingMiss": 11,
+          "counterpartUnavailable": 0,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 6,
+          "multipleOrUndetermined": 962,
+          "pending": 0,
+          "resolutionRule": 7
+        },
+        "sources": {
+          "belowThreshold": 1102,
+          "blockingMiss": 126,
+          "counterpartUnavailable": 355,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 59,
+          "multipleOrUndetermined": 0,
+          "pending": 0,
+          "resolutionRule": 29
+        }
+      }
+    },
+    {
+      "order": "A",
+      "cut": 5,
+      "pair": {
+        "fdr": 0.0,
+        "fn": 1942,
+        "fp": 0,
+        "fusedBases": 0,
+        "fusedGold": 0,
+        "people": 10000,
+        "predictedPairs": 13712,
+        "recall": 0.8759422511818066,
+        "resolved": 18457,
+        "splitBases": 458,
+        "tp": 13712,
+        "truePairs": 15654,
+        "versions": 20307
+      },
+      "source": {
+        "accepted": 16073,
+        "eligible": 17923,
+        "falseAccepted": 0,
+        "falseNegatives": 1738,
+        "linkedToTrueCounterpart": 12489,
+        "observedFdr": 0.0,
+        "recall": 0.8778379138258241,
+        "recallEligible": 14227,
+        "trueAccepted": 16073,
+        "withoutCrossManagerCounterpart": 3696
+      },
+      "bound": {
+        "Alpha": 0.05,
+        "ComparedConfigurations": 24,
+        "DenominatorSupported": true,
+        "FalseAccepted": 0,
+        "GroupsWithAnyFalseAccepted": 0,
+        "IidClusterAssumptionIndependentlyValidated": false,
+        "IndependentGroups": 10000,
+        "LowerMeanAcceptedPerGroupHoeffding": 1.4590630730543903,
+        "ObservedFdr": 0,
+        "OperationallyCertified": false,
+        "PredeclaredMaximumAcceptedPerIdentity": 8,
+        "TotalAccepted": 16073,
+        "UpperFdrConditional": 0.003763826917252223,
+        "UpperProbabilityOfAnyGroupErrorClopperPearson": 0.0006864576085413576
+      },
+      "sha256": {
+        "decisionsByOrigin": "eedc98dfc71f9dfd368f1881fa8b3b7c206c50248a6b23a3e6850973f80db5c0",
+        "fusedBases": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "identityPartitions": "06a9fefe8fca23403a95eb51cd36c6f92e89fad9ecfbdd3c58ace5c60cadd621",
+        "pendingVersions": "37f7c1221353b04281b21588059bf89a609adb26c5e0ef5b8d7ba1092dc4a1e1",
+        "publishedEffects": "2263be2ddd35bfcbe22d25fac8cb294a15add5396dc0abdadbb8c1aa3efe7aa7",
+        "splitBases": "315e32d070b19af300189052349e183cca6386a196e682fdaf0de48561cb6617",
+        "validity": "5ba2b59a5ad6fb096adab0b9826b744a0730e431be2b2c02cf93e89a565105e4"
+      },
+      "fn": {
+        "pairs": {
+          "belowThreshold": 815,
+          "blockingMiss": 7,
+          "counterpartUnavailable": 6,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 7,
+          "multipleOrUndetermined": 1099,
+          "pending": 0,
+          "resolutionRule": 8
+        },
+        "sources": {
+          "belowThreshold": 1108,
+          "blockingMiss": 117,
+          "counterpartUnavailable": 351,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 107,
+          "multipleOrUndetermined": 23,
+          "pending": 0,
+          "resolutionRule": 32
+        }
+      }
+    },
+    {
+      "order": "A",
+      "cut": 6,
+      "pair": {
+        "fdr": 0.0,
+        "fn": 2223,
+        "fp": 0,
+        "fusedBases": 0,
+        "fusedGold": 0,
+        "people": 10000,
+        "predictedPairs": 15798,
+        "recall": 0.876643915431996,
+        "resolved": 19325,
+        "splitBases": 458,
+        "tp": 15798,
+        "truePairs": 18021,
+        "versions": 21251
+      },
+      "source": {
+        "accepted": 16841,
+        "eligible": 18767,
+        "falseAccepted": 0,
+        "falseNegatives": 1815,
+        "linkedToTrueCounterpart": 13076,
+        "observedFdr": 0.0,
+        "recall": 0.8781142972265127,
+        "recallEligible": 14891,
+        "trueAccepted": 16841,
+        "withoutCrossManagerCounterpart": 3876
+      },
+      "bound": {
+        "Alpha": 0.05,
+        "ComparedConfigurations": 24,
+        "DenominatorSupported": true,
+        "FalseAccepted": 0,
+        "GroupsWithAnyFalseAccepted": 0,
+        "IidClusterAssumptionIndependentlyValidated": false,
+        "IndependentGroups": 10000,
+        "LowerMeanAcceptedPerGroupHoeffding": 1.5358630730543903,
+        "ObservedFdr": 0,
+        "OperationallyCertified": false,
+        "PredeclaredMaximumAcceptedPerIdentity": 8,
+        "TotalAccepted": 16841,
+        "UpperFdrConditional": 0.00357561879354878,
+        "UpperProbabilityOfAnyGroupErrorClopperPearson": 0.0006864576085413576
+      },
+      "sha256": {
+        "decisionsByOrigin": "69aecbc97b546ab789eef65517517c1a486f4171dac6d9570f50ceebfd2b4a54",
+        "fusedBases": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "identityPartitions": "437d00b6b774b94d4e7a399b14163b1be1bee051fd4ba3d56567ca41ac75b43a",
+        "pendingVersions": "6e98fca23f003af492e5c826f4926e044b266f4f8c41403c929a0ff46dd7db42",
+        "publishedEffects": "c0d9658cf128b7508c51cdfc2d078e5968b419e5d5cb391c88421e75fa65c6f7",
+        "splitBases": "315e32d070b19af300189052349e183cca6386a196e682fdaf0de48561cb6617",
+        "validity": "9066aed4379bfebee605807333feec98031d59652f512ae5cfc3711746c3140c"
+      },
+      "fn": {
+        "pairs": {
+          "belowThreshold": 931,
+          "blockingMiss": 9,
+          "counterpartUnavailable": 37,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 7,
+          "multipleOrUndetermined": 1231,
+          "pending": 0,
+          "resolutionRule": 8
+        },
+        "sources": {
+          "belowThreshold": 1156,
+          "blockingMiss": 115,
+          "counterpartUnavailable": 348,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 131,
+          "multipleOrUndetermined": 33,
+          "pending": 0,
+          "resolutionRule": 32
+        }
+      }
+    },
+    {
+      "order": "A",
+      "cut": 7,
+      "pair": {
+        "fdr": 0.0,
+        "fn": 2558,
+        "fp": 0,
+        "fusedBases": 0,
+        "fusedGold": 0,
+        "people": 10000,
+        "predictedPairs": 18001,
+        "recall": 0.8755776059146846,
+        "resolved": 20192,
+        "splitBases": 458,
+        "tp": 18001,
+        "truePairs": 20559,
+        "versions": 22200
+      },
+      "source": {
+        "accepted": 17588,
+        "eligible": 19596,
+        "falseAccepted": 0,
+        "falseNegatives": 1898,
+        "linkedToTrueCounterpart": 13672,
+        "observedFdr": 0.0,
+        "recall": 0.8780989081567117,
+        "recallEligible": 15570,
+        "trueAccepted": 17588,
+        "withoutCrossManagerCounterpart": 4026
+      },
+      "bound": {
+        "Alpha": 0.05,
+        "ComparedConfigurations": 24,
+        "DenominatorSupported": true,
+        "FalseAccepted": 0,
+        "GroupsWithAnyFalseAccepted": 0,
+        "IidClusterAssumptionIndependentlyValidated": false,
+        "IndependentGroups": 10000,
+        "LowerMeanAcceptedPerGroupHoeffding": 1.6105630730543903,
+        "ObservedFdr": 0,
+        "OperationallyCertified": false,
+        "PredeclaredMaximumAcceptedPerIdentity": 8,
+        "TotalAccepted": 17588,
+        "UpperFdrConditional": 0.0034097769657142774,
+        "UpperProbabilityOfAnyGroupErrorClopperPearson": 0.0006864576085413576
+      },
+      "sha256": {
+        "decisionsByOrigin": "663d7ef6e070580eecb526fe7c2a02817d691b83474fa1a09f53e114461d50a5",
+        "fusedBases": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "identityPartitions": "52dd4efec40381485528ac089bf181ac7a81b82ba61466300e948e943380d395",
+        "pendingVersions": "c4b28da7500d552d350176fc63ee5962e14245b9b2d140464e8100c3e0afa681",
+        "publishedEffects": "353f27c76f0bc52bf7ecda3c730a1f947ab723fa5597bd6ba7426ca7600dab80",
+        "splitBases": "315e32d070b19af300189052349e183cca6386a196e682fdaf0de48561cb6617",
+        "validity": "4ae351fff3b183a62052c87244bee7ebd4b5995ae0cd820209159f6144d40e99"
+      },
+      "fn": {
+        "pairs": {
+          "belowThreshold": 1064,
+          "blockingMiss": 9,
+          "counterpartUnavailable": 69,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 19,
+          "multipleOrUndetermined": 1385,
+          "pending": 0,
+          "resolutionRule": 12
+        },
+        "sources": {
+          "belowThreshold": 1206,
+          "blockingMiss": 108,
+          "counterpartUnavailable": 345,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 165,
+          "multipleOrUndetermined": 41,
+          "pending": 0,
+          "resolutionRule": 33
+        }
+      }
+    },
+    {
+      "order": "A",
+      "cut": 8,
+      "pair": {
+        "fdr": 0.000395335046451868,
+        "fn": 3004,
+        "fp": 8,
+        "fusedBases": 2,
+        "fusedGold": 1,
+        "people": 10000,
+        "predictedPairs": 20236,
+        "recall": 0.8706955922865014,
+        "resolved": 21062,
+        "splitBases": 458,
+        "tp": 20228,
+        "truePairs": 23232,
+        "versions": 23204
+      },
+      "source": {
+        "accepted": 18351,
+        "eligible": 20493,
+        "falseAccepted": 9,
+        "falseNegatives": 2021,
+        "linkedToTrueCounterpart": 14258,
+        "observedFdr": 0.0004904364884747426,
+        "recall": 0.8758523250813932,
+        "recallEligible": 16279,
+        "trueAccepted": 18342,
+        "withoutCrossManagerCounterpart": 4214
+      },
+      "bound": {
+        "Alpha": 0.05,
+        "ComparedConfigurations": 24,
+        "DenominatorSupported": true,
+        "FalseAccepted": 9,
+        "GroupsWithAnyFalseAccepted": 2,
+        "IidClusterAssumptionIndependentlyValidated": false,
+        "IndependentGroups": 10000,
+        "LowerMeanAcceptedPerGroupHoeffding": 1.6868630730543903,
+        "ObservedFdr": 0.0004904364884747426,
+        "OperationallyCertified": false,
+        "PredeclaredMaximumAcceptedPerIdentity": 8,
+        "TotalAccepted": 18351,
+        "UpperFdrConditional": 0.005299769947269776,
+        "UpperProbabilityOfAnyGroupErrorClopperPearson": 0.0011174982774665998
+      },
+      "sha256": {
+        "decisionsByOrigin": "f425be9c008a552f5bbfe9c64c4c1d012066cef5e3eaab304b3daea265f1d4c8",
+        "fusedBases": "869e7709f9c7c21a676b1d37def966f9f03269e3009cfb136308da068c8e4ad0",
+        "identityPartitions": "eb310fbe4b26bcf3b5a3095632a770f46e3ef0306310b202176d91f1b35eb6a4",
+        "pendingVersions": "c1ab33a623f6909c90efcf7e87223c90231e1a40891c2a70f51d3d22e2b434c1",
+        "publishedEffects": "bffbeebe40dcfc227dc0f077f65f15ad93f9533de59e94accc534a844adce9f7",
+        "splitBases": "315e32d070b19af300189052349e183cca6386a196e682fdaf0de48561cb6617",
+        "validity": "a1e605fe948642088bf1d6f4ca88aa0ff860f31b65098f2c35457dab771d15d0"
+      },
+      "fn": {
+        "pairs": {
+          "belowThreshold": 1299,
+          "blockingMiss": 4,
+          "counterpartUnavailable": 113,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 34,
+          "multipleOrUndetermined": 1540,
+          "pending": 0,
+          "resolutionRule": 14
+        },
+        "sources": {
+          "belowThreshold": 1297,
+          "blockingMiss": 99,
+          "counterpartUnavailable": 343,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 199,
+          "multipleOrUndetermined": 52,
+          "pending": 0,
+          "resolutionRule": 31
+        }
+      }
+    },
+    {
+      "order": "B",
+      "cut": 1,
+      "pair": {
+        "fdr": null,
+        "fn": 0,
+        "fp": 0,
+        "fusedBases": 0,
+        "fusedGold": 0,
+        "people": 4888,
+        "predictedPairs": 0,
+        "recall": null,
+        "resolved": 4746,
+        "splitBases": 0,
+        "tp": 0,
+        "truePairs": 0,
+        "versions": 4888
+      },
+      "source": {
+        "accepted": 4171,
+        "eligible": 4313,
+        "falseAccepted": 0,
+        "falseNegatives": 0,
+        "linkedToTrueCounterpart": 0,
+        "observedFdr": 0.0,
+        "recall": null,
+        "recallEligible": 0,
+        "trueAccepted": 4171,
+        "withoutCrossManagerCounterpart": 4313
+      },
+      "bound": {
+        "Alpha": 0.05,
+        "ComparedConfigurations": 24,
+        "DenominatorSupported": true,
+        "FalseAccepted": 0,
+        "GroupsWithAnyFalseAccepted": 0,
+        "IidClusterAssumptionIndependentlyValidated": false,
+        "IndependentGroups": 10000,
+        "LowerMeanAcceptedPerGroupHoeffding": 0.26886307305439033,
+        "ObservedFdr": 0,
+        "OperationallyCertified": false,
+        "PredeclaredMaximumAcceptedPerIdentity": 8,
+        "TotalAccepted": 4171,
+        "UpperFdrConditional": 0.0204254931922909,
+        "UpperProbabilityOfAnyGroupErrorClopperPearson": 0.0006864576085413576
+      },
+      "sha256": {
+        "decisionsByOrigin": "42d33db35b7780182291cc1146dc218f7b6278266af34ba258826e41cf5d7ef4",
+        "fusedBases": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "identityPartitions": "08170a41259df13d5af97ff97e923a932c49437557db54e217a8338e682269cd",
+        "pendingVersions": "5ec00c5f99d6e8ff1f560b10c298a9513b4ad9f69506e72c42ece3cb817a02f7",
+        "publishedEffects": "9ff2dba169dce69a3245f572e19a895c855e5e1d9f26199b397cfa90fef424d5",
+        "splitBases": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "validity": "5bdd5c2f46cae5a5ccd86023ac4e2a70685ada72be9249a64aad5bece81a2118"
+      },
+      "fn": {
+        "pairs": {
+          "belowThreshold": 0,
+          "blockingMiss": 0,
+          "counterpartUnavailable": 0,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 0,
+          "multipleOrUndetermined": 0,
+          "pending": 0,
+          "resolutionRule": 0
+        },
+        "sources": {
+          "belowThreshold": 0,
+          "blockingMiss": 0,
+          "counterpartUnavailable": 0,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 0,
+          "multipleOrUndetermined": 0,
+          "pending": 0,
+          "resolutionRule": 0
+        }
+      }
+    },
+    {
+      "order": "B",
+      "cut": 2,
+      "pair": {
+        "fdr": 0.0,
+        "fn": 219,
+        "fp": 0,
+        "fusedBases": 0,
+        "fusedGold": 0,
+        "people": 7404,
+        "predictedPairs": 2063,
+        "recall": 0.904031551270815,
+        "resolved": 9069,
+        "splitBases": 139,
+        "tp": 2063,
+        "truePairs": 2282,
+        "versions": 9686
+      },
+      "source": {
+        "accepted": 7923,
+        "eligible": 8540,
+        "falseAccepted": 0,
+        "falseNegatives": 331,
+        "linkedToTrueCounterpart": 3692,
+        "observedFdr": 0.0,
+        "recall": 0.9177230922197365,
+        "recallEligible": 4023,
+        "trueAccepted": 7923,
+        "withoutCrossManagerCounterpart": 4517
+      },
+      "bound": {
+        "Alpha": 0.05,
+        "ComparedConfigurations": 24,
+        "DenominatorSupported": true,
+        "FalseAccepted": 0,
+        "GroupsWithAnyFalseAccepted": 0,
+        "IidClusterAssumptionIndependentlyValidated": false,
+        "IndependentGroups": 10000,
+        "LowerMeanAcceptedPerGroupHoeffding": 0.6440630730543904,
+        "ObservedFdr": 0,
+        "OperationallyCertified": false,
+        "PredeclaredMaximumAcceptedPerIdentity": 8,
+        "TotalAccepted": 7923,
+        "UpperFdrConditional": 0.008526588618545279,
+        "UpperProbabilityOfAnyGroupErrorClopperPearson": 0.0006864576085413576
+      },
+      "sha256": {
+        "decisionsByOrigin": "414892738123640e5ce5d32cf75bc04f49291e7872c4786c55f40a9a0ecad95d",
+        "fusedBases": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "identityPartitions": "0f200ed3e85eacd0d5ae1c5904ad28c7137d609f0f6dfd518db9b7da50bfcd0b",
+        "pendingVersions": "983e495f401aaafdf938eba31686cad6451eba93fa4a43c50592b1df65ff2ff2",
+        "publishedEffects": "d64a6a0d5674febfb4d3d05a64fa8fba90c706885a96e1a022b39ea2543d6cc7",
+        "splitBases": "2a4f4fb6d6b12b588d010de99d3917d561267c966399e9235dd50b07f8e984bf",
+        "validity": "d66b53dd7abef27d0e5b40df5af3b008b5ac970c0a90b9d035b05b6920c6fe96"
+      },
+      "fn": {
+        "pairs": {
+          "belowThreshold": 60,
+          "blockingMiss": 0,
+          "counterpartUnavailable": 0,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 0,
+          "multipleOrUndetermined": 159,
+          "pending": 0,
+          "resolutionRule": 0
+        },
+        "sources": {
+          "belowThreshold": 130,
+          "blockingMiss": 45,
+          "counterpartUnavailable": 154,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 0,
+          "multipleOrUndetermined": 0,
+          "pending": 0,
+          "resolutionRule": 2
+        }
+      }
+    },
+    {
+      "order": "B",
+      "cut": 3,
+      "pair": {
+        "fdr": 0.0,
+        "fn": 738,
+        "fp": 0,
+        "fusedBases": 0,
+        "fusedGold": 0,
+        "people": 8974,
+        "predictedPairs": 5943,
+        "recall": 0.8895374943870678,
+        "resolved": 13289,
+        "splitBases": 291,
+        "tp": 5943,
+        "truePairs": 6681,
+        "versions": 14456
+      },
+      "source": {
+        "accepted": 11578,
+        "eligible": 12745,
+        "falseAccepted": 0,
+        "falseNegatives": 825,
+        "linkedToTrueCounterpart": 7788,
+        "observedFdr": 0.0,
+        "recall": 0.9042145593869731,
+        "recallEligible": 8613,
+        "trueAccepted": 11578,
+        "withoutCrossManagerCounterpart": 4132
+      },
+      "bound": {
+        "Alpha": 0.05,
+        "ComparedConfigurations": 24,
+        "DenominatorSupported": true,
+        "FalseAccepted": 0,
+        "GroupsWithAnyFalseAccepted": 0,
+        "IidClusterAssumptionIndependentlyValidated": false,
+        "IndependentGroups": 10000,
+        "LowerMeanAcceptedPerGroupHoeffding": 1.0095630730543903,
+        "ObservedFdr": 0,
+        "OperationallyCertified": false,
+        "PredeclaredMaximumAcceptedPerIdentity": 8,
+        "TotalAccepted": 11578,
+        "UpperFdrConditional": 0.005439641182314716,
+        "UpperProbabilityOfAnyGroupErrorClopperPearson": 0.0006864576085413576
+      },
+      "sha256": {
+        "decisionsByOrigin": "fd7e8221346ca79b8b475e952826659915b0b359c895a8e63bb5579d747df691",
+        "fusedBases": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "identityPartitions": "5855429df2deb49029bc709bca3f3737fe66e14680ffc2153f802c64ac5f81a9",
+        "pendingVersions": "b8417efb9950e6b7badc4198d1bf9717da5fc4cbfb8c192a0324037880889066",
+        "publishedEffects": "7edc1b5d8beb0cde8719c43750a734b0654b507ede84d6f1c05df6c55b240672",
+        "splitBases": "68e903da3d3ac5edd07e6e04bc986cc1c29d546ce462221c389edaec403a2674",
+        "validity": "e20f0521d016847d4fc02b9a1a4d9e61c53771ec9dbdd539d0939ba000ca9ca6"
+      },
+      "fn": {
+        "pairs": {
+          "belowThreshold": 270,
+          "blockingMiss": 3,
+          "counterpartUnavailable": 0,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 0,
+          "multipleOrUndetermined": 464,
+          "pending": 0,
+          "resolutionRule": 1
+        },
+        "sources": {
+          "belowThreshold": 475,
+          "blockingMiss": 81,
+          "counterpartUnavailable": 247,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 15,
+          "multipleOrUndetermined": 0,
+          "pending": 0,
+          "resolutionRule": 7
+        }
+      }
+    },
+    {
+      "order": "B",
+      "cut": 4,
+      "pair": {
+        "fdr": 0.0,
+        "fn": 1602,
+        "fp": 0,
+        "fusedBases": 0,
+        "fusedGold": 0,
+        "people": 10000,
+        "predictedPairs": 11879,
+        "recall": 0.8811660856019583,
+        "resolved": 17610,
+        "splitBases": 425,
+        "tp": 11879,
+        "truePairs": 13481,
+        "versions": 19371
+      },
+      "source": {
+        "accepted": 15331,
+        "eligible": 17092,
+        "falseAccepted": 0,
+        "falseNegatives": 1504,
+        "linkedToTrueCounterpart": 12086,
+        "observedFdr": 0.0,
+        "recall": 0.8893303899926417,
+        "recallEligible": 13590,
+        "trueAccepted": 15331,
+        "withoutCrossManagerCounterpart": 3502
+      },
+      "bound": {
+        "Alpha": 0.05,
+        "ComparedConfigurations": 24,
+        "DenominatorSupported": true,
+        "FalseAccepted": 0,
+        "GroupsWithAnyFalseAccepted": 0,
+        "IidClusterAssumptionIndependentlyValidated": false,
+        "IndependentGroups": 10000,
+        "LowerMeanAcceptedPerGroupHoeffding": 1.3848630730543903,
+        "ObservedFdr": 0,
+        "OperationallyCertified": false,
+        "PredeclaredMaximumAcceptedPerIdentity": 8,
+        "TotalAccepted": 15331,
+        "UpperFdrConditional": 0.003965490144970583,
+        "UpperProbabilityOfAnyGroupErrorClopperPearson": 0.0006864576085413576
+      },
+      "sha256": {
+        "decisionsByOrigin": "abf6dbeb638b4c5839c91cb7a03f9cfbf75b496e466d5daa31f7b44f7d56ffa5",
+        "fusedBases": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "identityPartitions": "085c14a9056032a839a6a2d4878df76d0ee72a62cb967f24b614de04d6ec4bf3",
+        "pendingVersions": "8b8fa57cbb4d493643de597cfb3db583356709c2c8f10d6ef6478ee420e52066",
+        "publishedEffects": "2eb786d09ac3f8338360190a5e2e5aa9936047d766f6bac0509894cb6a3980b9",
+        "splitBases": "69b3296fe90a1d6be51752a503b26954db9966e078c5f9c8a5b76581c7f0d838",
+        "validity": "818df98505fc1729770a48023ff8579bfaf4fdb10e71a12403a76572845013ef"
+      },
+      "fn": {
+        "pairs": {
+          "belowThreshold": 661,
+          "blockingMiss": 9,
+          "counterpartUnavailable": 0,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 5,
+          "multipleOrUndetermined": 921,
+          "pending": 0,
+          "resolutionRule": 6
+        },
+        "sources": {
+          "belowThreshold": 990,
+          "blockingMiss": 117,
+          "counterpartUnavailable": 322,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 51,
+          "multipleOrUndetermined": 0,
+          "pending": 0,
+          "resolutionRule": 24
+        }
+      }
+    },
+    {
+      "order": "B",
+      "cut": 5,
+      "pair": {
+        "fdr": 0.0,
+        "fn": 1753,
+        "fp": 0,
+        "fusedBases": 0,
+        "fusedGold": 0,
+        "people": 10000,
+        "predictedPairs": 14137,
+        "recall": 0.8896790434235368,
+        "resolved": 18619,
+        "splitBases": 425,
+        "tp": 14137,
+        "truePairs": 15890,
+        "versions": 20375
+      },
+      "source": {
+        "accepted": 16233,
+        "eligible": 17989,
+        "falseAccepted": 0,
+        "falseNegatives": 1556,
+        "linkedToTrueCounterpart": 12743,
+        "observedFdr": 0.0,
+        "recall": 0.8911812014826211,
+        "recallEligible": 14299,
+        "trueAccepted": 16233,
+        "withoutCrossManagerCounterpart": 3690
+      },
+      "bound": {
+        "Alpha": 0.05,
+        "ComparedConfigurations": 24,
+        "DenominatorSupported": true,
+        "FalseAccepted": 0,
+        "GroupsWithAnyFalseAccepted": 0,
+        "IidClusterAssumptionIndependentlyValidated": false,
+        "IndependentGroups": 10000,
+        "LowerMeanAcceptedPerGroupHoeffding": 1.4750630730543903,
+        "ObservedFdr": 0,
+        "OperationallyCertified": false,
+        "PredeclaredMaximumAcceptedPerIdentity": 8,
+        "TotalAccepted": 16233,
+        "UpperFdrConditional": 0.0037230007100370046,
+        "UpperProbabilityOfAnyGroupErrorClopperPearson": 0.0006864576085413576
+      },
+      "sha256": {
+        "decisionsByOrigin": "173ed2eecb4c281fe0d7325e3a101c47fc514696adb0c49aba8029530e02f465",
+        "fusedBases": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "identityPartitions": "afbe6b128d2cf23fdec913f383128f2b6bf1e5746ee50f839e94258f5ca657a2",
+        "pendingVersions": "eac079c692caa7bae7adbac21fdab349914fe96a1106ef538930bc3a71b68e1c",
+        "publishedEffects": "6a1f2665eddf9962268e401c80162c330be8a7294bb691c8ca4e1dad5c6fb0fa",
+        "splitBases": "69b3296fe90a1d6be51752a503b26954db9966e078c5f9c8a5b76581c7f0d838",
+        "validity": "a233959c5150ca5a31b9b77e755c1bdb6dcb8aee37ef1135768defe0dd0328cd"
+      },
+      "fn": {
+        "pairs": {
+          "belowThreshold": 710,
+          "blockingMiss": 9,
+          "counterpartUnavailable": 5,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 4,
+          "multipleOrUndetermined": 1019,
+          "pending": 0,
+          "resolutionRule": 6
+        },
+        "sources": {
+          "belowThreshold": 991,
+          "blockingMiss": 112,
+          "counterpartUnavailable": 313,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 96,
+          "multipleOrUndetermined": 21,
+          "pending": 0,
+          "resolutionRule": 23
+        }
+      }
+    },
+    {
+      "order": "B",
+      "cut": 6,
+      "pair": {
+        "fdr": 0.0,
+        "fn": 2061,
+        "fp": 0,
+        "fusedBases": 0,
+        "fusedGold": 0,
+        "people": 10000,
+        "predictedPairs": 16253,
+        "recall": 0.887463142950748,
+        "resolved": 19496,
+        "splitBases": 425,
+        "tp": 16253,
+        "truePairs": 18314,
+        "versions": 21324
+      },
+      "source": {
+        "accepted": 16990,
+        "eligible": 18818,
+        "falseAccepted": 0,
+        "falseNegatives": 1650,
+        "linkedToTrueCounterpart": 13328,
+        "observedFdr": 0.0,
+        "recall": 0.8898384296968888,
+        "recallEligible": 14978,
+        "trueAccepted": 16990,
+        "withoutCrossManagerCounterpart": 3840
+      },
+      "bound": {
+        "Alpha": 0.05,
+        "ComparedConfigurations": 24,
+        "DenominatorSupported": true,
+        "FalseAccepted": 0,
+        "GroupsWithAnyFalseAccepted": 0,
+        "IidClusterAssumptionIndependentlyValidated": false,
+        "IndependentGroups": 10000,
+        "LowerMeanAcceptedPerGroupHoeffding": 1.5507630730543904,
+        "ObservedFdr": 0,
+        "OperationallyCertified": false,
+        "PredeclaredMaximumAcceptedPerIdentity": 8,
+        "TotalAccepted": 16990,
+        "UpperFdrConditional": 0.003541263629339883,
+        "UpperProbabilityOfAnyGroupErrorClopperPearson": 0.0006864576085413576
+      },
+      "sha256": {
+        "decisionsByOrigin": "557719a44efb9ebe5c360e5efe20bd2eaf52d57c9a2146ddd039d3f1ad845a53",
+        "fusedBases": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "identityPartitions": "2a45c805fb93dac27c4462803b9ad2d67ff3546b69533e6a921d435e1f6c7c60",
+        "pendingVersions": "42761b00519e9a2a7f6a52fc8e163b05e3dfe42b0d7279a3ae2a3723f5e9107b",
+        "publishedEffects": "73354dc9a5923b0d2064ee91b5cc601f5233101740655d6ef04549831dc30006",
+        "splitBases": "69b3296fe90a1d6be51752a503b26954db9966e078c5f9c8a5b76581c7f0d838",
+        "validity": "5af9c756154680de0ff904e6de243497aa0fb707c05f7e7660be4bc9b11f5e8b"
+      },
+      "fn": {
+        "pairs": {
+          "belowThreshold": 852,
+          "blockingMiss": 10,
+          "counterpartUnavailable": 28,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 7,
+          "multipleOrUndetermined": 1157,
+          "pending": 0,
+          "resolutionRule": 7
+        },
+        "sources": {
+          "belowThreshold": 1048,
+          "blockingMiss": 105,
+          "counterpartUnavailable": 311,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 128,
+          "multipleOrUndetermined": 36,
+          "pending": 0,
+          "resolutionRule": 22
+        }
+      }
+    },
+    {
+      "order": "B",
+      "cut": 7,
+      "pair": {
+        "fdr": 0.0,
+        "fn": 2352,
+        "fp": 0,
+        "fusedBases": 0,
+        "fusedGold": 0,
+        "people": 10000,
+        "predictedPairs": 18449,
+        "recall": 0.8869285130522571,
+        "resolved": 20351,
+        "splitBases": 425,
+        "tp": 18449,
+        "truePairs": 20801,
+        "versions": 22268
+      },
+      "source": {
+        "accepted": 17745,
+        "eligible": 19662,
+        "falseAccepted": 0,
+        "falseNegatives": 1728,
+        "linkedToTrueCounterpart": 13914,
+        "observedFdr": 0.0,
+        "recall": 0.8895281933256617,
+        "recallEligible": 15642,
+        "trueAccepted": 17745,
+        "withoutCrossManagerCounterpart": 4020
+      },
+      "bound": {
+        "Alpha": 0.05,
+        "ComparedConfigurations": 24,
+        "DenominatorSupported": true,
+        "FalseAccepted": 0,
+        "GroupsWithAnyFalseAccepted": 0,
+        "IidClusterAssumptionIndependentlyValidated": false,
+        "IndependentGroups": 10000,
+        "LowerMeanAcceptedPerGroupHoeffding": 1.6262630730543903,
+        "ObservedFdr": 0,
+        "OperationallyCertified": false,
+        "PredeclaredMaximumAcceptedPerIdentity": 8,
+        "TotalAccepted": 17745,
+        "UpperFdrConditional": 0.003376858860858604,
+        "UpperProbabilityOfAnyGroupErrorClopperPearson": 0.0006864576085413576
+      },
+      "sha256": {
+        "decisionsByOrigin": "11d6e91b43d96c3800e66299fac811c260f4b15e1af410835887f4145c920701",
+        "fusedBases": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "identityPartitions": "b0ad862ac19bf94333fbb019f281ccb025797a420b4454a2a939b3d9631de333",
+        "pendingVersions": "b967d274065f46a69ad2f7c6a255e5670ca11d3dd3ec33a1ca820d7820dd9edc",
+        "publishedEffects": "958cece0522239c95a81f5a77a10b2178efa2e17a6bb8ec9e95dfd18b4c89de2",
+        "splitBases": "69b3296fe90a1d6be51752a503b26954db9966e078c5f9c8a5b76581c7f0d838",
+        "validity": "66976028ca256959d4c5938149a4ff3ae21d8bfabfb82eeb88ede0736f85fc7d"
+      },
+      "fn": {
+        "pairs": {
+          "belowThreshold": 986,
+          "blockingMiss": 6,
+          "counterpartUnavailable": 70,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 13,
+          "multipleOrUndetermined": 1269,
+          "pending": 0,
+          "resolutionRule": 8
+        },
+        "sources": {
+          "belowThreshold": 1097,
+          "blockingMiss": 99,
+          "counterpartUnavailable": 311,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 156,
+          "multipleOrUndetermined": 42,
+          "pending": 0,
+          "resolutionRule": 23
+        }
+      }
+    },
+    {
+      "order": "B",
+      "cut": 8,
+      "pair": {
+        "fdr": 0.0,
+        "fn": 2676,
+        "fp": 0,
+        "fusedBases": 0,
+        "fusedGold": 0,
+        "people": 10000,
+        "predictedPairs": 20556,
+        "recall": 0.8848140495867769,
+        "resolved": 21191,
+        "splitBases": 425,
+        "tp": 20556,
+        "truePairs": 23232,
+        "versions": 23204
+      },
+      "source": {
+        "accepted": 18480,
+        "eligible": 20493,
+        "falseAccepted": 0,
+        "falseNegatives": 1809,
+        "linkedToTrueCounterpart": 14470,
+        "observedFdr": 0.0,
+        "recall": 0.8888752380367344,
+        "recallEligible": 16279,
+        "trueAccepted": 18480,
+        "withoutCrossManagerCounterpart": 4214
+      },
+      "bound": {
+        "Alpha": 0.05,
+        "ComparedConfigurations": 24,
+        "DenominatorSupported": true,
+        "FalseAccepted": 0,
+        "GroupsWithAnyFalseAccepted": 0,
+        "IidClusterAssumptionIndependentlyValidated": false,
+        "IndependentGroups": 10000,
+        "LowerMeanAcceptedPerGroupHoeffding": 1.6997630730543904,
+        "ObservedFdr": 0,
+        "OperationallyCertified": false,
+        "PredeclaredMaximumAcceptedPerIdentity": 8,
+        "TotalAccepted": 18480,
+        "UpperFdrConditional": 0.0032308390242074252,
+        "UpperProbabilityOfAnyGroupErrorClopperPearson": 0.0006864576085413576
+      },
+      "sha256": {
+        "decisionsByOrigin": "f1a336d95aa651cde540876107c1f7a24c56c9f150bdd8b6119bc3df24a7b752",
+        "fusedBases": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "identityPartitions": "467cdc0f02a655a1349f89ac441536d750cb1c27c5956e874f4d1509a6ffdbba",
+        "pendingVersions": "3ca4ce97a59fc35c7959fb533593b3ae805baf0105a851cb2d308d23cf7c15e9",
+        "publishedEffects": "c7e700d197650895dffb1ad9e528d7c0d38ab0359df11be07369c6b110517eaf",
+        "splitBases": "69b3296fe90a1d6be51752a503b26954db9966e078c5f9c8a5b76581c7f0d838",
+        "validity": "404dca9affaa0adbec0ec97ae9d3b815125defe1981694b9255a5360ee175caf"
+      },
+      "fn": {
+        "pairs": {
+          "belowThreshold": 1121,
+          "blockingMiss": 5,
+          "counterpartUnavailable": 110,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 29,
+          "multipleOrUndetermined": 1403,
+          "pending": 0,
+          "resolutionRule": 8
+        },
+        "sources": {
+          "belowThreshold": 1151,
+          "blockingMiss": 95,
+          "counterpartUnavailable": 309,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 179,
+          "multipleOrUndetermined": 52,
+          "pending": 0,
+          "resolutionRule": 23
+        }
+      }
+    },
+    {
+      "order": "C",
+      "cut": 1,
+      "pair": {
+        "fdr": null,
+        "fn": 0,
+        "fp": 0,
+        "fusedBases": 0,
+        "fusedGold": 0,
+        "people": 4770,
+        "predictedPairs": 0,
+        "recall": null,
+        "resolved": 4614,
+        "splitBases": 0,
+        "tp": 0,
+        "truePairs": 0,
+        "versions": 4770
+      },
+      "source": {
+        "accepted": 4049,
+        "eligible": 4205,
+        "falseAccepted": 0,
+        "falseNegatives": 0,
+        "linkedToTrueCounterpart": 0,
+        "observedFdr": 0.0,
+        "recall": null,
+        "recallEligible": 0,
+        "trueAccepted": 4049,
+        "withoutCrossManagerCounterpart": 4205
+      },
+      "bound": {
+        "Alpha": 0.05,
+        "ComparedConfigurations": 24,
+        "DenominatorSupported": true,
+        "FalseAccepted": 0,
+        "GroupsWithAnyFalseAccepted": 0,
+        "IidClusterAssumptionIndependentlyValidated": false,
+        "IndependentGroups": 10000,
+        "LowerMeanAcceptedPerGroupHoeffding": 0.2566630730543903,
+        "ObservedFdr": 0,
+        "OperationallyCertified": false,
+        "PredeclaredMaximumAcceptedPerIdentity": 8,
+        "TotalAccepted": 4049,
+        "UpperFdrConditional": 0.02139638087777086,
+        "UpperProbabilityOfAnyGroupErrorClopperPearson": 0.0006864576085413576
+      },
+      "sha256": {
+        "decisionsByOrigin": "ce68726053f3b17a441b60e29d4779a7c73f9b7dd9df09b7a578351695d68bb3",
+        "fusedBases": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "identityPartitions": "2d2c6b89aa8670f1a7299248425fa828f9163da6e79a91646f22a1f1d1f80d93",
+        "pendingVersions": "0c39ec24a0dfc591bf4a811b1b935f554c6c3d6351830c7fb4c2873f44f2b233",
+        "publishedEffects": "34b71ae685abb3ec76ccf69fa1265ed32be4b541b7e69c8a14a924c62286feb7",
+        "splitBases": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "validity": "5315e8c4cdc34951655e9016ed76916ba55bf4be5d6311bbde02eb16533a7f14"
+      },
+      "fn": {
+        "pairs": {
+          "belowThreshold": 0,
+          "blockingMiss": 0,
+          "counterpartUnavailable": 0,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 0,
+          "multipleOrUndetermined": 0,
+          "pending": 0,
+          "resolutionRule": 0
+        },
+        "sources": {
+          "belowThreshold": 0,
+          "blockingMiss": 0,
+          "counterpartUnavailable": 0,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 0,
+          "multipleOrUndetermined": 0,
+          "pending": 0,
+          "resolutionRule": 0
+        }
+      }
+    },
+    {
+      "order": "C",
+      "cut": 2,
+      "pair": {
+        "fdr": 0.0,
+        "fn": 208,
+        "fp": 0,
+        "fusedBases": 0,
+        "fusedGold": 0,
+        "people": 7449,
+        "predictedPairs": 2001,
+        "recall": 0.9058397464916251,
+        "resolved": 9005,
+        "splitBases": 137,
+        "tp": 2001,
+        "truePairs": 2209,
+        "versions": 9658
+      },
+      "source": {
+        "accepted": 7865,
+        "eligible": 8518,
+        "falseAccepted": 0,
+        "falseNegatives": 308,
+        "linkedToTrueCounterpart": 3614,
+        "observedFdr": 0.0,
+        "recall": 0.9214686384497706,
+        "recallEligible": 3922,
+        "trueAccepted": 7865,
+        "withoutCrossManagerCounterpart": 4596
+      },
+      "bound": {
+        "Alpha": 0.05,
+        "ComparedConfigurations": 24,
+        "DenominatorSupported": true,
+        "FalseAccepted": 0,
+        "GroupsWithAnyFalseAccepted": 0,
+        "IidClusterAssumptionIndependentlyValidated": false,
+        "IndependentGroups": 10000,
+        "LowerMeanAcceptedPerGroupHoeffding": 0.6382630730543903,
+        "ObservedFdr": 0,
+        "OperationallyCertified": false,
+        "PredeclaredMaximumAcceptedPerIdentity": 8,
+        "TotalAccepted": 7865,
+        "UpperFdrConditional": 0.008604071111384635,
+        "UpperProbabilityOfAnyGroupErrorClopperPearson": 0.0006864576085413576
+      },
+      "sha256": {
+        "decisionsByOrigin": "996c9822074cf91886acabda346f315b87974733074f0910ff0381ce5bf592a5",
+        "fusedBases": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "identityPartitions": "d53ac8ce81b554206848bc3dba39bb5a50243b84cc9ed9f99d09f92c97943dea",
+        "pendingVersions": "030b14222aa0131e74c0c728682cd7b2001e5cc003f4efe3c057aa2cb185f2c6",
+        "publishedEffects": "b5943cdaacd577ac4984f5450d1b01d024876ea84fc44ef588930ebcc465d655",
+        "splitBases": "9313264852d728df22a6422fc685c7e2c4ff86a3996ec354938af27afc5417c9",
+        "validity": "991890dc47c2a85207c9a6db031095f4961f27da538e2d16def3950b89cd3136"
+      },
+      "fn": {
+        "pairs": {
+          "belowThreshold": 62,
+          "blockingMiss": 1,
+          "counterpartUnavailable": 0,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 0,
+          "multipleOrUndetermined": 145,
+          "pending": 0,
+          "resolutionRule": 0
+        },
+        "sources": {
+          "belowThreshold": 129,
+          "blockingMiss": 35,
+          "counterpartUnavailable": 142,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 0,
+          "multipleOrUndetermined": 0,
+          "pending": 0,
+          "resolutionRule": 2
+        }
+      }
+    },
+    {
+      "order": "C",
+      "cut": 3,
+      "pair": {
+        "fdr": 0.0,
+        "fn": 739,
+        "fp": 0,
+        "fusedBases": 0,
+        "fusedGold": 0,
+        "people": 9038,
+        "predictedPairs": 5974,
+        "recall": 0.8899150901236407,
+        "resolved": 13333,
+        "splitBases": 280,
+        "tp": 5974,
+        "truePairs": 6713,
+        "versions": 14573
+      },
+      "source": {
+        "accepted": 11625,
+        "eligible": 12865,
+        "falseAccepted": 0,
+        "falseNegatives": 861,
+        "linkedToTrueCounterpart": 7887,
+        "observedFdr": 0.0,
+        "recall": 0.9015775034293553,
+        "recallEligible": 8748,
+        "trueAccepted": 11625,
+        "withoutCrossManagerCounterpart": 4117
+      },
+      "bound": {
+        "Alpha": 0.05,
+        "ComparedConfigurations": 24,
+        "DenominatorSupported": true,
+        "FalseAccepted": 0,
+        "GroupsWithAnyFalseAccepted": 0,
+        "IidClusterAssumptionIndependentlyValidated": false,
+        "IndependentGroups": 10000,
+        "LowerMeanAcceptedPerGroupHoeffding": 1.0142630730543905,
+        "ObservedFdr": 0,
+        "OperationallyCertified": false,
+        "PredeclaredMaximumAcceptedPerIdentity": 8,
+        "TotalAccepted": 11625,
+        "UpperFdrConditional": 0.005414434395006677,
+        "UpperProbabilityOfAnyGroupErrorClopperPearson": 0.0006864576085413576
+      },
+      "sha256": {
+        "decisionsByOrigin": "e457685724c1f9f983097c355c8953a3f1beaa3d9903ec7f2a25b984d6b4e68d",
+        "fusedBases": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "identityPartitions": "75a53d26b17747495a043730a0f30cbf3f02cf3971cc5cfe1f544fda10823d20",
+        "pendingVersions": "53e156d9338ffe16ff303d6e42e5864b201652cf6322be2676889b40f5a56c53",
+        "publishedEffects": "d580f0a00e7cace421ade4043235c52c9b5f0140ffe61de08c43a172c793ecb3",
+        "splitBases": "7e4d3744c840e08d136cb5005ae32144985e9ade4699415d240749340d881c0c",
+        "validity": "86eaa5d5691aec7ee2b937e1065ff378f390b4208387486946cdcb45f0bfb9fa"
+      },
+      "fn": {
+        "pairs": {
+          "belowThreshold": 299,
+          "blockingMiss": 7,
+          "counterpartUnavailable": 0,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 0,
+          "multipleOrUndetermined": 433,
+          "pending": 0,
+          "resolutionRule": 0
+        },
+        "sources": {
+          "belowThreshold": 519,
+          "blockingMiss": 74,
+          "counterpartUnavailable": 245,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 14,
+          "multipleOrUndetermined": 0,
+          "pending": 0,
+          "resolutionRule": 9
+        }
+      }
+    },
+    {
+      "order": "C",
+      "cut": 4,
+      "pair": {
+        "fdr": 0.0,
+        "fn": 1674,
+        "fp": 0,
+        "fusedBases": 0,
+        "fusedGold": 0,
+        "people": 10000,
+        "predictedPairs": 11807,
+        "recall": 0.875825235516653,
+        "resolved": 17548,
+        "splitBases": 430,
+        "tp": 11807,
+        "truePairs": 13481,
+        "versions": 19371
+      },
+      "source": {
+        "accepted": 15269,
+        "eligible": 17092,
+        "falseAccepted": 0,
+        "falseNegatives": 1602,
+        "linkedToTrueCounterpart": 11988,
+        "observedFdr": 0.0,
+        "recall": 0.8821192052980132,
+        "recallEligible": 13590,
+        "trueAccepted": 15269,
+        "withoutCrossManagerCounterpart": 3502
+      },
+      "bound": {
+        "Alpha": 0.05,
+        "ComparedConfigurations": 24,
+        "DenominatorSupported": true,
+        "FalseAccepted": 0,
+        "GroupsWithAnyFalseAccepted": 0,
+        "IidClusterAssumptionIndependentlyValidated": false,
+        "IndependentGroups": 10000,
+        "LowerMeanAcceptedPerGroupHoeffding": 1.3786630730543903,
+        "ObservedFdr": 0,
+        "OperationallyCertified": false,
+        "PredeclaredMaximumAcceptedPerIdentity": 8,
+        "TotalAccepted": 15269,
+        "UpperFdrConditional": 0.003983323391816273,
+        "UpperProbabilityOfAnyGroupErrorClopperPearson": 0.0006864576085413576
+      },
+      "sha256": {
+        "decisionsByOrigin": "07bbea0cbb3884d9fcd920c41710cf06c5686e24e82fec2f8a142f5373022161",
+        "fusedBases": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "identityPartitions": "97ee4d6bc788ecbac683083911e50a0968cbd333b3758bc03dcf29b33a31c5a7",
+        "pendingVersions": "6c113751a8ca413ab9c82d7105e419b0af72177ad4704892c91efc2110a474b9",
+        "publishedEffects": "51b8d7d1d8dd4c8d54d628ca344a6f0af832b3db08363234c9fb726ffb820cbc",
+        "splitBases": "a009068bc879945a004159f49f8dacaaf3630cc3b8b365546059b9c3bf9bd198",
+        "validity": "7c0c10898d1d84928f5b23c450eed740248838d5b80f4081605e650977fe48df"
+      },
+      "fn": {
+        "pairs": {
+          "belowThreshold": 751,
+          "blockingMiss": 9,
+          "counterpartUnavailable": 0,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 4,
+          "multipleOrUndetermined": 907,
+          "pending": 0,
+          "resolutionRule": 3
+        },
+        "sources": {
+          "belowThreshold": 1091,
+          "blockingMiss": 113,
+          "counterpartUnavailable": 333,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 46,
+          "multipleOrUndetermined": 0,
+          "pending": 0,
+          "resolutionRule": 19
+        }
+      }
+    },
+    {
+      "order": "C",
+      "cut": 5,
+      "pair": {
+        "fdr": 0.0,
+        "fn": 1967,
+        "fp": 0,
+        "fusedBases": 0,
+        "fusedGold": 0,
+        "people": 10000,
+        "predictedPairs": 13854,
+        "recall": 0.875671575753745,
+        "resolved": 18412,
+        "splitBases": 430,
+        "tp": 13854,
+        "truePairs": 15821,
+        "versions": 20320
+      },
+      "source": {
+        "accepted": 16013,
+        "eligible": 17921,
+        "falseAccepted": 0,
+        "falseNegatives": 1685,
+        "linkedToTrueCounterpart": 12584,
+        "observedFdr": 0.0,
+        "recall": 0.8819118368491135,
+        "recallEligible": 14269,
+        "trueAccepted": 16013,
+        "withoutCrossManagerCounterpart": 3652
+      },
+      "bound": {
+        "Alpha": 0.05,
+        "ComparedConfigurations": 24,
+        "DenominatorSupported": true,
+        "FalseAccepted": 0,
+        "GroupsWithAnyFalseAccepted": 0,
+        "IidClusterAssumptionIndependentlyValidated": false,
+        "IndependentGroups": 10000,
+        "LowerMeanAcceptedPerGroupHoeffding": 1.4530630730543903,
+        "ObservedFdr": 0,
+        "OperationallyCertified": false,
+        "PredeclaredMaximumAcceptedPerIdentity": 8,
+        "TotalAccepted": 16013,
+        "UpperFdrConditional": 0.0037793685423353264,
+        "UpperProbabilityOfAnyGroupErrorClopperPearson": 0.0006864576085413576
+      },
+      "sha256": {
+        "decisionsByOrigin": "8fbff19da7694c4c573707db4d48379cb6172a0fd2e21bc3f965d699213b05d5",
+        "fusedBases": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "identityPartitions": "5d36116b64107e671da2a0fb6642de597e2313d94e159fc8567aea03bf47cb89",
+        "pendingVersions": "a5e5aad7e949ba06f008c528e72f23fec134c5069f17355b5df6e05bf9d58d9e",
+        "publishedEffects": "ec3732aa1336043e67af3649f0c6087671ac80888f018a7f1d4c409a7b84b450",
+        "splitBases": "a009068bc879945a004159f49f8dacaaf3630cc3b8b365546059b9c3bf9bd198",
+        "validity": "666bee85d431a4a556922162afbfe9b60c8820d28ee5263f5a67cfdaa09c115e"
+      },
+      "fn": {
+        "pairs": {
+          "belowThreshold": 887,
+          "blockingMiss": 8,
+          "counterpartUnavailable": 32,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 11,
+          "multipleOrUndetermined": 1022,
+          "pending": 0,
+          "resolutionRule": 7
+        },
+        "sources": {
+          "belowThreshold": 1148,
+          "blockingMiss": 107,
+          "counterpartUnavailable": 329,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 65,
+          "multipleOrUndetermined": 16,
+          "pending": 0,
+          "resolutionRule": 20
+        }
+      }
+    },
+    {
+      "order": "C",
+      "cut": 6,
+      "pair": {
+        "fdr": 0.0,
+        "fn": 2272,
+        "fp": 0,
+        "fusedBases": 0,
+        "fusedGold": 0,
+        "people": 10000,
+        "predictedPairs": 15815,
+        "recall": 0.8743849173439487,
+        "resolved": 19258,
+        "splitBases": 430,
+        "tp": 15815,
+        "truePairs": 18087,
+        "versions": 21256
+      },
+      "source": {
+        "accepted": 16754,
+        "eligible": 18752,
+        "falseAccepted": 0,
+        "falseNegatives": 1763,
+        "linkedToTrueCounterpart": 13143,
+        "observedFdr": 0.0,
+        "recall": 0.881725479672615,
+        "recallEligible": 14906,
+        "trueAccepted": 16754,
+        "withoutCrossManagerCounterpart": 3846
+      },
+      "bound": {
+        "Alpha": 0.05,
+        "ComparedConfigurations": 24,
+        "DenominatorSupported": true,
+        "FalseAccepted": 0,
+        "GroupsWithAnyFalseAccepted": 0,
+        "IidClusterAssumptionIndependentlyValidated": false,
+        "IndependentGroups": 10000,
+        "LowerMeanAcceptedPerGroupHoeffding": 1.5271630730543904,
+        "ObservedFdr": 0,
+        "OperationallyCertified": false,
+        "PredeclaredMaximumAcceptedPerIdentity": 8,
+        "TotalAccepted": 16754,
+        "UpperFdrConditional": 0.0035959885130978897,
+        "UpperProbabilityOfAnyGroupErrorClopperPearson": 0.0006864576085413576
+      },
+      "sha256": {
+        "decisionsByOrigin": "add924c35e8b15c23388057e05800b9786c6d2811075218f74b82347673660d3",
+        "fusedBases": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "identityPartitions": "71be3b45f3907fe6ba6520f46175be20eadac23669a337aa836cc84c1d8add68",
+        "pendingVersions": "efe3c8b2b7eb7d10f29b44ca19c48ffa59ead81a52461494af12c6439c87ac59",
+        "publishedEffects": "ba21428ca536862264fb403e1302f5231715582b78657e6d1d8be6e83af288f9",
+        "splitBases": "a009068bc879945a004159f49f8dacaaf3630cc3b8b365546059b9c3bf9bd198",
+        "validity": "be901fde931e4c088f3db98341936db9fe47b1c4a680eb2b0db0ead202db1d03"
+      },
+      "fn": {
+        "pairs": {
+          "belowThreshold": 1026,
+          "blockingMiss": 4,
+          "counterpartUnavailable": 70,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 22,
+          "multipleOrUndetermined": 1140,
+          "pending": 0,
+          "resolutionRule": 10
+        },
+        "sources": {
+          "belowThreshold": 1202,
+          "blockingMiss": 99,
+          "counterpartUnavailable": 327,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 87,
+          "multipleOrUndetermined": 27,
+          "pending": 0,
+          "resolutionRule": 21
+        }
+      }
+    },
+    {
+      "order": "C",
+      "cut": 7,
+      "pair": {
+        "fdr": 0.0,
+        "fn": 2591,
+        "fp": 0,
+        "fusedBases": 0,
+        "fusedGold": 0,
+        "people": 10000,
+        "predictedPairs": 18071,
+        "recall": 0.8746007162907753,
+        "resolved": 20188,
+        "splitBases": 430,
+        "tp": 18071,
+        "truePairs": 20662,
+        "versions": 22260
+      },
+      "source": {
+        "accepted": 17577,
+        "eligible": 19649,
+        "falseAccepted": 0,
+        "falseNegatives": 1848,
+        "linkedToTrueCounterpart": 13767,
+        "observedFdr": 0.0,
+        "recall": 0.8816522574447646,
+        "recallEligible": 15615,
+        "trueAccepted": 17577,
+        "withoutCrossManagerCounterpart": 4034
+      },
+      "bound": {
+        "Alpha": 0.05,
+        "ComparedConfigurations": 24,
+        "DenominatorSupported": true,
+        "FalseAccepted": 0,
+        "GroupsWithAnyFalseAccepted": 0,
+        "IidClusterAssumptionIndependentlyValidated": false,
+        "IndependentGroups": 10000,
+        "LowerMeanAcceptedPerGroupHoeffding": 1.6094630730543904,
+        "ObservedFdr": 0,
+        "OperationallyCertified": false,
+        "PredeclaredMaximumAcceptedPerIdentity": 8,
+        "TotalAccepted": 17577,
+        "UpperFdrConditional": 0.0034121074041847713,
+        "UpperProbabilityOfAnyGroupErrorClopperPearson": 0.0006864576085413576
+      },
+      "sha256": {
+        "decisionsByOrigin": "db5063dca172380633356fe7e149979ea557f93bd9d39a7d2786daebfd8b38aa",
+        "fusedBases": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "identityPartitions": "8d03e1c462bbdb7bfcaf9c2c4c67cd2d17e661b7680d35f619cbbd1b35234d83",
+        "pendingVersions": "310d113a7d2d607ab84d59f8886b7508263790ea608f2ecd5b2d59ecb5104111",
+        "publishedEffects": "74ba74bf0ce50629f50b673b1e154c5df360fa576b2e2ffdb9ff92d2dff36033",
+        "splitBases": "a009068bc879945a004159f49f8dacaaf3630cc3b8b365546059b9c3bf9bd198",
+        "validity": "a1c3b10257ade934fd517ebfde0dbf76faf893e04eba217d836e5ad62554b4e3"
+      },
+      "fn": {
+        "pairs": {
+          "belowThreshold": 1183,
+          "blockingMiss": 2,
+          "counterpartUnavailable": 99,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 24,
+          "multipleOrUndetermined": 1270,
+          "pending": 0,
+          "resolutionRule": 13
+        },
+        "sources": {
+          "belowThreshold": 1255,
+          "blockingMiss": 91,
+          "counterpartUnavailable": 323,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 116,
+          "multipleOrUndetermined": 41,
+          "pending": 0,
+          "resolutionRule": 22
+        }
+      }
+    },
+    {
+      "order": "C",
+      "cut": 8,
+      "pair": {
+        "fdr": 0.0,
+        "fn": 2819,
+        "fp": 0,
+        "fusedBases": 0,
+        "fusedGold": 0,
+        "people": 10000,
+        "predictedPairs": 20413,
+        "recall": 0.8786587465564738,
+        "resolved": 21114,
+        "splitBases": 430,
+        "tp": 20413,
+        "truePairs": 23232,
+        "versions": 23204
+      },
+      "source": {
+        "accepted": 18403,
+        "eligible": 20493,
+        "falseAccepted": 0,
+        "falseNegatives": 1914,
+        "linkedToTrueCounterpart": 14365,
+        "observedFdr": 0.0,
+        "recall": 0.8824252103937589,
+        "recallEligible": 16279,
+        "trueAccepted": 18403,
+        "withoutCrossManagerCounterpart": 4214
+      },
+      "bound": {
+        "Alpha": 0.05,
+        "ComparedConfigurations": 24,
+        "DenominatorSupported": true,
+        "FalseAccepted": 0,
+        "GroupsWithAnyFalseAccepted": 0,
+        "IidClusterAssumptionIndependentlyValidated": false,
+        "IndependentGroups": 10000,
+        "LowerMeanAcceptedPerGroupHoeffding": 1.6920630730543904,
+        "ObservedFdr": 0,
+        "OperationallyCertified": false,
+        "PredeclaredMaximumAcceptedPerIdentity": 8,
+        "TotalAccepted": 18403,
+        "UpperFdrConditional": 0.003245541466972452,
+        "UpperProbabilityOfAnyGroupErrorClopperPearson": 0.0006864576085413576
+      },
+      "sha256": {
+        "decisionsByOrigin": "adeebe10e6f608a780a8197f933a3debb0217435a9d9daa3384b18b355dfb541",
+        "fusedBases": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "identityPartitions": "2728c91f1643cd47aec1702aca21d17eea06bb0c1a930dede9de081cea9c128c",
+        "pendingVersions": "aa079204b099fb12ff7d82eb107f6a34a94ae04c1de59fbfbd49263a603506af",
+        "publishedEffects": "fd9e09946bbb748348f863492406058eb5a8b2bea0ec081ed3ed01cbf6a93043",
+        "splitBases": "a009068bc879945a004159f49f8dacaaf3630cc3b8b365546059b9c3bf9bd198",
+        "validity": "4c7b870d88925bf3ad96790a07edf8e6ecc9b383b76dab1bc75de05fd31e74b2"
+      },
+      "fn": {
+        "pairs": {
+          "belowThreshold": 1244,
+          "blockingMiss": 1,
+          "counterpartUnavailable": 105,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 26,
+          "multipleOrUndetermined": 1430,
+          "pending": 0,
+          "resolutionRule": 13
+        },
+        "sources": {
+          "belowThreshold": 1271,
+          "blockingMiss": 88,
+          "counterpartUnavailable": 319,
+          "establishedReference": 0,
+          "historicalPendingResolvedOrigin": 0,
+          "margin": 168,
+          "multipleOrUndetermined": 46,
+          "pending": 0,
+          "resolutionRule": 22
+        }
+      }
+    }
+  ]
+}
