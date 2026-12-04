@@ -38,7 +38,7 @@ internal static class CanonicalJsonHash
     public static string ComputePerson(JsonElement element) =>
         ComputeInternal(
             element,
-            new HashSet<string>(new[] { "codigoPessoaOrigem", "sourceTransactionId" }, StringComparer.Ordinal),
+            new HashSet<string>(new[] { "codigoPessoaOrigem", "sourceTransactionId", "dataReferenciaCadastral" }, StringComparer.Ordinal),
             PersonRecursiveExclusions,
             PersonUnorderedArrays);
 

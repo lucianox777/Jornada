@@ -8,6 +8,25 @@ namespace Jornada.Tests.Unit;
 public sealed class CanonicalJsonHashTests
 {
     [Test]
+    public void Cadastral_confirmation_timestamp_is_excluded_only_at_person_root()
+    {
+        using var prior = JsonDocument.Parse("""{"nomeCompleto":"A","dataReferenciaCadastral":"2026-10-01T10:00:00-03:00"}""");
+        using var confirmed = JsonDocument.Parse("""{"nomeCompleto":"A","dataReferenciaCadastral":"2026-12-01T10:00:00-03:00"}""");
+        using var legacy = JsonDocument.Parse("""{"nomeCompleto":"A"}""");
+        using var changed = JsonDocument.Parse("""{"nomeCompleto":"B","dataReferenciaCadastral":"2026-12-01T10:00:00-03:00"}""");
+        using var nested = JsonDocument.Parse("""{"nomeCompleto":"A","atributos":{"dataReferenciaCadastral":"2026-12-01T10:00:00-03:00"}}""");
+        var original = CanonicalJsonHash.ComputePerson(prior.RootElement);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(CanonicalJsonHash.ComputePerson(confirmed.RootElement), Is.EqualTo(original));
+            Assert.That(CanonicalJsonHash.ComputePerson(legacy.RootElement), Is.EqualTo(original));
+            Assert.That(CanonicalJsonHash.ComputePerson(changed.RootElement), Is.Not.EqualTo(original));
+            Assert.That(CanonicalJsonHash.ComputePerson(nested.RootElement), Is.Not.EqualTo(original));
+            Assert.That(CanonicalJsonHash.Compute(prior.RootElement), Is.Not.EqualTo(CanonicalJsonHash.Compute(confirmed.RootElement)));
+        }
+    }
+
+    [Test]
     public void Canonical_hash_ignores_property_order_and_external_control_fields()
     {
         using var a = JsonDocument.Parse("""{"codigoRegistroOrigem":"AA-1","operacao":"INCLUSAO","valorConcedido":600,"situacaoVigencia":"VIGENTE"}""");
