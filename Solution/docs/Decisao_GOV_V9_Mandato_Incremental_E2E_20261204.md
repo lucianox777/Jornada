@@ -143,3 +143,9 @@ A tentativa 47265243398/1 em `0397adc12` terminou com `measured=false`. O artefa
 O scorer congelado admite `motivo=NULL` para uma decisão bruta `RESOLVIDO`. O teste dirigido reproduziu a recusa `INCREMENTAL_ORDER_DECISION_REASON_CODE` nesse caso. O histograma usa a categoria explícita `RESOLVIDO_SEM_MOTIVO_RAW`. O digest da decisão conserva o NULL original, e o motivo de publicação continua obrigatório. A repetição depende da admissão de nova master.
 
 A [linha de base individual P1](V9_Incremental_Linha_Base_Individual_P1_20261204.md) foi medida na segunda tentativa, com paridade por par em 24/24 cortes e 18h56min55s de saldo.
+
+## Implementação parcial do P2 na candidata
+
+D3 exclui apenas o carimbo na raiz de uma pessoa do hash de conteúdo. O teste discriminante falhou antes da alteração e passou depois. Os dez testes de hash passaram, incluindo a compatibilidade do hash legado e a detecção de mudanças em outros campos.
+
+D5 reaproveita o cursor, os recibos terminais e a guarda de efeitos parciais da #1990. O ingresso HTTP normal reserva um ordinal por transação. Para uma única instrução SQL que admita várias entregas simultaneamente, a reserva ordena pela data de recebimento e pelos campos imutáveis da requisição (gestor, SHA e chave D8). Para recuperações simultâneas, usa o instante da autorização e o ordinal do recibo terminal anterior. O ordinal reservado fica persistido. A prova física local em SQL descartável passou em quatro casos, incluindo reabertura, concorrência, empate de horário com UUIDs invertidos, rejeição, quarentena, recuperação ao fim e recusa de avanço diante de efeito parcial. A prova da vigência cadastral com esse ordinal pertence a D4.
