@@ -39,3 +39,63 @@ class ParityTests(unittest.TestCase):
         for candidate in (package(7, stamped, facts=b'{}'), package(7, stamped, system="SMS")):
             with self.assertRaises(ValueError):
                 compare_packages(package(1, rows), candidate)
+
+    def test_wave_metadata_and_external_corpus_files_are_covered(self):
+        from tempfile import TemporaryDirectory
+        from v9_corpus_parity import compare_waves, file_digest
+        from v9_prepare_cadastral_corpus import materialize
+
+        with TemporaryDirectory() as directory:
+            v1, v2 = (Path(directory) / name for name in ("v1", "v2"))
+            corpus = v1 / "corpus"
+            corpus.mkdir(parents=True)
+            for name in ("gabarito.json", "observacoes.csv", "pessoas_verdade.csv", "generation-manifest.json"):
+                (corpus / name).write_text("{}")
+            entries = []
+            for wave in (1, 2):
+                folder = v1 / "ingestion" / f"wave-{wave:02}"
+                folder.mkdir(parents=True)
+                people = []
+                bridge = []
+                packages = []
+                for manager in ("SEHAB", "SMADS", "SMDET", "SMS"):
+                    path = folder / f"{manager}.zip"
+                    with zipfile.ZipFile(path, "w") as z:
+                        z.writestr("manifest.json", json.dumps(dict(pessoaSchemaVersao=1, dataReferencia=STAMP,
+                                   codigoSistemaOrigem=manager, formatoVersao=2)))
+                        z.writestr("pessoas.jsonl", '{"codigo":"a"}\n')
+                        z.writestr("registros.jsonl", "")
+                    digest = file_digest(path)
+                    people.append(json.dumps(dict(PackageFileName=path.name, GestorCodigo=manager)))
+                    bridge.append(dict(GestorCodigo=manager, FileName=path.name, sha256=digest, PessoaSchemaVersao=1))
+                    packages.append(dict(gestorCodigo=manager, fileName=path.name, sha256=digest))
+                truth = folder / "bridge-truth.jsonl"
+                truth.write_text("\n".join(people) + "\n")
+                header = folder / "bridge-manifest.json"
+                header.write_text(json.dumps(dict(pessoaSchemaVersao=1, dataReferencia=STAMP, packages=bridge,
+                                  truthSidecar=dict(path=truth.name, sha256=file_digest(truth), allowedForScoring=False))))
+                entries.append(dict(wave=wave, packages=packages, manifestSha256=file_digest(header),
+                                    truthSha256=file_digest(truth)))
+            (v1 / "ingestion/waves-manifest.json").write_text(json.dumps(dict(waves=entries)))
+            receipt = materialize(v1, v2)
+            self.assertEqual(len(receipt["waveMetadataSha256"]), 64)
+            self.assertIn("generation-manifest.json", receipt["sourceSha256"])
+            (v2 / "corpus/generation-manifest.json").write_text('{"change":true}')
+            with self.assertRaisesRegex(ValueError, "ORACLE_OR_SOURCE"):
+                compare_waves(v1, v2)
+            (v2 / "corpus/generation-manifest.json").write_text("{}")
+            header = v2 / "ingestion/wave-01/bridge-manifest.json"
+            plan = v2 / "ingestion/waves-manifest.json"
+            original = json.loads(header.read_bytes())
+            for alter in ("new_field", "package_order"):
+                changed = dict(original)
+                if alter == "new_field":
+                    changed["newField"] = True
+                else:
+                    changed["packages"] = list(reversed(changed["packages"]))
+                header.write_text(json.dumps(changed))
+                outer = json.loads(plan.read_bytes())
+                outer["waves"][0]["manifestSha256"] = file_digest(header)
+                plan.write_text(json.dumps(outer))
+                with self.subTest(alter=alter), self.assertRaisesRegex(ValueError, "WAVE_METADATA"):
+                    compare_waves(v1, v2)
