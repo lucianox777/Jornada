@@ -1,6 +1,10 @@
 name: Jornada DEV single physical FULL 1k
 description: Run the verified two-wave HTTP, SQL, Runner and oracle pipeline on a fresh DEV database.
 inputs:
+  directed_preflight:
+    description: 'Prova funcional isolada de uma entrega na candidata, após a cadeia física ordinária'
+    required: false
+    default: 'false'
   incremental_round:
     description: 'Número da base limpa no despacho incremental 1k'
     required: false
@@ -23,6 +27,7 @@ runs:
     - name: Bind the fresh DEV database to the checked out source and sealed selection
       shell: bash
       env:
+        DIRECTED: ${{ inputs.directed_preflight }}
         ROUND: ${{ inputs.incremental_round }}
         ORDER: ${{ inputs.incremental_order }}
         EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -36,7 +41,10 @@ runs:
           [[ "$ORDER" == A && "$ROUND" == 1 ]]
           python3 -c 'import time; print(time.monotonic_ns())' > "$root/order-a-start.ns"
         fi
-        if [[ -n "$ORDER" ]]; then
+        if [[ "$DIRECTED" == true ]]; then
+          [[ "$ROUND" == 0 && -z "$ORDER" && "$GITHUB_EVENT_NAME" == pull_request ]]
+          [[ -s "$root/catalog.sql" && -s "$RUNNER_TEMP/v9-e2e-1k-aggregate/nucleus-receipt.json" ]]
+        elif [[ -n "$ORDER" ]]; then
           [[ "$ORDER:$ROUND" =~ ^(A:1|B:2|C:3)$ && "$JORNADA_E2E_HTTP_VOLUME_COUNT" == 10000 ]]
           if [[ "$ROUND" == 1 ]]; then
             [[ ! -e "$root/fixture" ]]
@@ -49,7 +57,7 @@ runs:
           [[ "$ROUND" =~ ^[01]$ && ! -e "$root/fixture" ]]
         fi
         attempt="${JORNADA_V9_DEV_ATTEMPT:-}"
-        if [[ -z "$attempt" || "$ROUND" != 0 ]]; then attempt="$(python3 -c 'import uuid; print(uuid.uuid4())')"; fi
+        if [[ -z "$attempt" || "$ROUND" != 0 || "$DIRECTED" == true ]]; then attempt="$(python3 -c 'import uuid; print(uuid.uuid4())')"; fi
         [[ "$attempt" =~ ^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$ ]]
         {
           echo "JORNADA_V9_DEV_ATTEMPT=$attempt"
@@ -59,7 +67,7 @@ runs:
           echo "JORNADA_E2E_EXACT_SHA=$EXPECTED"
         } >> "$GITHUB_ENV"
     - name: Prepare private waves and catalog-only seed
-      if: inputs.incremental_order == '' && inputs.incremental_round != '2'
+      if: inputs.directed_preflight != 'true' && inputs.incremental_order == '' && inputs.incremental_round != '2'
       working-directory: Solution
       shell: bash
       run: |
@@ -92,6 +100,7 @@ runs:
       run: bash Solution/scripts/v9-tf-start-disposable-sql.sh
     - name: Fresh schema with C07 resident identity
       env:
+        DIRECTED: ${{ inputs.directed_preflight }}
         INCREMENTAL_ROUND: ${{ inputs.incremental_round }}
       working-directory: Solution
       shell: bash
@@ -116,7 +125,7 @@ runs:
           run_sql "$db" database/migrations/20261113_V9_Operational_Frozen_Model_Conversion.sql
           run_sql "$db" database/migrations/20261124_V9_Blocking_Chave_Isolada.sql
           sql "$db" "EXEC sys.sp_addextendedproperty @name=N'Jornada.EnvironmentProfile',@value=N'Development'; EXEC sys.sp_addextendedproperty @name=N'Jornada.V9.DevAttempt',@value=N'$JORNADA_V9_DEV_ATTEMPT';"
-          if [[ "$INCREMENTAL_ROUND" != 0 ]]; then
+          if [[ "$INCREMENTAL_ROUND" != 0 || "$DIRECTED" == true ]]; then
             run_sql "$db" database/Jornada_Dev_Incremental_Publicacao.sql
           fi
         } >"$JORNADA_V9_E2E_PRIVATE_ROOT/schema.log" 2>&1
@@ -132,8 +141,15 @@ runs:
         INCREMENTAL_ROUND: ${{ inputs.incremental_round }}
         JORNADA_INCREMENTAL_ORDER: ${{ inputs.incremental_order }}
       run: bash scripts/v9-incremental-repeat.sh
+    - name: Validar a entrega funcional dirigida com a fila operacional
+      if: inputs.directed_preflight == 'true'
+      shell: bash
+      working-directory: Solution
+      env:
+        Linkage__V9DevDeliveryQueue: 'true'
+      run: bash scripts/e2e-prevalidate-directed-fact.sh
     - name: Execute HTTP to Processor to FULL to Gold to oracle to API
-      if: inputs.incremental_round == '0'
+      if: inputs.incremental_round == '0' && inputs.directed_preflight != 'true'
       working-directory: Solution
       shell: bash
       run: |

@@ -112,7 +112,8 @@ def verify(fixture, folder, attempt, http, rows):
     return dict(identity=result,checks=receipts,publishedRuns=len(runs))
 
 
-def functional_receipt(second, apoio, sha, run, attempt):
+def functional_receipt(second, apoio, sha, run, attempt, directed):
+    from incremental_directed_fact import receipt as expected_directed
     gate = peer("e2e-integral-dev-evidence.py")
     require(second["plan"]["commit"] == sha and gate["typed_apoio_receipt"](apoio,sha,run,attempt),
             "FACTUAL_APOIO_BINDING")
@@ -129,16 +130,17 @@ def functional_receipt(second, apoio, sha, run, attempt):
             and states["transitions"]["PROVISORIA_INDEFINIDA"] > 0
             and states["transitions"]["REFERENCIA_REFERENCIA"] > 0, "FACTUAL_PROGRESSIVE_STATES")
     facts = check["checks"]["factual"]
-    if facts["status"] == "FAIL" and (facts["attributed"] == 0 or facts["unattributed"] == 0):
-        raise ValueError("FACT_ATTRIBUTION_CLASSES_MISSING")
+    if json.dumps(directed, sort_keys=True) != json.dumps(expected_directed(sha,run,attempt,11), sort_keys=True):
+        raise ValueError("DIRECTED_FUNCTIONAL_PROOF_REQUIRED")
+    expected_status = "PASS" if facts["unattributed"] > 0 else "FAIL"
     require(facts["facts"] == facts["attributed"] + facts["unattributed"] == 16
-            and facts["attributed"] == facts["apiFacts"] > 0 and facts["unattributed"] > 0
-            and facts["benefits"] == facts["services"] == 8 and facts["truthOutsideZip"] is True,
-            "FACTUAL_LAYERS")
-    require(all(r["status"] == "PASS" for r in check["checks"].values())
+            and facts["attributed"] == facts["apiFacts"] > 0 and facts["unattributed"] >= 0
+            and facts["status"] == expected_status and facts["benefits"] == facts["services"] == 8
+            and facts["truthOutsideZip"] is True, "FACTUAL_LAYERS")
+    require(all(r["status"] == "PASS" for key,r in check["checks"].items() if key != "factual")
             and check["identity"]["baseIdentities"] == 1000 and check["identity"]["fusedGold"] == 0
             and check["checks"]["api"]["cpfResolveMatchesSql"] is True
             and check["checks"]["person-census"]["managers"] == 4, "FACTUAL_CENSUS")
-    return {"schema":"V9_P3_1K_FUNCTIONAL_V1","apoio":apoio,"publishedRuns":8,
+    return {"schema":"V9_P3_1K_FUNCTIONAL_V2","directedFunctionalDelivery":directed,"apoio":apoio,"publishedRuns":8,
             "factualDeliveries":8,"additionalApoioDeliveries":2,"apiFacts":facts["apiFacts"],
             "unattributedFacts":facts["unattributed"],"progressiveOrigins":states["origins"]}

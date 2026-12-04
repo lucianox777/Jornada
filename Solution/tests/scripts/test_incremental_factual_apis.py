@@ -5,6 +5,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 from incremental_factual_apis import functional_receipt
+from incremental_directed_fact import receipt as directed_receipt
 
 
 def complete_factual_round():
@@ -29,20 +30,33 @@ def complete_factual_round():
 class FunctionalReceiptTests(unittest.TestCase):
     def setUp(self):
         self.second, self.apoio = complete_factual_round()
+        self.directed = directed_receipt("sha","run","1",11)
 
     def test_complete_chain(self):
-        proof = functional_receipt(self.second,self.apoio,"sha","run","1")
+        proof = functional_receipt(self.second,self.apoio,"sha","run","1",self.directed)
         self.assertEqual((proof["additionalApoioDeliveries"],proof["apiFacts"]), (2,11))
+
+    def test_directed_delivery_is_required_and_excluded_from_scientific_counts(self):
+        import hashlib
+        from incremental_directed_fact import package, PACKAGE_SHA
+        self.assertEqual(hashlib.sha256(package()).hexdigest(), PACKAGE_SHA)
+        self.second["factualApis"]["checks"]["factual"].update(status="FAIL", attributed=16, apiFacts=16, unattributed=0)
+        proof = functional_receipt(self.second,self.apoio,"sha","run","1",self.directed)
+        self.assertEqual((proof["unattributedFacts"], proof["directedFunctionalDelivery"]["unattributed"]), (0,1))
+        for field, value in (("ordinal",10), ("attempt","2"), ("statisticsIncluded",True),
+                             ("historicalRowsPreserved",False), ("silverFacts",1), ("personRoutesChecked",0)):
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError,"DIRECTED_FUNCTIONAL_PROOF_REQUIRED"):
+                functional_receipt(self.second,self.apoio,"sha","run","1",dict(self.directed,**{field:value}))
 
     def test_reject_other_attempt_partial_apoio_missing_audit_and_full_monitor(self):
         for key, value in (("attempt","2"),("bronzeSilverGoldServing",1),("scopedDenials",3)):
             with self.subTest(key=key), self.assertRaises(ValueError):
-                functional_receipt(self.second,dict(self.apoio,**{key:value}),"sha","run","1")
+                functional_receipt(self.second,dict(self.apoio,**{key:value}),"sha","run","1",self.directed)
         for key, value in (("monitorRunType","FULL"),("monitorRunsCompared",4),("auditedSemiblindDenials",0)):
             second = copy.deepcopy(self.second)
             second["factualApis"]["checks"]["system-api"][key] = value
             with self.subTest(key=key), self.assertRaises(ValueError):
-                functional_receipt(second,self.apoio,"sha","run","1")
+                functional_receipt(second,self.apoio,"sha","run","1",self.directed)
 
 
 class ProgressiveOriginTests(unittest.TestCase):

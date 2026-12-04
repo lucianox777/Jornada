@@ -116,6 +116,11 @@ class IncrementalRankTests(unittest.TestCase):
                     if number == 2:
                         result.update(functional)
                         (folder/"apoio-tipo.json").write_text(json.dumps(apoio))
+                        from incremental_directed_fact import receipt as directed_receipt
+                        directed = directed_receipt("sha","run","1",11)
+                        if change == "missingClass":
+                            directed["unattributed"] = 0
+                        (folder/"directed-fact.json").write_text(json.dumps(directed))
                     (folder / "cuts.json").write_text(json.dumps(result))
                 with patch.dict(os.environ, RUNNER_TEMP=directory, GITHUB_RUN_ID="run", GITHUB_RUN_ATTEMPT="1", GITHUB_SHA="sha",
                                 JORNADA_RANK_DIAGNOSTIC="false",
@@ -123,7 +128,7 @@ class IncrementalRankTests(unittest.TestCase):
                     if change == "exactTie":
                         compare_receipt(root)
                     elif change in ("missingClass", "roundFailure"):
-                        reason = ("FACT_ATTRIBUTION_CLASSES_MISSING" if change == "missingClass"
+                        reason = ("DIRECTED_FUNCTIONAL_PROOF_REQUIRED" if change == "missingClass"
                                   else "INCREMENTAL_FUNCTIONAL_PROOF_INCOMPLETE")
                         with self.assertRaisesRegex(ValueError,reason):
                             compare_receipt(root)
