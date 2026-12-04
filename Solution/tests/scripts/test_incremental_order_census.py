@@ -46,8 +46,10 @@ class IncrementalOrdersTests(unittest.TestCase):
         from unittest.mock import patch
         from e2e_http_cohort import INPUT_FINGERPRINT, VERSION_DIGEST, WINNER
 
+        import incremental_p3_baseline as p3
+        reference = p3.load_reference()
         consolidate=runpy.run_path(str(Path(__file__).resolve().parents[2]/"scripts/v9-incremental-orders.py"))["consolidate"]
-        for fault in ("none","partial","zip","metrics","duplicate-attempt","parity"):
+        for fault in ("none","partial","zip","metrics","duplicate-attempt","parity","serving"):
             with self.subTest(fault=fault), TemporaryDirectory() as tmp:
                 root=Path(tmp)
                 env=dict(RUNNER_TEMP=tmp,GITHUB_SHA="f"*40,GITHUB_RUN_ID="1",GITHUB_RUN_ATTEMPT="1")
@@ -64,10 +66,15 @@ class IncrementalOrdersTests(unittest.TestCase):
                             package=dict(wave=wave,manager=gestor,zipSha256=sha)
                             packages.append(package)
                             cost=dict(samples=2,elapsedMs=3,rssBytes=4,diskBytes=5)
-                            q=dict(people=10000,versions=23204,tp=8,fp=1,fn=2,predictedPairs=9,truePairs=10,
-                                   fusedGold=1, fusedBases=2, splitBases=1,resolved=1000)
+                            ref = reference[order,ordinal]
+                            q = dict(ref["pair"], fusedGold=1, fusedBases=2, splitBases=1)
                             cut=dict(**package,ordinal=ordinal,quality=q,http=cost,processor=cost,linkage=cost)
-                            cut["individual"]=dict(historicalPairParity=False)
+                            component = dict(ref["sha256"], fusedBases="a"*64)
+                            proof = dict(confirmationDifferences=0, precedenceDifferences=0, publicationDifferences=0,
+                                         originsWithConfirmation=q["people"], propagatedObservations=0)
+                            cut["individual"]=dict(historicalPairParity=False, componentSha256=component, publicationProof=proof,
+                                                   source=ref["source"], bound=ref["bound"], falseNegativeCauses=ref["fn"])
+                            cut["p3Comparison"] = p3.compare_cut(ref,cut)
                             traces = [dict(base=key, versions=1, protected=0, references=1, fused=True,
                                            reasons={}, retrieval={}, intervals={}, mechanisms={}, scores={})
                                       for key in ("private1","private2")]
@@ -84,10 +91,14 @@ class IncrementalOrdersTests(unittest.TestCase):
                                   enumerate(sorted(packages,key=lambda p:(p["wave"],p["manager"])))])
                     if fault=="parity" and order=="C":
                         plan["corpusParity"]["receiptSha256"]="d"*64
-                    (folder/"order.json").write_text(json.dumps(dict(plan=plan,cuts=cuts)))
+                    serving = dict(sample=dict(status="PASS",cpfResolveMatchesSql=True,associatedPersonRoutes=3),
+                                   metrics=dict(rows=4,samples=1,elapsedMs=1,rssBytes=1,diskBytes=1))
+                    if fault=="serving" and order=="B":
+                        serving["sample"]["cpfResolveMatchesSql"]=False
+                    (folder/"order.json").write_text(json.dumps(dict(plan=plan,cuts=cuts,serving=serving)))
                     (folder/"affected-private.json").write_text(json.dumps([dict(fused=["private1","private2"],split=["private1"])]*8))
                 with patch.dict(os.environ,env):
-                    if fault in ("zip","metrics","duplicate-attempt","parity"):
+                    if fault in ("zip","metrics","duplicate-attempt","parity","serving"):
                         with self.assertRaises(ValueError):consolidate(root)
                     else:
                         consolidate(root)
@@ -98,6 +109,8 @@ class IncrementalOrdersTests(unittest.TestCase):
                         if fault=="none":
                             self.assertEqual(len(receipt["comparisons"]),6)
                             self.assertFalse(receipt["historicalPairParity"])
+                            self.assertTrue(receipt["requiresCausalComparison"])
+                            self.assertTrue(receipt["sourceFdrWithinLimit"])
                             self.assertEqual(len(receipt["fusionContrast"]),24)
                         else:
                             self.assertEqual(len(receipt["rounds"][2]["cuts"]),2)

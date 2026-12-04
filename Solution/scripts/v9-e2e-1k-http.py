@@ -298,6 +298,13 @@ def api(root, *, cohort=False):
     else:
         oracle = get_json(root / "identity-receipt.json")
         require(oracle["status"] == "PASS", "IDENTITY_ORACLE_REQUIRED")
+    proof = public_identity_sample(root, rows)
+    with (root / "api-receipt.json").open("x", encoding="utf-8") as output:
+        json.dump(proof, output)
+    print("V9_E2E_API_SAMPLE_PASS_NOT_INTEGRAL")
+
+
+def public_identity_sample(root, rows):
     keys = credentials()
     # At least one actually published association without CPF and the
     # matching deterministic CPF reference. Use only SQL-census output.
@@ -329,11 +336,10 @@ def api(root, *, cohort=False):
     for suffix in ("", "/registros", "/beneficios-concedidos"):
         status, result = http(ROUTES + "/pessoas/" + destination + suffix, manager, keys[manager])
         require(status == 200 and result is not None, "API_PERSON_QUERY_FAILED")
-    with (root / "api-receipt.json").open("x", encoding="utf-8") as output:
-        json.dump({"schema": "V9_E2E_1K_API_SAMPLE_V1", "status": "PASS",
-                   "cpfResolveMatchesSql": True, "associatedPersonRoutes": 3,
-                   "scope": "IDENTITY_AND_PERSON_API_SAMPLE_NO_FACTUAL_PAYLOAD_CERTIFICATION"}, output)
-    print("V9_E2E_API_SAMPLE_PASS_NOT_INTEGRAL")
+    return {"schema":"V9_E2E_1K_API_SAMPLE_V1", "status":"PASS",
+            "cpfResolveMatchesSql":True, "associatedPersonRoutes":3,
+            "scope":"IDENTITY_AND_PERSON_API_SAMPLE_NO_FACTUAL_PAYLOAD_CERTIFICATION"}
+
 
 
 def main():

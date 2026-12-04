@@ -83,6 +83,8 @@ class IncrementalRankTests(unittest.TestCase):
         for change in ("exactTie", "publishedLink", "partition", "distinctScores"):
             with self.subTest(change=change), TemporaryDirectory() as directory:
                 root = Path(directory)
+                from test_incremental_factual_apis import complete_factual_round
+                functional, apoio = complete_factual_round()
                 for number in (1, 2):
                     folder = root / f"round-{number}"
                     folder.mkdir()
@@ -105,9 +107,14 @@ class IncrementalRankTests(unittest.TestCase):
                         with gzip.open(folder / f"private-cut-{ordinal}.json.gz", "wt") as stream:
                             ids = [(i, rank.source(row)) for i, row in enumerate(rows["versions"], 1)]
                             json.dump(dict(run=run, delivery=delivery, ids=ids, rows=rows), stream)
-                        cuts.append(dict(ordinal=ordinal, wave=1, manager="G", zipSha256="zip", sourcesSha256="set", state=number))
-                    (folder / "cuts.json").write_text(json.dumps(dict(attempt=number, cuts=cuts, plan={})))
-                with patch.dict(os.environ, RUNNER_TEMP=directory, GITHUB_RUN_ID="1", GITHUB_RUN_ATTEMPT="1",
+                        cuts.append(dict(ordinal=ordinal, wave=1, manager="G", zipSha256="zip", sourcesSha256="set", state=number, publicationProof=dict(publicationDifferences=0,
+                            confirmationDifferences=0, precedenceDifferences=0, originsWithConfirmation=1, propagatedObservations=0)))
+                    result = dict(attempt=number, cuts=cuts, plan=functional["plan"])
+                    if number == 2:
+                        result.update(functional)
+                        (folder/"apoio-tipo.json").write_text(json.dumps(apoio))
+                    (folder / "cuts.json").write_text(json.dumps(result))
+                with patch.dict(os.environ, RUNNER_TEMP=directory, GITHUB_RUN_ID="run", GITHUB_RUN_ATTEMPT="1", GITHUB_SHA="sha",
                                 JORNADA_RANK_DIAGNOSTIC="false"):
                     if change == "exactTie":
                         compare_receipt(root)

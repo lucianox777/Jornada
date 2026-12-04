@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import time
 import urllib.error
@@ -89,6 +90,13 @@ def prove(directory, keyfile):
             require(time.monotonic() + delay < deadline, "PROCESSOR")
             time.sleep(delay)
             delay = min(10, delay * 2)
+        if os.environ.get("JORNADA_APOIO_INCREMENTAL_PROOF") == "true":
+            require(os.environ.get("INCREMENTAL_ROUND") == "2" and os.environ.get("GITHUB_REF_PROTECTED") == "true"
+                    and os.environ.get("GITHUB_REF") == "refs/heads/master", "INCREMENTAL_ADMISSION")
+            runner = ROOT / "src/Jornada.Linkage.Runner/bin/Release/net10.0/Jornada.Linkage.Runner.dll"
+            with (directory / (code + "-drain.log")).open("xb") as log:
+                subprocess.run(["dotnet", runner, "--v9-dev-incremental-queue", "drain"], cwd=ROOT, check=True,
+                               stdout=log, stderr=subprocess.STDOUT, timeout=900)
         status, body = get(RESULT + package.name, keys[code])
         require(status == 200, "RESULTADO")
         result = json.loads(body)

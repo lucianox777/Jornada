@@ -7,6 +7,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -60,6 +61,17 @@ TABLES = {
 }
 
 
+def publication_proof(rows):
+    proofs = rows.pop("p3Proof")
+    require(len(proofs) == 1, "P3_PROOF_CARDINALITY")
+    proof = proofs[0]
+    require(all(type(proof.get(k)) is int and proof[k] == 0 for k in
+                ("publicationDifferences", "confirmationDifferences", "precedenceDifferences")), "P3_PUBLICATION")
+    require(proof["originsWithConfirmation"] == len(rows["origins"]) and proof["originsWithConfirmation"] > 0 and
+            0 <= proof["propagatedObservations"] <= len(rows["versions"]), "P3_PROOF_COVERAGE")
+    return proof
+
+
 def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
@@ -68,10 +80,10 @@ def current_links_sql():
     return Path(__file__).with_name("incremental-current-links.sql").read_text(encoding="utf-8")
 
 
-def snapshot(attempt, *, diagnostic=False, order_census=False, individual=False):
+def snapshot(attempt, *, diagnostic=False, order_census=False, individual=False, p3_proof=False):
     # sqlcmd must neither truncate nor wrap an individual JSON row.
     queries = ["SET NOCOUNT ON;"]
-    if order_census:
+    if order_census or p3_proof:
         queries.append(current_links_sql())
     for name, (columns, source) in TABLES.items():
         if order_census and not individual and name == "index":
@@ -85,7 +97,9 @@ def snapshot(attempt, *, diagnostic=False, order_census=False, individual=False)
         if (diagnostic or individual) and name == "gold":
             columns += ",g.cpf,g.status_cpf,g.nome_completo,g.nome_mae,g.data_nascimento,g.fontes_distintas,g.estado_concordancia,g.completude_nucleo"
         queries.append(f"SELECT (SELECT '{name}' AS dataset,{columns} FOR JSON PATH,INCLUDE_NULL_VALUES,WITHOUT_ARRAY_WRAPPER) FROM {source};")
-    if order_census:
+    if p3_proof:
+        queries.append(Path(__file__).with_name("incremental-p3-publication.sql").read_text())
+    if order_census or p3_proof:
         queries.append("COMMIT;")
     container = f"v9-probe-sql-{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}"
     result = subprocess.run(["docker","exec","-i",container,"sh","-c",
@@ -93,6 +107,8 @@ def snapshot(attempt, *, diagnostic=False, order_census=False, individual=False)
         "sh", "JornadaV9Dev_"+attempt.hex], input="\n".join(queries), capture_output=True, text=True, timeout=120)
     http.check_sql_result(result, "INCREMENTAL_SQL_SNAPSHOT_FAILED")
     rows = {name: [] for name in TABLES}
+    if p3_proof:
+        rows["p3Proof"] = []
     for line in result.stdout.splitlines():
         if line.strip():
             row = json.loads(line)
@@ -231,9 +247,19 @@ def measure(root):
     cuts = []
     started = time.monotonic()
     truth_versions = []
+    functional = number == 2 and os.environ.get("JORNADA_RANK_DIAGNOSTIC") != "true"
+    if functional:
+        import incremental_factual_apis as factual
+        first_states = {}
+        admitted_origins = set()
+        progressive = factual.peer("v9-e2e-1k-progressive-states.py")["measure"]
+
     def published(ordinal, wave, item, observed):
         manager = item["manager"]
         require((wave,manager,item["zipSha256"])==order[ordinal-1],"INCREMENTAL_ORDINAL")
+        if functional:
+            admitted_origins.update((manager,opaque) for opaque in sources[wave,manager])
+            progressive(fixture,"before",api_url=http.API,first_states=first_states,admitted=admitted_origins)
         with (dest/f"drain-{ordinal}.log").open("xb") as log:
             cmd = ["dotnet", "tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll",
                    item["deliveryId"], str(ordinal)]
@@ -241,7 +267,10 @@ def measure(root):
         require(result.returncode==0,"INCREMENTAL_DRAIN_FAILED")
         require(http.sql_scalar(receipt_query(ordinal, item["deliveryId"], item["zipSha256"], plan["winner"]), attempt)
                 == "1", "INCREMENTAL_RECEIPT_FAILED")
-        rows = snapshot(attempt, diagnostic=True)
+        if functional and ordinal == 8:
+            progressive(fixture,"after",api_url=http.API,first_states=first_states)
+        rows = snapshot(attempt, diagnostic=True, p3_proof=True)
+        proof = publication_proof(rows)
         import incremental_rank_diagnostic as rank
         observation_ids = [(r.pop("probeId"), rank.source(r)) for r in rows["versions"]]
         truth_versions.extend((ordinal,manager,opaque) for opaque in sources[wave,manager])
@@ -260,11 +289,18 @@ def measure(root):
                 for field in fields:
                     del row[field]
         cuts.append({"ordinal":ordinal,"wave":wave,"manager":manager,"zipSha256":item["zipSha256"],
-                     "sourcesSha256":item["sourceSetSha256Utf16le"],"state":canonical(rows),
+                     "sourcesSha256":item["sourceSetSha256Utf16le"],"state":canonical(rows),"publicationProof":proof,
                      "elapsedSeconds":round(time.monotonic()-started,3)})
     http.ingest(fixture,attempt,after_delivery=published,manager_order=sorted(http.MANAGERS),receipt_dir=dest)
     require(len(cuts)==8, "INCREMENTAL_CUT_COUNT")
-    write(dest/"cuts.json",{"attempt":str(attempt),"plan":plan,"cuts":cuts})
+    result = {"attempt":str(attempt),"plan":plan,"cuts":cuts}
+    if functional:
+        from incremental_factual_apis import verify
+        with gzip.open(dest/"private-cut-8.json.gz","rt",encoding="utf-8") as stream:
+            rows = json.load(stream)["rows"]
+        result["factualApis"] = verify(fixture,dest,attempt,http,rows)
+        result["progressiveStates"] = http.get_json(fixture/"progressive-state-receipt.json")
+    write(dest/"cuts.json",result)
 
 
 def compare(root):
@@ -273,7 +309,7 @@ def compare(root):
             and a["plan"]==b["plan"],"INCREMENTAL_ROUNDS")
     differences = []
     for first, second in zip(a["cuts"],b["cuts"]):
-        for field in ("ordinal","wave","manager","zipSha256","sourcesSha256","state"):
+        for field in ("ordinal","wave","manager","zipSha256","sourcesSha256","state","publicationProof"):
             if first[field]!=second[field]:
                 differences.append({"ordinal":first["ordinal"],"field":field})
     import incremental_rank_diagnostic as rank
@@ -307,6 +343,9 @@ def compare(root):
         comparisons.append(rank.compare_cut(*tables, ordinal))
     receipt.update(diagnosticComplete=True, diagnosticCuts=comparisons)
     if not diagnostic_only:
+        from incremental_factual_apis import functional_receipt
+        receipt["functional1k"] = functional_receipt(b,http.get_json(root/"round-2"/"apoio-tipo.json"),
+                                                     os.environ["GITHUB_SHA"],receipt["run"],receipt["attempt"])
         divergent = [cut["cut"] for cut in comparisons if not cut["equivalent"]]
         receipt.update(acceptanceEvaluated=True, reproducible=not divergent, divergentCuts=divergent)
     write(report_path, receipt)
@@ -315,4 +354,11 @@ def compare(root):
 
 
 if __name__ == "__main__":
-    {"measure":measure,"compare":compare}[sys.argv[1]](Path(os.environ["JORNADA_V9_E2E_PRIVATE_ROOT"]))
+    try:
+        {"measure":measure,"compare":compare}[sys.argv[1]](Path(os.environ["JORNADA_V9_E2E_PRIVATE_ROOT"]))
+    except (OSError, ValueError, TypeError, KeyError, IndexError, StopIteration, subprocess.SubprocessError) as error:
+        # SQL keys and HTTP error bodies can carry private observation values.
+        reason = str(error) if type(error) is ValueError else ""
+        if not re.fullmatch(r"[A-Z][A-Z_0-9]{2,90}(?: exit=-?[0-9]+(?: msg=[0-9]+ level=[0-9]+ state=[0-9]+)?)?", reason):
+            reason = "INCREMENTAL_PRIVATE_STEP_FAILED"
+        raise SystemExit(reason) from None

@@ -28,11 +28,15 @@ def truth_origins(root):
     return origins
 
 
-def measure(root, cut):
+def measure(root, cut, *, api_url=None, first_states=None, admitted=None):
     attempt = uuid.UUID(os.environ["JORNADA_V9_DEV_ATTEMPT"])
     require(cut in ("before", "after") and os.environ.get("GITHUB_ACTIONS") == "true"
             and os.environ.get("JORNADA_E2E_V9_DEV_FULL") == "true"
             and os.environ.get("JORNADA_RUNTIME_MODE") == "DEV", "STATE_ADMISSION")
+    if api_url is not None:
+        require(api_url == os.environ["ASPNETCORE_URLS"] == "http://127.0.0.1:5090" and
+                os.environ.get("INCREMENTAL_ROUND") == "2", "STATE_INCREMENTAL_LISTENER")
+        HTTP["http"].__globals__["API"] = api_url
     query = """SELECT CONCAT(p.gestor_codigo,'|',p.codigo_pessoa_origem,'|',p.initial_uuid,'|',
         p.canonical_uuid,'|',p.estado,'|',p.versao,'|',g.estado_identidade,'|',v.estado_identidade)
         FROM serving.v_identidade_origem_progressiva p
@@ -50,11 +54,14 @@ def measure(root, cut):
         initial = str(uuid.UUID(initial))
         person = str(uuid.UUID(canonical)) if canonical else initial
         states[key] = [initial, int(version), person, state]
-        require(documents[manager].setdefault(person, state) == state, "STATE_UUID_CONFLICT")
+        if cut == "after" or first_states is None or key not in first_states:
+            require(documents[manager].setdefault(person, state) == state, "STATE_UUID_CONFLICT")
         counts[state] += 1
-    require(set(states) == truth_origins(root), "STATE_ORIGIN_CENSUS")
+    expected_origins = admitted if cut == "before" and first_states is not None else truth_origins(root)
+    require(set(states) == expected_origins, "STATE_ORIGIN_CENSUS")
     required = {"PROVISORIA", "REFERENCIA"} if cut == "before" else {"INDEFINIDA", "REFERENCIA"}
-    require(required <= set(counts), "STATE_CUT_COVERAGE")
+    if first_states is None or cut == "after":
+        require(required <= set(counts), "STATE_CUT_COVERAGE")
     credentials = HTTP["credentials"]()
     for manager, expected in sorted(documents.items()):
         people = sorted(expected)
@@ -66,11 +73,17 @@ def measure(root, cut):
             actual = {str(uuid.UUID(row["pessoaUuid"])): row["metadados"]["estadoIdentidade"] for row in rows}
             require(actual == {pid: expected[pid] for pid in batch}, "STATE_HTTP_PROJECTION")
     snapshot = root / "progressive-before-private.json"
+    if cut == "before" and first_states is not None:
+        for key, value in states.items():
+            first_states.setdefault(key, value)
+        return
     if cut == "before":
         with snapshot.open("x") as out:
             json.dump([[*key, *value] for key, value in sorted(states.items())], out)
         return
-    before = {(manager, opaque): prev for manager, opaque, *prev in HTTP["get_json"](snapshot)}
+    before = first_states if first_states is not None else {
+        (manager, opaque): prev for manager, opaque, *prev in HTTP["get_json"](snapshot)}
+    require({"PROVISORIA","REFERENCIA"} <= {row[3] for row in before.values()}, "STATE_INITIAL_COVERAGE")
     require(before.keys() == states.keys(), "STATE_CUT_ORIGINS_CHANGED")
     transitions = Counter()
     for key, (initial, version, person, state) in states.items():
@@ -86,7 +99,7 @@ def measure(root, cut):
     with (root / "progressive-state-receipt.json").open("x") as out:
         json.dump({"schema": "V9_DEV_1K_PROGRESSIVE_STATES", "before": dict(Counter(x[3] for x in before.values())),
                    "after": dict(counts), "transitions": dict(transitions), "origins": len(states), "managers": len(documents),
-                   "sha": os.environ["JORNADA_E2E_EXACT_SHA"], "githubRun": os.environ["GITHUB_RUN_ID"],
+                   "sha": os.environ["GITHUB_SHA"] if api_url else os.environ["JORNADA_E2E_EXACT_SHA"], "githubRun": os.environ["GITHUB_RUN_ID"],
                    "attempt": os.environ["GITHUB_RUN_ATTEMPT"]}, out)
 
 
