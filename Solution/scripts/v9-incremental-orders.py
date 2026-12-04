@@ -57,6 +57,8 @@ def measure(root, order, diagnostic=None):
     http.API = f"http://127.0.0.1:{5088+number}"
     require(os.environ["ASPNETCORE_URLS"] == http.API and os.environ["INCREMENTAL_ROUND"]==str(number), "LISTENER")
     oracle = read_truth(fixture)
+    final_projection = {}
+    admitted_files = {}
     packages = {(p["wave"],p["manager"]):p for p in pre["deliveries"]}
     order_by_wave = ORDERS[order]
     sequence = [(w,g) for w in (1,2) for g in order_by_wave[w-1]]
@@ -137,6 +139,7 @@ def measure(root, order, diagnostic=None):
             witness=json.load(stream)
         require(uuid.UUID(witness["run"])==uuid.UUID(sql_run) and uuid.UUID(witness["delivery"])==uuid.UUID(item["deliveryId"]) and witness["cut"]==ordinal,"SCORE_RUN")
         def key(row):return (row["gestor"],row["origem"],row["versao"])
+        admitted_files[ordinal] = item["fileName"]
         by_key={key(r):r for r in rows["versions"]}
         keys_by_id={r["probeId"]:key(r) for r in rows["versions"]}
         admissions={k:r["ordinal"] for k,r in by_key.items()}
@@ -210,6 +213,16 @@ def measure(root, order, diagnostic=None):
             stable = {k:(k[0], bases[k], source_key(k)[2]) for k in by_key}
             require(len(set(stable.values())) == len(by_key), "ORACLE_VERSION_KEYS")
             latest_decision.update(decisions)
+            if ordinal == 8:
+                public_rows = [
+                    dict(manager=k[0], opaque=k[1], package=admitted_files[r["ordinal"]], hasCpf=r["hasCpf"],
+                         currentStatus=r["estado"], currentUuid=str(uuid.UUID(destinations[k])) if destinations[k] else None,
+                         runResult=latest_decision.get(k, {}).get("resultado_publicacao"))
+                    for k, r in by_key.items()
+                ]
+                with ResourceWindow(folder) as serving:
+                    sample = http.public_identity_sample(fixture,public_rows)
+                final_projection.update(sample=sample, metrics=serving.receipt(4))
             source, groups, misses, truth_members = baseline.published_sources(
                 bases, by_key, destinations, latest_decision, protected, population, identity["source_fdr_groups"])
             evidence = baseline.evaluation_witness(bases, keys_by_id, witness, before, decisions, truth_members)
@@ -242,7 +255,7 @@ def measure(root, order, diagnostic=None):
     http.ingest(fixture,attempt,10000,cohort=True,manager_order={i:order_by_wave[i-1] for i in (1,2)},after_delivery=published,receipt_dir=folder,diagnostic=diagnostic)
     require(len(cuts)==8 and cuts[-1]["quality"]["people"]==10000 and cuts[-1]["quality"]["versions"]==23204,"FINAL_CENSUS")
     emit(folder/"affected-private.json",affected)
-    result = dict(plan=plan, cuts=cuts)
+    result = dict(plan=plan, cuts=cuts, serving=final_projection)
     emit(folder/"order.json", result)
     emit(Path(os.environ["RUNNER_TEMP"]) / f"v9-incremental-order-{order}.json",
          dict(schema="V9_DEV_INCREMENTAL_10K_ORDER_P3_V1", run=os.environ["GITHUB_RUN_ID"],
@@ -279,6 +292,12 @@ def consolidate(root):
     for round_, changed in zip(rounds, impacts):
         plan, cuts = round_["plan"], round_["cuts"]
         require((plan["corpus"],plan["truth"],plan["winner"])==(INPUT_FINGERPRINT,VERSION_DIGEST,WINNER), "SCIENTIFIC_PINS")
+        serving = round_.get("serving", {})
+        sample, cost = serving.get("sample", {}), serving.get("metrics", {})
+        require(sample.get("status") == "PASS" and sample.get("cpfResolveMatchesSql") is True
+                and sample.get("associatedPersonRoutes") == 3 and cost.get("rows") == 4
+                and all(type(cost.get(field)) is int and cost[field] > 0 for field in
+                        ("samples","elapsedMs","rssBytes","diskBytes")), "COHORT_SERVING_SAMPLE")
         require(len(cuts)==len(changed)==len(plan["packages"])==8, "COMPLETE_CUTS")
         require(cuts[-1]["quality"]["people"]==10000 and cuts[-1]["quality"]["versions"]==23204, "FINAL_COVERAGE")
         expected=[(wave,g) for wave in (1,2) for g in ORDERS[plan["order"]][wave-1]]

@@ -49,7 +49,7 @@ class IncrementalOrdersTests(unittest.TestCase):
         import incremental_p3_baseline as p3
         reference = p3.load_reference()
         consolidate=runpy.run_path(str(Path(__file__).resolve().parents[2]/"scripts/v9-incremental-orders.py"))["consolidate"]
-        for fault in ("none","partial","zip","metrics","duplicate-attempt","parity"):
+        for fault in ("none","partial","zip","metrics","duplicate-attempt","parity","serving"):
             with self.subTest(fault=fault), TemporaryDirectory() as tmp:
                 root=Path(tmp)
                 env=dict(RUNNER_TEMP=tmp,GITHUB_SHA="f"*40,GITHUB_RUN_ID="1",GITHUB_RUN_ATTEMPT="1")
@@ -91,10 +91,14 @@ class IncrementalOrdersTests(unittest.TestCase):
                                   enumerate(sorted(packages,key=lambda p:(p["wave"],p["manager"])))])
                     if fault=="parity" and order=="C":
                         plan["corpusParity"]["receiptSha256"]="d"*64
-                    (folder/"order.json").write_text(json.dumps(dict(plan=plan,cuts=cuts)))
+                    serving = dict(sample=dict(status="PASS",cpfResolveMatchesSql=True,associatedPersonRoutes=3),
+                                   metrics=dict(rows=4,samples=1,elapsedMs=1,rssBytes=1,diskBytes=1))
+                    if fault=="serving" and order=="B":
+                        serving["sample"]["cpfResolveMatchesSql"]=False
+                    (folder/"order.json").write_text(json.dumps(dict(plan=plan,cuts=cuts,serving=serving)))
                     (folder/"affected-private.json").write_text(json.dumps([dict(fused=["private1","private2"],split=["private1"])]*8))
                 with patch.dict(os.environ,env):
-                    if fault in ("zip","metrics","duplicate-attempt","parity"):
+                    if fault in ("zip","metrics","duplicate-attempt","parity","serving"):
                         with self.assertRaises(ValueError):consolidate(root)
                     else:
                         consolidate(root)

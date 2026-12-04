@@ -7,6 +7,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -350,4 +351,11 @@ def compare(root):
 
 
 if __name__ == "__main__":
-    {"measure":measure,"compare":compare}[sys.argv[1]](Path(os.environ["JORNADA_V9_E2E_PRIVATE_ROOT"]))
+    try:
+        {"measure":measure,"compare":compare}[sys.argv[1]](Path(os.environ["JORNADA_V9_E2E_PRIVATE_ROOT"]))
+    except (OSError, ValueError, TypeError, KeyError, IndexError, StopIteration, subprocess.SubprocessError) as error:
+        # SQL keys and HTTP error bodies can carry private observation values.
+        reason = str(error) if type(error) is ValueError else ""
+        if not re.fullmatch(r"[A-Z][A-Z_0-9]{2,90}(?: exit=-?[0-9]+(?: msg=[0-9]+ level=[0-9]+ state=[0-9]+)?)?", reason):
+            reason = "INCREMENTAL_PRIVATE_STEP_FAILED"
+        raise SystemExit(reason) from None
