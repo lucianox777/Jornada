@@ -43,3 +43,49 @@ class FunctionalReceiptTests(unittest.TestCase):
             second["factualApis"]["checks"]["system-api"][key] = value
             with self.subTest(key=key), self.assertRaises(ValueError):
                 functional_receipt(second,self.apoio,"sha","run","1")
+
+
+class ProgressiveOriginTests(unittest.TestCase):
+    def test_initial_state_survives_wave_two_and_missing_or_changed_reference_fails(self):
+        import json
+        import os
+        import runpy
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        import uuid
+
+        measure = runpy.run_path(str(Path(__file__).resolve().parents[2] / "scripts" /
+                                     "v9-e2e-1k-progressive-states.py"))["measure"]
+        protected, pending = (str(uuid.uuid4()) for _ in range(2))
+        origins = {("A","a"),("B","b")}
+        states = {"A":("a",protected,protected,"REFERENCIA",1)}
+        def sql(query, attempt):
+            return ["|".join([manager,opaque,initial,canonical,state,str(version),state,state])
+                    for manager,(opaque,initial,canonical,state,version) in states.items()]
+        def fetch(route,manager,key,body,headers):
+            ids = json.loads(body)["pessoaUuids"]
+            return 200,[dict(pessoaUuid=who,metadados=dict(estadoIdentidade=states[manager][3])) for who in ids]
+        fake = {"sql_rows":sql,"MANAGERS":{"A","B"},"credentials":lambda:dict(A="a",B="b"),"http":fetch}
+        env = dict(GITHUB_ACTIONS="true",JORNADA_E2E_V9_DEV_FULL="true",JORNADA_RUNTIME_MODE="DEV",
+                   INCREMENTAL_ROUND="2",ASPNETCORE_URLS="http://127.0.0.1:5090",GITHUB_SHA="sha",
+                   GITHUB_RUN_ID="1",GITHUB_RUN_ATTEMPT="1",JORNADA_V9_DEV_ATTEMPT=str(uuid.uuid4()))
+        with TemporaryDirectory() as tmp, patch.dict(os.environ, env), patch.dict(
+                measure.__globals__, {"HTTP":fake, "truth_origins":lambda root:origins}):
+            root = Path(tmp)
+            first = {}
+            args = dict(api_url=env["ASPNETCORE_URLS"],first_states=first)
+            with self.assertRaisesRegex(ValueError, "STATE_ORIGIN_CENSUS"):
+                measure(root,"before",admitted=origins,**args)
+            measure(root,"before",admitted={("A","a")},**args)
+            states["B"] = ("b",pending,"","PROVISORIA",1)
+            measure(root,"before",admitted=origins,**args)
+            states["B"] = ("b",pending,"","INDEFINIDA",2)
+            measure(root,"before",admitted=origins,**args)
+            self.assertEqual(first["B","b"][3],"PROVISORIA")
+            states["A"] = ("a",protected,str(uuid.uuid4()),"REFERENCIA",2)
+            with self.assertRaisesRegex(ValueError, "STATE_REFERENCE_CHANGED"):
+                measure(root,"after",**args)
+            states["A"] = ("a",protected,protected,"REFERENCIA",1)
+            measure(root,"after",**args)
+            self.assertEqual(json.loads((root/"progressive-state-receipt.json").read_bytes())["transitions"],
+                             dict(REFERENCIA_REFERENCIA=1,PROVISORIA_INDEFINIDA=1))

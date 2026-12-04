@@ -28,7 +28,7 @@ def truth_origins(root):
     return origins
 
 
-def measure(root, cut, *, api_url=None):
+def measure(root, cut, *, api_url=None, first_states=None, admitted=None):
     attempt = uuid.UUID(os.environ["JORNADA_V9_DEV_ATTEMPT"])
     require(cut in ("before", "after") and os.environ.get("GITHUB_ACTIONS") == "true"
             and os.environ.get("JORNADA_E2E_V9_DEV_FULL") == "true"
@@ -54,11 +54,14 @@ def measure(root, cut, *, api_url=None):
         initial = str(uuid.UUID(initial))
         person = str(uuid.UUID(canonical)) if canonical else initial
         states[key] = [initial, int(version), person, state]
-        require(documents[manager].setdefault(person, state) == state, "STATE_UUID_CONFLICT")
+        if cut == "after" or first_states is None or key not in first_states:
+            require(documents[manager].setdefault(person, state) == state, "STATE_UUID_CONFLICT")
         counts[state] += 1
-    require(set(states) == truth_origins(root), "STATE_ORIGIN_CENSUS")
+    expected_origins = admitted if cut == "before" and first_states is not None else truth_origins(root)
+    require(set(states) == expected_origins, "STATE_ORIGIN_CENSUS")
     required = {"PROVISORIA", "REFERENCIA"} if cut == "before" else {"INDEFINIDA", "REFERENCIA"}
-    require(required <= set(counts), "STATE_CUT_COVERAGE")
+    if first_states is None or cut == "after":
+        require(required <= set(counts), "STATE_CUT_COVERAGE")
     credentials = HTTP["credentials"]()
     for manager, expected in sorted(documents.items()):
         people = sorted(expected)
@@ -70,11 +73,17 @@ def measure(root, cut, *, api_url=None):
             actual = {str(uuid.UUID(row["pessoaUuid"])): row["metadados"]["estadoIdentidade"] for row in rows}
             require(actual == {pid: expected[pid] for pid in batch}, "STATE_HTTP_PROJECTION")
     snapshot = root / "progressive-before-private.json"
+    if cut == "before" and first_states is not None:
+        for key, value in states.items():
+            first_states.setdefault(key, value)
+        return
     if cut == "before":
         with snapshot.open("x") as out:
             json.dump([[*key, *value] for key, value in sorted(states.items())], out)
         return
-    before = {(manager, opaque): prev for manager, opaque, *prev in HTTP["get_json"](snapshot)}
+    before = first_states if first_states is not None else {
+        (manager, opaque): prev for manager, opaque, *prev in HTTP["get_json"](snapshot)}
+    require({"PROVISORIA","REFERENCIA"} <= {row[3] for row in before.values()}, "STATE_INITIAL_COVERAGE")
     require(before.keys() == states.keys(), "STATE_CUT_ORIGINS_CHANGED")
     transitions = Counter()
     for key, (initial, version, person, state) in states.items():

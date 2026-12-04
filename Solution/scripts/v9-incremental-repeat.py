@@ -250,13 +250,16 @@ def measure(root):
     functional = number == 2 and os.environ.get("JORNADA_RANK_DIAGNOSTIC") != "true"
     if functional:
         import incremental_factual_apis as factual
+        first_states = {}
+        admitted_origins = set()
         progressive = factual.peer("v9-e2e-1k-progressive-states.py")["measure"]
 
     def published(ordinal, wave, item, observed):
         manager = item["manager"]
         require((wave,manager,item["zipSha256"])==order[ordinal-1],"INCREMENTAL_ORDINAL")
-        if functional and ordinal == 8:
-            progressive(fixture,"before",api_url=http.API)
+        if functional:
+            admitted_origins.update((manager,opaque) for opaque in sources[wave,manager])
+            progressive(fixture,"before",api_url=http.API,first_states=first_states,admitted=admitted_origins)
         with (dest/f"drain-{ordinal}.log").open("xb") as log:
             cmd = ["dotnet", "tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll",
                    item["deliveryId"], str(ordinal)]
@@ -265,7 +268,7 @@ def measure(root):
         require(http.sql_scalar(receipt_query(ordinal, item["deliveryId"], item["zipSha256"], plan["winner"]), attempt)
                 == "1", "INCREMENTAL_RECEIPT_FAILED")
         if functional and ordinal == 8:
-            progressive(fixture,"after",api_url=http.API)
+            progressive(fixture,"after",api_url=http.API,first_states=first_states)
         rows = snapshot(attempt, diagnostic=True, p3_proof=True)
         proof = publication_proof(rows)
         import incremental_rank_diagnostic as rank
