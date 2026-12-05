@@ -84,8 +84,11 @@ def compare_completed_cut(root, order, cut):
             trace = json.load(stream)
         require(trace["cut"] == cut and trace["order"] == order, "CAUSAL_TRACE_BINDING")
         traces.append(trace)
+    chains = []
     result = classify_rows(*traces, load_reference()[order,cut]["sha256"],
-                           candidate_reference()["orders"][order][cut-1], previous)
+                           candidate_reference()["orders"][order][cut-1], previous, private_chains=chains)
+    with gzip.open(folder / f"candidate-chains-{cut}.json.gz", "xt", compresslevel=1, encoding="utf-8") as stream:
+        json.dump(chains, stream, allow_nan=False)
     result["comparisonSeconds"] = time.monotonic()-started
     with (folder / f"proof-{cut}.json").open("x") as out:
         json.dump(dict(traces=hashes,result=result), out, allow_nan=False)

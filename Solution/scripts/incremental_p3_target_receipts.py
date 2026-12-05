@@ -16,11 +16,13 @@ REPO = "repos/lucianox777/Jornada/"
 PRIORITY = ("A", "C", "B")
 
 
-def reconcile_coverage(components, expected_names):
+def reconcile_coverage(components, expected_names, extended=False):
     require(isinstance(components, dict) and components.keys() == expected_names, "CAUSAL_COVERAGE")
     totals = dict(compared=0, compatible=0, incompatible=0, unexplained=0)
     sides = ("Removed", "Added")
     categories = ("directD4", "temporal", "gold", "index", "incompatible", "unexplained")
+    if extended:
+        categories += ("cascade",)
     short = {"removed", "added"} | {key + side for key in ("directD4", "unexplained") for side in sides}
     full = {"removed", "added"} | {key + side for key in categories for side in sides}
     for counters in components.values():
@@ -30,6 +32,8 @@ def reconcile_coverage(components, expected_names):
         require(counters.keys() == full or not any(counters.values()), "CAUSAL_COVERAGE")
         for side in sides:
             compatible = sum(counters.get(key + side, 0) for key in ("directD4", "temporal", "gold", "index"))
+            if extended:
+                compatible += counters.get("cascade" + side, 0)
             incompatible = counters.get("incompatible" + side, 0)
             unexplained = counters["unexplained" + side]
             compared = counters[side.lower()]
@@ -53,7 +57,7 @@ def verify_order(order, sha, run, attempt, members, history, pins):
     require(set(members) == {*filenames, result_name}, "CAUSAL_ARTIFACT_MEMBERS")
     result = members[result_name]
     expected = dict(order=order, sha=sha, run=run, attempt=attempt, acceptanceEvaluated=False)
-    require(result["schema"] == "P3_TARGET_ORDER_V1" and all(result[k] == v for k,v in expected.items()),
+    require(result["schema"] in ("P3_TARGET_ORDER_V1", "P3_TARGET_ORDER_V2") and all(result[k] == v for k,v in expected.items()),
             "CAUSAL_RECEIPT_BINDING")
     physical = result["result"]
     proof = physical["pairedCausality"]
@@ -90,13 +94,17 @@ def verify_order(order, sha, run, attempt, members, history, pins):
                 and current["p3Comparison"]["sourceFdrWithinLimit"] is True, "CAUSAL_SOURCE_FDR")
         for field in ("quality","individual","pending","p3Comparison","protectedVerified","newVersions"):
             require(current[field] == prior[field], "CAUSAL_MEASURED_EQUIVALENCE")
-        totals = reconcile_coverage(detail["components"], pins["orders"][order][i-1].keys())
+        totals = reconcile_coverage(detail["components"], pins["orders"][order][i-1].keys(), result["schema"] == "P3_TARGET_ORDER_V2")
         check_summary(detail["coverage"], totals)
         cut_totals = dict(cut=i, **totals)
         check_summary(count, cut_totals)
         check_summary(members[filenames[-1]]["cuts"][i-1], cut_totals)
-    require(all(c["unexplained"] == c["incompatible"] == 0 for c in proof["coverage"]),
-            "CAUSAL_INCOMPLETE")
+    if result["schema"] == "P3_TARGET_ORDER_V2":
+        from incremental_p3_retrieval import order_disposition
+        order_disposition(proof["coverage"], proof["cuts"], physical["cuts"])
+    else:
+        require(all(c["unexplained"] == c["incompatible"] == 0 for c in proof["coverage"]),
+                "CAUSAL_INCOMPLETE")
     return physical
 
 
@@ -147,9 +155,17 @@ def main(sha, registrations):
         art = items[0]
         result = verify_order(order,sha,run,attempt,archive(art["id"],art["digest"]),prior[order],pins)
         receipts.append(dict(order=order,run=run,attempt=attempt,artifactId=art["id"],digest=art["digest"],
-                             counts=result["pairedCausality"]["coverage"]))
+                             counts=result["pairedCausality"]["coverage"],
+                             finalPartitionsAndPairs=("identityPartitions" not in result["cuts"][-1]["p3Comparison"]["differentComponents"]
+                                 and all(v == 0 for v in result["cuts"][-1]["p3Comparison"]["pairDifferences"].values())),
+                             residualByCut=[{k: [v["unexplainedRemoved"], v["unexplainedAdded"]]
+                                 for k, v in cut["components"].items() if v["unexplainedRemoved"] or v["unexplainedAdded"]}
+                                 for cut in result["pairedCausality"]["cuts"]]))
     complete = len(receipts) == 3
-    return dict(schema="P3_TARGET_SERIES_V1",sha=sha,acceptanceEvaluated=False,orders=receipts,
+    residual = any(c["unexplained"] for receipt in receipts for c in receipt["counts"])
+    if residual:
+        require(all(r["finalPartitionsAndPairs"] for r in receipts), "CAUSAL_FINAL_PARTITIONS_PAIRS")
+    return dict(residualReviewRequired=residual, schema="P3_TARGET_SERIES_V1",sha=sha,acceptanceEvaluated=False,orders=receipts,
                 matchedOptimizedDigests=len(receipts)*56,complete=complete,historicalArtifact=pins["artifactId"],
                 comparisons=history["comparisons"] if complete else [],fusionContrast=history["fusionContrast"] if complete else None)
 
