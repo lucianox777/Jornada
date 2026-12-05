@@ -375,7 +375,7 @@ class IntegralDevWorkflowTests(unittest.TestCase):
     def test_only_manual_dispatch_on_a_read_only_hosted_runner(self):
         self.assertEqual(list(self.workflow["on"]), ["workflow_dispatch"])
         inputs = self.workflow["on"]["workflow_dispatch"]["inputs"]
-        self.assertEqual(set(inputs), {"expected_sha", "http_cohort_10k", "incremental_1k", "paired_2011", "incremental_rank_diagnostic", "incremental_10k_orders", "incremental_order_a_diagnostic"})
+        self.assertEqual(set(inputs), {"expected_sha", "http_cohort_10k", "incremental_1k", "paired_2011", "p3_causal", "incremental_rank_diagnostic", "incremental_10k_orders", "incremental_order_a_diagnostic"})
         self.assertEqual((inputs["incremental_rank_diagnostic"]["type"], inputs["incremental_rank_diagnostic"]["default"]), ("boolean", "false"))
         self.assertEqual((inputs["incremental_1k"]["type"], inputs["incremental_1k"]["default"]), ("boolean", "false"))
         self.assertEqual(inputs["http_cohort_10k"]["type"], "boolean")
@@ -481,6 +481,9 @@ class IntegralDevWorkflowTests(unittest.TestCase):
         self.assertFalse(admitted(JORNADA_PAIRED_2011="true"))
         self.assertTrue(admitted(JORNADA_PAIRED_2011="true", INCREMENTAL="true", ORDERS="false"))
         self.assertFalse(admitted(JORNADA_PAIRED_2011="true", INCREMENTAL="true", ORDERS="false", JORNADA_RANK_DIAGNOSTIC="true"))
+        self.assertTrue(admitted(JORNADA_P3_CAUSAL="true"))
+        self.assertFalse(admitted(JORNADA_P3_CAUSAL="true", ORDERS="false"))
+        self.assertFalse(admitted(JORNADA_P3_CAUSAL="true", JORNADA_ORDER_A_DIAGNOSTIC="true"))
         self.assertTrue(admitted(JORNADA_ORDER_A_DIAGNOSTIC="true"))
         self.assertFalse(admitted(JORNADA_ORDER_A_DIAGNOSTIC="true", ORDERS="false"))
         self.assertEqual(self.workflow["on"]["workflow_dispatch"]["inputs"]["incremental_order_a_diagnostic"]["default"], "false")
@@ -494,6 +497,33 @@ class IntegralDevWorkflowTests(unittest.TestCase):
             self.assertIn("steps.custody.outcome == 'success'", s["if"])
             self.assertEqual(s["timeout-minutes"], "98")
             self.assertEqual(s["env"]["JORNADA_E2E_HTTP_VOLUME_COUNT"], "10000")
+
+    def test_paired_diagnostic_cannot_accept_an_unexplained_scientific_result(self):
+        import json
+        import os
+        import subprocess
+        import sys
+        import tempfile
+        import textwrap
+        cleanup = next(s for s in self.steps if s.get("name") == "Descartar a cópia privada da tentativa")
+        script = textwrap.dedent(cleanup["run"].split("<<'PYTHON'\n")[1].split("\nPYTHON")[0])
+        rows = [{"pairedCausality":{"historicalReproduction":True, "acceptanceEvaluated":False,
+                                    "cuts":[{} for _ in range(8)]}} for _ in range(3)]
+        receipt = dict(schema="V9_DEV_INCREMENTAL_10K_ORDERS_P3_V1", measured=True, sourceFdrWithinLimit=True,
+                       historicalPairParity=False, requiresCausalComparison=True, acceptanceEvaluated=False, rounds=rows)
+        with tempfile.TemporaryDirectory() as tmp:
+            def evaluate(mode):
+                (Path(tmp) / "v9-incremental-orders.json").write_text(json.dumps(receipt))
+                return subprocess.run([sys.executable, "-c", script], capture_output=True, text=True,
+                                      env={**os.environ, "RUNNER_TEMP":tmp, "JORNADA_P3_CAUSAL":mode})
+            self.assertNotEqual(evaluate("false").returncode, 0)
+            diagnostic = evaluate("true")
+            self.assertEqual(diagnostic.returncode, 0, diagnostic.stderr)
+            self.assertIn("ACCEPTANCE_NOT_EVALUATED", diagnostic.stdout)
+            rows[1]["pairedCausality"]["historicalReproduction"] = False
+            self.assertNotEqual(evaluate("true").returncode, 0)
+            receipt["sourceFdrWithinLimit"] = False
+            self.assertNotEqual(evaluate("false").returncode, 0)
 
     def test_artifact_is_exact_receipt_and_physical_failure_is_not_ignored(self):
         repeat, paired, a, b, c, orders, upload = [s for s in self.steps if "upload-artifact@" in s.get("uses", "")]

@@ -1,0 +1,49 @@
+name: Medir ordem incremental e confrontar P1 quando pré-registrado
+description: Conserva o limite da ordem e as duas bases descartáveis sob a mesma custódia
+inputs:
+  incremental_round:
+    required: true
+    description: Ordinal da ordem no job
+  incremental_order:
+    required: true
+    description: Ordem A, B ou C
+runs:
+  using: composite
+  steps:
+    - name: Compilar a referência fixada antes da primeira admissão
+      if: env.JORNADA_P3_CAUSAL == 'true' && inputs.incremental_order == 'A'
+      shell: bash
+      run: bash Solution/scripts/incremental-p3-reference-build.sh "$RUNNER_TEMP/jornada-p1-reference"
+    - uses: ./.github/actions/v9-dev-full-1k
+      with:
+        incremental_round: ${{ inputs.incremental_round }}
+        incremental_order: ${{ inputs.incremental_order }}
+      env:
+        JORNADA_P3_CAUSAL_VARIANT: ${{ env.JORNADA_P3_CAUSAL == 'true' && 'P3' || '' }}
+    - name: Fixar a referência e separar os estados privados
+      if: env.JORNADA_P3_CAUSAL == 'true'
+      shell: bash
+      env:
+        ORDER: ${{ inputs.incremental_order }}
+      run: |
+        set -euo pipefail
+        python3 Solution/scripts/incremental_p3_pair_state.py reference "$ORDER"
+    - uses: ./.github/actions/v9-dev-full-1k
+      if: env.JORNADA_P3_CAUSAL == 'true'
+      with:
+        incremental_round: ${{ inputs.incremental_round }}
+        incremental_order: ${{ inputs.incremental_order }}
+      env:
+        JORNADA_P3_CAUSAL_VARIANT: P1
+    - name: Comparar individualmente e restaurar a ordem da candidata
+      if: env.JORNADA_P3_CAUSAL == 'true'
+      shell: bash
+      env:
+        ORDER: ${{ inputs.incremental_order }}
+      run: python3 Solution/scripts/incremental_p3_pair_state.py compare "$ORDER"
+    - name: Repor o estado da candidata após falha na referência
+      if: failure() && env.JORNADA_P3_CAUSAL == 'true'
+      shell: bash
+      env:
+        ORDER: ${{ inputs.incremental_order }}
+      run: python3 Solution/scripts/incremental_p3_pair_state.py recover "$ORDER"

@@ -21,7 +21,7 @@ def historical_pairs(order, ordinal, quality):
     return [quality[field] for field in ref["fields"]] == ref["orders"][order][ordinal - 1]
 
 
-def semantic_components(rows, stable, by_key, destinations, pending, fused, split, names):
+def component_rows(rows, stable, by_key, destinations, pending, fused, split, names):
     founders = defaultdict(list)
     members = defaultdict(list)
     for key, row in by_key.items():
@@ -61,9 +61,16 @@ def semantic_components(rows, stable, by_key, destinations, pending, fused, spli
     effects.extend((stable[k], r["estado"], r["metodo"], names[t] if t else None)
                    for k, r in by_key.items() for t in [r["currentUuid"]])
     require(not rows["facts"], "P1_UNEXPECTED_FACTS")
-    return dict(decisionsByOrigin=digest(decisions), identityPartitions=digest(partitions),
-                pendingVersions=digest(stable[k] for k in pending), validity=digest(temporal),
-                publishedEffects=digest(effects), fusedBases=digest(fused), splitBases=digest(split))
+    return dict(decisionsByOrigin=decisions, identityPartitions=partitions,
+                      pendingVersions=[stable[k] for k in pending], validity=temporal,
+                      publishedEffects=effects, fusedBases=sorted(fused), splitBases=sorted(split))
+
+
+def semantic_components(rows, stable, by_key, destinations, pending, fused, split, names, *, propagation_scope=None):
+    components = component_rows(rows, stable, by_key, destinations, pending, fused, split, names)
+    from incremental_p3_causal import write_trace
+    write_trace(components, rows, by_key, stable, destinations, names, propagation_scope)
+    return {k: digest(v) for k, v in components.items()}
 
 
 CAUSES = ("counterpartUnavailable", "blockingMiss", "belowThreshold", "margin", "resolutionRule",

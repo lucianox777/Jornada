@@ -131,7 +131,11 @@ internal static class IncrementalRankProbe
                     odds = Exact(s.LogOdds), posterior = Exact(s.Posterior) })
             });
         };
+#if INCREMENTAL_P1_REFERENCE
+        var runner = V9DevRunnerSetup.CreateRunner(config, sql, scorer, root.FullName);
+#else
         var runner = V9DevRunnerSetup.CreateRunner(config, sql, scorer);
+#endif
         if (diagnostics != null) runner.DevPhaseObserver = diagnostics.Phase;
         var request = new ProbabilisticLinkageRunRequest(LinkageRunType.INCREMENTAL, 9, null, null, null,
             100, 1, null, "V9_DEV_QUEUE", "PACKAGE_PROCESSED", delivery, true);
