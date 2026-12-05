@@ -118,9 +118,18 @@ def compare_inputs(old, new, decisions, evidence, publications):
                         support = supports[side][key]
                         key_changes.append([name, feature, value, supports[0].get(key), supports[1].get(key)])
                         aliases = support.get("aliasKeys", [])
-                        caused.append(gained and key not in supports[0] and not support.get("goldKeys")
-                                      and bool(aliases) and all(method == "PROPAGACAO_NA_ORIGEM"
-                                      and d4.get(tuple(obs)) == person and (tuple(obs), person) in established for obs, method in aliases))
+                        def verified_move(obs, method):
+                            observation = tuple(obs)
+                            target = d4.get(observation)
+                            if target is None or (observation, target) not in established:
+                                return False
+                            if gained:
+                                return method == "PROPAGACAO_NA_ORIGEM" and target == person
+                            moved = supports[1].get((target, feature, value), {}).get("aliasKeys", [])
+                            return (method == "LINKAGE_PROBABILISTICO" and target != person
+                                    and [obs, "PROPAGACAO_NA_ORIGEM"] in moved)
+                        caused.append(key not in supports[1-side] and not support.get("goldKeys")
+                                      and bool(aliases) and all(verified_move(obs, method) for obs, method in aliases))
                     explained_pass |= bool(caused) and all(caused)
                 reasons.append([name, explained_pass])
             # A completely new or renamed Gold identity requires separate evidence.
@@ -206,3 +215,21 @@ def cascaded_bindings(chains, groups, evidence, publications, pre, protected):
                                                 for person, (score, _) in best.items() if person != after[3]):
             proven.add(source)
     return proven
+
+
+def historical_changes(traces, previous):
+    """Track exact changed rows with multiplicity; persistence alone conveys no attribution."""
+    from collections import Counter
+    from incremental_p3_causal import row_string
+    by_side = {}
+    counters = {}
+    for key in ("decisionsByOrigin", "publishedEffects", "identityPartitions"):
+        left, right = [Counter(map(row_string, trace["components"][key])) for trace in traces]
+        for side, changes in (("removed", left-right), ("added", right-left)):
+            label = key + "." + side
+            old = Counter(previous.get(label, {}))
+            retained = old & changes
+            counters[label] = dict(carried=retained.total(), newlyChanged=(changes-retained).total(),
+                                   noLongerChanged=(old-retained).total())
+            by_side[label] = changes
+    return by_side, counters

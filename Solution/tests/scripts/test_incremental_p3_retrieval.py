@@ -85,3 +85,12 @@ class RetrievalTests(unittest.TestCase):
             with self.subTest(alter=alter):
                 summary, proven = evaluate(left,right)
                 self.assertEqual((summary["withoutIndividualProof"], proven), (1, set()))
+
+    def test_history_preserves_exact_side_and_multiplicity(self):
+        from incremental_p3_retrieval import historical_changes
+        def trace(rows):
+            return dict(components=dict(decisionsByOrigin=rows, publishedEffects=[], identityPartitions=[]))
+        prior, _ = historical_changes([trace([["a"], ["a"]]), trace([["b"]])], {})
+        _, result = historical_changes([trace([["a"]]), trace([["b"], ["b"]])], prior)
+        self.assertEqual(result["decisionsByOrigin.removed"], dict(carried=1, newlyChanged=0, noLongerChanged=1))
+        self.assertEqual(result["decisionsByOrigin.added"], dict(carried=1, newlyChanged=1, noLongerChanged=0))
