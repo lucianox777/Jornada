@@ -28,7 +28,9 @@ internal static class IncrementalLocalRehearsal
         var connection = new SqlConnectionStringBuilder(config.GetConnectionString("Jornada"));
         var database = "JornadaV9Dev_" + attempt.ToString("N");
         if (connection.DataSource != "127.0.0.1,1433" || connection.InitialCatalog != database
-            || connection.FailoverPartner.Length != 0 || connection.AttachDBFilename.Length != 0)
+            || connection.FailoverPartner.Length != 0 || connection.AttachDBFilename.Length != 0
+            || connection.TrustServerCertificate || connection.Encrypt != SqlConnectionEncryptOption.Mandatory
+            || connection.ServerCertificate != "/private/round-1/sql-server.pem")
             throw new InvalidOperationException("INCREMENTAL_LOCAL_REHEARSAL_DATABASE");
 
         const string fixture = "/private/fixture";

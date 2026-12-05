@@ -114,17 +114,30 @@ def rehearse(private):
     attempt = uuid.uuid4()
     database = "JornadaV9Dev_" + attempt.hex
     name = "jornada-rehearsal-" + attempt.hex
-    password = secrets.token_urlsafe(40) + "0!qQ"
+    credential = secrets.token_urlsafe(40) + "0!qQ"
     (private / "round-1").mkdir(mode=0o700)
     catalog = private / "catalog-first-cut.sql"
     subprocess.run([sys.executable, "scripts/v9-e2e-1k-catalog-seed.py", "--seed", "database/Jornada_Seed_Dev.sql",
                     "--output", catalog], check=True, stdout=subprocess.DEVNULL)
     require(hashlib.sha256(catalog.read_bytes()).hexdigest() == CATALOG, "CATALOG_DIGEST")
+    # Create a unique server key inside the offline SQL container. Only its public
+    # certificate is copied to the client, which pins the presented certificate.
+    start_sql = """
+        set -eu
+        umask 077
+        openssl req -newkey rsa:2048 -nodes -x509 -sha256 -days 1 -subj /CN=jornada-local-sql \
+          -addext 'subjectAltName=IP:127.0.0.1' -addext 'extendedKeyUsage=serverAuth' \
+          -addext 'keyUsage=digitalSignature,keyEncipherment' \
+          -keyout /tmp/jornada.key -out /tmp/jornada.pem >/dev/null 2>&1
+        printf '%s\\n' '[network]' 'tlscert = /tmp/jornada.pem' 'tlskey = /tmp/jornada.key' \
+          'tlsprotocols = 1.2' 'forceencryption = 1' > /var/opt/mssql/mssql.conf
+        exec /opt/mssql/bin/sqlservr
+    """
     with ExitStack() as stack:
-        sid = output("docker", "run", "-d", "--network", "none", "--name", name, "--memory", "4600m",
+        sid = output("docker", "run", "-d", "--network", "none", "--name", name, "--memory", "3072m", "--cpus", "2",
                      "--mount", f"type=bind,src={SOLUTION}/database,dst=/work/Solution/database,readonly",
-                     "-e", "ACCEPT_EULA=Y", "-e", "MSSQL_PID=Developer", "-e", "MSSQL_SA_PASSWORD", IMAGE,
-                     env={**os.environ, "MSSQL_SA_PASSWORD": password})
+                     "-e", "ACCEPT_EULA=Y", "-e", "MSSQL_PID=Developer", "-e", "MSSQL_MEMORY_LIMIT_MB=2304", "-e", "MSSQL_SA_PASSWORD", "--entrypoint", "/bin/bash", IMAGE, "-c", start_sql,
+                     env={**os.environ, "MSSQL_SA_PASSWORD": credential})
         stack.callback(output, "docker", "rm", "-fv", sid)
         require(output("docker", "inspect", "--format", "{{.HostConfig.NetworkMode}}", sid) == "none"
                 and not output("docker", "port", sid), "SQL_ISOLATION")
@@ -133,6 +146,7 @@ def rehearse(private):
                           'SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" exec /opt/mssql-tools18/bin/sqlcmd -C -b -I -l 5 -h -1 -W -S tcp:127.0.0.1,1433 -U sa -d "$1" -i /dev/stdin',
                           "sql", db, input="SET NOCOUNT ON;\n" + statement + "\n")
         wait(lambda: sql("master", "SELECT 1") == "1", 120)
+        (private / "round-1/sql-server.pem").write_text(output("docker", "exec", sid, "cat", "/tmp/jornada.pem") + "\n")
         sql("master", f"CREATE DATABASE [{database}];")
         sql("master", f"ALTER DATABASE [{database}] SET ALLOW_SNAPSHOT_ISOLATION ON;")
         sql(database, ":r database/Jornada_Fase1_v3.70.sql\n:r database/migrations/20261113_V9_Operational_Frozen_Model_Conversion.sql\n:r database/migrations/20261124_V9_Blocking_Chave_Isolada.sql")
@@ -149,7 +163,7 @@ def rehearse(private):
                    Linkage__V9DevDeliveryQueue="true", LinkageReplay__CaptureBronzeSources="false", Processor__PollingMilliseconds="100",
                    BronzeStorage__Provider="FileSystem", BronzeStorage__RootPath="/private/round-1/bronze", IngestionStaging__RootPath="/private/round-1/staging",
                    SemiblindIdentitySearch__Enabled="false", ASPNETCORE_URLS="http://127.0.0.1:5089", HOME="/tmp", DOTNET_ROOT="/dotnet",
-                   PATH="/dotnet:/usr/local/bin:/usr/bin:/bin", ConnectionStrings__Jornada=f"Server=127.0.0.1,1433;Database={database};User Id=sa;Password={password};TrustServerCertificate=True;Encrypt=True;Pooling=False")
+                   PATH="/dotnet:/usr/local/bin:/usr/bin:/bin", ConnectionStrings__Jornada=f"Server=127.0.0.1,1433;Database={database};User Id=sa;Password={credential};Encrypt=Mandatory;ServerCertificate=/private/round-1/sql-server.pem;Pooling=False")
         sdk = Path(shutil.which("dotnet")).resolve().parent
         app_name = name + "-app"
         stack.callback(subprocess.run, ["docker", "rm", "-fv", app_name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
