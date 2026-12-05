@@ -121,6 +121,7 @@ def in_container():
 
 
 def local_trace(private, repeat, snapshot, reference):
+    started = time.monotonic()
     from incremental_order_census import metrics
     from incremental_source_baseline import component_rows
     from incremental_p3_causal import build_trace
@@ -151,6 +152,13 @@ def local_trace(private, repeat, snapshot, reference):
     trace["indexWitness"] = prove(private / ROUND, 1, snapshot, by_key, stable, targets, names)
     with gzip.open(private / "trace-31709.json.gz", "xt", compresslevel=1, encoding="utf-8") as f:
         json.dump(trace, f, separators=(",", ":"), allow_nan=False)
+    profile_time("trace", started, "P1" if reference else "P3")
+
+
+def profile_time(phase, started, variant):
+    if os.environ.get("JORNADA_LOCAL_PROFILE") == "true":
+        print(json.dumps(dict(seed=31709, order=ORDER, cut=1, variant=variant, phase=phase,
+                              seconds=round(time.monotonic()-started, 3))), file=sys.stderr, flush=True)
 
 
 def rehearse(private, *, reference=False, trace=False, paired=False):
@@ -251,8 +259,10 @@ def rehearse(private, *, reference=False, trace=False, paired=False):
             require(sql(database, "SELECT COUNT_BIG(*) FROM silver.registro_observacao") == "4",
                     "PAIRED_FIRST_CUT_FACTS")
         if trace:
+            snapshot_started = time.monotonic()
             rows = repeat["snapshot"](attempt, order_census=True, individual=True, p3_proof=not reference, causal=True,
                                       read_json=lambda statement: sql(database, statement, json_rows=True))
+            profile_time("snapshot", snapshot_started, "P1" if reference else "P3")
             if not reference:
                 repeat["publication_proof"](rows)
             local_trace(private, repeat, rows, reference)
@@ -323,6 +333,7 @@ if __name__ == "__main__":
             if args.p1_input:
                 from incremental_p3_causal import classify_rows
                 from incremental_source_baseline import digest
+                comparison_started = time.monotonic()
                 traces = []
                 for path in (private, args.p1_input.resolve(strict=True).parent):
                     require(path.stat().st_uid == os.getuid() and path.stat().st_mode & 0o077 == 0, "LOCAL_PAIR_CUSTODY")
@@ -330,6 +341,7 @@ if __name__ == "__main__":
                         traces.append(json.load(stream))
                 pins = [{k:digest(v) for k,v in trace["components"].items()} for trace in traces]
                 proof = classify_rows(*traces, *pins, set())
+                profile_time("comparison", comparison_started, "paired")
                 require(pins[0] == pins[1] and not proof["changedRankingEvidence"] and not proof["changedGroup"]
                         and not proof["onlyP3"] and not proof["otherOnlyP1"], "LOCAL_PAIR_DIFFERENCE")
                 print(json.dumps(dict(schema="P3_LOCAL_CAUSAL_PAIR_V1", seed=31709, cut=1, components=len(pins[0]),
