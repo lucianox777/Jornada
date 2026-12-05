@@ -1,0 +1,74 @@
+#if INCREMENTAL_RANK_PROBE
+using System.Security.Cryptography;
+using System.Text.Json;
+using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Configuration;
+
+namespace Jornada.Tests.Integration;
+
+internal static class IncrementalLocalRehearsal
+{
+    // The unpseudonymized input fingerprint is independent of the per-attempt transport key.
+    private const string SourceFingerprint = "7F1800AEECD7FB4F8305749B1D8E89B88FCF218EFC039C060DE233F0586CB80C";
+
+    internal static async Task VerifyAsync(IConfiguration config, Guid attempt, Guid delivery, int cut,
+        bool measureBound, DirectoryInfo root)
+    {
+        string? Env(string key) => Environment.GetEnvironmentVariable(key);
+        if (Env("JORNADA_LOCAL_REHEARSAL_SEED") != "31709" || Env("JORNADA_HTTP_COHORT_SEED") != "31709"
+            || Env("GITHUB_ACTIONS") != null || Env("GITHUB_REF") != null || Env("RUNNER_ENVIRONMENT") != null
+            || Env("JORNADA_INCREMENTAL_ORDER") != "A" || Env("INCREMENTAL_ROUND") != "1"
+            || Env("JORNADA_PAIRED_2011") != "false" || Env("JORNADA_RANK_DIAGNOSTIC") != "false"
+            || Env("JORNADA_ORDER_A_DIAGNOSTIC") != "false" || Env("JORNADA_E2E_HTTP_VOLUME_COUNT") != "10000"
+            || Env("JORNADA_HTTP_COHORT_PROFILE") != "clean" || cut != 1 || measureBound
+            || root.FullName != "/private/round-1" || !root.Exists || root.LinkTarget != null || root.Parent!.LinkTarget != null
+            || !OperatingSystem.IsLinux() || !Directory.GetDirectories("/sys/class/net").SequenceEqual(["/sys/class/net/lo"]))
+            throw new InvalidOperationException("INCREMENTAL_LOCAL_REHEARSAL_SCOPE");
+
+        var connection = new SqlConnectionStringBuilder(config.GetConnectionString("Jornada"));
+        var database = "JornadaV9Dev_" + attempt.ToString("N");
+        if (connection.DataSource != "127.0.0.1,1433" || connection.InitialCatalog != database
+            || connection.FailoverPartner.Length != 0 || connection.AttachDBFilename.Length != 0)
+            throw new InvalidOperationException("INCREMENTAL_LOCAL_REHEARSAL_DATABASE");
+
+        const string fixture = "/private/fixture";
+        using var preflight = JsonDocument.Parse(await File.ReadAllBytesAsync(Path.Combine(fixture, "delivery-preflight-receipt.json")));
+        var input = preflight.RootElement;
+        if (input.GetProperty("seed").GetInt32() != 31709 || input.GetProperty("sourceFingerprint").GetString() != SourceFingerprint
+            || input.GetProperty("campaign38PopulationUsed").GetBoolean() || !input.GetProperty("independentGeneration").GetBoolean()
+            || input.GetProperty("baseIdentities").GetInt32() != 10000 || input.GetProperty("sourceVersions").GetInt32() != 23367)
+            throw new InvalidDataException("INCREMENTAL_LOCAL_REHEARSAL_CORPUS");
+        var wave = input.GetProperty("packagesByWave").EnumerateArray().Single(w => w.GetProperty("wave").GetInt32() == 1);
+        var package = wave.GetProperty("packages").EnumerateArray().Single(p => p.GetProperty("manager").GetString() == "SEHAB");
+        var filename = package.GetProperty("fileName").GetString();
+        if (string.IsNullOrEmpty(filename) || Path.GetFileName(filename) != filename)
+            throw new InvalidDataException("INCREMENTAL_LOCAL_REHEARSAL_PACKAGE");
+        using var stream = File.OpenRead(Path.Combine(fixture, "ingestion", "wave-01", "delivery", filename));
+        var sha = Convert.ToHexString(await SHA256.HashDataAsync(stream));
+        if (!sha.Equals(package.GetProperty("zipSha256").GetString(), StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("INCREMENTAL_LOCAL_REHEARSAL_PACKAGE");
+
+        await using var db = new SqlConnection(connection.ConnectionString);
+        await db.OpenAsync();
+        await using var cmd = db.CreateCommand();
+        cmd.CommandText = """
+            SELECT COUNT_BIG(*) FROM ingestao.v9_fila_cursor c
+            JOIN ingestao.v9_fila_entrega q ON q.ordinal=1
+            JOIN ingestao.entrega e ON e.entrega_id=q.entrega_id
+            JOIN ref.gestor g ON g.gestor_id=e.gestor_id
+            WHERE DB_NAME()=@database AND c.admitido=1 AND c.concluido=0 AND q.entrega_id=@delivery
+              AND e.status='PROCESSADA' AND g.codigo='SEHAB' AND UPPER(e.payload_sha256) COLLATE Latin1_General_100_BIN2=@sha
+              AND EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=0 AND name='Jornada.V9.DevAttempt'
+                  AND TRY_CONVERT(uniqueidentifier,CONVERT(nvarchar(40),value))=@attempt)
+              AND EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=0 AND name='Jornada.EnvironmentProfile'
+                  AND CONVERT(nvarchar(40),value)='Development')
+            """;
+        cmd.Parameters.AddWithValue("@database", database);
+        cmd.Parameters.AddWithValue("@delivery", delivery);
+        cmd.Parameters.AddWithValue("@attempt", attempt);
+        cmd.Parameters.AddWithValue("@sha", sha);
+        if (!Equals(await cmd.ExecuteScalarAsync(), 1L))
+            throw new InvalidDataException("INCREMENTAL_LOCAL_REHEARSAL_HEAD");
+    }
+}
+#endif
