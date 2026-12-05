@@ -29,7 +29,7 @@ class RetrievalTests(unittest.TestCase):
         from incremental_p3_retrieval import order_disposition
         from copy import deepcopy
         counts = [dict(incompatible=0, unexplained=0) for _ in range(8)]
-        details = [dict(sharedSources=1, changedOwnDecisions=1, retrievalProof=dict(verifiedSources=1,
+        details = [dict(sharedSources=1, changedOwnDecisions=1, retrievalProof=dict(verifiedSources=1, candidatesOnSourcesOnlyP1=0, candidatesOnSourcesOnlyP3=0,
                    reviewedDecisions=1, added=2, removed=0, provedByD4=0, withoutIndividualProof=2)) for _ in counts]
         cuts = [dict(p3Comparison=dict(sourceFdrWithinLimit=True, differentComponents=[],
                                        pairDifferences={"fp":0})) for _ in counts]
@@ -60,7 +60,7 @@ class RetrievalTests(unittest.TestCase):
                      keys=[[person, "name", "hit", {"aliasKeys":[[contributor,"PROPAGACAO_NA_ORIGEM"]]}]])
         old, new = {"retrieval":before}, {"retrieval":after,"events":[[contributor,person,None]]}
         decisions = [{source:[None,None,"INDEFINIDA",None,None]}, {source:[None,None,"ASSOCIACAO_EXISTENTE",None,person]}]
-        evidence = [{source:dict(silver=[],gold=[])}, {source:dict(silver=[],gold=[[person,contributor,"3",".99"]])}]
+        evidence = [{source:dict(silver=[],gold=[],candidates=[])}, {source:dict(silver=[],candidates=[person],gold=[[person,contributor,"3",".99"]])}]
         links = [{source:[source,"NAO_RESOLVIDO","PENDENTE_PROBABILISTICO",None]},
                  {source:[source,"RESOLVIDO","LINKAGE_PROBABILISTICO",person]}]
         groups = [{source:{source}}, {source:{source}}]
@@ -68,6 +68,9 @@ class RetrievalTests(unittest.TestCase):
             chains, summary = compare_inputs(left, right, decisions, evidence, links)
             return summary, cascaded_bindings(chains, groups, evidence, links, set(), set())
         self.assertEqual(evaluate(old,new)[1], {source})
+        evidence[1][source]["gold"][0][3] = ".94"
+        self.assertEqual(evaluate(old, new)[1], set())
+        evidence[1][source]["gold"][0][3] = ".99"
         for alter in ("other contributor", "also Gold", "unpublished event", "preexisting key"):
             left, right = deepcopy(old), deepcopy(new)
             support = right["retrieval"]["keys"][0][3]

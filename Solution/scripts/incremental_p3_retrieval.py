@@ -1,5 +1,6 @@
 """Reconstruct the pre-decision candidate union inside custody."""
 from collections import defaultdict
+from decimal import Decimal
 from incremental_order_census import require
 
 
@@ -92,7 +93,7 @@ def compare_inputs(old, new, decisions, evidence, publications):
     chains = []
     shared = candidates[0].keys() & candidates[1].keys()
     counters = Counter(added=0, removed=0, provedByD4=0, withoutIndividualProof=0,
-                       verifiedSources=len(shared), reviewedDecisions=0)
+                       verifiedSources=len(shared), reviewedDecisions=0, candidatesOnSourcesOnlyP1=0, candidatesOnSourcesOnlyP3=0)
     for source in sorted(candidates[0].keys() & candidates[1].keys()):
         before, after = [side[source] for side in candidates]
         if decisions[0][source] != decisions[1][source]:
@@ -105,6 +106,7 @@ def compare_inputs(old, new, decisions, evidence, publications):
             side = int(gained)
             passes = (after if gained else before)[person]
             reasons = []
+            key_changes = []
             for name, clauses in passes:
                 # Every match of one mandatory clause must be newly made
                 # possible by a verified D4 alias. Check all passing paths.
@@ -114,6 +116,7 @@ def compare_inputs(old, new, decisions, evidence, publications):
                     for value in values:
                         key = person, feature, value
                         support = supports[side][key]
+                        key_changes.append([name, feature, value, supports[0].get(key), supports[1].get(key)])
                         aliases = support.get("aliasKeys", [])
                         caused.append(gained and key not in supports[0] and not support.get("goldKeys")
                                       and bool(aliases) and all(method == "PROPAGACAO_NA_ORIGEM"
@@ -124,13 +127,22 @@ def compare_inputs(old, new, decisions, evidence, publications):
             proven = (person in sides[0]["origins"] and person in sides[1]["origins"]
                       and all(ok for _, ok in reasons))
             chains.append(dict(source=source, candidate=person, gained=gained, passes=passes,
-                               reasons=reasons, directlyExplained=proven,
+                               reasons=reasons, keyChanges=key_changes, directlyExplained=proven,
                                originEvidence=[s["origins"].get(person, []) for s in sides],
                                scored=[s[source] for s in evidence],
                                decisions=[s[source] for s in decisions],
                                publications=[s[source] for s in publications]))
             counters["added" if gained else "removed"] += 1
             counters["provedByD4" if proven else "withoutIndividualProof"] += 1
+    # A source that leaves r1 no longer issues a candidate query at all.
+    # Record this separately from a changed result on a shared source.
+    for side, other in ((0, 1), (1, 0)):
+        for source in sorted(candidates[side].keys() - candidates[other].keys()):
+            for person, passes in candidates[side][source].items():
+                chains.append(dict(source=source, admissionSide=side, person=person, passes=passes,
+                                   decision=decisions[side][source], publication=publications[side][source],
+                                   propagation=d4.get(source)))
+                counters["candidatesOnSourcesOnlyP1" if side == 0 else "candidatesOnSourcesOnlyP3"] += 1
     return chains, dict(counters)
 
 
@@ -140,7 +152,7 @@ def order_disposition(coverage, comparisons, cuts):
     for detail, cut in zip(comparisons, cuts):
         witness = detail["retrievalProof"]
         require(set(witness) == {"verifiedSources", "reviewedDecisions", "added", "removed",
-                                 "provedByD4", "withoutIndividualProof"}
+                                 "provedByD4", "withoutIndividualProof", "candidatesOnSourcesOnlyP1", "candidatesOnSourcesOnlyP3"}
                 and all(type(n) is int and n >= 0 for n in witness.values())
                 and witness.get("verifiedSources") == detail["sharedSources"]
                 and witness["reviewedDecisions"] == detail["changedOwnDecisions"]
@@ -180,6 +192,17 @@ def cascaded_bindings(chains, groups, evidence, publications, pre, protected):
         old, new = entries[0]["decisions"]
         if old[2] != "INDEFINIDA" or new[2] != "ASSOCIACAO_EXISTENTE" or new[4] != after[3]:
             continue
-        if any(r[0] == after[3] and r[2] is not None for r in b["gold"]):
+        # Demand a unique winner in the exact scorer evidence and a complete
+        # competitive universe. A tie or missing score leaves the chain open.
+        best = {}
+        for person, _, odds, posterior in b["gold"]:
+            if odds is not None and posterior is not None:
+                pair = Decimal(odds), Decimal(posterior)
+                best[person] = max(best.get(person, pair), pair)
+        if best.keys() != set(b["candidates"]) or after[3] not in best:
+            continue
+        odds, posterior = best[after[3]]
+        if posterior >= Decimal("0.95") and all(odds - score >= Decimal("0.5")
+                                                for person, (score, _) in best.items() if person != after[3]):
             proven.add(source)
     return proven
