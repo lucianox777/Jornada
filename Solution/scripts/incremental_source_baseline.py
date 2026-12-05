@@ -75,12 +75,6 @@ def unprotected_sources(by_key, protected):
 
 
 def published_sources(bases, by_key, destinations, latest, protected, population, group_counter):
-    truth_members = defaultdict(set)
-    published_members = defaultdict(set)
-    for key, base in bases.items():
-        truth_members[base].add(key)
-        if destinations[key]:
-            published_members[destinations[key]].add(key)
     eligible = unprotected_sources(by_key, protected)
     accepted = []
     for k in eligible:
@@ -89,8 +83,19 @@ def published_sources(bases, by_key, destinations, latest, protected, population
             require(destinations[k] is not None and latest[k]["publishedUuid"] == destinations[k],
                     "ACCEPTED_DESTINATION")
             accepted.append((k, destinations[k]))
-    groups = group_counter(bases, destinations, accepted, population)
-    accepted = dict(accepted)
+    return source_metrics(bases, destinations, eligible, dict(accepted), population, group_counter)
+
+
+def source_metrics(bases, destinations, eligible, accepted, population, group_counter):
+    """Classify individual associations against every member of the published destination."""
+    require(accepted.keys() <= eligible <= bases.keys(), "SOURCE_POPULATION")
+    truth_members = defaultdict(set)
+    published_members = defaultdict(set)
+    for key, base in bases.items():
+        truth_members[base].add(key)
+        if destinations[key]:
+            published_members[destinations[key]].add(key)
+    groups = group_counter(bases, destinations, accepted.items(), population)
     truth = {k for k in eligible if any(peer[0] != k[0] for peer in truth_members[bases[k]])}
     correct = {k for k in truth & accepted.keys()
                if all(bases[peer] == bases[k] for peer in published_members[accepted[k]])
