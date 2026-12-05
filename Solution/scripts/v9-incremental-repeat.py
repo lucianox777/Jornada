@@ -87,6 +87,20 @@ def snapshot(attempt, *, diagnostic=False, order_census=False, individual=False,
     if order_census or p3_proof:
         queries.append(current_links_sql())
     datasets = dict(TABLES)
+    if order_census and individual and p3_proof:
+        # Same private SNAPSHOT as the observations and the independent current-link oracle.
+        datasets["propagationEvents"] = (
+            """o.pessoa_observacao_id observation,g.codigo gestor,o.codigo_pessoa_origem origem,
+               e.canonical_uuid person,CONVERT(bit,CASE WHEN r.linkage_run_id IS NULL THEN 0 ELSE 1 END) withPublishedRun""",
+            """#current c JOIN silver.pessoa_observacao o ON o.pessoa_observacao_id=c.pessoa_observacao_id
+               JOIN ref.gestor g ON g.gestor_id=o.gestor_id
+               JOIN identidade.pessoa_origem_progressiva p ON p.pessoa_origem_id=o.pessoa_origem_id
+               JOIN identidade.pessoa_origem_progressiva_evento e ON e.pessoa_origem_id=p.pessoa_origem_id
+                 AND e.versao=p.versao AND e.canonical_uuid=p.canonical_uuid
+               LEFT JOIN identidade.linkage_run r ON r.linkage_run_id=e.linkage_run_id
+               WHERE c.metodo_resolucao=N'PROPAGACAO_NA_ORIGEM' AND c.status=N'RESOLVIDO'
+                 AND c.pessoa_uuid=e.canonical_uuid AND p.estado=N'REFERENCIA' AND e.estado=N'REFERENCIA'
+                 AND e.completo=1 AND (e.linkage_run_id IS NULL OR r.status=N'PUBLICADO')""")
     if paired.enabled() and diagnostic:
         datasets["pairedOrigins"] = ("p.pessoa_origem_id id,p.gestor_codigo gestor,p.codigo_pessoa_origem origem",
                                      "serving.v_identidade_origem_progressiva p")

@@ -18,6 +18,7 @@ from e2e_http_cohort import INPUT_FINGERPRINT, VERSION_DIGEST, WINNER
 from e2e_http_resources import ResourceWindow
 import incremental_source_baseline as baseline
 import incremental_p3_baseline as p3
+import incremental_source_gap as gap
 from incremental_order_census import ORDERS, metrics, pending_census, require
 
 repeat = runpy.run_path(str(Path(__file__).with_name("v9-incremental-repeat.py")))
@@ -223,6 +224,11 @@ def measure(root, order, diagnostic=None):
             with ResourceWindow(folder) as serving:
                 sample = http.public_identity_sample(fixture,public_rows)
             final_projection.update(sample=sample, metrics=serving.receipt(4))
+        missing = baseline.unprotected_sources(by_key, protected) - latest_decision.keys()
+        if missing:
+            diagnostic_counts = gap.diagnose(ordinal, missing, by_key, bases, destinations, before, expected_ids,
+                                             {r["source"] for r in witness["sources"]}, rows["propagationEvents"])
+            emit(folder / "source-gap.json", gap.public_receipt(diagnostic_counts, ordinal))
         source, groups, misses, truth_members = baseline.published_sources(
             bases, by_key, destinations, latest_decision, protected, population, identity["source_fdr_groups"])
         evidence = baseline.evaluation_witness(bases, keys_by_id, witness, before, decisions, truth_members)
@@ -274,7 +280,12 @@ def consolidate(root):
             folder = root/f"round-{number}"
             cuts = [http.get_json(file) for file in sorted(folder.glob("aggregate-cut-*.json"))]
             require([c["ordinal"] for c in cuts] == list(range(1, len(cuts)+1)), "PARTIAL_CUT_SEQUENCE")
-            partial.append(dict(order=order, outcome=states[order], cuts=cuts))
+            entry = dict(order=order, outcome=states[order], cuts=cuts)
+            gap_file = folder / "source-gap.json"
+            if gap_file.is_file():
+                require(states[order] == "failure", "SOURCE_GAP_ORDER")
+                entry["sourceGap"] = gap.public_receipt(http.get_json(gap_file), len(cuts) + 1)
+            partial.append(entry)
         emit(path, dict(**meta, measured=False, costMeasurement="INCOMPLETE", rounds=partial, comparisons=[]))
         return
     rounds=[http.get_json(root/f"round-{i}/order.json") for i in range(1,4)]
