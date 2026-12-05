@@ -25,16 +25,25 @@ internal static class IncrementalRankProbe
         var measureBound = args.Length == 3 && args[2] == "source-fdr";
         if ((args.Length != 2 && !measureBound) || !Guid.TryParseExact(args[0], "D", out var delivery)
             || !int.TryParse(args[1], out var cut) || cut is < 1 or > 8
-            || Env("JORNADA_INCREMENTAL_RANK_WITNESS") != "true" || Env("GITHUB_REF_PROTECTED") != "true"
-            || Env("GITHUB_REPOSITORY") != "lucianox777/Jornada" || Env("GITHUB_REF") != "refs/heads/master"
-            || Env("GITHUB_EVENT_NAME") != "workflow_dispatch" || Env("RUNNER_ENVIRONMENT") != "github-hosted"
+            || Env("JORNADA_INCREMENTAL_RANK_WITNESS") != "true"
             || !V9DevQueueCommand.QueueEnabled(config, attempt, V9DevRunnerSetup.Campaign38Winner))
             throw new InvalidOperationException("INCREMENTAL_PROBE_ADMISSION");
         var root = new DirectoryInfo(Env("JORNADA_V9_E2E_PRIVATE_ROOT")!);
-        if (root.Name != "round-" + Env("INCREMENTAL_ROUND") || !root.Exists || root.LinkTarget != null
-            || root.Parent?.LinkTarget != null || root.Parent?.Name.StartsWith("winner38.", StringComparison.Ordinal) != true
-            || root.Parent.Parent?.FullName != Env("RUNNER_TEMP"))
-            throw new InvalidOperationException("INCREMENTAL_PROBE_PRIVATE_ROOT");
+        if (Env("JORNADA_LOCAL_REHEARSAL_SEED") is not null)
+        {
+            await IncrementalLocalRehearsal.VerifyAsync(config, attempt, delivery, cut, measureBound, root);
+        }
+        else
+        {
+            if (Env("GITHUB_REF_PROTECTED") != "true" || Env("GITHUB_REPOSITORY") != "lucianox777/Jornada"
+                || Env("GITHUB_REF") != "refs/heads/master" || Env("GITHUB_EVENT_NAME") != "workflow_dispatch"
+                || Env("RUNNER_ENVIRONMENT") != "github-hosted")
+                throw new InvalidOperationException("INCREMENTAL_PROBE_ADMISSION");
+            if (root.Name != "round-" + Env("INCREMENTAL_ROUND") || !root.Exists || root.LinkTarget != null
+                || root.Parent?.LinkTarget != null || root.Parent?.Name.StartsWith("winner38.", StringComparison.Ordinal) != true
+                || root.Parent.Parent?.FullName != Env("RUNNER_TEMP"))
+                throw new InvalidOperationException("INCREMENTAL_PROBE_PRIVATE_ROOT");
+        }
         if (measureBound)
         {
             if (Env("JORNADA_INCREMENTAL_ORDER") is not ("A" or "B" or "C"))
