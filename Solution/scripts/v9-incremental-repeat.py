@@ -81,12 +81,21 @@ def current_links_sql():
     return Path(__file__).with_name("incremental-current-links.sql").read_text(encoding="utf-8")
 
 
-def snapshot(attempt, *, diagnostic=False, order_census=False, individual=False, p3_proof=False):
+def snapshot(attempt, *, diagnostic=False, order_census=False, individual=False, p3_proof=False, read_json=None, causal=False):
     # sqlcmd must neither truncate nor wrap an individual JSON row.
     queries = ["SET NOCOUNT ON;"]
     if order_census or p3_proof:
         queries.append(current_links_sql())
     datasets = dict(TABLES)
+    causal = causal or os.environ.get("JORNADA_P3_CAUSAL_VARIANT") in ("P1", "P3")
+    if causal and order_census and individual:
+        datasets["causalEvents"] = (
+            """p.gestor_codigo gestor,p.codigo_pessoa_origem origem,e.versao,e.tipo,e.estado,e.resultado,
+               e.canonical_uuid person,e.target_uuid target,e.completo,q.ordinal cut""",
+            """serving.v_identidade_origem_progressiva p JOIN identidade.pessoa_origem_progressiva_evento e
+                 ON e.pessoa_origem_id=p.pessoa_origem_id
+               LEFT JOIN ingestao.v9_fila_entrega q ON q.run_id=e.linkage_run_id""")
+
     if order_census and individual and p3_proof:
         # Same private SNAPSHOT as the observations and the independent current-link oracle.
         datasets["propagationEvents"] = (
@@ -138,6 +147,8 @@ def snapshot(attempt, *, diagnostic=False, order_census=False, individual=False,
         if order_census and name == "versions":
             source = source.replace("identidade.v_vinculo_corrente v", "#current v")
             columns += ",p.pessoa_observacao_id probeId,CONVERT(bit,CASE WHEN p.cpf IS NULL THEN 0 ELSE 1 END) hasCpf"
+        if causal and order_census and individual and name == "versions":
+            columns += ",p.nome_completo causalName,p.nome_mae causalMother,p.data_nascimento causalBirth"
         if diagnostic and name == "versions":
             columns += ",p.pessoa_observacao_id probeId,p.cpf,p.cpf_ausente_motivo,p.nome_completo,p.nome_mae,p.data_nascimento"
         if (diagnostic or individual) and name == "gold":
@@ -147,15 +158,20 @@ def snapshot(attempt, *, diagnostic=False, order_census=False, individual=False,
         queries.append(Path(__file__).with_name("incremental-p3-publication.sql").read_text())
     if order_census or p3_proof:
         queries.append("COMMIT;")
-    container = f"v9-probe-sql-{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}"
-    result = subprocess.run(["docker","exec","-i",container,"sh","-c",
-        'SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -I -S localhost -U sa -C -b -y 0 -w 65535 -d "$1" -i /dev/stdin',
-        "sh", "JornadaV9Dev_"+attempt.hex], input="\n".join(queries), capture_output=True, text=True, timeout=120)
-    http.check_sql_result(result, "INCREMENTAL_SQL_SNAPSHOT_FAILED")
+    statement = "\n".join(queries)
+    if read_json is None:
+        container = f"v9-probe-sql-{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}"
+        result = subprocess.run(["docker","exec","-i",container,"sh","-c",
+            'SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -I -S localhost -U sa -C -b -y 0 -w 65535 -d "$1" -i /dev/stdin',
+            "sh", "JornadaV9Dev_"+attempt.hex], input=statement, capture_output=True, text=True, timeout=120)
+        http.check_sql_result(result, "INCREMENTAL_SQL_SNAPSHOT_FAILED")
+        output = result.stdout
+    else:
+        output = read_json(statement)
     rows = {name: [] for name in datasets}
     if p3_proof:
         rows["p3Proof"] = []
-    for line in result.stdout.splitlines():
+    for line in output.splitlines():
         if line.strip():
             row = json.loads(line)
             rows[row.pop("dataset")].append(row)

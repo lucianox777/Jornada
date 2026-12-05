@@ -26,6 +26,7 @@ runs:
   steps:
     - name: Bind the fresh DEV database to the checked out source and sealed selection
       shell: bash
+      id: source_scope
       env:
         DIRECTED: ${{ inputs.directed_preflight }}
         ROUND: ${{ inputs.incremental_round }}
@@ -37,6 +38,14 @@ runs:
         root="$JORNADA_V9_E2E_PRIVATE_ROOT"
         [[ -d "$root" && ! -L "$root" && "$root" == "$RUNNER_TEMP/"* ]]
         [[ -s "$root/selection/selection.json" ]]
+        solution="$GITHUB_WORKSPACE/Solution"
+        if [[ "${JORNADA_P3_CAUSAL_VARIANT:-}" == P1 ]]; then
+          [[ "$JORNADA_P3_CAUSAL" == true && "$ORDER:$ROUND" =~ ^(A:1|B:2|C:3)$ ]]
+          solution="$RUNNER_TEMP/jornada-p1-reference/Solution"
+          [[ "$(git -C "$solution" rev-parse HEAD)" == a3f2e8eca9578483bcf699ac943846e4881c6e44 ]]
+          git -C "$solution" diff --quiet HEAD -- src database
+        fi
+        echo "solution=$solution" >> "$GITHUB_OUTPUT"
         if [[ "${JORNADA_ORDER_A_DIAGNOSTIC:-false}" == true ]]; then
           [[ "$ORDER" == A && "$ROUND" == 1 ]]
           python3 -c 'import time; print(time.monotonic_ns())' > "$root/order-a-start.ns"
@@ -84,12 +93,19 @@ runs:
         fi
     - name: Preparar uma vez os oito ZIPs das três ordens na raiz privada
       if: inputs.incremental_order == 'A'
-      working-directory: Solution
+      working-directory: ${{ steps.source_scope.outputs.solution }}
       shell: bash
       run: |
         set -euo pipefail
         umask 077
-        python3 scripts/e2e-http-cohort-driver.py generation
+        if [[ "${JORNADA_P3_CAUSAL_VARIANT:-}" == P1 ]]; then
+          python3 "$GITHUB_WORKSPACE/Solution/scripts/incremental_p3_pair_state.py" fixture A
+        else
+          python3 scripts/e2e-http-cohort-driver.py generation
+          if [[ "${JORNADA_P3_CAUSAL_VARIANT:-}" == P3 ]]; then
+            python3 scripts/incremental_p3_pair_state.py seal A
+          fi
+        fi
         python3 scripts/v9-e2e-1k-catalog-seed.py --seed database/Jornada_Seed_Dev.sql --output "$JORNADA_V9_E2E_PRIVATE_ROOT/catalog.sql"
     - name: Reserve SQL container name on the hosted runner
       id: reserve_sql
@@ -105,7 +121,7 @@ runs:
       env:
         DIRECTED: ${{ inputs.directed_preflight }}
         INCREMENTAL_ROUND: ${{ inputs.incremental_round }}
-      working-directory: Solution
+      working-directory: ${{ steps.source_scope.outputs.solution }}
       shell: bash
       run: |
         set -euo pipefail
@@ -139,7 +155,7 @@ runs:
     - name: Processar, publicar e medir oito pacotes na fila incremental
       if: inputs.incremental_round != '0'
       shell: bash
-      working-directory: Solution
+      working-directory: ${{ steps.source_scope.outputs.solution }}
       env:
         INCREMENTAL_ROUND: ${{ inputs.incremental_round }}
         JORNADA_INCREMENTAL_ORDER: ${{ inputs.incremental_order }}

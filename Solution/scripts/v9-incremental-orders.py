@@ -262,7 +262,7 @@ def measure(root, order, diagnostic=None):
         # temporal_state consumes only this post-publication snapshot. No further runtime call reads it.
         repeat["temporal_state"](rows, clocks, ordinal)
         components = baseline.semantic_components(rows, stable, by_key, destinations, next_pending,
-                                                 fused, split, names)
+                                                 fused, split, names, propagation_scope=(early, first))
         baseline.fusion_history(folder/f"fusion-private-{ordinal}.jsonl", bases, by_key, destinations,
                                 protected, evidence, truth_members, rows, before, keys_by_id)
         emit(folder/f"source-groups-{ordinal}.json",groups)
@@ -299,6 +299,11 @@ def consolidate(root):
     meta = dict(schema="V9_DEV_INCREMENTAL_10K_ORDERS_P3_V1", run=os.environ["GITHUB_RUN_ID"],
                 attempt=os.environ["GITHUB_RUN_ATTEMPT"], sha=os.environ["GITHUB_SHA"])
     path = Path(os.environ["RUNNER_TEMP"])/"v9-incremental-orders.json"
+    if os.environ.get("JORNADA_P3_CAUSAL") == "true":
+        marker = root / "causal-state/active"
+        if not marker.is_file() or marker.is_symlink() or marker.read_text() != "P3":
+            emit(path, dict(**meta, measured=False, acceptanceEvaluated=False, reason="CAUSAL_STATE_INCOMPLETE", rounds=[]))
+            return
     states = {order:os.environ[f"ORDER_{order}_OUTCOME"] for order in ORDERS}
     if any(state != "success" for state in states.values()):
         partial = []
@@ -368,6 +373,11 @@ def consolidate(root):
                             cut["individual"]["publicationProof"]["propagatedObservations"])
             require(cut.get("p3Comparison") == p3.compare_cut(reference[round_["plan"]["order"],cut["ordinal"]], cut),
                     "P3_COMPARISON_RECEIPT")
+    if os.environ.get("JORNADA_P3_CAUSAL") == "true":
+        require(all(r["pairedCausality"]["paired"] is True and r["pairedCausality"]["acceptanceEvaluated"] is False
+                    and r["pairedCausality"]["order"] == r["plan"]["order"] and len(r["pairedCausality"]["cuts"]) == 8
+                    for r in rounds), "CAUSAL_DIAGNOSTIC_COVERAGE")
+        meta["acceptanceEvaluated"] = False
     comparisons = [c["p3Comparison"] for r in rounds for c in r["cuts"]]
     unchanged = all(not c["differentComponents"] for c in comparisons)
     fdr_ok = all(c["sourceFdrWithinLimit"] for c in comparisons)

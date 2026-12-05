@@ -9,6 +9,7 @@ Only the verified, aggregate first-cut receipt is printed.
 import argparse
 from contextlib import ExitStack
 import hashlib
+import gzip
 import json
 import os
 from pathlib import Path
@@ -105,9 +106,43 @@ def in_container():
         (PRIVATE / "round-1/head.json").write_text(json.dumps([delivery, sha, pack["versions"], rank["run"]]))
 
 
-def rehearse(private):
+def local_trace(private, repeat, snapshot, reference):
+    from incremental_order_census import metrics
+    from incremental_source_baseline import component_rows
+    from incremental_p3_causal import build_trace
+    folder = private / "fixture/ingestion/wave-01/delivery"
+    raw = (folder / "bridge-truth.jsonl").read_bytes()
+    seal = json.loads((folder / "bridge-manifest.json").read_bytes())["truthSidecar"]
+    require(seal["allowedForScoring"] is False and hashlib.sha256(raw).hexdigest().upper() == seal["sha256"], "LOCAL_TRUTH")
+    truth = {}
+    for line in raw.splitlines():
+        row = json.loads(line)
+        k = row["GestorCodigo"], row["OpaquePersonId"]
+        require(k not in truth, "LOCAL_TRUTH_DUPLICATE")
+        truth[k] = row["BasePersonId"]
+    by_key = {(r["gestor"], r["origem"], r["versao"]): r for r in snapshot["versions"]}
+    bases = {k: truth[k[:2]] for k in by_key}
+    stable = {k: (k[0], base, 1) for k, base in bases.items()}
+    targets = {k: r["currentUuid"] if r["estado"] == "RESOLVIDO" else None for k,r in by_key.items()}
+    pending = {k for k,r in by_key.items() if not r["hasCpf"] and (not targets[k] or r["metodo"] == "PENDENTE_PROBABILISTICO")}
+    _, fused, split = metrics(bases, targets)
+    names = {}
+    repeat["temporal_state"](snapshot, {}, 1)
+    rows = component_rows(snapshot, stable, by_key, targets, pending, fused, split, names)
+    witness = json.loads((private / "round-1/rank-1.json").read_bytes())
+    require(not snapshot.get("propagationEvents"), "LOCAL_FIRST_CUT_PROPAGATION")
+    scoped = None if reference else (set(), {k:1 for k,r in by_key.items() if not r["hasCpf"]})
+    trace = build_trace("P1" if reference else "P3", "A", 1, witness, rows, snapshot, by_key, stable, targets, names, scoped)
+    with gzip.open(private / "trace-31709.json.gz", "xt", compresslevel=1, encoding="utf-8") as f:
+        json.dump(trace, f, separators=(",", ":"), allow_nan=False)
+
+
+def rehearse(private, *, reference=False, trace=False):
     require(private.stat().st_uid == os.getuid() and private.stat().st_mode & 0o077 == 0, "PRIVATE_DIRECTORY")
-    require(output("git", "rev-parse", "HEAD:Solution/src") == TREE, "RUNTIME_TREE")
+    tree = "aa914bf746628d14b55f3a9c6b49e6245697761b" if reference else TREE
+    if reference:
+        require(output("git", "rev-parse", "HEAD") == "a3f2e8eca9578483bcf699ac943846e4881c6e44", "REFERENCE_SHA")
+    require(output("git", "rev-parse", "HEAD:Solution/src") == tree, "RUNTIME_TREE")
     subprocess.run(["git", "diff", "--quiet", "HEAD", "--", "src"], check=True)
     require(output("docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}") == "unix:///var/run/docker.sock"
             and not os.environ.get("DOCKER_HOST"), "LOCAL_ENGINE")
@@ -119,7 +154,8 @@ def rehearse(private):
     catalog = private / "catalog-first-cut.sql"
     subprocess.run([sys.executable, "scripts/v9-e2e-1k-catalog-seed.py", "--seed", "database/Jornada_Seed_Dev.sql",
                     "--output", catalog], check=True, stdout=subprocess.DEVNULL)
-    require(hashlib.sha256(catalog.read_bytes()).hexdigest() == CATALOG, "CATALOG_DIGEST")
+    catalog_pin = "a976dfda5ef42e15120d1318f80fd3274f54c85310567e5081fab6f73126f728" if reference else CATALOG
+    require(hashlib.sha256(catalog.read_bytes()).hexdigest() == catalog_pin, "CATALOG_DIGEST")
     # Create a unique server key inside the offline SQL container. Only its public
     # certificate is copied to the client, which pins the presented certificate.
     start_sql = """
@@ -141,10 +177,10 @@ def rehearse(private):
         stack.callback(output, "docker", "rm", "-fv", sid)
         require(output("docker", "inspect", "--format", "{{.HostConfig.NetworkMode}}", sid) == "none"
                 and not output("docker", "port", sid), "SQL_ISOLATION")
-        def sql(db, statement):
+        def sql(db, statement, *, json_rows=False):
             return output("docker", "exec", "-i", "-w", "/work/Solution", sid, "sh", "-c",
-                          'SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" exec /opt/mssql-tools18/bin/sqlcmd -C -b -I -l 5 -h -1 -W -S tcp:127.0.0.1,1433 -U sa -d "$1" -i /dev/stdin',
-                          "sql", db, input="SET NOCOUNT ON;\n" + statement + "\n")
+                          'db="$1"; shift; SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" exec /opt/mssql-tools18/bin/sqlcmd -C -b -I -l 5 -S tcp:127.0.0.1,1433 -U sa -d "$db" -i /dev/stdin "$@"',
+                          "sql", db, *(("-y", "0", "-w", "65535") if json_rows else ("-h", "-1", "-W")), input="SET NOCOUNT ON;\n" + statement + "\n")
         wait(lambda: sql("master", "SELECT 1") == "1", 120)
         (private / "round-1/sql-server.pem").write_text(output("docker", "exec", sid, "cat", "/tmp/jornada.pem") + "\n")
         sql("master", f"CREATE DATABASE [{database}];")
@@ -183,11 +219,18 @@ def rehearse(private):
                     raise ValueError(code)
             raise ValueError("LOCAL_FIRST_CUT_APPLICATION")
         delivery, sha, versions, run = json.loads((private / "round-1/head.json").read_bytes())
-        query = runpy.run_path("scripts/v9-incremental-repeat.py")["receipt_query"]
+        repeat = runpy.run_path("scripts/v9-incremental-repeat.py")
+        query = repeat["receipt_query"]
         require(sql(database, query(1, delivery, sha, WINNER)) == "1"
                 and sql(database, "SELECT COUNT(*) FROM silver.pessoa_observacao;") == str(versions)
                 and sql(database, "SELECT run_id FROM ingestao.v9_fila_entrega WHERE ordinal=1;").lower() == str(uuid.UUID(run)), "PUBLICATION_RECEIPT")
-    print(json.dumps(dict(schema="P3_LOCAL_FIRST_CUT_V1", sha=output("git", "rev-parse", "HEAD"), runtime=TREE,
+        if trace:
+            rows = repeat["snapshot"](attempt, order_census=True, individual=True, p3_proof=not reference, causal=True,
+                                      read_json=lambda statement: sql(database, statement, json_rows=True))
+            if not reference:
+                repeat["publication_proof"](rows)
+            local_trace(private, repeat, rows, reference)
+    print(json.dumps(dict(schema="P3_LOCAL_FIRST_CUT_V1", sha=output("git", "rev-parse", "HEAD"), runtime=tree,
                           seed=31709, order="A", cut=1, versions=versions, published=True, rankWitness=True, acceptanceEvaluated=False)))
 
 
@@ -196,7 +239,11 @@ if __name__ == "__main__":
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--winner-archive", type=Path)
     group.add_argument("--inside", action="store_true", help=argparse.SUPPRESS)
+    pair = parser.add_mutually_exclusive_group()
+    pair.add_argument("--reference-solution", type=Path)
+    pair.add_argument("--p1-input", type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args()
+    require(not args.inside or (args.reference_solution is None and args.p1_input is None), "LOCAL_MODE")
     if args.inside:
         in_container()
     else:
@@ -205,9 +252,35 @@ if __name__ == "__main__":
         with tempfile.TemporaryDirectory(prefix="jornada-local-31709-") as tmp:
             private = Path(tmp)
             runpy.run_path("scripts/v9-e2e-1k-winner-pin.py")["verify"](args.winner_archive.resolve(strict=True), private / "selection")
-            original = runpy.run_path("scripts/e2e-http-cohort-driver.py")["generate_waves"](private, 31709)
             fixture = private / "fixture"
-            subprocess.run([sys.executable, "scripts/v9_prepare_cadastral_corpus.py", original, fixture], check=True,
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            if args.p1_input:
+                require(output("git", "rev-parse", "HEAD") == "a3f2e8eca9578483bcf699ac943846e4881c6e44", "REFERENCE_SHA")
+                shutil.copytree(args.p1_input.resolve(strict=True), fixture)
+            else:
+                original = runpy.run_path("scripts/e2e-http-cohort-driver.py")["generate_waves"](private, 31709)
+                subprocess.run([sys.executable, "scripts/v9_prepare_cadastral_corpus.py", original, fixture], check=True,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             runpy.run_path("scripts/v9-phase4-scale.py")["preflight_inputs"](fixture, "http-cohort-10k", 10000, 31709, "clean")
-            rehearse(private)
+            rehearse(private, reference=bool(args.p1_input), trace=bool(args.reference_solution or args.p1_input))
+            if args.p1_input:
+                from incremental_p3_causal import classify_rows
+                from incremental_source_baseline import digest
+                traces = []
+                for path in (private, args.p1_input.resolve(strict=True).parent):
+                    require(path.stat().st_uid == os.getuid() and path.stat().st_mode & 0o077 == 0, "LOCAL_PAIR_CUSTODY")
+                    with gzip.open(path / "trace-31709.json.gz", "rt", encoding="utf-8") as stream:
+                        traces.append(json.load(stream))
+                pins = [{k:digest(v) for k,v in trace["components"].items()} for trace in traces]
+                proof = classify_rows(*traces, *pins, set())
+                require(pins[0] == pins[1] and not proof["changedRankingEvidence"] and not proof["changedGroup"]
+                        and not proof["onlyP3"] and not proof["otherOnlyP1"], "LOCAL_PAIR_DIFFERENCE")
+                print(json.dumps(dict(schema="P3_LOCAL_CAUSAL_PAIR_V1", seed=31709, cut=1, components=len(pins[0]),
+                                      sharedSources=proof["sharedSources"], acceptanceEvaluated=False)))
+            if args.reference_solution:
+                reference = args.reference_solution.resolve(strict=True)
+                require(output("git", "-C", reference, "rev-parse", "HEAD") ==
+                        "a3f2e8eca9578483bcf699ac943846e4881c6e44", "REFERENCE_SHA")
+                sys.stdout.flush()
+                subprocess.run([sys.executable, reference / "scripts/incremental-local-first-cut.py",
+                                "--winner-archive", args.winner_archive.resolve(strict=True), "--p1-input", original],
+                               cwd=reference, check=True)
