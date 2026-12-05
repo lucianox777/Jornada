@@ -294,6 +294,37 @@ def measure(root, order, diagnostic=None):
               attempt=os.environ["GITHUB_RUN_ATTEMPT"], **result))
 
 
+def validate_order(round_, changed, reference):
+    plan, cuts = round_["plan"], round_["cuts"]
+    require((plan["corpus"],plan["truth"],plan["winner"])==(INPUT_FINGERPRINT,VERSION_DIGEST,WINNER), "SCIENTIFIC_PINS")
+    serving = round_.get("serving", {})
+    sample, cost = serving.get("sample", {}), serving.get("metrics", {})
+    require(sample.get("status") == "PASS" and sample.get("cpfResolveMatchesSql") is True
+            and sample.get("associatedPersonRoutes") == 3 and cost.get("rows") == 4
+            and all(type(cost.get(field)) is int and cost[field] > 0 for field in
+                    ("samples","elapsedMs","rssBytes","diskBytes")), "COHORT_SERVING_SAMPLE")
+    require(len(cuts)==len(changed)==len(plan["packages"])==8, "COMPLETE_CUTS")
+    require(cuts[-1]["quality"]["people"]==10000 and cuts[-1]["quality"]["versions"]==23204, "FINAL_COVERAGE")
+    expected=[(wave,g) for wave in (1,2) for g in ORDERS[plan["order"]][wave-1]]
+    for ordinal,(cut,package,pair,people) in enumerate(zip(cuts,plan["packages"],expected,changed),1):
+        require(cut["ordinal"]==ordinal and pair==(cut["wave"],cut["manager"])==(package["wave"],package["manager"]) and
+                cut["zipSha256"].lower()==package["zipSha256"] and re.fullmatch(r"[0-9a-f]{64}",package["zipSha256"]), "CUT_BINDING")
+        q=cut["quality"]
+        require(q["tp"]+q["fp"]==q["predictedPairs"] and q["tp"]+q["fn"]==q["truePairs"] and
+                min(q["tp"],q["fp"],q["fn"])>=0 and len(set(people["split"]))==q["splitBases"] and
+                len(set(people["fused"]))==q["fusedBases"], "QUALITY_COUNTS")
+        require(all(all(cut[stage][field]>0 for field in ("samples","elapsedMs","rssBytes","diskBytes"))
+                    for stage in ("http","processor","linkage")), "MISSING_STAGE_METRICS")
+    for cut in round_["cuts"]:
+        ops = cut["individual"]["operationalSources"]
+        require(ops["referencesWithPublishedRun"] + ops["referencesWithoutRun"] ==
+                cut["individual"]["publicationProof"]["propagatedObservations"], "PROPAGATION_LEDGER_COUNT")
+        rulers.validate(cut["individual"]["source"], cut["individual"]["operationalSources"],
+                        cut["individual"]["publicationProof"]["propagatedObservations"])
+        require(cut.get("p3Comparison") == p3.compare_cut(reference[round_["plan"]["order"],cut["ordinal"]], cut),
+                "P3_COMPARISON_RECEIPT")
+
+
 def consolidate(root):
     from itertools import combinations
     meta = dict(schema="V9_DEV_INCREMENTAL_10K_ORDERS_P3_V1", run=os.environ["GITHUB_RUN_ID"],
@@ -331,27 +362,9 @@ def consolidate(root):
     evidence = parity.get("packages", [])
     require(len(evidence) == 8 and sum(p["versions"] for p in evidence) == 23204 and
             {(p["wave"], p["manager"]): p["zipSha256"] for p in evidence} == packages(rounds[0]), "PARITY_BINDING")
+    reference = p3.load_reference()
     for round_, changed in zip(rounds, impacts):
-        plan, cuts = round_["plan"], round_["cuts"]
-        require((plan["corpus"],plan["truth"],plan["winner"])==(INPUT_FINGERPRINT,VERSION_DIGEST,WINNER), "SCIENTIFIC_PINS")
-        serving = round_.get("serving", {})
-        sample, cost = serving.get("sample", {}), serving.get("metrics", {})
-        require(sample.get("status") == "PASS" and sample.get("cpfResolveMatchesSql") is True
-                and sample.get("associatedPersonRoutes") == 3 and cost.get("rows") == 4
-                and all(type(cost.get(field)) is int and cost[field] > 0 for field in
-                        ("samples","elapsedMs","rssBytes","diskBytes")), "COHORT_SERVING_SAMPLE")
-        require(len(cuts)==len(changed)==len(plan["packages"])==8, "COMPLETE_CUTS")
-        require(cuts[-1]["quality"]["people"]==10000 and cuts[-1]["quality"]["versions"]==23204, "FINAL_COVERAGE")
-        expected=[(wave,g) for wave in (1,2) for g in ORDERS[plan["order"]][wave-1]]
-        for ordinal,(cut,package,pair,people) in enumerate(zip(cuts,plan["packages"],expected,changed),1):
-            require(cut["ordinal"]==ordinal and pair==(cut["wave"],cut["manager"])==(package["wave"],package["manager"]) and
-                    cut["zipSha256"].lower()==package["zipSha256"] and re.fullmatch(r"[0-9a-f]{64}",package["zipSha256"]), "CUT_BINDING")
-            q=cut["quality"]
-            require(q["tp"]+q["fp"]==q["predictedPairs"] and q["tp"]+q["fn"]==q["truePairs"] and
-                    min(q["tp"],q["fp"],q["fn"])>=0 and len(set(people["split"]))==q["splitBases"] and
-                    len(set(people["fused"]))==q["fusedBases"], "QUALITY_COUNTS")
-            require(all(all(cut[stage][field]>0 for field in ("samples","elapsedMs","rssBytes","diskBytes"))
-                        for stage in ("http","processor","linkage")), "MISSING_STAGE_METRICS")
+        validate_order(round_, changed, reference)
     differences=[]
     for a,b in combinations(range(3),2):
         for cut in (4,8):
@@ -363,16 +376,6 @@ def consolidate(root):
                 left,right=[set(impacts[i][cut-1][field]) for i in (a,b)]
                 changes[field]=dict(onlyFirst=len(left-right),onlySecond=len(right-left),both=len(left&right))
             differences.append(dict(first="ABC"[a],second="ABC"[b],cut=cut,delta=delta,affected=changes))
-    reference = p3.load_reference()
-    for round_ in rounds:
-        for cut in round_["cuts"]:
-            ops = cut["individual"]["operationalSources"]
-            require(ops["referencesWithPublishedRun"] + ops["referencesWithoutRun"] ==
-                    cut["individual"]["publicationProof"]["propagatedObservations"], "PROPAGATION_LEDGER_COUNT")
-            rulers.validate(cut["individual"]["source"], cut["individual"]["operationalSources"],
-                            cut["individual"]["publicationProof"]["propagatedObservations"])
-            require(cut.get("p3Comparison") == p3.compare_cut(reference[round_["plan"]["order"],cut["ordinal"]], cut),
-                    "P3_COMPARISON_RECEIPT")
     if os.environ.get("JORNADA_P3_CAUSAL") == "true":
         require(all(r["pairedCausality"]["paired"] is True and r["pairedCausality"]["acceptanceEvaluated"] is False
                     and r["pairedCausality"]["order"] == r["plan"]["order"] and len(r["pairedCausality"]["cuts"]) == 8

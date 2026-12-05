@@ -16,15 +16,19 @@ internal static class IncrementalLocalRehearsal
     {
         string? Env(string key) => Environment.GetEnvironmentVariable(key);
         var paired = Env("JORNADA_PAIRED_PROCESSOR") == "true";
+        var order = Env("JORNADA_INCREMENTAL_ORDER");
+        var round = order switch { "A" => "1", "B" => "2", "C" => "3", _ => null };
+        var manager = order switch { "A" => "SEHAB", "B" => "SMS", "C" => "SMADS", _ => null };
         var volume = paired ? 1000 : 10000;
         var expectedVersions = paired ? 2364 : 23367;
         if (Env("JORNADA_LOCAL_REHEARSAL_SEED") != "31709" || Env("JORNADA_HTTP_COHORT_SEED") != "31709"
             || Env("GITHUB_ACTIONS") != null || Env("GITHUB_REF") != null || Env("RUNNER_ENVIRONMENT") != null
-            || Env("JORNADA_INCREMENTAL_ORDER") != "A" || Env("INCREMENTAL_ROUND") != "1"
+            || round is null || Env("INCREMENTAL_ROUND") != round || paired && order != "A"
+            || order != "A" && (Env("JORNADA_P3_TARGET_ORDER") != order || Env("JORNADA_P3_CAUSAL") != "true")
             || Env("JORNADA_PAIRED_2011") != (paired ? "true" : "false") || Env("JORNADA_RANK_DIAGNOSTIC") != "false"
             || Env("JORNADA_ORDER_A_DIAGNOSTIC") != "false" || Env("JORNADA_E2E_HTTP_VOLUME_COUNT") != (paired ? "1000" : "10000")
             || Env("JORNADA_HTTP_COHORT_PROFILE") != "clean" || cut != 1 || measureBound
-            || root.FullName != "/private/round-1" || !root.Exists || root.LinkTarget != null || root.Parent!.LinkTarget != null
+            || root.FullName != $"/private/round-{round}" || !root.Exists || root.LinkTarget != null || root.Parent!.LinkTarget != null
             || !OperatingSystem.IsLinux() || !Directory.GetDirectories("/sys/class/net").SequenceEqual(["/sys/class/net/lo"]))
             throw new InvalidOperationException("INCREMENTAL_LOCAL_REHEARSAL_SCOPE");
 
@@ -33,7 +37,7 @@ internal static class IncrementalLocalRehearsal
         if (connection.DataSource != "127.0.0.1,1433" || connection.InitialCatalog != database
             || connection.FailoverPartner.Length != 0 || connection.AttachDBFilename.Length != 0
             || connection.TrustServerCertificate || connection.Encrypt != SqlConnectionEncryptOption.Mandatory
-            || connection.ServerCertificate != "/private/round-1/sql-server.pem")
+            || connection.ServerCertificate != $"/private/round-{round}/sql-server.pem")
             throw new InvalidOperationException("INCREMENTAL_LOCAL_REHEARSAL_DATABASE");
 
         const string fixture = "/private/fixture";
@@ -44,7 +48,7 @@ internal static class IncrementalLocalRehearsal
             || input.GetProperty("baseIdentities").GetInt32() != volume || input.GetProperty("sourceVersions").GetInt32() != expectedVersions)
             throw new InvalidDataException("INCREMENTAL_LOCAL_REHEARSAL_CORPUS");
         var wave = input.GetProperty("packagesByWave").EnumerateArray().Single(w => w.GetProperty("wave").GetInt32() == 1);
-        var package = wave.GetProperty("packages").EnumerateArray().Single(p => p.GetProperty("manager").GetString() == "SEHAB");
+        var package = wave.GetProperty("packages").EnumerateArray().Single(p => p.GetProperty("manager").GetString() == manager);
         var filename = package.GetProperty("fileName").GetString();
         if (string.IsNullOrEmpty(filename) || Path.GetFileName(filename) != filename)
             throw new InvalidDataException("INCREMENTAL_LOCAL_REHEARSAL_PACKAGE");
@@ -62,12 +66,13 @@ internal static class IncrementalLocalRehearsal
             JOIN ingestao.entrega e ON e.entrega_id=q.entrega_id
             JOIN ref.gestor g ON g.gestor_id=e.gestor_id
             WHERE DB_NAME()=@database AND c.admitido=1 AND c.concluido=0 AND q.entrega_id=@delivery
-              AND e.status='PROCESSADA' AND g.codigo='SEHAB' AND UPPER(e.payload_sha256) COLLATE Latin1_General_100_BIN2=@sha
+              AND e.status='PROCESSADA' AND g.codigo=@manager AND UPPER(e.payload_sha256) COLLATE Latin1_General_100_BIN2=@sha
               AND EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=0 AND name='Jornada.V9.DevAttempt'
                   AND TRY_CONVERT(uniqueidentifier,CONVERT(nvarchar(40),value))=@attempt)
               AND EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=0 AND name='Jornada.EnvironmentProfile'
                   AND CONVERT(nvarchar(40),value)='Development')
             """;
+        cmd.Parameters.AddWithValue("@manager", manager!);
         cmd.Parameters.AddWithValue("@database", database);
         cmd.Parameters.AddWithValue("@delivery", delivery);
         cmd.Parameters.AddWithValue("@attempt", attempt);

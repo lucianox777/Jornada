@@ -11,8 +11,13 @@ on:
         description: 'Repetir a sequência incremental 1k em duas bases limpas'
         type: boolean
         default: false
+      causal_order:
+        description: 'Ordem pré-registrada do confronto causal, com P1 e P3 sob a mesma custódia'
+        type: choice
+        default: none
+        options: [none, A, C, B]
       p3_causal:
-        description: 'Confrontar as três ordens da candidata com o P1 na mesma custódia'
+        description: 'Confrontar a ordem pré-registrada da candidata com o P1'
         type: boolean
         default: false
       paired_processor:
@@ -53,9 +58,10 @@ jobs:
       contents: read
       actions: read
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ inputs.incremental_10k_orders && 360 || 120 }}
+    timeout-minutes: ${{ inputs.p3_causal && 330 || inputs.incremental_10k_orders && 360 || 120 }}
     env:
       JORNADA_INCREMENTAL_RANK_WITNESS: ${{ (inputs.incremental_1k || inputs.incremental_10k_orders) && 'true' || 'false' }}
+      JORNADA_P3_TARGET_ORDER: ${{ inputs.causal_order }}
       JORNADA_P3_CAUSAL: ${{ inputs.p3_causal && 'true' || 'false' }}
       JORNADA_PAIRED_PROCESSOR: ${{ inputs.paired_processor && 'true' || 'false' }}
       JORNADA_PAIRED_2011: ${{ (inputs.paired_2011 || inputs.paired_processor) && 'true' || 'false' }}
@@ -84,6 +90,10 @@ jobs:
         run: |
           set -euo pipefail
           [[ "${JORNADA_PAIRED_PROCESSOR:-false}" != true || ( "${ORIGINAL_PAIR:-false}" == false && "${JORNADA_PAIRED_2011:-false}" == true ) ]]
+          case "${JORNADA_P3_CAUSAL:-false}:${JORNADA_P3_TARGET_ORDER:-none}" in
+            false:none|true:A|true:C|true:B) ;;
+            *) exit 2 ;;
+          esac
           [[ "${JORNADA_P3_CAUSAL:-false}" != true || ( "${ORDERS:-false}" == true && "${JORNADA_ORDER_A_DIAGNOSTIC:-false}" == false ) ]]
           [[ "${JORNADA_ORDER_A_DIAGNOSTIC:-false}" != true || "${ORDERS:-false}" == true ]]
           [[ "${JORNADA_RANK_DIAGNOSTIC:-false}" != true || "$INCREMENTAL" == true ]]
@@ -317,10 +327,93 @@ jobs:
           path: ${{ runner.temp }}/${{ inputs.paired_processor && 'p3-paired-processor.json' || 'p3-paired-2011.json' }}
           if-no-files-found: error
           retention-days: 30
+      - name: Preparar a referência do confronto de uma ordem
+        id: target_prepare
+        timeout-minutes: 15
+        if: success() && inputs.p3_causal && steps.custody.outcome == 'success'
+        run: |
+          set -euo pipefail
+          case "$JORNADA_P3_TARGET_ORDER" in
+            A) round=1 ;;
+            B) round=2 ;;
+            C) round=3 ;;
+            *) exit 2 ;;
+          esac
+          echo "round=$round" >> "$GITHUB_OUTPUT"
+          bash Solution/scripts/incremental-p3-reference-build.sh "$RUNNER_TEMP/jornada-p1-reference"
+      - name: Medir P3 na ordem causal pré-registrada
+        id: target_p3
+        timeout-minutes: 98
+        if: success() && inputs.p3_causal && steps.target_prepare.outcome == 'success'
+        uses: ./.github/actions/v9-dev-full-1k
+        with:
+          incremental_round: ${{ steps.target_prepare.outputs.round }}
+          incremental_order: ${{ inputs.causal_order }}
+        env:
+          JORNADA_P3_CAUSAL_VARIANT: P3
+          JORNADA_RUNTIME_MODE: DEV
+          DOTNET_ENVIRONMENT: Development
+          ASPNETCORE_ENVIRONMENT: Development
+          JORNADA_E2E_V9_DEV_FULL: 'true'
+          JORNADA_E2E_HTTP_VOLUME_COUNT: '10000'
+          JORNADA_HTTP_COHORT_SEED: '355'
+          JORNADA_HTTP_COHORT_PROFILE: clean
+          JORNADA_E2E_IBGE_1K: 'true'
+          Linkage__SelectedModelVersion: '9'
+          Linkage__V9BlockingMaintenance__Enabled: 'true'
+          Linkage__V9BlockingMaintenance__DiagnosticLegacyFixture: 'false'
+          LinkageReplay__CaptureBronzeSources: 'false'
+          Linkage__V9DevDeliveryQueue: 'true'
+      - name: Selar a conclusão da candidata e separar os estados
+        timeout-minutes: 4
+        if: success() && inputs.p3_causal && steps.target_p3.outcome == 'success'
+        run: python3 Solution/scripts/incremental_p3_pair_state.py reference "$JORNADA_P3_TARGET_ORDER"
+      - name: Medir P1 na ordem causal pré-registrada
+        id: target_p1
+        timeout-minutes: 98
+        if: success() && inputs.p3_causal && steps.target_prepare.outcome == 'success'
+        uses: ./.github/actions/v9-dev-full-1k
+        with:
+          incremental_round: ${{ steps.target_prepare.outputs.round }}
+          incremental_order: ${{ inputs.causal_order }}
+        env:
+          JORNADA_P3_CAUSAL_VARIANT: P1
+          JORNADA_RUNTIME_MODE: DEV
+          DOTNET_ENVIRONMENT: Development
+          ASPNETCORE_ENVIRONMENT: Development
+          JORNADA_E2E_V9_DEV_FULL: 'true'
+          JORNADA_E2E_HTTP_VOLUME_COUNT: '10000'
+          JORNADA_HTTP_COHORT_SEED: '355'
+          JORNADA_HTTP_COHORT_PROFILE: clean
+          JORNADA_E2E_IBGE_1K: 'true'
+          Linkage__SelectedModelVersion: '9'
+          Linkage__V9BlockingMaintenance__Enabled: 'true'
+          Linkage__V9BlockingMaintenance__DiagnosticLegacyFixture: 'false'
+          LinkageReplay__CaptureBronzeSources: 'false'
+          Linkage__V9DevDeliveryQueue: 'true'
+      - name: Confrontar os oito cortes e conferir a cobertura da ordem
+        id: target_compare
+        timeout-minutes: 30
+        if: success() && inputs.p3_causal && steps.target_p1.outcome == 'success'
+        run: python3 Solution/scripts/incremental_p3_pair_state.py compare "$JORNADA_P3_TARGET_ORDER"
+      - name: Publicar os agregados disponíveis da ordem
+        id: target_receipt
+        timeout-minutes: 3
+        if: always() && inputs.p3_causal && steps.target_prepare.outcome == 'success'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: causal-${{ inputs.causal_order }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p3-progress-${{ inputs.causal_order }}-P1.json
+            ${{ runner.temp }}/p3-progress-${{ inputs.causal_order }}-P3.json
+            ${{ runner.temp }}/p3-progress-${{ inputs.causal_order }}-comparison.json
+            ${{ runner.temp }}/p3-target-${{ inputs.causal_order }}.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Executar ordem incremental A em uma base limpa
         id: order_a
         timeout-minutes: 98
-        if: success() && inputs.incremental_10k_orders && steps.custody.outcome == 'success'
+        if: success() && inputs.incremental_10k_orders && !inputs.p3_causal && steps.custody.outcome == 'success'
         uses: ./.github/actions/v9-incremental-p3-order
         with:
           incremental_round: '1'
@@ -352,7 +445,7 @@ jobs:
       - name: Executar ordem incremental B em uma base limpa
         id: order_b
         timeout-minutes: 98
-        if: success() && inputs.incremental_10k_orders && steps.custody.outcome == 'success' && !inputs.incremental_order_a_diagnostic && steps.receipt_a.outcome == 'success'
+        if: success() && inputs.incremental_10k_orders && !inputs.p3_causal && steps.custody.outcome == 'success' && !inputs.incremental_order_a_diagnostic && steps.receipt_a.outcome == 'success'
         uses: ./.github/actions/v9-incremental-p3-order
         with:
           incremental_round: '2'
@@ -384,7 +477,7 @@ jobs:
       - name: Executar ordem incremental C em uma base limpa
         id: order_c
         timeout-minutes: 98
-        if: success() && inputs.incremental_10k_orders && steps.custody.outcome == 'success' && !inputs.incremental_order_a_diagnostic && steps.receipt_b.outcome == 'success'
+        if: success() && inputs.incremental_10k_orders && !inputs.p3_causal && steps.custody.outcome == 'success' && !inputs.incremental_order_a_diagnostic && steps.receipt_b.outcome == 'success'
         uses: ./.github/actions/v9-incremental-p3-order
         with:
           incremental_round: '3'

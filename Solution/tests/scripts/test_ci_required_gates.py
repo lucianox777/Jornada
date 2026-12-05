@@ -375,7 +375,7 @@ class IntegralDevWorkflowTests(unittest.TestCase):
     def test_only_manual_dispatch_on_a_read_only_hosted_runner(self):
         self.assertEqual(list(self.workflow["on"]), ["workflow_dispatch"])
         inputs = self.workflow["on"]["workflow_dispatch"]["inputs"]
-        self.assertEqual(set(inputs), {"expected_sha", "http_cohort_10k", "incremental_1k", "paired_2011", "paired_processor", "p3_causal", "incremental_rank_diagnostic", "incremental_10k_orders", "incremental_order_a_diagnostic"})
+        self.assertEqual(set(inputs), {"expected_sha", "http_cohort_10k", "incremental_1k", "paired_2011", "paired_processor", "causal_order", "p3_causal", "incremental_rank_diagnostic", "incremental_10k_orders", "incremental_order_a_diagnostic"})
         self.assertEqual((inputs["incremental_rank_diagnostic"]["type"], inputs["incremental_rank_diagnostic"]["default"]), ("boolean", "false"))
         self.assertEqual((inputs["incremental_1k"]["type"], inputs["incremental_1k"]["default"]), ("boolean", "false"))
         self.assertEqual(inputs["http_cohort_10k"]["type"], "boolean")
@@ -384,7 +384,7 @@ class IntegralDevWorkflowTests(unittest.TestCase):
         self.assertEqual(self.workflow["permissions"], {"contents": "read"})
         job = self.workflow["jobs"]["dev-1k"]
         self.assertEqual(job["runs-on"], "ubuntu-latest")
-        self.assertEqual(job["timeout-minutes"], "${{ inputs.incremental_10k_orders && 360 || 120 }}")
+        self.assertEqual(job["timeout-minutes"], "${{ inputs.p3_causal && 330 || inputs.incremental_10k_orders && 360 || 120 }}")
         self.assertEqual((inputs["incremental_10k_orders"]["type"], inputs["incremental_10k_orders"]["default"]), ("boolean", "false"))
         self.assertEqual(self.steps[0]["id"], "admission")
         self.assertEqual(self.steps[1]["with"]["ref"], "${{ github.sha }}")
@@ -485,7 +485,11 @@ class IntegralDevWorkflowTests(unittest.TestCase):
         self.assertFalse(admitted(JORNADA_PAIRED_2011="true"))
         self.assertTrue(admitted(JORNADA_PAIRED_2011="true", INCREMENTAL="true", ORDERS="false"))
         self.assertFalse(admitted(JORNADA_PAIRED_2011="true", INCREMENTAL="true", ORDERS="false", JORNADA_RANK_DIAGNOSTIC="true"))
-        self.assertTrue(admitted(JORNADA_P3_CAUSAL="true"))
+        self.assertFalse(admitted(JORNADA_P3_CAUSAL="true"))
+        for order in ("A", "C", "B"):
+            self.assertTrue(admitted(JORNADA_P3_CAUSAL="true", JORNADA_P3_TARGET_ORDER=order))
+            self.assertFalse(admitted(JORNADA_P3_TARGET_ORDER=order))
+        self.assertFalse(admitted(JORNADA_P3_CAUSAL="true", JORNADA_P3_TARGET_ORDER="ABC"))
         self.assertFalse(admitted(JORNADA_P3_CAUSAL="true", ORDERS="false"))
         self.assertFalse(admitted(JORNADA_P3_CAUSAL="true", JORNADA_ORDER_A_DIAGNOSTIC="true"))
         self.assertTrue(admitted(JORNADA_ORDER_A_DIAGNOSTIC="true"))
@@ -493,7 +497,13 @@ class IntegralDevWorkflowTests(unittest.TestCase):
         self.assertEqual(self.workflow["on"]["workflow_dispatch"]["inputs"]["incremental_order_a_diagnostic"]["default"], "false")
         for key in ("INCREMENTAL", "HTTP_10K", "JORNADA_RANK_DIAGNOSTIC"):
             self.assertFalse(admitted(**{key:"true"}))
-        orders=[s for s in self.steps if "incremental_order" in s.get("with", {})]
+        targets=[s for s in self.steps if s.get("id") in ("target_p3", "target_p1")]
+        self.assertEqual([s["env"]["JORNADA_P3_CAUSAL_VARIANT"] for s in targets], ["P3","P1"])
+        for step in targets:
+            self.assertEqual(step["timeout-minutes"], "98")
+            self.assertEqual(step["with"], {"incremental_order":"${{ inputs.causal_order }}",
+                                           "incremental_round":"${{ steps.target_prepare.outputs.round }}"})
+        orders=[s for s in self.steps if s.get("id") in ("order_a", "order_b", "order_c")]
         self.assertEqual([(s["with"]["incremental_order"],s["with"]["incremental_round"]) for s in orders], list(zip("ABC","123")))
         for s in orders[1:]:
             self.assertIn("!inputs.incremental_order_a_diagnostic",s["if"])
@@ -530,7 +540,13 @@ class IntegralDevWorkflowTests(unittest.TestCase):
             self.assertNotEqual(evaluate("false").returncode, 0)
 
     def test_artifact_is_exact_receipt_and_physical_failure_is_not_ignored(self):
-        repeat, paired, a, b, c, orders, upload = [s for s in self.steps if "upload-artifact@" in s.get("uses", "")]
+        repeat, paired, target, a, b, c, orders, upload = [s for s in self.steps if "upload-artifact@" in s.get("uses", "")]
+        self.assertIn("always() && inputs.p3_causal", target["if"])
+        self.assertEqual(target["with"]["path"].splitlines(), [
+            "${{ runner.temp }}/p3-progress-${{ inputs.causal_order }}-P1.json",
+            "${{ runner.temp }}/p3-progress-${{ inputs.causal_order }}-P3.json",
+            "${{ runner.temp }}/p3-progress-${{ inputs.causal_order }}-comparison.json",
+            "${{ runner.temp }}/p3-target-${{ inputs.causal_order }}.json"])
         self.assertIn("!inputs.paired_2011", repeat["if"])
         self.assertIn("&& (inputs.paired_2011 || inputs.paired_processor) &&", paired["if"])
         self.assertIn("!inputs.paired_processor", repeat["if"])
