@@ -23,6 +23,11 @@ def write_trace(components, rows, by_key, stable, destinations, names, propagati
     trace = build_trace(variant, os.environ["JORNADA_INCREMENTAL_ORDER"], ordinal, witness, components,
                         rows, by_key, stable, destinations, names, propagation_scope)
     if os.environ.get("JORNADA_P3_TARGET_ORDER") == trace["order"]:
+        from incremental_p3_retrieval import reconcile
+        with gzip.open(folder / f"pre-decision-{ordinal}.json.gz", "rt", encoding="utf-8") as stream:
+            pre_decision = json.load(stream)
+        matches = reconcile(pre_decision, witness)
+        trace["retrieval"] = matches
         from incremental_p3_index import prove
         trace["indexWitness"] = prove(folder, ordinal, rows, by_key, stable, destinations, names)
     with gzip.open(folder / f"causal-{ordinal}.json.gz", "xt", compresslevel=1, encoding="utf-8") as out:

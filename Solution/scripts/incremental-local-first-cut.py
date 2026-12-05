@@ -151,6 +151,9 @@ def local_trace(private, repeat, snapshot, reference):
     scoped = None if reference else (set(), {k:1 for k,r in by_key.items() if not r["hasCpf"]})
     trace = build_trace("P1" if reference else "P3", ORDER, 1, witness, rows, snapshot, by_key, stable, targets, names, scoped)
     from incremental_p3_index import prove
+    from incremental_p3_retrieval import reconcile
+    with gzip.open(private / ROUND / "pre-decision-1.json.gz", "rt", encoding="utf-8") as stream:
+        trace["retrieval"] = reconcile(json.load(stream), witness)
     trace["indexWitness"] = prove(private / ROUND, 1, snapshot, by_key, stable, targets, names)
     with gzip.open(private / "trace-31709.json.gz", "xt", compresslevel=1, encoding="utf-8") as f:
         json.dump(trace, f, separators=(",", ":"), allow_nan=False)

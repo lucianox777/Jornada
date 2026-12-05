@@ -490,3 +490,13 @@ Após cada reancoragem, reavaliar apenas as origens sem CPF vinculadas à pessoa
 **Achado na revisão 39d1631a3.** A verificação secundária conferia o total de linhas, mas confiava na distribuição resumida por classificação. O achado não demonstra falso aceite na execução real. O ZIP original da ordem A permanece íntegro. A7 conserva 36 linhas sem explicação e A8 conserva 20. A correção instrumental não explica as mudanças de candidatos, evidências Gold, decisões e vínculos. O aceite depende da prova individual prevista para P3. Nenhum despacho físico é necessário para testar F1.
 
 **Evidência local.** A suíte exercita os contadores detalhados de A7/A8 do artefato 15950331169 e distingue resumos contraditórios de uma reprovação íntegra. O pacote de auditoria informado pelo PO tem SHA-256 `251bbf008fdba4f4bb1978425ecb27997801afc8d6223b65fed25e759729f673`; a reprodução independente de sua suíte deve ser registrada separadamente.
+
+### Decisão subsequente à ordem A e à auditoria F1
+
+**DECIDIDO pelo PO em 05/12/2026.** A #2027 foi integrada com os 59 testes incrementais, controles de A7/A8 e dos resumos contraditórios e cinco gates aprovados. A reprodução externa não foi obtida. O ambiente de geração do pacote estava inacessível.
+
+O confronto 47555926376/1 custou 1h01min17s no total, com 31min07s para o P3 e 27min57s para o P1. Antes da #2022 o P3 da ordem A consumia cerca de 67 min. A redução observada para o P3 foi de aproximadamente 36 minutos.
+
+Capturar sob custódia antes da decisão os passes e chaves de blocking, as observações da evidência Gold e os eventos D4–D6 responsáveis pela diferença. Relacioná-los aos escores, margem, decisão e vínculo publicado, priorizando as cinco decisões de A7 e o histórico de A8. Uma cascata requer demonstração da causa inicial e de cada efeito atribuído. Reexecutar A com o instrumento validado e seguir para C e B em sequência conforme a admissão vigente.
+
+O aceite ordinário exige zero incompatíveis e zero diferenças sem explicação. O PO autoriza dispensa explícita, exclusivamente após a prova estendida, com zero incompatíveis, gates estatísticos e funcionais cumpridos e igualdade individual de partições e pares com P1 no corte final de cada ordem. Registrar quantidade, cortes e categorias de todas as diferenças residuais e seguir para P4. O recibo histórico de A conserva seu FAIL. Custódia, limites de custo e gates de integridade permanecem aplicáveis.
