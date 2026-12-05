@@ -4,6 +4,7 @@ import json
 import runpy
 import sys
 import unittest
+from unittest.mock import patch
 
 SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
@@ -77,6 +78,8 @@ class SourceBaselineTests(unittest.TestCase):
                     altered = {**quality, field:quality[field]+1}
                     self.assertFalse(p1.historical_pairs(order,ordinal,altered))
 
+    # This fixture checks semantic digests without a physical order or custody directory.
+    @patch.dict("os.environ", {"JORNADA_P3_TARGET_ORDER": "none", "JORNADA_P3_CAUSAL_VARIANT": ""})
     def test_semantic_components_ignore_only_technical_names_and_clock(self):
         def sample(prefix,clock, attribute="ANA", state="RESOLVIDO", date="2026-10-01"):
             key=("A",prefix+"opaque",1)

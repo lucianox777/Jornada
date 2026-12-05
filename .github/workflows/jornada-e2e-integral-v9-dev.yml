@@ -254,18 +254,9 @@ jobs:
           LinkageReplay__CaptureBronzeSources: 'false'
       - name: Compilar o runtime admitido para a repetição incremental
         timeout-minutes: ${{ inputs.incremental_10k_orders && 7 || 120 }}
-        if: inputs.incremental_1k || inputs.incremental_10k_orders
+        if: ${{ !inputs.p3_causal && (inputs.incremental_1k || inputs.incremental_10k_orders) }}
         working-directory: Solution
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD:Solution/src)" = 4f0be7fc4c836867921b1966f17ca766514d805e
-          python3 -m unittest discover -s tests/scripts -p 'test_*incremental*.py'
-          if [[ "$JORNADA_PAIRED_2011" == true ]]; then
-            bash scripts/incremental-paired-build.sh 1
-            exit 0
-          fi
-          dotnet build Jornada.sln -c Release --no-restore
-          dotnet build tests/Jornada.Integration.Tests/Jornada.Integration.Tests.csproj -c Release --no-restore --no-dependencies -p:IncrementalRankProbe=true
+        run: bash scripts/incremental-admitted-build.sh
       - name: Executar sequência incremental 1k em base limpa 1
         if: success() && inputs.incremental_1k && steps.custody.outcome == 'success'
         uses: ./.github/actions/v9-dev-full-1k
@@ -327,9 +318,10 @@ jobs:
           path: ${{ runner.temp }}/${{ inputs.paired_processor && 'p3-paired-processor.json' || 'p3-paired-2011.json' }}
           if-no-files-found: error
           retention-days: 30
-      - name: Preparar a referência do confronto de uma ordem
+      - name: Compilar P3 e P1 para a ordem causal
         id: target_prepare
-        timeout-minutes: 15
+        working-directory: Solution
+        timeout-minutes: 22
         if: success() && inputs.p3_causal && steps.custody.outcome == 'success'
         run: |
           set -euo pipefail
@@ -340,7 +332,8 @@ jobs:
             *) exit 2 ;;
           esac
           echo "round=$round" >> "$GITHUB_OUTPUT"
-          bash Solution/scripts/incremental-p3-reference-build.sh "$RUNNER_TEMP/jornada-p1-reference"
+          bash scripts/incremental-admitted-build.sh
+          bash scripts/incremental-p3-reference-build.sh "$RUNNER_TEMP/jornada-p1-reference"
       - name: Medir P3 na ordem causal pré-registrada
         id: target_p3
         timeout-minutes: 98
