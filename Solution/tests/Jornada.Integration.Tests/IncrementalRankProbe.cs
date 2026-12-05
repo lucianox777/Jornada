@@ -86,6 +86,19 @@ internal static class IncrementalRankProbe
         if (await V9DevDeliveryQueue.HeadAsync(db, false, default) != delivery
             || await V9DevDeliveryQueue.HeadAsync(db, true, default) != delivery)
             throw new InvalidOperationException("INCREMENTAL_PROBE_HEAD");
+        if (Environment.GetEnvironmentVariable("JORNADA_P3_CAUSAL") == "true"
+            && Environment.GetEnvironmentVariable("JORNADA_P3_TARGET_ORDER") is "A" or "B" or "C")
+        {
+            var selection = await V9ControlledDevSelection.VerifyAsync(config, sql, attempt, default);
+            var planner = V9FittedSnapshotExecutionRuntime.Load(selection.Runtime.FrozenWinner.SerializeUtf8(),
+                selection.Runtime.WinnerSha256);
+            scorer.DiagnosticPhaseObserver = phase =>
+            {
+                diagnostics?.Phase(phase);
+                if (phase == "full-grouping")
+                    IncrementalCausalProjection.BeforeDecision(db, root, cut, planner);
+            };
+        }
         Guid observed = Guid.Empty;
         if (Environment.GetEnvironmentVariable("JORNADA_INCREMENTAL_ORDER") is "A" or "B" or "C")
         {

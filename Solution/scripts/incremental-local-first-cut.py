@@ -151,6 +151,12 @@ def local_trace(private, repeat, snapshot, reference):
     scoped = None if reference else (set(), {k:1 for k,r in by_key.items() if not r["hasCpf"]})
     trace = build_trace("P1" if reference else "P3", ORDER, 1, witness, rows, snapshot, by_key, stable, targets, names, scoped)
     from incremental_p3_index import prove
+    from incremental_p3_retrieval import decision_inputs, reconcile
+    with gzip.open(private / ROUND / "pre-decision-1.json.gz", "rt", encoding="utf-8") as stream:
+        pre = json.load(stream)
+    stable_keys = {row["probeId"]: stable[key] for key, row in by_key.items()}
+    named = {uid.lower(): name for uid, name in names.items()}
+    trace["retrieval"] = decision_inputs(pre, reconcile(pre, witness), stable_keys, lambda uid: named[uid.lower()])
     trace["indexWitness"] = prove(private / ROUND, 1, snapshot, by_key, stable, targets, names)
     with gzip.open(private / "trace-31709.json.gz", "xt", compresslevel=1, encoding="utf-8") as f:
         json.dump(trace, f, separators=(",", ":"), allow_nan=False)
@@ -342,7 +348,7 @@ if __name__ == "__main__":
                     with gzip.open(path / "trace-31709.json.gz", "rt", encoding="utf-8") as stream:
                         traces.append(json.load(stream))
                 pins = [{k:digest(v) for k,v in trace["components"].items()} for trace in traces]
-                proof = classify_rows(*traces, *pins, set())
+                proof = classify_rows(*traces, *pins, set(), private_chains=[])
                 profile_time("comparison", comparison_started, "paired")
                 require(pins[0] == pins[1] and not proof["changedRankingEvidence"] and not proof["changedGroup"]
                         and not proof["onlyP3"] and not proof["otherOnlyP1"], "LOCAL_PAIR_DIFFERENCE")

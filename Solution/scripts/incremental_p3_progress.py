@@ -84,8 +84,19 @@ def compare_completed_cut(root, order, cut):
             trace = json.load(stream)
         require(trace["cut"] == cut and trace["order"] == order, "CAUSAL_TRACE_BINDING")
         traces.append(trace)
+    chains = []
     result = classify_rows(*traces, load_reference()[order,cut]["sha256"],
-                           candidate_reference()["orders"][order][cut-1], previous)
+                           candidate_reference()["orders"][order][cut-1], previous, private_chains=chains)
+    with gzip.open(folder / f"candidate-chains-{cut}.json.gz", "xt", compresslevel=1, encoding="utf-8") as stream:
+        json.dump(chains, stream, allow_nan=False)
+    from incremental_p3_retrieval import historical_changes
+    previous_rows = {}
+    if cut > 1:
+        with gzip.open(folder / f"row-history-{cut-1}.json.gz", "rt", encoding="utf-8") as stream:
+            previous_rows = json.load(stream)
+    changed_rows, result["rowHistory"] = historical_changes(traces, previous_rows)
+    with gzip.open(folder / f"row-history-{cut}.json.gz", "xt", compresslevel=1, encoding="utf-8") as stream:
+        json.dump(changed_rows, stream, allow_nan=False)
     result["comparisonSeconds"] = time.monotonic()-started
     with (folder / f"proof-{cut}.json").open("x") as out:
         json.dump(dict(traces=hashes,result=result), out, allow_nan=False)

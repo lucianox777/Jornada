@@ -23,6 +23,13 @@ def write_trace(components, rows, by_key, stable, destinations, names, propagati
     trace = build_trace(variant, os.environ["JORNADA_INCREMENTAL_ORDER"], ordinal, witness, components,
                         rows, by_key, stable, destinations, names, propagation_scope)
     if os.environ.get("JORNADA_P3_TARGET_ORDER") == trace["order"]:
+        from incremental_p3_retrieval import decision_inputs, reconcile
+        with gzip.open(folder / f"pre-decision-{ordinal}.json.gz", "rt", encoding="utf-8") as stream:
+            pre_decision = json.load(stream)
+        matches = reconcile(pre_decision, witness)
+        stable_keys = {row["probeId"]: stable[key] for key, row in by_key.items()}
+        named = {uid.lower(): name for uid, name in names.items()}
+        trace["retrieval"] = decision_inputs(pre_decision, matches, stable_keys, lambda uid: named[uid.lower()])
         from incremental_p3_index import prove
         trace["indexWitness"] = prove(folder, ordinal, rows, by_key, stable, destinations, names)
     with gzip.open(folder / f"causal-{ordinal}.json.gz", "xt", compresslevel=1, encoding="utf-8") as out:
@@ -114,7 +121,7 @@ def _partition_impacts(partitions, pre):
                 newlyImpurePropagatedBeforeEligibility=len(added & pre))
 
 
-def classify_rows(old, new, expected_old, expected_new, explained):
+def classify_rows(old, new, expected_old, expected_new, explained, *, private_chains=None):
     from incremental_source_baseline import digest
     require(old["variant"] == "P1" and new["variant"] == "P3"
             and (old["order"], old["cut"]) == (new["order"], new["cut"]), "CAUSAL_ALIGNMENT")
@@ -180,9 +187,18 @@ def classify_rows(old, new, expected_old, expected_new, explained):
     require(all(m.keys() == partitions[0].keys() for m in links), "CAUSAL_LINK_CENSUS")
     broken = {k for k, before in links[0].items() if before[2] in protected and links[1][k][1:] != before[1:]}
     direct -= broken
+    raw = [{tuple(row[0]):row[2:] for row in side["decisionsByOrigin"]
+            if len(row) == 10 and row[1] == new["cut"]} for side in (left, right)]
+    cascade = set()
+    retrieval_proof = {}
+    if private_chains is not None:
+        from incremental_p3_retrieval import cascaded_bindings, compare_inputs
+        chains, retrieval_proof = compare_inputs(old, new, raw, evidence, links)
+        private_chains.extend(chains)
+        cascade = cascaded_bindings(chains, groups, evidence, links, pre, protected)
     # An unrelated unexplained binding must not mask a provable fusion elsewhere,
     # and a fusion on the same destination must not be attributed to propagation alone.
-    unresolved_bindings = different - direct
+    unresolved_bindings = different - direct - cascade
     unresolved_people = {m[k] for k in unresolved_bindings for m in partitions if m[k] is not None}
     uncertain_fusions = {k[1] for k in unresolved_bindings}
     for side in partitions:
@@ -193,9 +209,9 @@ def classify_rows(old, new, expected_old, expected_new, explained):
         {k for side in links for k, v in side.items() if v[2] in protected}, explained)
     temporal = [set(values) for values in zip(*temporal_pairs)] if temporal_pairs else [set(), set()]
     from incremental_p3_gold import proven_publications
-    proven_gold = proven_publications(old, new, direct)
+    proven_gold = proven_publications(old, new, direct | cascade)
     from incremental_p3_index import explain
-    valid_index = explain(old, new, direct, proven_gold)
+    valid_index = explain(old, new, direct | cascade, proven_gold)
     classifications = {}
     correlated = Counter()
 
@@ -276,17 +292,32 @@ def classify_rows(old, new, expected_old, expected_new, explained):
                     invalid_old = count
                 else:
                     invalid_new = count
+        cascaded = [0, 0]
+        if private_chains is not None and name in ("publishedEffects", "identityPartitions", "pendingVersions", "decisionsByOrigin"):
+            for side, changes in enumerate((removed, added)):
+                for encoded, n in changes.items():
+                    row = json.loads(encoded)
+                    if name == "decisionsByOrigin":
+                        if len(row) == 10 and row[1] == new["cut"] and tuple(row[0]) in cascade:
+                            explained.add(("cascade", side, encoded))
+                        matched = ("cascade", side, encoded) in explained
+                    elif name == "pendingVersions":
+                        matched = tuple(row) in cascade
+                    else:
+                        matched = isinstance(row[0], list) and tuple(row[0]) in cascade
+                    if matched:
+                        cascaded[side] += n
         classifications[name] = dict(removed=removed.total(), added=added.total(), directD4Removed=direct_old,
                                      directD4Added=direct_new, temporalRemoved=temporal_old, temporalAdded=temporal_new,
                                      goldRemoved=projected_old, goldAdded=projected_new, indexRemoved=index_old, indexAdded=index_new, incompatibleRemoved=invalid_old, incompatibleAdded=invalid_new,
-                                     unexplainedRemoved=removed.total()-direct_old-invalid_old-temporal_old-projected_old-index_old,
-                                     unexplainedAdded=added.total()-direct_new-invalid_new-temporal_new-projected_new-index_new)
+                                     unexplainedRemoved=removed.total()-cascaded[0]-direct_old-invalid_old-temporal_old-projected_old-index_old,
+                                     unexplainedAdded=added.total()-cascaded[1]-direct_new-invalid_new-temporal_new-projected_new-index_new)
+        if private_chains is not None:
+            classifications[name].update(cascadeRemoved=cascaded[0], cascadeAdded=cascaded[1])
     shared = evidence[0].keys() & evidence[1].keys()
     changed = {k for k in shared if evidence[0][k] != evidence[1][k]}
     group_changes = {k for k in shared if groups[0][k] != groups[1][k]}
     previous_only = evidence[0].keys() - evidence[1].keys()
-    raw = [{tuple(row[0]):row[2:] for row in side["decisionsByOrigin"]
-            if len(row) == 10 and row[1] == new["cut"]} for side in (left, right)]
     require(all(e.keys() == decisions.keys() for e, decisions in zip(evidence, raw)), "CAUSAL_SCORER_DECISIONS")
     changed_decision = {k for k in shared if raw[0][k] != raw[1][k]}
     only_group_loss = {k for k in group_changes if groups[0][k] > groups[1][k]
@@ -320,13 +351,13 @@ def classify_rows(old, new, expected_old, expected_new, explained):
     for counts in classifications.values():
         for side in ("Removed", "Added"):
             total = counts[side.lower()]
-            attributed = counts["directD4" + side] + counts.get("temporal" + side, 0) + counts.get("gold" + side, 0) + counts.get("index" + side, 0)
+            attributed = counts.get("cascade" + side, 0) + counts["directD4" + side] + counts.get("temporal" + side, 0) + counts.get("gold" + side, 0) + counts.get("index" + side, 0)
             invalid = counts.get("incompatible" + side, 0)
             unknown = counts["unexplained" + side]
             require(min(attributed, invalid, unknown) >= 0 and total == attributed + invalid + unknown,
                     "CAUSAL_COVERAGE")
             coverage.update(compared=total, compatible=attributed, incompatible=invalid, unexplained=unknown)
-    return dict(coverage=dict(coverage), components=classifications, sharedSources=len(shared), changedBindings=len(different),
+    return dict(retrievalProof=retrieval_proof, coverage=dict(coverage), components=classifications, sharedSources=len(shared), changedBindings=len(different),
                 directlyPropagatedChangedBindings=len(direct), changedBindingsSharedScorer=len(different & shared),
                 previouslyUnassignedNowPropagated=sum(partitions[0][k] is None for k in direct),
                 priorAbstentionsAmongOmitted=sum(raw[0][k][2] == "INDEFINIDA" for k in pre),

@@ -202,7 +202,7 @@ def main(mode, order):
             changed = json.loads((folder / "affected-private.json").read_bytes())
             runpy.run_path(str(Path(__file__).with_name("v9-incremental-orders.py")))["validate_order"](
                 monitored, changed, load_reference())
-            summary = dict(schema="P3_TARGET_ORDER_V1", sha=os.environ["GITHUB_SHA"],
+            summary = dict(schema="P3_TARGET_ORDER_V2", sha=os.environ["GITHUB_SHA"],
                            run=os.environ["GITHUB_RUN_ID"], attempt=os.environ["GITHUB_RUN_ATTEMPT"],
                            order=order, acceptanceEvaluated=False, result=monitored)
             target_path = temp / f"p3-target-{order}.json"
@@ -216,8 +216,8 @@ def main(mode, order):
                         and all(row["matchingComponents"] == 7 and not row["differentComponents"] for row in progress["cuts"]),
                         "CAUSAL_PROGRESS_BINDING")
             require(all(c["p3Comparison"]["sourceFdrWithinLimit"] for c in monitored["cuts"]), "CAUSAL_SOURCE_FDR")
-            require(all(not (c["incompatible"] or c["unexplained"]) for c in diagnosis["coverage"]),
-                    "CAUSAL_INCOMPLETE")
+            from incremental_p3_retrieval import order_disposition
+            order_disposition(diagnosis["coverage"], diagnosis["cuts"], monitored["cuts"])
         require(diagnosis["historicalReproduction"], "CAUSAL_HISTORICAL_REPRODUCTION")
     else:
         require(False, "CAUSAL_MODE")
