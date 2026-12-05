@@ -512,6 +512,58 @@ class IntegralDevWorkflowTests(unittest.TestCase):
             self.assertEqual(s["timeout-minutes"], "98")
             self.assertEqual(s["env"]["JORNADA_E2E_HTTP_VOLUME_COUNT"], "10000")
 
+    def test_target_dispatch_step_plan(self):
+        # Evaluate this workflow's boolean conditions against the actual outcomes
+        # of preceding steps. Only the operators and contexts used here are accepted.
+        import sqlite3
+        from contextlib import closing
+        token = re.compile(r"inputs\.(\w+)|steps\.(\w+)\.outcome|success\(\)|always\(\)|'success'|'failure'|'skipped'|!=|==|&&|\|\||!|[()]")
+        operators = {"&&":"AND", "||":"OR", "!":"NOT", "==":"=", "!=":"<>", "(":"(", ")":")"}
+        inputs = self.workflow["on"]["workflow_dispatch"]["inputs"]
+        expected = [
+            "admission", "actions/checkout", "checkout", "custody", "actions/setup-dotnet",
+            "Preparar restore bloqueado", "target_prepare", "target_p3", "Selar a conclusão da candidata e separar os estados",
+            "target_p1", "target_compare", "target_receipt", "Descartar a cópia privada da tentativa",
+        ]
+        for order in ("A", "C", "B"):
+            flags = {k: v.get("default") == "true" for k, v in inputs.items() if v["type"] == "boolean"}
+            flags.update(incremental_10k_orders=True, p3_causal=True, causal_order=order)
+            for failure in (None, "target_p3"):
+                outcomes, selected = {}, []
+                with closing(sqlite3.connect(":memory:")) as db:
+                    for step in self.steps:
+                        name = step.get("id") or step.get("name") or step["uses"].split("@")[0]
+                        condition = step.get("if", "success()").removeprefix("${{").removesuffix("}}").strip()
+                        terms = list(token.finditer(condition))
+                        self.assertEqual("".join(t[0] for t in terms), re.sub(r"\s+", "", condition))
+                        ok = "failure" not in outcomes.values()
+                        sql, args = [], []
+                        for term in terms:
+                            op = term[0]
+                            if op in operators:
+                                sql.append(operators[op])
+                            else:
+                                sql.append("?")
+                                if term[1]:
+                                    args.append(flags[term[1]])
+                                elif term[2]:
+                                    args.append(outcomes[term[2]])
+                                elif op in ("always()", "success()"):
+                                    args.append(op == "always()" or ok)
+                                else:
+                                    args.append(op.strip("'"))
+                        enabled = db.execute("SELECT " + " ".join(sql), args).fetchone()[0]
+                        if enabled and (ok or "always()" in condition):
+                            selected.append(name)
+                            outcomes[name] = "failure" if name == failure else "success"
+                        else:
+                            outcomes[name] = "skipped"
+                planned = [name for name in expected if not failure or name not in ("Selar a conclusão da candidata e separar os estados","target_p1","target_compare")]
+                self.assertEqual(selected, planned, (order, failure))
+        prepare = next(s for s in self.steps if s.get("id") == "target_prepare")
+        self.assertLess(prepare["run"].index("bash scripts/incremental-admitted-build.sh"),
+                        prepare["run"].index("bash scripts/incremental-p3-reference-build.sh"))
+
     def test_paired_diagnostic_cannot_accept_an_unexplained_scientific_result(self):
         import json
         import os
