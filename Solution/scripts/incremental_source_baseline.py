@@ -70,6 +70,10 @@ CAUSES = ("counterpartUnavailable", "blockingMiss", "belowThreshold", "margin", 
           "historicalPendingResolvedOrigin", "pending", "establishedReference", "multipleOrUndetermined")
 
 
+def unprotected_sources(by_key, protected):
+    return {k for k, row in by_key.items() if not row["hasCpf"] and row["metodo"] not in protected}
+
+
 def published_sources(bases, by_key, destinations, latest, protected, population, group_counter):
     truth_members = defaultdict(set)
     published_members = defaultdict(set)
@@ -77,7 +81,7 @@ def published_sources(bases, by_key, destinations, latest, protected, population
         truth_members[base].add(key)
         if destinations[key]:
             published_members[destinations[key]].add(key)
-    eligible = {k for k, row in by_key.items() if not row["hasCpf"] and row["metodo"] not in protected}
+    eligible = unprotected_sources(by_key, protected)
     accepted = []
     for k in eligible:
         require(k in latest, "ELIGIBLE_WITHOUT_DECISION")
