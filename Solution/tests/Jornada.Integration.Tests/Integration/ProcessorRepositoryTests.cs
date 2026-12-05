@@ -1738,8 +1738,9 @@ public sealed class ProcessorRepositoryTests
                 ?? throw new InvalidOperationException("A7_LOTE_INDISPONIVEL");
             // The middle wave establishes the reference by CPF. The two movements belong to different observations.
             var cpf = wave == 2 ? "11144477735" : null;
+            var name = wave == 1 ? "Maria da Silva Pereira" : "Maria da Silva";
             var person = new ParsedPerson(stamp,key,key,new string((char)('a'+wave),64),null,cpf,
-                cpf is null ? "SEM_CPF" : null,"Maria da Silva",new DateOnly(1982,4,10),"Ana de Souza",[],[]);
+                cpf is null ? "SEM_CPF" : null,name,new DateOnly(1982,4,10),"Ana de Souza",[],[]);
             var fact = new ParsedFact(key, key+wave, RegistroOperacao.INCLUSAO,new string((char)('0'+wave),64),
                 DateOnly.FromDateTime(stamp.UtcDateTime),null,null,null,null,null,"VIGENTE",null,null,15m,null,null);
             var manifest = new IngestionPackageManifest(2,batch.PessoaSchemaVersao,batch.CodigoSistemaOrigem,
@@ -1750,7 +1751,10 @@ public sealed class ProcessorRepositoryTests
             check.CommandText = """
                 SELECT po.versao_interna,po.cpf,po.source_as_of,vc.status,vc.metodo_resolucao,vc.score,
                     b.pessoa_uuid,ri.pessoa_uuid,po.pessoa_observacao_id,ro.pessoa_observacao_id,p.canonical_uuid,
-                    (SELECT COUNT(*) FROM identidade.linkage_resultado lr WHERE lr.pessoa_observacao_id=po.pessoa_observacao_id)
+                    (SELECT COUNT(*) FROM identidade.linkage_resultado lr WHERE lr.pessoa_observacao_id=po.pessoa_observacao_id),
+                    (SELECT COUNT(*) FROM identidade.blocking_chave bc
+                     WHERE bc.pessoa_uuid=p.canonical_uuid AND bc.atributo='name_full'
+                       AND bc.valor_normalizado='MARIA DA SILVA PEREIRA')
                 FROM silver.pessoa_observacao po JOIN silver.pessoa_origem o ON o.pessoa_origem_id=po.pessoa_origem_id
                 JOIN identidade.pessoa_origem_progressiva p ON p.pessoa_origem_id=o.pessoa_origem_id
                 JOIN identidade.v_vinculo_corrente vc ON vc.pessoa_observacao_id=po.pessoa_observacao_id
@@ -1774,6 +1778,8 @@ public sealed class ProcessorRepositoryTests
                 Assert.That(rows.GetValue(7),Is.EqualTo(rows.GetValue(10)));
                 Assert.That(rows.GetInt64(8),Is.EqualTo(rows.GetInt64(9)));
                 Assert.That(rows.GetInt32(11),Is.Zero);
+                Assert.That(rows.GetInt32(12),Is.EqualTo(wave == 1 ? 0 : 1),
+                    "The published reference must retain the first observation's distinct historical alias.");
             }
             Assert.That(await rows.ReadAsync(),Is.False);
         }

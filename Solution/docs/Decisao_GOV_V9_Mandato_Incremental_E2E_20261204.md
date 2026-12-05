@@ -403,3 +403,40 @@ Falsos vínculos continuam contados como erros, mesmo com causa conhecida. Sem n
 7. Depois: P4 (retirar o FULL V9, preservando calibrador, ciência e V8; reconciliar e encerrar #1988, #1990 e #2001). P5 depende do aceite, da previsão revisada de desempenho e do saldo após as validações; se não couber, registrar a previsão e a alternativa, sem reduzir cobertura.
 
 8. Registrar conforme GOV-DOC-01, atualizar mandato, índice e saldo. Prosseguir autonomamente no escopo autorizado. Economizar créditos.
+
+### Perfil do Processor em SQL descartável e leitura de aliases
+
+**MEDIDO, 05/12.** Os recibos da ordem A somam 350,37 s no P1 e 2.920,97 s no P3 na janela do Processor. O cliente consulta o estado em intervalos de até 30 s. Na seed independente 31709, o primeiro pacote de 4.883 versões levou 68,71 s no P1 e 121,23 s no P3 nessa janela. O snapshot levou 2,84 e 4,74 s, a construção do traço levou 1,18 e 1,13 s e o confronto individual do corte levou 1,19 s. Foram conferidos sete componentes e 4.293 fontes comuns. Um corte local não estima sozinho o custo dos oito cortes do confronto sob custódia.
+
+Em duas instalações SQL Server descartáveis, o método real de persistência recebeu pacotes de 32 pessoas. O estoque antes do primeiro pacote de cada sequência era de 10, 554 e 1.866 observações. A confirmação de conteúdo criou zero versões e as demais operações criaram 32 cada. A tabela usa o cronômetro de persistência do chamador.
+
+| Operação de 32 pessoas | P1 em ms, por estoque crescente | P3 medido em ms, por estoque crescente |
+|---|---|---|
+| Nova origem sem CPF | 744 / 592 / 608 | 1.484 / 1.277 / 2.761 |
+| Confirmação do conteúdo | 575 / 545 / 588 | 1.407 / 1.147 / 1.254 |
+| Nova versão sem referência | 567 / 550 / 550 | 1.400 / 1.201 / 1.254 |
+| CPF tardio | 1.311 / 1.214 / 1.446 | 3.091 / 2.583 / 2.951 |
+| Nova versão após referência | 558 / 678 / 515 | 3.369 / 2.479 / 2.967 |
+| Nova origem com CPF | 1.245 / 1.509 / 1.193 | 3.490 / 3.296 / 2.876 |
+
+No P3, o CPF tardio produziu 32 vínculos determinísticos e 64 propagações observadas na origem em cada estoque. As três transações levaram 14,56 / 15,15 / 8,33 ms entre o último marcador do lote e o commit, conferido por ID de transação. Os pacotes dessa matriz não contêm todo o estoque de resultados probabilísticos de uma publicação real.
+
+Em outro ensaio, o fluxo HTTP publicou fisicamente o primeiro pacote da SEHAB com o modelo #38 e processou as 958 versões da segunda onda da mesma Secretaria. Os demais gestores ficaram fora desse perfil. Na segunda entrega, os intervalos admissão → reserva foram 8,2 ms e 118,6 ms em P1 e P3. A validação consumiu 98,4 e 110,5 ms. Entre PROCESSANDO e o último marcador PROCESSADO transcorreram 26,11 s e 215,95 s. A janela HTTP observada foi 31,14 e 241,77 s. Nenhum desses resultados compõe a medição da seed 355.
+
+**Diagnóstico.** O Query Store do P3 registrou 915 chamadas, 59.103.353 leituras lógicas e 176,66 s de duração acumulada da consulta de aliases individuais em `BlockingProjectionPersistence.LoadSqlServerSnapshotAsync`. O texto do statement foi confrontado com o SQL versionado. As duas principais consultas da recomposição Gold somaram 862.646 leituras e 11,92 s. Na segunda entrega, os workers SQL acumularam 2.768.437 ms de espera de paralelismo e 1.380.133 ms de latch no conjunto de consultas. Essas esperas podem se sobrepor. A comparação de valores, a ordenação por data de origem e ID de observação e a política de blocking permanecem as mesmas na candidata, que usa a função canônica de observações resolvidas por UUID para ler os aliases de uma pessoa.
+
+**MEDIDO na candidata.** Um segundo par local usou os mesmos arquivos selados, o mesmo modelo e bases separadas. Cada variante executou a consulta 915 vezes. As leituras lógicas passaram de 59.143.678 para 70.359. Os tempos acumulados da consulta foram 263,98 s e 0,328 s. A leitura diagnóstica concorrente de eventos disputou CPU com a referência nesse ensaio. A execução anterior, sem essa leitura concorrente, medira 176,66 s. Em 5.598 associações observação–referência da candidata, o confronto bidirecional com a view original conferiu IDs, multiplicidade, nomes, nomes da mãe e datas de origem. O ensaio não estima diretamente a duração da ordem científica.
+
+| Fase da segunda entrega | P3 medido | Candidata |
+|---|---:|---:|
+| Admissão à reserva | 122,7 ms | 106,5 ms |
+| Reserva a PROCESSANDO | 110,9 ms | 188,8 ms |
+| PROCESSANDO ao último marcador | 332,45 s | 38,05 s |
+| Último marcador ao commit | 13,49 ms | 13,78 ms |
+| Commit à observação HTTP final | 1,44 s | 23,08 s |
+
+O primeiro commit foi vinculado ao marcador do lote pelo ID da transação no evento do SQL Server. Na candidata, o Change Tracking da tabela de instrumentação vinculou a linha à versão de commit. Os dois intervalos finais incluem a resolução dos relógios do SQL. A árvore candidata de runtime é `4f0be7fc4c836867921b1966f17ca766514d805e`. O novo modo `paired_processor` usa os mesmos oito ZIPs factuais em ambas as bases, exige os dois digests distintos da biblioteca que contém a consulta e os recibos individuais da sonda nos oito cortes. A ordem científica 10k e o aceite seguem pendentes.
+
+**Ensaio da admissão 1k.** Na seed independente 31709, as duas árvores publicaram o primeiro corte de 489 versões e quatro fatos no mesmo conjunto selado. A sonda verificou a procedência dos candidatos nas duas bases. O corpus local contém 1.000 pessoas-base, 2.364 versões e 16 fatos nas oito entregas. Os quatro controles SQL da candidata passaram, assim como os 2.506 testes unitários. No primeiro preparo a aplicação local encerrou antes do recibo, sem diagnóstico conclusivo. A execução seguinte confirmou ambas as publicações com diagnósticos sanitizados. [Checkpoint do perfil](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7440890197).
+
+A varredura suplementar de 247 testes Python com nomes E2E encontrou três falhas em utilitários offline de ZIP. Os mesmos três casos falharam na master `56da69f84` e na candidata no Python 3.12: uma expectativa distingue o erro para um caminho com diretório intermediário inexistente, e duas esperam um limite de leitura menor que o bloco de 64 KiB usado pelo verificador. Esses arquivos são idênticos nas duas árvores. O workflow do confronto não invoca esses utilitários. As asserções originais e os resultados foram preservados.

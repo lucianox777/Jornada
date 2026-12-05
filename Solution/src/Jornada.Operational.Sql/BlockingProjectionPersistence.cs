@@ -305,11 +305,9 @@ public static partial class BlockingProjectionPersistence
             history.Transaction = tx;
             history.CommandText = """
                 SELECT po.nome_completo,po.nome_mae,po.source_as_of
-                FROM silver.pessoa_observacao po
-                JOIN identidade.v_vinculo_corrente vc
-                  ON vc.pessoa_observacao_id=po.pessoa_observacao_id
-                WHERE vc.pessoa_uuid=@uuid
-                  AND vc.status='RESOLVIDO'
+                FROM identidade.fn_observacoes_resolvidas_por_uuid(@uuid) membro
+                JOIN silver.pessoa_observacao po
+                  ON po.pessoa_observacao_id=membro.pessoa_observacao_id
                 ORDER BY po.source_as_of,po.pessoa_observacao_id;
                 """;
             history.Parameters.AddWithValue("@uuid", pessoaUuid);

@@ -24,7 +24,7 @@ import urllib.request
 import uuid
 
 IMAGE = "mcr.microsoft.com/mssql/server:2022-CU26-ubuntu-22.04@sha256:ba4c8329f48fb8f02e1416be6a930ebfd71268caee78aa985f3af4315e457c89"
-TREE = "8a04a4ce6c0ba5943344101a5ab0810c401c792e"
+TREE = "4f0be7fc4c836867921b1966f17ca766514d805e"
 WINNER = "6655a82cdda7f46f95896ce0a9abe26cc17ff290665a8347adb1a13683ec68ee"
 CATALOG = "1555e6bf4fbe81ab6da8177c195fe2a8eceab536cb7f6fe5eb618fcb8a46de98"
 PRIVATE = Path("/private")
@@ -53,6 +53,7 @@ def wait(predicate, seconds):
 
 
 def in_container():
+    paired = os.environ.get("JORNADA_PAIRED_PROCESSOR") == "true"
     require(list(Path("/sys/class/net").iterdir()) == [Path("/sys/class/net/lo")], "EXTERNAL_INTERFACE")
     runner = SOLUTION / "src/Jornada.Linkage.Runner/bin/Release/net10.0/Jornada.Linkage.Runner.dll"
     probe = SOLUTION / "tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll"
@@ -69,7 +70,7 @@ def in_container():
         wait(lambda: http.open(base + "/health/ready", timeout=3).status == 200, 120)
         pre = json.loads((PRIVATE / "fixture/delivery-preflight-receipt.json").read_bytes())
         require((pre["seed"], pre["baseIdentities"], pre["sourceFingerprint"]) ==
-                (31709, 10000, "7F1800AEECD7FB4F8305749B1D8E89B88FCF218EFC039C060DE233F0586CB80C"), "FIXTURE")
+                (31709, 1000 if paired else 10000, "7F1800AEECD7FB4F8305749B1D8E89B88FCF218EFC039C060DE233F0586CB80C"), "FIXTURE")
         pack, = [p for p in pre["packagesByWave"][0]["packages"] if p["manager"] == "SEHAB"]
         name = pack["fileName"]
         require(name == Path(name).name, "ZIP_NAME")
@@ -92,7 +93,7 @@ def in_container():
             ([delivery, "1"], {"JORNADA_HTTP_COHORT_SEED": "355"}, b"INCREMENTAL_LOCAL_REHEARSAL_SCOPE"),
             ([delivery, "2"], {}, b"INCREMENTAL_LOCAL_REHEARSAL_SCOPE"),
             ([delivery, "1", "source-fdr"], {}, b"INCREMENTAL_LOCAL_REHEARSAL_SCOPE"),
-            ([delivery, "1"], {"JORNADA_PAIRED_2011": "true"}, b"INCREMENTAL_LOCAL_REHEARSAL_SCOPE"),
+            ([delivery, "1"], {"JORNADA_PAIRED_2011": "false" if paired else "true"}, b"INCREMENTAL_LOCAL_REHEARSAL_SCOPE"),
             ([str(uuid.uuid4()), "1"], {}, b"INCREMENTAL_LOCAL_REHEARSAL_HEAD"),
         ]
         for arguments, overrides, expected in controls:
@@ -103,6 +104,10 @@ def in_container():
         rank = json.loads((PRIVATE / "round-1/rank-1.json").read_bytes())
         require(rank["delivery"] == delivery and rank["cut"] == 1 and rank["sources"]
                 and (PRIVATE / "round-1/timing-1.json").is_file(), "PROBE_WITNESS")
+        if paired:
+            provenance = json.loads((PRIVATE / "round-1/provenance-1.json").read_bytes())
+            candidates = {uid.lower() for row in rank["sources"] for uid in row["candidates"]}
+            require(set(k.lower() for k in provenance) == candidates, "PAIRED_PROVENANCE")
         (PRIVATE / "round-1/head.json").write_text(json.dumps([delivery, sha, pack["versions"], rank["run"]]))
 
 
@@ -137,9 +142,11 @@ def local_trace(private, repeat, snapshot, reference):
         json.dump(trace, f, separators=(",", ":"), allow_nan=False)
 
 
-def rehearse(private, *, reference=False, trace=False):
+def rehearse(private, *, reference=False, trace=False, paired=False):
     require(private.stat().st_uid == os.getuid() and private.stat().st_mode & 0o077 == 0, "PRIVATE_DIRECTORY")
     tree = "aa914bf746628d14b55f3a9c6b49e6245697761b" if reference else TREE
+    if paired and output("git", "rev-parse", "HEAD") == "de571d975db03c079e0514f207a1e9d3a5dace9d":
+        tree = "8a04a4ce6c0ba5943344101a5ab0810c401c792e"
     if reference:
         require(output("git", "rev-parse", "HEAD") == "a3f2e8eca9578483bcf699ac943846e4881c6e44", "REFERENCE_SHA")
     require(output("git", "rev-parse", "HEAD:Solution/src") == tree, "RUNTIME_TREE")
@@ -190,7 +197,7 @@ def rehearse(private, *, reference=False, trace=False):
         sql(database, f"DECLARE @attempt uniqueidentifier='{attempt}';\n" + catalog.read_text())
         env = dict(JORNADA_RUNTIME_MODE="DEV", DOTNET_ENVIRONMENT="Development", ASPNETCORE_ENVIRONMENT="Development",
                    JORNADA_INCREMENTAL_RANK_WITNESS="true", JORNADA_RANK_DIAGNOSTIC="false", JORNADA_ORDER_A_DIAGNOSTIC="false",
-                   JORNADA_PAIRED_2011="false", JORNADA_INCREMENTAL_ORDER="A", INCREMENTAL_ROUND="1", JORNADA_E2E_HTTP_VOLUME_COUNT="10000",
+                   JORNADA_PAIRED_2011="true" if paired else "false", JORNADA_PAIRED_PROCESSOR="true" if paired else "false", JORNADA_INCREMENTAL_ORDER="A", INCREMENTAL_ROUND="1", JORNADA_E2E_HTTP_VOLUME_COUNT="1000" if paired else "10000",
                    JORNADA_HTTP_COHORT_PROFILE="clean", JORNADA_HTTP_COHORT_SEED="31709", JORNADA_LOCAL_REHEARSAL_SEED="31709",
                    JORNADA_E2E_V9_DEV_FULL="true", JORNADA_E2E_IBGE_1K="true", JORNADA_V9_E2E_PRIVATE_ROOT="/private/round-1",
                    Linkage__SelectedModelVersion="9", Linkage__V9SelectionFile="/private/selection/selection.json",
@@ -211,19 +218,26 @@ def rehearse(private, *, reference=False, trace=False):
                             str(Path(__file__).resolve()), "--inside"], env={**os.environ, **env}, stdout=log, stderr=log, timeout=1100)
         if application.returncode:
             diagnostic = (private / "round-1/diagnostic.log").read_bytes()
-            for code in ("NEGATIVE_SCOPE", "PROBE_WITNESS", "INCREMENTAL_LOCAL_REHEARSAL_SCOPE",
+            for code in ("FIXTURE", "EXTERNAL_INTERFACE", "PROBE_RUNTIME", "INCREMENTAL_PROBE_ADMISSION", "INCREMENTAL_PROBE_COVERAGE", "PAIRED_PROVENANCE", "PAIRED_FIRST_CUT_FACTS", "NEGATIVE_SCOPE", "PROBE_WITNESS", "INCREMENTAL_LOCAL_REHEARSAL_SCOPE",
                          "INCREMENTAL_LOCAL_REHEARSAL_DATABASE", "INCREMENTAL_LOCAL_REHEARSAL_PACKAGE",
                          "INCREMENTAL_LOCAL_REHEARSAL_CORPUS", "INCREMENTAL_LOCAL_REHEARSAL_HEAD",
                          "INCREMENTAL_PROBE_PUBLICATION", "LOCAL_FIRST_CUT_TIMEOUT", "HTTP_STATUS", "ZIP_DIGEST"):
                 if code.encode() in diagnostic:
                     raise ValueError(code)
-            raise ValueError("LOCAL_FIRST_CUT_APPLICATION")
+            import re
+            # Expose the failing instrument line and HTTP status without private exception messages.
+            lines = re.findall(rb'incremental-local-first-cut\.py", line (\d+)', diagnostic)
+            statuses = re.findall(rb'HTTP Error ([1-5][0-9]{2})', diagnostic)
+            raise ValueError(f"LOCAL_FIRST_CUT_APPLICATION exit={application.returncode} line={lines[-1:]!r} http={statuses[-1:]!r}")
         delivery, sha, versions, run = json.loads((private / "round-1/head.json").read_bytes())
         repeat = runpy.run_path("scripts/v9-incremental-repeat.py")
         query = repeat["receipt_query"]
         require(sql(database, query(1, delivery, sha, WINNER)) == "1"
                 and sql(database, "SELECT COUNT(*) FROM silver.pessoa_observacao;") == str(versions)
                 and sql(database, "SELECT run_id FROM ingestao.v9_fila_entrega WHERE ordinal=1;").lower() == str(uuid.UUID(run)), "PUBLICATION_RECEIPT")
+        if paired:
+            require(sql(database, "SELECT COUNT_BIG(*) FROM silver.registro_observacao") == "4",
+                    "PAIRED_FIRST_CUT_FACTS")
         if trace:
             rows = repeat["snapshot"](attempt, order_census=True, individual=True, p3_proof=not reference, causal=True,
                                       read_json=lambda statement: sql(database, statement, json_rows=True))
@@ -231,7 +245,7 @@ def rehearse(private, *, reference=False, trace=False):
                 repeat["publication_proof"](rows)
             local_trace(private, repeat, rows, reference)
     print(json.dumps(dict(schema="P3_LOCAL_FIRST_CUT_V1", sha=output("git", "rev-parse", "HEAD"), runtime=tree,
-                          seed=31709, order="A", cut=1, versions=versions, published=True, rankWitness=True, acceptanceEvaluated=False)))
+                          seed=31709, order="A", cut=1, pairedProcessor=paired, versions=versions, published=True, rankWitness=True, acceptanceEvaluated=False)))
 
 
 if __name__ == "__main__":
@@ -241,9 +255,11 @@ if __name__ == "__main__":
     group.add_argument("--inside", action="store_true", help=argparse.SUPPRESS)
     pair = parser.add_mutually_exclusive_group()
     pair.add_argument("--reference-solution", type=Path)
+    pair.add_argument("--processor-reference", type=Path, help="Rehearse the factual pair on synthetic seed 31709")
+    pair.add_argument("--processor-input", type=Path, help=argparse.SUPPRESS)
     pair.add_argument("--p1-input", type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args()
-    require(not args.inside or (args.reference_solution is None and args.p1_input is None), "LOCAL_MODE")
+    require(not args.inside or (not any((args.reference_solution, args.p1_input, args.processor_reference, args.processor_input))), "LOCAL_MODE")
     if args.inside:
         in_container()
     else:
@@ -253,15 +269,43 @@ if __name__ == "__main__":
             private = Path(tmp)
             runpy.run_path("scripts/v9-e2e-1k-winner-pin.py")["verify"](args.winner_archive.resolve(strict=True), private / "selection")
             fixture = private / "fixture"
-            if args.p1_input:
+            paired = bool(args.processor_input or args.processor_reference)
+            if args.processor_input:
+                require(output("git", "rev-parse", "HEAD") == "de571d975db03c079e0514f207a1e9d3a5dace9d", "REFERENCE_SHA")
+                source = args.processor_input.resolve(strict=True)
+                require(source.parent.stat().st_uid == os.getuid() and not source.parent.stat().st_mode & 0o077, "PRIVATE_DIRECTORY")
+                shutil.copytree(source, fixture)
+            elif args.p1_input:
                 require(output("git", "rev-parse", "HEAD") == "a3f2e8eca9578483bcf699ac943846e4881c6e44", "REFERENCE_SHA")
                 shutil.copytree(args.p1_input.resolve(strict=True), fixture)
             else:
-                original = runpy.run_path("scripts/e2e-http-cohort-driver.py")["generate_waves"](private, 31709)
+                original = runpy.run_path("scripts/e2e-http-cohort-driver.py")["generate_waves"](private, 31709, people=1000 if paired else 10000)
                 subprocess.run([sys.executable, "scripts/v9_prepare_cadastral_corpus.py", original, fixture], check=True,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            runpy.run_path("scripts/v9-phase4-scale.py")["preflight_inputs"](fixture, "http-cohort-10k", 10000, 31709, "clean")
-            rehearse(private, reference=bool(args.p1_input), trace=bool(args.reference_solution or args.p1_input))
+            if args.processor_reference:
+                wave = runpy.run_path("scripts/v9-phase4-scale.py")["W"]
+                wave.BRIDGE.SEED = 31709
+                pre = wave.verify(fixture)
+                metadata = json.loads((fixture / "corpus/generation-manifest.json").read_bytes())
+                pre.update(seed=31709, sourceFingerprint=metadata["input_fingerprint_sha256"],
+                           independentGeneration=True, campaign38PopulationUsed=False)
+                (fixture / "wave-preflight-receipt.json").write_text(json.dumps(pre))
+                runpy.run_path("scripts/v9-e2e-1k-factual.py")["prepare"](fixture)
+            elif not paired:
+                runpy.run_path("scripts/v9-phase4-scale.py")["preflight_inputs"](fixture, "http-cohort-10k", 10000, 31709, "clean")
+            if paired:
+                from incremental_paired_2011 import seal
+                sealed = seal(private, create=True)
+                if args.processor_input:
+                    require(sealed == (source.parent / "paired-input.sha256").read_text(), "PAIRED_REFERENCE_INPUT")
+            if args.processor_reference:
+                reference = args.processor_reference.resolve(strict=True)
+                require(output("git", "-C", reference, "rev-parse", "HEAD") == "de571d975db03c079e0514f207a1e9d3a5dace9d", "REFERENCE_SHA")
+                subprocess.run([sys.executable, reference / "scripts/incremental-local-first-cut.py",
+                                "--winner-archive", args.winner_archive.resolve(strict=True), "--processor-input", fixture], check=True)
+            rehearse(private, reference=bool(args.p1_input), trace=bool(args.reference_solution or args.p1_input), paired=paired)
+            if paired:
+                require(seal(private) == sealed, "PAIRED_INPUT_DRIFT")
             if args.p1_input:
                 from incremental_p3_causal import classify_rows
                 from incremental_source_baseline import digest

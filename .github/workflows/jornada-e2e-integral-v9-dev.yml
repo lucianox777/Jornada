@@ -15,6 +15,10 @@ on:
         description: 'Confrontar as três ordens da candidata com o P1 na mesma custódia'
         type: boolean
         default: false
+      paired_processor:
+        description: 'Confrontar o P3 medido e o Processor otimizado nos oito cortes factuais do 1k'
+        type: boolean
+        default: false
       paired_2011:
         description: 'Confronto técnico de classe A entre os runtimes fixados da #2011 (requer incremental_1k)'
         type: boolean
@@ -53,7 +57,8 @@ jobs:
     env:
       JORNADA_INCREMENTAL_RANK_WITNESS: ${{ (inputs.incremental_1k || inputs.incremental_10k_orders) && 'true' || 'false' }}
       JORNADA_P3_CAUSAL: ${{ inputs.p3_causal && 'true' || 'false' }}
-      JORNADA_PAIRED_2011: ${{ inputs.paired_2011 && 'true' || 'false' }}
+      JORNADA_PAIRED_PROCESSOR: ${{ inputs.paired_processor && 'true' || 'false' }}
+      JORNADA_PAIRED_2011: ${{ (inputs.paired_2011 || inputs.paired_processor) && 'true' || 'false' }}
       JORNADA_ORDER_A_DIAGNOSTIC: ${{ inputs.incremental_order_a_diagnostic && 'true' || 'false' }}
       JORNADA_RANK_DIAGNOSTIC: ${{ inputs.incremental_rank_diagnostic && 'true' || 'false' }}
       COMPOSE_PROJECT_NAME: jornada-e2e-${{ github.run_id }}-${{ github.run_attempt }}
@@ -71,12 +76,14 @@ jobs:
         id: admission
         timeout-minutes: ${{ inputs.incremental_10k_orders && 1 || 120 }}
         env:
+          ORIGINAL_PAIR: ${{ inputs.paired_2011 }}
           INCREMENTAL: ${{ inputs.incremental_1k }}
           HTTP_10K: ${{ inputs.http_cohort_10k }}
           ORDERS: ${{ inputs.incremental_10k_orders }}
           EXPECTED_SHA: ${{ inputs.expected_sha }}
         run: |
           set -euo pipefail
+          [[ "${JORNADA_PAIRED_PROCESSOR:-false}" != true || ( "${ORIGINAL_PAIR:-false}" == false && "${JORNADA_PAIRED_2011:-false}" == true ) ]]
           [[ "${JORNADA_P3_CAUSAL:-false}" != true || ( "${ORDERS:-false}" == true && "${JORNADA_ORDER_A_DIAGNOSTIC:-false}" == false ) ]]
           [[ "${JORNADA_ORDER_A_DIAGNOSTIC:-false}" != true || "${ORDERS:-false}" == true ]]
           [[ "${JORNADA_RANK_DIAGNOSTIC:-false}" != true || "$INCREMENTAL" == true ]]
@@ -93,7 +100,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-          fetch-depth: ${{ (inputs.paired_2011 || inputs.p3_causal) && '0' || '1' }}
+          fetch-depth: ${{ (inputs.paired_2011 || inputs.paired_processor || inputs.p3_causal) && '0' || '1' }}
       - name: Conferir checkout e HEAD remoto
         id: checkout
         timeout-minutes: ${{ inputs.incremental_10k_orders && 2 || 120 }}
@@ -241,7 +248,7 @@ jobs:
         working-directory: Solution
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD:Solution/src)" = 8a04a4ce6c0ba5943344101a5ab0810c401c792e
+          test "$(git rev-parse HEAD:Solution/src)" = 4f0be7fc4c836867921b1966f17ca766514d805e
           python3 -m unittest discover -s tests/scripts -p 'test_*incremental*.py'
           if [[ "$JORNADA_PAIRED_2011" == true ]]; then
             bash scripts/incremental-paired-build.sh 1
@@ -267,7 +274,7 @@ jobs:
           LinkageReplay__CaptureBronzeSources: 'false'
           Linkage__V9DevDeliveryQueue: 'true'
       - name: Compilar a variante otimizada para a segunda base do confronto
-        if: success() && inputs.paired_2011
+        if: success() && (inputs.paired_2011 || inputs.paired_processor)
         working-directory: Solution
         run: bash scripts/incremental-paired-build.sh 2
       - name: Executar sequência incremental 1k em base limpa 2
@@ -295,7 +302,7 @@ jobs:
           P3_SECOND_ROUND_OUTCOME: ${{ steps.incremental_second_round.outcome }}
         run: python3 Solution/scripts/v9-incremental-repeat.py compare
       - name: Publicar recibo da repetição 1k
-        if: always() && inputs.incremental_1k && !inputs.paired_2011 && (steps.repeat_comparison.outcome == 'success' || steps.repeat_comparison.outcome == 'failure')
+        if: always() && inputs.incremental_1k && !inputs.paired_2011 && !inputs.paired_processor && (steps.repeat_comparison.outcome == 'success' || steps.repeat_comparison.outcome == 'failure')
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: ${{ inputs.incremental_rank_diagnostic && 'incremental-rank-diagnostic-1k' || 'incremental-repeat-1k' }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -303,11 +310,11 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Publicar a comparação individual sanitizada da classe A
-        if: always() && inputs.paired_2011 && (steps.repeat_comparison.outcome == 'success' || steps.repeat_comparison.outcome == 'failure')
+        if: always() && (inputs.paired_2011 || inputs.paired_processor) && (steps.repeat_comparison.outcome == 'success' || steps.repeat_comparison.outcome == 'failure')
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: paired-2011-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/p3-paired-2011.json
+          name: ${{ inputs.paired_processor && 'paired-processor' || 'paired-2011' }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/${{ inputs.paired_processor && 'p3-paired-processor.json' || 'p3-paired-2011.json' }}
           if-no-files-found: error
           retention-days: 30
       - name: Executar ordem incremental A em uma base limpa

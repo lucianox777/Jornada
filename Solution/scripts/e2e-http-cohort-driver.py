@@ -30,13 +30,13 @@ def script(name, *args):
     subprocess.run([sys.executable, Path(__file__).with_name(name), *args], check=True)
 
 
-def generate_waves(root, seed):
+def generate_waves(root, seed, *, people=10000):
     original = root / "fixture-v1"
     original.mkdir(mode=0o700)
     binary = "src/Jornada.Linkage.SyntheticCorpus/bin/Release/net10.0/Jornada.Linkage.SyntheticCorpus.dll"
     command = ["dotnet", binary, "generate-ingestion-waves", "--out", original, "--reference-root",
                "data/reference/ibge-nomes-2022", "--population-profile", "demographic-primary", "--birth-daily-source",
-               "data/reference/synthetic-birth-sp/birth_daily_sp_projection2024_2026.json", "--people", "10000",
+               "data/reference/synthetic-birth-sp/birth_daily_sp_projection2024_2026.json", "--people", str(people),
                "--seed", str(seed), "--error-profile", "clean", "--gestores", "4", "--wave-count", "2",
                "--wave-delayed-arrival-rate", "0", "--wave-cpf-reveal-rate", "0", "--wave-name-correction-rate", "1",
                "--wave-mother-correction-rate", "1", "--wave-birth-recovery-rate", "1",
