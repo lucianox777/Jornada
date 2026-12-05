@@ -144,7 +144,7 @@ class TargetOrderProgressTests(unittest.TestCase):
         classifications=dict(compared=0,compatible=0,incompatible=0,unexplained=0)
         coverage=[dict(cut=i,**classifications) for i in range(1,9)]
         pairs=[dict(referenceBaselineDifferences=[],candidateBaselineDifferences=[],coverage=classifications,
-                    components={k:dict(removed=0,added=0) for k in COMPONENTS}) for _ in coverage]
+                    components={k:dict(removed=0,added=0,directD4Removed=0,directD4Added=0,unexplainedRemoved=0,unexplainedAdded=0) for k in COMPONENTS}) for _ in coverage]
         q=dict(sourceFdrWithinLimit=True)
         cuts=[dict(ordinal=i, wave=1 if i<=4 else 2, manager="synthetic",individual=dict(componentSha256=pins["orders"][order][i-1]),
                    quality={},pending={},p3Comparison=q,protectedVerified=2,newVersions=2) for i in range(1,9)]
@@ -171,3 +171,42 @@ class TargetOrderProgressTests(unittest.TestCase):
             altered=deepcopy(members)
             altered["p3-target-C.json"]["result"]["pairedCausality"]["coverage"][6]["unexplained"]=1
             with self.assertRaisesRegex(ValueError,"COVERAGE|INCOMPLETE"):check(altered)
+
+            # Sanitized counters from 47555926376/1, artifact 15950331169.
+            historical = json.loads((Path(__file__).parent / "fixtures/p3-a7-a8-coverage.json").read_text())
+            sample = json.loads(json.dumps(members))
+            proof = sample["p3-target-C.json"]["result"]["pairedCausality"]
+            progress = sample["p3-progress-C-comparison.json"]["cuts"]
+            for index, data in enumerate(historical, 6):
+                proof["cuts"][index].update(deepcopy(data))
+                summary = dict(cut=index+1, **data["coverage"])
+                proof["coverage"][index] = summary.copy()
+                progress[index] = summary.copy()
+            self.assertEqual([r["unexplained"] for r in progress[-2:]], [36, 20])
+            with self.assertRaisesRegex(ValueError, "CAUSAL_INCOMPLETE"):
+                check(sample)
+            for index in (6, 7):
+                for summary in (proof["cuts"][index]["coverage"], proof["coverage"][index], progress[index]):
+                    summary.update(compatible=summary["compared"], unexplained=0)
+            with self.assertRaisesRegex(ValueError, "CAUSAL_COVERAGE"):
+                check(sample)
+
+    def test_component_schema_and_category_balance(self):
+        from incremental_p3_target_receipts import reconcile_coverage
+        from copy import deepcopy
+        data = json.loads((Path(__file__).parent / "fixtures/p3-a7-a8-coverage.json").read_text())[0]
+        names = set(COMPONENTS)
+        for key, value in (("incompatibleAdded", 1), ("removed", -1), ("added", False),
+                           ("added", 1.0), ("unexpected", 0)):
+            counters = deepcopy(data["components"])
+            counters["decisionsByOrigin"][key] = value
+            with self.subTest(key=key, value=value), self.assertRaisesRegex(ValueError, "CAUSAL_COVERAGE"):
+                reconcile_coverage(counters, names)
+        for missing in (True, False):
+            counters = deepcopy(data["components"])
+            if missing:
+                del counters["pendingVersions"]
+            else:
+                counters["unexpected"] = {}
+            with self.assertRaisesRegex(ValueError, "CAUSAL_COVERAGE"):
+                reconcile_coverage(counters, names)

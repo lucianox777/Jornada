@@ -1,0 +1,198 @@
+[
+  {
+    "components": {
+      "decisionsByOrigin": {
+        "removed": 2300,
+        "added": 6,
+        "directD4Removed": 2290,
+        "directD4Added": 0,
+        "temporalRemoved": 0,
+        "temporalAdded": 0,
+        "goldRemoved": 0,
+        "goldAdded": 0,
+        "indexRemoved": 0,
+        "indexAdded": 0,
+        "incompatibleRemoved": 0,
+        "incompatibleAdded": 0,
+        "unexplainedRemoved": 10,
+        "unexplainedAdded": 6
+      },
+      "identityPartitions": {
+        "removed": 1,
+        "added": 1,
+        "directD4Removed": 0,
+        "directD4Added": 0,
+        "temporalRemoved": 0,
+        "temporalAdded": 0,
+        "goldRemoved": 0,
+        "goldAdded": 0,
+        "indexRemoved": 0,
+        "indexAdded": 0,
+        "incompatibleRemoved": 0,
+        "incompatibleAdded": 0,
+        "unexplainedRemoved": 1,
+        "unexplainedAdded": 1
+      },
+      "pendingVersions": {
+        "removed": 1,
+        "added": 0,
+        "directD4Removed": 0,
+        "directD4Added": 0,
+        "temporalRemoved": 0,
+        "temporalAdded": 0,
+        "goldRemoved": 0,
+        "goldAdded": 0,
+        "indexRemoved": 0,
+        "indexAdded": 0,
+        "incompatibleRemoved": 0,
+        "incompatibleAdded": 0,
+        "unexplainedRemoved": 1,
+        "unexplainedAdded": 0
+      },
+      "validity": {
+        "removed": 0,
+        "added": 12,
+        "directD4Removed": 0,
+        "directD4Added": 0,
+        "temporalRemoved": 0,
+        "temporalAdded": 0,
+        "goldRemoved": 0,
+        "goldAdded": 0,
+        "indexRemoved": 0,
+        "indexAdded": 0,
+        "incompatibleRemoved": 0,
+        "incompatibleAdded": 0,
+        "unexplainedRemoved": 0,
+        "unexplainedAdded": 12
+      },
+      "publishedEffects": {
+        "removed": 2296,
+        "added": 2295,
+        "directD4Removed": 2294,
+        "directD4Added": 2294,
+        "temporalRemoved": 0,
+        "temporalAdded": 0,
+        "goldRemoved": 0,
+        "goldAdded": 0,
+        "indexRemoved": 0,
+        "indexAdded": 0,
+        "incompatibleRemoved": 0,
+        "incompatibleAdded": 0,
+        "unexplainedRemoved": 2,
+        "unexplainedAdded": 1
+      },
+      "fusedBases": {
+        "removed": 0,
+        "added": 2,
+        "directD4Removed": 0,
+        "directD4Added": 0,
+        "temporalRemoved": 0,
+        "temporalAdded": 0,
+        "goldRemoved": 0,
+        "goldAdded": 0,
+        "indexRemoved": 0,
+        "indexAdded": 0,
+        "incompatibleRemoved": 0,
+        "incompatibleAdded": 0,
+        "unexplainedRemoved": 0,
+        "unexplainedAdded": 2
+      },
+      "splitBases": {
+        "removed": 0,
+        "added": 0,
+        "directD4Removed": 0,
+        "directD4Added": 0,
+        "unexplainedRemoved": 0,
+        "unexplainedAdded": 0
+      }
+    },
+    "coverage": {
+      "compared": 6914,
+      "compatible": 6878,
+      "incompatible": 0,
+      "unexplained": 36
+    }
+  },
+  {
+    "components": {
+      "decisionsByOrigin": {
+        "removed": 3046,
+        "added": 5,
+        "directD4Removed": 3031,
+        "directD4Added": 0,
+        "temporalRemoved": 0,
+        "temporalAdded": 0,
+        "goldRemoved": 0,
+        "goldAdded": 0,
+        "indexRemoved": 0,
+        "indexAdded": 0,
+        "incompatibleRemoved": 0,
+        "incompatibleAdded": 0,
+        "unexplainedRemoved": 15,
+        "unexplainedAdded": 5
+      },
+      "identityPartitions": {
+        "removed": 0,
+        "added": 0,
+        "directD4Removed": 0,
+        "directD4Added": 0,
+        "unexplainedRemoved": 0,
+        "unexplainedAdded": 0
+      },
+      "pendingVersions": {
+        "removed": 0,
+        "added": 0,
+        "directD4Removed": 0,
+        "directD4Added": 0,
+        "unexplainedRemoved": 0,
+        "unexplainedAdded": 0
+      },
+      "validity": {
+        "removed": 0,
+        "added": 0,
+        "directD4Removed": 0,
+        "directD4Added": 0,
+        "unexplainedRemoved": 0,
+        "unexplainedAdded": 0
+      },
+      "publishedEffects": {
+        "removed": 3040,
+        "added": 3040,
+        "directD4Removed": 3040,
+        "directD4Added": 3040,
+        "temporalRemoved": 0,
+        "temporalAdded": 0,
+        "goldRemoved": 0,
+        "goldAdded": 0,
+        "indexRemoved": 0,
+        "indexAdded": 0,
+        "incompatibleRemoved": 0,
+        "incompatibleAdded": 0,
+        "unexplainedRemoved": 0,
+        "unexplainedAdded": 0
+      },
+      "fusedBases": {
+        "removed": 0,
+        "added": 0,
+        "directD4Removed": 0,
+        "directD4Added": 0,
+        "unexplainedRemoved": 0,
+        "unexplainedAdded": 0
+      },
+      "splitBases": {
+        "removed": 0,
+        "added": 0,
+        "directD4Removed": 0,
+        "directD4Added": 0,
+        "unexplainedRemoved": 0,
+        "unexplainedAdded": 0
+      }
+    },
+    "coverage": {
+      "compared": 9131,
+      "compatible": 9111,
+      "incompatible": 0,
+      "unexplained": 20
+    }
+  }
+]
