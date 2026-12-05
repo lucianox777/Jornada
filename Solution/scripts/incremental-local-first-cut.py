@@ -57,7 +57,9 @@ from incremental_order_census import ORDERS
 # The local probe is bounded to the first ZIP and an offline corpus of seed 31709.
 ORDER = os.environ.get("JORNADA_LOCAL_ORDER", "A")
 require(ORDER in ORDERS, "LOCAL_ORDER")
-ROUND = f"round-{list(ORDERS).index(ORDER) + 1}"
+ROUND_NUMBER = list(ORDERS).index(ORDER) + 1
+ROUND = f"round-{ROUND_NUMBER}"
+API_URL = f"http://127.0.0.1:{5088 + ROUND_NUMBER}"
 MANAGER = ORDERS[ORDER][0][0]
 
 
@@ -74,7 +76,7 @@ def in_container():
             proc = subprocess.Popen(["dotnet", folder / "bin/Release/net10.0" / (project + ".dll")], cwd=folder)
             stack.callback(proc.wait)
             stack.callback(proc.terminate)
-        base = "http://127.0.0.1:5089"
+        base = API_URL
         http = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         wait(lambda: http.open(base + "/health/ready", timeout=3).status == 200, 120)
         pre = json.loads((PRIVATE / "fixture/delivery-preflight-receipt.json").read_bytes())
@@ -217,7 +219,7 @@ def rehearse(private, *, reference=False, trace=False, paired=False):
         env = dict(JORNADA_RUNTIME_MODE="DEV", DOTNET_ENVIRONMENT="Development", ASPNETCORE_ENVIRONMENT="Development",
                    JORNADA_INCREMENTAL_RANK_WITNESS="true", JORNADA_RANK_DIAGNOSTIC="false", JORNADA_ORDER_A_DIAGNOSTIC="false",
                    JORNADA_PAIRED_2011="true" if paired else "false", JORNADA_PAIRED_PROCESSOR="true" if paired else "false", JORNADA_LOCAL_ORDER=ORDER, JORNADA_P3_TARGET_ORDER=ORDER if trace else "none",
-                   JORNADA_P3_CAUSAL="true" if trace else "false", JORNADA_INCREMENTAL_ORDER=ORDER, INCREMENTAL_ROUND=ROUND[-1], JORNADA_E2E_HTTP_VOLUME_COUNT="1000" if paired else "10000",
+                   JORNADA_P3_CAUSAL="true" if trace else "false", JORNADA_INCREMENTAL_ORDER=ORDER, INCREMENTAL_ROUND=str(ROUND_NUMBER), JORNADA_E2E_HTTP_VOLUME_COUNT="1000" if paired else "10000",
                    JORNADA_HTTP_COHORT_PROFILE="clean", JORNADA_HTTP_COHORT_SEED="31709", JORNADA_LOCAL_REHEARSAL_SEED="31709",
                    JORNADA_E2E_V9_DEV_FULL="true", JORNADA_E2E_IBGE_1K="true", JORNADA_V9_E2E_PRIVATE_ROOT=f"/private/{ROUND}",
                    Linkage__SelectedModelVersion="9", Linkage__V9SelectionFile="/private/selection/selection.json",
@@ -225,7 +227,7 @@ def rehearse(private, *, reference=False, trace=False, paired=False):
                    Linkage__V9BlockingMaintenance__DevAttempt=str(attempt), JORNADA_V9_DEV_ATTEMPT=str(attempt), JORNADA_V9_DEV_ATTEMPT_DB=database,
                    Linkage__V9DevDeliveryQueue="true", LinkageReplay__CaptureBronzeSources="false", Processor__PollingMilliseconds="100",
                    BronzeStorage__Provider="FileSystem", BronzeStorage__RootPath=f"/private/{ROUND}/bronze", IngestionStaging__RootPath=f"/private/{ROUND}/staging",
-                   SemiblindIdentitySearch__Enabled="false", ASPNETCORE_URLS="http://127.0.0.1:5089", HOME="/tmp", DOTNET_ROOT="/dotnet",
+                   SemiblindIdentitySearch__Enabled="false", ASPNETCORE_URLS=API_URL, HOME="/tmp", DOTNET_ROOT="/dotnet",
                    PATH="/dotnet:/usr/local/bin:/usr/bin:/bin", ConnectionStrings__Jornada=f"Server=127.0.0.1,1433;Database={database};User Id=sa;Password={credential};Encrypt=Mandatory;ServerCertificate=/private/{ROUND}/sql-server.pem;Pooling=False")
         sdk = Path(shutil.which("dotnet")).resolve().parent
         app_name = name + "-app"
