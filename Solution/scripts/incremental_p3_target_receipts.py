@@ -16,6 +16,36 @@ REPO = "repos/lucianox777/Jornada/"
 PRIORITY = ("A", "C", "B")
 
 
+def reconcile_coverage(components, expected_names):
+    require(isinstance(components, dict) and components.keys() == expected_names, "CAUSAL_COVERAGE")
+    totals = dict(compared=0, compatible=0, incompatible=0, unexplained=0)
+    sides = ("Removed", "Added")
+    categories = ("directD4", "temporal", "gold", "index", "incompatible", "unexplained")
+    short = {"removed", "added"} | {key + side for key in ("directD4", "unexplained") for side in sides}
+    full = {"removed", "added"} | {key + side for key in categories for side in sides}
+    for counters in components.values():
+        require(isinstance(counters, dict) and counters.keys() in (short, full)
+                and all(type(n) is int and n >= 0 for n in counters.values()), "CAUSAL_COVERAGE")
+        # The producer uses the short schema only for unchanged components.
+        require(counters.keys() == full or not any(counters.values()), "CAUSAL_COVERAGE")
+        for side in sides:
+            compatible = sum(counters.get(key + side, 0) for key in ("directD4", "temporal", "gold", "index"))
+            incompatible = counters.get("incompatible" + side, 0)
+            unexplained = counters["unexplained" + side]
+            compared = counters[side.lower()]
+            require(compared == compatible + incompatible + unexplained, "CAUSAL_COVERAGE")
+            totals["compared"] += compared
+            totals["compatible"] += compatible
+            totals["incompatible"] += incompatible
+            totals["unexplained"] += unexplained
+    return totals
+
+
+def check_summary(summary, expected):
+    require(isinstance(summary, dict) and summary == expected
+            and all(type(n) is int for n in summary.values()), "CAUSAL_COVERAGE")
+
+
 def verify_order(order, sha, run, attempt, members, history, pins):
     names = ["P1", "P3", "comparison"]
     filenames = [f"p3-progress-{order}-{s}.json" for s in names]
@@ -60,14 +90,13 @@ def verify_order(order, sha, run, attempt, members, history, pins):
                 and current["p3Comparison"]["sourceFdrWithinLimit"] is True, "CAUSAL_SOURCE_FDR")
         for field in ("quality","individual","pending","p3Comparison","protectedVerified","newVersions"):
             require(current[field] == prior[field], "CAUSAL_MEASURED_EQUIVALENCE")
-        require(detail["components"].keys() == pins["orders"][order][i-1].keys()
-                and set(count) == {"cut","compared","compatible","incompatible","unexplained"}
-                and all(type(value) is int and value >= 0 for value in count.values()),
-                "CAUSAL_COVERAGE")
-        require(count == dict(cut=i,**detail["coverage"]) and
-                count["compared"] == sum(v["removed"]+v["added"] for v in detail["components"].values())
-                and count["compared"] == count["compatible"] and count["unexplained"] == count["incompatible"] == 0,
-                "CAUSAL_INCOMPLETE")
+        totals = reconcile_coverage(detail["components"], pins["orders"][order][i-1].keys())
+        check_summary(detail["coverage"], totals)
+        cut_totals = dict(cut=i, **totals)
+        check_summary(count, cut_totals)
+        check_summary(members[filenames[-1]]["cuts"][i-1], cut_totals)
+    require(all(c["unexplained"] == c["incompatible"] == 0 for c in proof["coverage"]),
+            "CAUSAL_INCOMPLETE")
     return physical
 
 

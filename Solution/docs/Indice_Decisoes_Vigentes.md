@@ -907,3 +907,5 @@ A [DT-15](DT15_Governanca_Decisao_Modelo.md) especifica comparação pareada ATI
 > GOV-V9-DEV-ESCALA-FULL-20261125: curva física verificada 36,402/78,014/297,733 s; publicação progressiva e Gold com varreduras repetidas; mitigação DEV isolada submetida, paridade 1k antes de 10k. [Relatório](Relatorio_V9_Ensaio_10k_20261125.md), #1931/#1940. Nenhuma autorização científica.
 
 > **GOV-V9-PUBLICACAO-MIGRACAO-20261125 — exceção PO ao plano v6:** otimizar gatilhos e Gold por migração aditiva comum V8/V9, reversão, mesmos códigos negativos, regressão V8/V9, paridade 1k, curva 1k/2k/4k antes de 10k; nenhuma DDL de gatilho pelo Runner ou substituição dinâmica. Se blocking quadrático, mesma disciplina. Supera 376d7203. [Relatório](Relatorio_V9_Ensaio_10k_20261125.md) · #1931/#1940. Sem autorização de deploy ou ciência; integração/validação pendentes.
+
+- 05/12/2026 — [Reconciliação secundária F1 dos recibos do P3](Decisao_GOV_V9_Mandato_Incremental_E2E_20261204.md#auditoria-f1-da-reconciliação-dos-recibos). O aceite exige consistência por componente, lado e corte. A prova causal de A7/A8 permanece pendente.
