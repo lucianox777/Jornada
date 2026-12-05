@@ -49,10 +49,15 @@ class IncrementalOrdersTests(unittest.TestCase):
         import incremental_p3_baseline as p3
         reference = p3.load_reference()
         consolidate=runpy.run_path(str(Path(__file__).resolve().parents[2]/"scripts/v9-incremental-orders.py"))["consolidate"]
-        for fault in ("none","partial","zip","metrics","duplicate-attempt","parity","serving","ruler"):
+        for fault in ("none","partial","zip","metrics","duplicate-attempt","parity","serving","ruler","paired","wrong-paired-order"):
             with self.subTest(fault=fault), TemporaryDirectory() as tmp:
                 root=Path(tmp)
                 env=dict(RUNNER_TEMP=tmp,GITHUB_SHA="f"*40,GITHUB_RUN_ID="1",GITHUB_RUN_ATTEMPT="1")
+                paired = fault in ("paired", "wrong-paired-order")
+                env["JORNADA_P3_CAUSAL"] = "true" if paired else "false"
+                if paired:
+                    (root / "causal-state").mkdir()
+                    (root / "causal-state/active").write_text("P3")
                 for i,order in enumerate("ABC",1):
                     folder=root/f"round-{i}"
                     folder.mkdir()
@@ -102,18 +107,24 @@ class IncrementalOrdersTests(unittest.TestCase):
                                    metrics=dict(rows=4,samples=1,elapsedMs=1,rssBytes=1,diskBytes=1))
                     if fault=="serving" and order=="B":
                         serving["sample"]["cpfResolveMatchesSql"]=False
-                    (folder/"order.json").write_text(json.dumps(dict(plan=plan,cuts=cuts,serving=serving)))
+                    summary = dict(plan=plan,cuts=cuts,serving=serving)
+                    if paired:
+                        summary["pairedCausality"] = dict(paired=True, acceptanceEvaluated=False,
+                            order="A" if fault=="wrong-paired-order" else order, cuts=[{} for _ in range(8)])
+                    (folder/"order.json").write_text(json.dumps(summary))
                     (folder/"affected-private.json").write_text(json.dumps([dict(fused=["private1","private2"],split=["private1"])]*8))
                 with patch.dict(os.environ,env):
-                    if fault in ("zip","metrics","duplicate-attempt","parity","serving","ruler"):
+                    if fault in ("zip","metrics","duplicate-attempt","parity","serving","ruler","wrong-paired-order"):
                         with self.assertRaises(ValueError):consolidate(root)
                     else:
                         consolidate(root)
                         raw=(root/"v9-incremental-orders.json").read_text()
                         self.assertNotIn("private1",raw)
                         receipt=json.loads(raw)
-                        self.assertEqual(receipt["measured"],fault=="none")
-                        if fault=="none":
+                        self.assertEqual(receipt["measured"],fault in ("none","paired"))
+                        if paired:
+                            self.assertIs(receipt["acceptanceEvaluated"], False)
+                        if fault in ("none","paired"):
                             self.assertEqual(len(receipt["comparisons"]),6)
                             self.assertFalse(receipt["historicalPairParity"])
                             self.assertTrue(receipt["requiresCausalComparison"])
