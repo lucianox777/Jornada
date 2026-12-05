@@ -350,3 +350,56 @@ O ensaio local usa exclusivamente a seed 31709 e o primeiro corte, com a mesma g
 **MEDIDO, 05/12.** A/B/C completaram os 24 cortes da seed 355 na master protegida `de571d975db03c079e0514f207a1e9d3a5dace9d`. Em cada ordem o corte final contém 10.000 pessoas-base e 23.204 versões. O FDR observado primário permaneceu dentro do teto. Em A8 foram 5 falsos aceites em 15.311 aceites primários e 4 em 3.040 propagações anteriores à primeira elegibilidade. Na população ampliada foram 9 em 18.351. B8 teve zero em 18.480 e C8, zero em 18.403, na régua ampliada. Em C5 e C6 também divergiram partições, pendências e vigências frente a P1. A conferência causal individual permanece necessária para o aceite P3. Custo do job de 3h21min13s, saldo de 12h42min15s. O artefato global 15923039332 fixa os sete componentes da candidata por corte, preservados para a comparação com a referência P1. [Recibos, dados dos 24 cortes e reconciliação](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7434764396).
 
 **Falha de preparo em 05/12.** O confronto 47503670606/1 terminou antes da admissão. O modo pareado chegou às duas fixtures que descreviam a consolidação ordinária. A reprodução com as flags do job apresentou as mesmas sete falhas e dois erros. A correção fixa os modos das fixtures e verifica também a consolidação diagnóstica completa e a rejeição de uma ordem trocada. A verificação local anterior ao próximo despacho inclui a suíte de preparo no modo efetivo e o primeiro corte físico da seed 31709. O descarte passou e nenhum artefato foi publicado. Débito de 30 s, saldo de 12h29min25s, com todas as repetições científicas preservadas para o confronto. [Checkpoint, causa e evidência](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7435710344).
+
+### Desempenho primeiro e prova causal direcionada
+
+**DECIDIDO pelo PO em 05/12/2026.** O confronto 47509356753/1 atingiu 98 minutos durante a referência P1. O recibo global confirmou zero cortes pareados. Esta emenda tem precedência sobre o desenho conjunto anterior, o teto cumulativo de 24 horas e a proposta de diagnóstico de 125 minutos. [Resultado e custódia](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7437720426).
+
+1. Estado. Não despachar agora o confronto integral P1/P3 nem o diagnóstico de 125 min. Reconhecer como concluída a medição 10k A/B/C da run 47480324632/1, preservando recibos e o FAIL. O aceite integral do P3 fica pendente da prova causal e dos demais requisitos. A convergência final não prova, sozinha, a causa das diferenças intermediárias nem das diferenças de decisões e efeitos publicados. O desempenho pode ser tratado antes do aceite.
+
+2. Desempenho (classe A, sem alterar D1–D7, proteções, modelo ou critérios).
+- Começar pela janela do Processor (A: 5min50 no P1, 48min41 no P3). Separar espera até o Worker, execução, commit e atraso do polling (até 30 s). Medir leituras SQL, chamadas e esperas.
+- Medir também o custo do instrumento (coleta, snapshots, comparação) nas duas variantes; a referência P1 instrumentada passou de 27 min sem concluir, contra 18min36 na rodada ordinária.
+- Em massa sintética independente, separar novas origens, novas versões, confirmações A7, propagação D4 e recomposição Gold, controlando o perfil do pacote e variando o estoque.
+- Otimizar somente o que a medição justificar. Se o custo for necessário ou estiver no instrumento, apresentar o plano viável com as evidências, sem forçar otimização.
+- Validar por confronto pareado 1k e testes discriminantes dos caminhos alterados, com os gates ordinários.
+
+3. Duas provas distintas, com SHAs fixados de P1, do P3 medido e do P3 otimizado.
+a) P3 medido × P3 otimizado, equivalência de classe A no 10k:
+- Reutilizar os 168 digests semânticos de incremental-p3-causal-baseline.json (run 47480324632/1, artefato e SHA-256 históricos). O runtime otimizado deve reproduzi-los com corpus, gabarito, sequência de entradas e contrato de normalização comparáveis.
+- A coincidência dispensa reexecutar o P3 antigo para os sete componentes, mas não os testes funcionais, factuais e E2E que esses digests não representam.
+- Em divergência: preservar o resultado e investigar, sem recalcular a referência com novas normalizações nem repetir automaticamente o runtime antigo.
+b) P1 × P3: diferenças admitidas somente quando comprovadamente conformes a D4–D6.
+
+4. Prova causal, combinada com a medição de desempenho 10k, sob custódia.
+- O verificador confere cada diferença semântica e a classifica em:
+  - conforme a D4–D6: propagação, vigência/confirmação A7, composição documental da Gold, temporalidade dos fatos e efeitos indiretos comprovados;
+  - explicada, mas incompatível com as regras;
+  - não explicada.
+- Rótulo não basta: verificar origem, observação, confirmação, referência, vínculo e efeito publicado, com controles negativos contra classificação indevida.
+- Cobrir todas as diferenças, com prioridade para A7, C5/C6 e C7, e reconciliar a cobertura com o total comparado. Cada corte parte do estado construído pelos anteriores.
+- Gravar resultados parciais antes de qualquer timeout. Publicar somente agregados sanitizados.
+- Limites: exceção específica de até 98 min por variante e por ordem, com 330 min por job. Se necessário, um job por ordem, com as duas variantes da ordem no mesmo job, entradas seladas idênticas e bases isoladas.
+- Sequência de execução A, C, B, somente como prioridade: preservar a ordem interna dos oito pacotes, a identidade de cada ordem, a população, o gabarito e as referências. Adaptar e testar o mapeamento entre ordens, planos, recibos e consolidação, sem alterar o contrato dos digests. As três ordens são obrigatórias; A e C sozinhas são evidência parcial, não aceite.
+- Jobs sequenciais. Após cada ordem, conferir recibos, custos e saldo antes de admitir a seguinte. Falha, resultado incompleto ou divergência seguem o tratamento do mandato, sem continuação automática.
+- Adaptar e testar as guardas de custódia, proveniência e consolidação para esse desenho, sem exportar material privado.
+- A exceção não autoriza despacho imediato: antes, concluir o diagnóstico de desempenho e pré-registrar a previsão total (preparo, compilação, coleta, comparação, publicação e limpeza) com margem de encerramento. Não amplia o número de repetições.
+
+5. Orçamento. O teto cumulativo da campanha passa de 24 h para 36 h de runner, sem reiniciar a contagem: consumo registrado de 13h10min27s, saldo de referência de 22h49min33s, a reconciliar antes de cada despacho.
+- Somente runners padrão; nada de runners pagos ou nova infraestrutura.
+- Reservar para as validações remanescentes e o P4 o maior valor entre 1 h e a previsão fundamentada dessas atividades com margem. Atualizar a reserva após resultados materiais e não iniciar execução que a comprometa.
+- Os limites por variante e por job ficam subordinados ao teto cumulativo. A ampliação não substitui o diagnóstico de desempenho nem autoriza repetir tentativa sem causa identificada.
+
+6. Aceite autônomo do P3 quando houver, em conjunto:
+- cobertura completa das diferenças nas três ordens;
+- zero diferenças sem explicação comprovada;
+- zero diferenças explicadas mas incompatíveis com as regras;
+- zero erros de publicação, propagação, política ou precedência temporal;
+- equivalência da otimização (item 3a);
+- proteções preservadas;
+- gates estatísticos, funcionais e E2E do mandato.
+Falsos vínculos continuam contados como erros, mesmo com causa conhecida. Sem novo gate de zero fusões.
+
+7. Depois: P4 (retirar o FULL V9, preservando calibrador, ciência e V8; reconciliar e encerrar #1988, #1990 e #2001). P5 depende do aceite, da previsão revisada de desempenho e do saldo após as validações; se não couber, registrar a previsão e a alternativa, sem reduzir cobertura.
+
+8. Registrar conforme GOV-DOC-01, atualizar mandato, índice e saldo. Prosseguir autonomamente no escopo autorizado. Economizar créditos.
