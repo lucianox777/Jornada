@@ -142,6 +142,9 @@ internal static class IncrementalRankProbe
         var result = await runner.RunV9ControlledDevAsync(request, attempt, default);
         if (observed == Guid.Empty || result.RunId != observed || await V9DevDeliveryQueue.HeadAsync(db, false, default) != null)
             throw new InvalidDataException("INCREMENTAL_PROBE_PUBLICATION");
+        if (Environment.GetEnvironmentVariable("JORNADA_P3_CAUSAL") == "true"
+            && Environment.GetEnvironmentVariable("JORNADA_P3_TARGET_ORDER") is "A" or "B" or "C")
+            await IncrementalCausalProjection.CaptureAsync(db, root, cut);
     }
 }
 #endif

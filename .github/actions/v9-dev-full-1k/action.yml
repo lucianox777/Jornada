@@ -55,7 +55,9 @@ runs:
           [[ -s "$root/catalog.sql" && -s "$RUNNER_TEMP/v9-e2e-1k-aggregate/nucleus-receipt.json" ]]
         elif [[ -n "$ORDER" ]]; then
           [[ "$ORDER:$ROUND" =~ ^(A:1|B:2|C:3)$ && "$JORNADA_E2E_HTTP_VOLUME_COUNT" == 10000 ]]
-          if [[ "$ROUND" == 1 ]]; then
+          if [[ "${JORNADA_P3_TARGET_ORDER:-none}" == "$ORDER" ]]; then
+            [[ "$JORNADA_P3_CAUSAL" == true && ! -e "$root/fixture" && ! -e "$root/round-$ROUND" ]]
+          elif [[ "$ROUND" == 1 ]]; then
             [[ ! -e "$root/fixture" ]]
           else
             [[ -s "$root/round-$((ROUND-1))/order.json" && -s "$root/fixture/delivery-preflight-receipt.json" ]]
@@ -92,18 +94,20 @@ runs:
           PYTHONPATH=scripts python3 -c 'import sys; from pathlib import Path; from incremental_paired_2011 import seal; seal(Path(sys.argv[1]), create=True)' "$root"
         fi
     - name: Preparar uma vez os oito ZIPs das três ordens na raiz privada
-      if: inputs.incremental_order == 'A'
+      if: inputs.incremental_order == 'A' || (env.JORNADA_P3_CAUSAL == 'true' && env.JORNADA_P3_TARGET_ORDER == inputs.incremental_order)
       working-directory: ${{ steps.source_scope.outputs.solution }}
+      env:
+        ORDER: ${{ inputs.incremental_order }}
       shell: bash
       run: |
         set -euo pipefail
         umask 077
         if [[ "${JORNADA_P3_CAUSAL_VARIANT:-}" == P1 ]]; then
-          python3 "$GITHUB_WORKSPACE/Solution/scripts/incremental_p3_pair_state.py" fixture A
+          python3 "$GITHUB_WORKSPACE/Solution/scripts/incremental_p3_pair_state.py" fixture "$ORDER"
         else
           python3 scripts/e2e-http-cohort-driver.py generation
           if [[ "${JORNADA_P3_CAUSAL_VARIANT:-}" == P3 ]]; then
-            python3 scripts/incremental_p3_pair_state.py seal A
+            python3 scripts/incremental_p3_pair_state.py seal "$ORDER"
           fi
         fi
         python3 scripts/v9-e2e-1k-catalog-seed.py --seed database/Jornada_Seed_Dev.sql --output "$JORNADA_V9_E2E_PRIVATE_ROOT/catalog.sql"

@@ -52,6 +52,17 @@ def wait(predicate, seconds):
     raise TimeoutError("LOCAL_FIRST_CUT_TIMEOUT")
 
 
+from incremental_order_census import ORDERS
+
+# The local probe is bounded to the first ZIP and an offline corpus of seed 31709.
+ORDER = os.environ.get("JORNADA_LOCAL_ORDER", "A")
+require(ORDER in ORDERS, "LOCAL_ORDER")
+ROUND_NUMBER = list(ORDERS).index(ORDER) + 1
+ROUND = f"round-{ROUND_NUMBER}"
+API_URL = f"http://127.0.0.1:{5088 + ROUND_NUMBER}"
+MANAGER = ORDERS[ORDER][0][0]
+
+
 def in_container():
     paired = os.environ.get("JORNADA_PAIRED_PROCESSOR") == "true"
     require(list(Path("/sys/class/net").iterdir()) == [Path("/sys/class/net/lo")], "EXTERNAL_INTERFACE")
@@ -65,21 +76,21 @@ def in_container():
             proc = subprocess.Popen(["dotnet", folder / "bin/Release/net10.0" / (project + ".dll")], cwd=folder)
             stack.callback(proc.wait)
             stack.callback(proc.terminate)
-        base = "http://127.0.0.1:5089"
+        base = API_URL
         http = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         wait(lambda: http.open(base + "/health/ready", timeout=3).status == 200, 120)
         pre = json.loads((PRIVATE / "fixture/delivery-preflight-receipt.json").read_bytes())
         require((pre["seed"], pre["baseIdentities"], pre["sourceFingerprint"]) ==
                 (31709, 1000 if paired else 10000, "7F1800AEECD7FB4F8305749B1D8E89B88FCF218EFC039C060DE233F0586CB80C"), "FIXTURE")
-        pack, = [p for p in pre["packagesByWave"][0]["packages"] if p["manager"] == "SEHAB"]
+        pack, = [p for p in pre["packagesByWave"][0]["packages"] if p["manager"] == MANAGER]
         name = pack["fileName"]
         require(name == Path(name).name, "ZIP_NAME")
         payload = (PRIVATE / "fixture/ingestion/wave-01/delivery" / name).read_bytes()
         sha = hashlib.sha256(payload).hexdigest().upper()
         require(sha == pack["zipSha256"].upper(), "ZIP_DIGEST")
         creds = json.loads((SOLUTION / "config/security/test-access-keys.json").read_bytes())
-        key, = [c["accessKey"] for c in creds["credentials"] if c["type"] == "GESTOR" and c.get("gestorCodigo") == "SEHAB"]
-        headers = {"X-Jornada-Gestor": "SEHAB", "X-Jornada-Access-Key": key, "Idempotency-Key": "v9-1k-1-SEHAB-" + sha[:18],
+        key, = [c["accessKey"] for c in creds["credentials"] if c["type"] == "GESTOR" and c.get("gestorCodigo") == MANAGER]
+        headers = {"X-Jornada-Gestor": MANAGER, "X-Jornada-Access-Key": key, "Idempotency-Key": f"v9-1k-1-{MANAGER}-" + sha[:18],
                    "Content-Type": "application/zip", "Content-Disposition": "attachment; filename=" + name}
         endpoint = base + "/api/v1/ingestao/entregas"
         with http.open(urllib.request.Request(endpoint, data=payload, headers=headers), timeout=120) as response:
@@ -101,17 +112,18 @@ def in_container():
                                       env={**os.environ, **overrides})
             require(negative.returncode != 0 and expected in negative.stderr, "NEGATIVE_SCOPE")
         subprocess.run(["dotnet", probe, delivery, "1"], check=True, timeout=600)
-        rank = json.loads((PRIVATE / "round-1/rank-1.json").read_bytes())
+        rank = json.loads((PRIVATE / ROUND / "rank-1.json").read_bytes())
         require(rank["delivery"] == delivery and rank["cut"] == 1 and rank["sources"]
-                and (PRIVATE / "round-1/timing-1.json").is_file(), "PROBE_WITNESS")
+                and (PRIVATE / ROUND / "timing-1.json").is_file(), "PROBE_WITNESS")
         if paired:
-            provenance = json.loads((PRIVATE / "round-1/provenance-1.json").read_bytes())
+            provenance = json.loads((PRIVATE / ROUND / "provenance-1.json").read_bytes())
             candidates = {uid.lower() for row in rank["sources"] for uid in row["candidates"]}
             require(set(k.lower() for k in provenance) == candidates, "PAIRED_PROVENANCE")
-        (PRIVATE / "round-1/head.json").write_text(json.dumps([delivery, sha, pack["versions"], rank["run"]]))
+        (PRIVATE / ROUND / "head.json").write_text(json.dumps([delivery, sha, pack["versions"], rank["run"]]))
 
 
 def local_trace(private, repeat, snapshot, reference):
+    started = time.monotonic()
     from incremental_order_census import metrics
     from incremental_source_baseline import component_rows
     from incremental_p3_causal import build_trace
@@ -134,12 +146,21 @@ def local_trace(private, repeat, snapshot, reference):
     names = {}
     repeat["temporal_state"](snapshot, {}, 1)
     rows = component_rows(snapshot, stable, by_key, targets, pending, fused, split, names)
-    witness = json.loads((private / "round-1/rank-1.json").read_bytes())
+    witness = json.loads((private / ROUND / "rank-1.json").read_bytes())
     require(not snapshot.get("propagationEvents"), "LOCAL_FIRST_CUT_PROPAGATION")
     scoped = None if reference else (set(), {k:1 for k,r in by_key.items() if not r["hasCpf"]})
-    trace = build_trace("P1" if reference else "P3", "A", 1, witness, rows, snapshot, by_key, stable, targets, names, scoped)
+    trace = build_trace("P1" if reference else "P3", ORDER, 1, witness, rows, snapshot, by_key, stable, targets, names, scoped)
+    from incremental_p3_index import prove
+    trace["indexWitness"] = prove(private / ROUND, 1, snapshot, by_key, stable, targets, names)
     with gzip.open(private / "trace-31709.json.gz", "xt", compresslevel=1, encoding="utf-8") as f:
         json.dump(trace, f, separators=(",", ":"), allow_nan=False)
+    profile_time("trace", started, "P1" if reference else "P3")
+
+
+def profile_time(phase, started, variant):
+    if os.environ.get("JORNADA_LOCAL_PROFILE") == "true":
+        print(json.dumps(dict(seed=31709, order=ORDER, cut=1, variant=variant, phase=phase,
+                              seconds=round(time.monotonic()-started, 3))), file=sys.stderr, flush=True)
 
 
 def rehearse(private, *, reference=False, trace=False, paired=False):
@@ -157,7 +178,7 @@ def rehearse(private, *, reference=False, trace=False, paired=False):
     database = "JornadaV9Dev_" + attempt.hex
     name = "jornada-rehearsal-" + attempt.hex
     credential = secrets.token_urlsafe(40) + "0!qQ"
-    (private / "round-1").mkdir(mode=0o700)
+    (private / ROUND).mkdir(mode=0o700)
     catalog = private / "catalog-first-cut.sql"
     subprocess.run([sys.executable, "scripts/v9-e2e-1k-catalog-seed.py", "--seed", "database/Jornada_Seed_Dev.sql",
                     "--output", catalog], check=True, stdout=subprocess.DEVNULL)
@@ -189,7 +210,7 @@ def rehearse(private, *, reference=False, trace=False, paired=False):
                           'db="$1"; shift; SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" exec /opt/mssql-tools18/bin/sqlcmd -C -b -I -l 5 -S tcp:127.0.0.1,1433 -U sa -d "$db" -i /dev/stdin "$@"',
                           "sql", db, *(("-y", "0", "-w", "65535") if json_rows else ("-h", "-1", "-W")), input="SET NOCOUNT ON;\n" + statement + "\n")
         wait(lambda: sql("master", "SELECT 1") == "1", 120)
-        (private / "round-1/sql-server.pem").write_text(output("docker", "exec", sid, "cat", "/tmp/jornada.pem") + "\n")
+        (private / ROUND / "sql-server.pem").write_text(output("docker", "exec", sid, "cat", "/tmp/jornada.pem") + "\n")
         sql("master", f"CREATE DATABASE [{database}];")
         sql("master", f"ALTER DATABASE [{database}] SET ALLOW_SNAPSHOT_ISOLATION ON;")
         sql(database, ":r database/Jornada_Fase1_v3.70.sql\n:r database/migrations/20261113_V9_Operational_Frozen_Model_Conversion.sql\n:r database/migrations/20261124_V9_Blocking_Chave_Isolada.sql")
@@ -197,27 +218,28 @@ def rehearse(private, *, reference=False, trace=False, paired=False):
         sql(database, f"DECLARE @attempt uniqueidentifier='{attempt}';\n" + catalog.read_text())
         env = dict(JORNADA_RUNTIME_MODE="DEV", DOTNET_ENVIRONMENT="Development", ASPNETCORE_ENVIRONMENT="Development",
                    JORNADA_INCREMENTAL_RANK_WITNESS="true", JORNADA_RANK_DIAGNOSTIC="false", JORNADA_ORDER_A_DIAGNOSTIC="false",
-                   JORNADA_PAIRED_2011="true" if paired else "false", JORNADA_PAIRED_PROCESSOR="true" if paired else "false", JORNADA_INCREMENTAL_ORDER="A", INCREMENTAL_ROUND="1", JORNADA_E2E_HTTP_VOLUME_COUNT="1000" if paired else "10000",
+                   JORNADA_PAIRED_2011="true" if paired else "false", JORNADA_PAIRED_PROCESSOR="true" if paired else "false", JORNADA_LOCAL_ORDER=ORDER, JORNADA_P3_TARGET_ORDER=ORDER if trace else "none",
+                   JORNADA_P3_CAUSAL="true" if trace else "false", JORNADA_INCREMENTAL_ORDER=ORDER, INCREMENTAL_ROUND=str(ROUND_NUMBER), JORNADA_E2E_HTTP_VOLUME_COUNT="1000" if paired else "10000",
                    JORNADA_HTTP_COHORT_PROFILE="clean", JORNADA_HTTP_COHORT_SEED="31709", JORNADA_LOCAL_REHEARSAL_SEED="31709",
-                   JORNADA_E2E_V9_DEV_FULL="true", JORNADA_E2E_IBGE_1K="true", JORNADA_V9_E2E_PRIVATE_ROOT="/private/round-1",
+                   JORNADA_E2E_V9_DEV_FULL="true", JORNADA_E2E_IBGE_1K="true", JORNADA_V9_E2E_PRIVATE_ROOT=f"/private/{ROUND}",
                    Linkage__SelectedModelVersion="9", Linkage__V9SelectionFile="/private/selection/selection.json",
                    Linkage__V9BlockingMaintenance__Enabled="true", Linkage__V9BlockingMaintenance__DiagnosticLegacyFixture="false",
                    Linkage__V9BlockingMaintenance__DevAttempt=str(attempt), JORNADA_V9_DEV_ATTEMPT=str(attempt), JORNADA_V9_DEV_ATTEMPT_DB=database,
                    Linkage__V9DevDeliveryQueue="true", LinkageReplay__CaptureBronzeSources="false", Processor__PollingMilliseconds="100",
-                   BronzeStorage__Provider="FileSystem", BronzeStorage__RootPath="/private/round-1/bronze", IngestionStaging__RootPath="/private/round-1/staging",
-                   SemiblindIdentitySearch__Enabled="false", ASPNETCORE_URLS="http://127.0.0.1:5089", HOME="/tmp", DOTNET_ROOT="/dotnet",
-                   PATH="/dotnet:/usr/local/bin:/usr/bin:/bin", ConnectionStrings__Jornada=f"Server=127.0.0.1,1433;Database={database};User Id=sa;Password={credential};Encrypt=Mandatory;ServerCertificate=/private/round-1/sql-server.pem;Pooling=False")
+                   BronzeStorage__Provider="FileSystem", BronzeStorage__RootPath=f"/private/{ROUND}/bronze", IngestionStaging__RootPath=f"/private/{ROUND}/staging",
+                   SemiblindIdentitySearch__Enabled="false", ASPNETCORE_URLS=API_URL, HOME="/tmp", DOTNET_ROOT="/dotnet",
+                   PATH="/dotnet:/usr/local/bin:/usr/bin:/bin", ConnectionStrings__Jornada=f"Server=127.0.0.1,1433;Database={database};User Id=sa;Password={credential};Encrypt=Mandatory;ServerCertificate=/private/{ROUND}/sql-server.pem;Pooling=False")
         sdk = Path(shutil.which("dotnet")).resolve().parent
         app_name = name + "-app"
         stack.callback(subprocess.run, ["docker", "rm", "-fv", app_name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        with (private / "round-1/diagnostic.log").open("x") as log:
+        with (private / ROUND / "diagnostic.log").open("x") as log:
             application = subprocess.run(["docker", "run", "--rm", "--name", app_name, "--network", "container:" + sid, "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
                             "--user", f"{os.getuid()}:{os.getgid()}", "--mount", f"type=bind,src={SOLUTION},dst={SOLUTION},readonly",
                             "--mount", f"type=bind,src={private},dst=/private", "--mount", f"type=bind,src={sdk},dst=/dotnet,readonly",
                             *[arg for key in env for arg in ("-e", key)], "-w", str(SOLUTION), "--entrypoint", "/usr/bin/python3", IMAGE,
                             str(Path(__file__).resolve()), "--inside"], env={**os.environ, **env}, stdout=log, stderr=log, timeout=1100)
         if application.returncode:
-            diagnostic = (private / "round-1/diagnostic.log").read_bytes()
+            diagnostic = (private / ROUND / "diagnostic.log").read_bytes()
             for code in ("FIXTURE", "EXTERNAL_INTERFACE", "PROBE_RUNTIME", "INCREMENTAL_PROBE_ADMISSION", "INCREMENTAL_PROBE_COVERAGE", "PAIRED_PROVENANCE", "PAIRED_FIRST_CUT_FACTS", "NEGATIVE_SCOPE", "PROBE_WITNESS", "INCREMENTAL_LOCAL_REHEARSAL_SCOPE",
                          "INCREMENTAL_LOCAL_REHEARSAL_DATABASE", "INCREMENTAL_LOCAL_REHEARSAL_PACKAGE",
                          "INCREMENTAL_LOCAL_REHEARSAL_CORPUS", "INCREMENTAL_LOCAL_REHEARSAL_HEAD",
@@ -229,7 +251,7 @@ def rehearse(private, *, reference=False, trace=False, paired=False):
             lines = re.findall(rb'incremental-local-first-cut\.py", line (\d+)', diagnostic)
             statuses = re.findall(rb'HTTP Error ([1-5][0-9]{2})', diagnostic)
             raise ValueError(f"LOCAL_FIRST_CUT_APPLICATION exit={application.returncode} line={lines[-1:]!r} http={statuses[-1:]!r}")
-        delivery, sha, versions, run = json.loads((private / "round-1/head.json").read_bytes())
+        delivery, sha, versions, run = json.loads((private / ROUND / "head.json").read_bytes())
         repeat = runpy.run_path("scripts/v9-incremental-repeat.py")
         query = repeat["receipt_query"]
         require(sql(database, query(1, delivery, sha, WINNER)) == "1"
@@ -239,13 +261,15 @@ def rehearse(private, *, reference=False, trace=False, paired=False):
             require(sql(database, "SELECT COUNT_BIG(*) FROM silver.registro_observacao") == "4",
                     "PAIRED_FIRST_CUT_FACTS")
         if trace:
+            snapshot_started = time.monotonic()
             rows = repeat["snapshot"](attempt, order_census=True, individual=True, p3_proof=not reference, causal=True,
                                       read_json=lambda statement: sql(database, statement, json_rows=True))
+            profile_time("snapshot", snapshot_started, "P1" if reference else "P3")
             if not reference:
                 repeat["publication_proof"](rows)
             local_trace(private, repeat, rows, reference)
     print(json.dumps(dict(schema="P3_LOCAL_FIRST_CUT_V1", sha=output("git", "rev-parse", "HEAD"), runtime=tree,
-                          seed=31709, order="A", cut=1, pairedProcessor=paired, versions=versions, published=True, rankWitness=True, acceptanceEvaluated=False)))
+                          seed=31709, order=ORDER, cut=1, pairedProcessor=paired, versions=versions, published=True, rankWitness=True, acceptanceEvaluated=False)))
 
 
 if __name__ == "__main__":
@@ -270,6 +294,8 @@ if __name__ == "__main__":
             runpy.run_path("scripts/v9-e2e-1k-winner-pin.py")["verify"](args.winner_archive.resolve(strict=True), private / "selection")
             fixture = private / "fixture"
             paired = bool(args.processor_input or args.processor_reference)
+            if paired:
+                require(ORDER == "A", "LOCAL_FACTUAL_ORDER")
             if args.processor_input:
                 require(output("git", "rev-parse", "HEAD") == "de571d975db03c079e0514f207a1e9d3a5dace9d", "REFERENCE_SHA")
                 source = args.processor_input.resolve(strict=True)
@@ -309,6 +335,7 @@ if __name__ == "__main__":
             if args.p1_input:
                 from incremental_p3_causal import classify_rows
                 from incremental_source_baseline import digest
+                comparison_started = time.monotonic()
                 traces = []
                 for path in (private, args.p1_input.resolve(strict=True).parent):
                     require(path.stat().st_uid == os.getuid() and path.stat().st_mode & 0o077 == 0, "LOCAL_PAIR_CUSTODY")
@@ -316,6 +343,7 @@ if __name__ == "__main__":
                         traces.append(json.load(stream))
                 pins = [{k:digest(v) for k,v in trace["components"].items()} for trace in traces]
                 proof = classify_rows(*traces, *pins, set())
+                profile_time("comparison", comparison_started, "paired")
                 require(pins[0] == pins[1] and not proof["changedRankingEvidence"] and not proof["changedGroup"]
                         and not proof["onlyP3"] and not proof["otherOnlyP1"], "LOCAL_PAIR_DIFFERENCE")
                 print(json.dumps(dict(schema="P3_LOCAL_CAUSAL_PAIR_V1", seed=31709, cut=1, components=len(pins[0]),

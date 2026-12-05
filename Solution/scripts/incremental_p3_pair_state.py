@@ -83,6 +83,17 @@ def prepare_fixture(root):
     shutil.copyfile(root / "fixture/delivery-preflight-receipt.json", root / "wave-preflight-receipt.json")
 
 
+def verify_admissions(order, sealed_packages, reference, optimized):
+    require(len(sealed_packages) == 8 and order in ORDERS, "CAUSAL_SEALED_PACKAGES")
+    by_slot = {(p["wave"], p["manager"]): p for p in sealed_packages}
+    sequence = [(wave, manager) for wave in (1, 2) for manager in ORDERS[order][wave-1]]
+    require(set(by_slot) == {(f"wave-{w:02d}", m) for w, m in sequence}, "CAUSAL_SEALED_PACKAGES")
+    for key, physical in (("zipV1Sha256", reference), ("zipV2Sha256", optimized)):
+        require(len(physical) == 8 and all(
+            (p["wave"], p["manager"]) == (w, m) and p["zipSha256"].lower() == by_slot[f"wave-{w:02d}", m][key].lower()
+            for p, (w, m) in zip(physical, sequence)), "CAUSAL_PHYSICAL_PACKAGES")
+
+
 def compare_order(root, order):
     number = list(ORDERS).index(order) + 1
     candidate = root / "causal-state/P3"
@@ -90,41 +101,55 @@ def compare_order(root, order):
     expected = load_reference()
     states = [json.loads((p / f"round-{number}/order.json").read_bytes()) for p in (root, candidate)]
     admissions = []
-    for n in range(1, number + 1):
+    selected = os.environ.get("JORNADA_P3_TARGET_ORDER", "none")
+    require(selected in ("none", order), "CAUSAL_TARGET_ORDER")
+    round_numbers = [number] if selected == order else range(1, number + 1)
+    for n in round_numbers:
         for path in (root, candidate):
             prior = json.loads((path / f"round-{n}/order-plan.json").read_bytes())
             require(prior["order"] == list(ORDERS)[n-1] and prior["sha"] == os.environ["GITHUB_SHA"],
                     "CAUSAL_RUN_BINDING")
             admissions.append(prior["attempt"])
-    require(len(set(admissions)) == 2 * number, "CAUSAL_FRESH_DATABASES")
+    require(len(set(admissions)) == 2 * len(round_numbers), "CAUSAL_FRESH_DATABASES")
     ref_plan, plan = [s["plan"] for s in states]
     require(ref_plan["attempt"] != plan["attempt"] and (ref_plan["corpus"], ref_plan["truth"], ref_plan["winner"]) ==
             (plan["corpus"], plan["truth"], plan["winner"]), "CAUSAL_PLAN")
     sealed = json.loads((root / "causal-state/seal.json").read_bytes())["parity"]
-    packages = {(p["wave"], p["manager"]):p for p in sealed["packages"]}
-    for key, physical in (("zipV1Sha256", ref_plan), ("zipV2Sha256", plan)):
-        sequence = [(w, g) for w in (1, 2) for g in ORDERS[order][w-1]]
-        require(len(physical["packages"]) == 8 and all((p["wave"], p["manager"]) == k and
-                p["zipSha256"].lower() == packages[k][key].lower() for p,k in zip(physical["packages"],sequence)),
-                "CAUSAL_PHYSICAL_PACKAGES")
+    verify_admissions(order, sealed["packages"], ref_plan["packages"], plan["packages"])
     explained = set()
     cuts = []
+    coverage = []
     for i in range(1, 9):
-        traces = []
-        for path in (root, candidate):
-            with gzip.open(path / f"round-{number}/causal-{i}.json.gz", "rt", encoding="utf-8") as f:
-                traces.append(json.load(f))
-        require(all(t["order"] == order and t["cut"] == i for t in traces), "CAUSAL_TRACE_BINDING")
+        paths = [p / f"round-{number}/causal-{i}.json.gz" for p in (root,candidate)]
         physical = [s["cuts"][i-1]["individual"]["componentSha256"] for s in states]
         historical = [expected[order,i]["sha256"], observed["orders"][order][i-1]]
         mismatches = []
         for actual, target in zip(physical, historical):
             require(actual.keys() == target.keys(), "CAUSAL_HISTORICAL_COMPONENTS")
             mismatches.append(sorted(k for k in target if actual[k] != target[k]))
-        comparison = classify_rows(*traces, *physical, explained)
-        cuts.append(dict(comparison, referenceBaselineDifferences=mismatches[0], candidateBaselineDifferences=mismatches[1]))
+        if selected == order:
+            require(not any(mismatches), "CAUSAL_HISTORICAL_REPRODUCTION")
+            cached = json.loads((root / f"round-{number}/proof-{i}.json").read_bytes())
+            require(cached["traces"] == [file_digest(p) for p in paths], "CAUSAL_TRACE_BINDING")
+            comparison = cached["result"]
+        else:
+            traces = []
+            for path in paths:
+                with gzip.open(path, "rt", encoding="utf-8") as stream:
+                    traces.append(json.load(stream))
+            require(all(t["order"] == order and t["cut"] == i for t in traces), "CAUSAL_TRACE_BINDING")
+            comparison = classify_rows(*traces, *physical, explained)
+        coverage.append(dict(cut=i, **comparison["coverage"]))
+        # P1 has no Serving/API stage. Only counters and durations from its
+        # authenticated physical receipt can leave the reference directory.
+        reference_cut = states[0]["cuts"][i-1]
+        metrics = {stage:{key:reference_cut[stage][key] for key in ("elapsedMs","rssBytes","diskBytes","samples")}
+                   for stage in ("http","processor","linkage")}
+        require(all(type(v) in (int,float) and v > 0 for group in metrics.values() for v in group.values()),
+                "CAUSAL_REFERENCE_METRICS")
+        cuts.append(dict(comparison, referenceMetrics=metrics, referenceBaselineDifferences=mismatches[0], candidateBaselineDifferences=mismatches[1]))
     return dict(reference=P1, measuredCandidate=observed["sha"], historicalRun=observed["run"],
-                order=order, paired=True, acceptanceEvaluated=False, cuts=cuts,
+                order=order, paired=True, acceptanceEvaluated=False, cuts=cuts, coverage=coverage,
                 historicalReproduction=all(not (c["referenceBaselineDifferences"] or c["candidateBaselineDifferences"])
                                            for c in cuts))
 
@@ -137,14 +162,17 @@ def main(mode, order):
             and root.resolve() == root and root.parent == temp and root.name.startswith("winner38.")
             and root.is_dir() and order in ORDERS, "CAUSAL_CUSTODY")
     state = root / "causal-state"
-    if mode == "seal" and order == "A":
+    target = os.environ.get("JORNADA_P3_TARGET_ORDER", "none")
+    require(target in ("none", order), "CAUSAL_TARGET_ORDER")
+    fresh = (target == order or order == "A")
+    if mode == "seal" and fresh:
         candidate_reference()
         state.mkdir(mode=0o700)
         for side in ("P1", "P3"):
             (state / side).mkdir(mode=0o700)
         (state / "seal.json").write_text(json.dumps(material(root)))
         (state / "active").write_text("P3")
-    elif mode == "fixture" and order == "A":
+    elif mode == "fixture" and fresh:
         prepare_fixture(root)
     elif mode == "reference":
         require(json.loads((state / "seal.json").read_bytes()) == material(root), "CAUSAL_SEAL")
@@ -168,6 +196,28 @@ def main(mode, order):
             data = json.loads(path.read_bytes())
             require(data["plan"]["order"] == order, "CAUSAL_RECEIPT_ORDER")
             path.write_text(json.dumps(dict(data, pairedCausality=diagnosis), allow_nan=False))
+        if target == order:
+            import runpy
+            monitored = json.loads((folder / "order.json").read_bytes())
+            changed = json.loads((folder / "affected-private.json").read_bytes())
+            runpy.run_path(str(Path(__file__).with_name("v9-incremental-orders.py")))["validate_order"](
+                monitored, changed, load_reference())
+            summary = dict(schema="P3_TARGET_ORDER_V1", sha=os.environ["GITHUB_SHA"],
+                           run=os.environ["GITHUB_RUN_ID"], attempt=os.environ["GITHUB_RUN_ATTEMPT"],
+                           order=order, acceptanceEvaluated=False, result=monitored)
+            target_path = temp / f"p3-target-{order}.json"
+            with target_path.open("x") as out:
+                json.dump(summary, out, separators=(",", ":"), allow_nan=False)
+            for variant in ("P1", "P3"):
+                progress = json.loads((temp / f"p3-progress-{order}-{variant}.json").read_bytes())
+                require((progress["sha"], progress["run"], progress["attempt"], progress["order"], progress["variant"]) ==
+                        (summary["sha"], summary["run"], summary["attempt"], order, variant)
+                        and [row["cut"] for row in progress["cuts"]] == list(range(1, 9))
+                        and all(row["matchingComponents"] == 7 and not row["differentComponents"] for row in progress["cuts"]),
+                        "CAUSAL_PROGRESS_BINDING")
+            require(all(c["p3Comparison"]["sourceFdrWithinLimit"] for c in monitored["cuts"]), "CAUSAL_SOURCE_FDR")
+            require(all(not (c["incompatible"] or c["unexplained"]) for c in diagnosis["coverage"]),
+                    "CAUSAL_INCOMPLETE")
         require(diagnosis["historicalReproduction"], "CAUSAL_HISTORICAL_REPRODUCTION")
     else:
         require(False, "CAUSAL_MODE")

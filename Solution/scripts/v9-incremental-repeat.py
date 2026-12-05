@@ -83,6 +83,7 @@ def current_links_sql():
 
 def snapshot(attempt, *, diagnostic=False, order_census=False, individual=False, p3_proof=False, read_json=None, causal=False):
     # sqlcmd must neither truncate nor wrap an individual JSON row.
+    started = time.monotonic()
     queries = ["SET NOCOUNT ON;"]
     if order_census or p3_proof:
         queries.append(current_links_sql())
@@ -96,6 +97,39 @@ def snapshot(attempt, *, diagnostic=False, order_census=False, individual=False,
                  ON e.pessoa_origem_id=p.pessoa_origem_id
                LEFT JOIN ingestao.v9_fila_entrega q ON q.run_id=e.linkage_run_id""")
 
+    if causal and order_census and individual:
+        # Read only the current run. This per-cut trace remains inside custody.
+        datasets["causalValidity"] = (
+            """o.gestor_codigo gestor,o.codigo_pessoa_origem origem,v.estado captured,d.estado disposition,
+               d.representante_observacao_id representative,d.progressiva_versao ledgerVersion,
+               m.pessoa_observacao_id member,m.conteudo_hash memberHash""",
+            """identidade.linkage_run_vigencia_origem v
+               JOIN ingestao.v9_fila_entrega q ON q.run_id=v.linkage_run_id
+               JOIN serving.v_identidade_origem_progressiva o ON o.pessoa_origem_id=v.pessoa_origem_id
+               LEFT JOIN identidade.linkage_run_decisao_origem d ON d.linkage_run_id=q.run_id AND d.pessoa_origem_id=o.pessoa_origem_id
+               LEFT JOIN identidade.linkage_run_vigencia_versao m ON m.linkage_run_id=q.run_id AND m.pessoa_origem_id=o.pessoa_origem_id
+               WHERE q.ordinal=(SELECT MAX(ordinal) FROM ingestao.v9_fila_entrega WHERE run_id IS NOT NULL)""")
+        if p3_proof:
+            datasets["causalDocuments"] = (
+                """c.pessoa_observacao_id observation,c.atributo_codigo field,c.classe_evidencia evidenceClass,
+                   c.data_evidencia evidenceDate,c.valor_original original,c.base_origem_codigo sourceBase,
+                   c.ocorrencia_origem_codigo occurrence""", "silver.vw_documento_evidencia_candidato_gold c")
+        else:
+            # These three objects are absent by construction from P1's frozen installation.
+            queries.append("""IF OBJECT_ID('silver.vw_documento_evidencia_candidato_gold') IS NOT NULL
+                OR OBJECT_ID('silver.documento_evidencia_observacao') IS NOT NULL
+                OR OBJECT_ID('silver.documento_evidencia_valor') IS NOT NULL
+                THROW 51001, 'CAUSAL_P1_DOCUMENT_SCHEMA', 1;""")
+        datasets["causalVerified"] = (
+            "v.pessoa_observacao_id observation,v.campo_codigo field,v.verificado_em verified",
+            "silver.pessoa_campo_verificacao_observacao v")
+        if p3_proof:
+            datasets["causalConfirmations"] = (
+                """o.gestor_codigo gestor,o.codigo_pessoa_origem origem,c.pessoa_observacao_id observation,
+                   c.conteudo_hash content,c.ordinal_admissao admission,
+                   CONVERT(char(27),CONVERT(datetime2(7),SWITCHOFFSET(c.data_referencia,'+00:00')),126) stamp,
+                   CONVERT(char(27),CONVERT(datetime2(7),SWITCHOFFSET(c.recebido_em,'+00:00')),126) received""",
+                """silver.pessoa_confirmacao_cadastral c JOIN serving.v_identidade_origem_progressiva o ON o.pessoa_origem_id=c.pessoa_origem_id""")
     if order_census and individual and p3_proof:
         # Same private SNAPSHOT as the observations and the independent current-link oracle.
         datasets["propagationEvents"] = (
@@ -148,7 +182,7 @@ def snapshot(attempt, *, diagnostic=False, order_census=False, individual=False,
             source = source.replace("identidade.v_vinculo_corrente v", "#current v")
             columns += ",p.pessoa_observacao_id probeId,CONVERT(bit,CASE WHEN p.cpf IS NULL THEN 0 ELSE 1 END) hasCpf"
         if causal and order_census and individual and name == "versions":
-            columns += ",p.nome_completo causalName,p.nome_mae causalMother,p.data_nascimento causalBirth"
+            columns += ",p.nome_completo causalName,p.nome_mae causalMother,p.data_nascimento causalBirth,p.nome_cmp causalCmp,p.nome_mae_cmp causalMotherCmp"
         if diagnostic and name == "versions":
             columns += ",p.pessoa_observacao_id probeId,p.cpf,p.cpf_ausente_motivo,p.nome_completo,p.nome_mae,p.data_nascimento"
         if (diagnostic or individual) and name == "gold":
@@ -169,12 +203,16 @@ def snapshot(attempt, *, diagnostic=False, order_census=False, individual=False,
     else:
         output = read_json(statement)
     rows = {name: [] for name in datasets}
+    if causal and order_census and individual and not p3_proof:
+        rows["causalDocuments"] = []
     if p3_proof:
         rows["p3Proof"] = []
     for line in output.splitlines():
         if line.strip():
             row = json.loads(line)
             rows[row.pop("dataset")].append(row)
+    if "causalValidity" in rows:
+        rows["causalSnapshotSeconds"] = time.monotonic() - started
     return rows
 
 
@@ -198,6 +236,11 @@ def temporal_state(rows, clocks, ordinal):
         if not previous or previous[0] != clock:
             clocks[identity] = (clock, ordinal)
         current[identity] = clock
+    if "causalValidity" in rows:
+        rows["causalIndexClocks"] = {p.lower():(clock,clocks[p][1]) for p,clock in current.items()}
+        rows["causalIndexIntervals"] = [[r[k] for k in ("personUuid","atributo","valor_normalizado",
+            "semantica_temporal","normalizacao_versao","projection_fingerprint_sha256","startUtc","endUtc")]
+            for r in rows["index"]]
     for row in rows["index"]:
         identity = row["personUuid"]
         start, end = row.pop("startUtc"), row.pop("endUtc")

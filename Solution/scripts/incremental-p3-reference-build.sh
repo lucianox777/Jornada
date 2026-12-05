@@ -9,9 +9,11 @@ git merge-base --is-ancestor "$reference" HEAD
 git worktree add --quiet --detach "$dest" "$reference"
 cd "$dest/Solution"
 [[ "$(git rev-parse HEAD:Solution/database)" == de5782ea447bc57a400db6b8c2e5d7cb538bf74a ]]
-for f in scripts/incremental_source_baseline.py scripts/incremental_p3_causal.py scripts/v9-incremental-repeat.py \
+for f in scripts/incremental_p3_index.py scripts/incremental_p3_gold.py scripts/incremental_p3_validity.py scripts/incremental_p3_progress.py scripts/incremental_p3_pair_state.py scripts/incremental_p3_baseline.py \
+         scripts/incremental-p1-individual-baseline.json scripts/incremental-p3-causal-baseline.json \
+         scripts/incremental_source_baseline.py scripts/incremental_p3_causal.py scripts/v9-incremental-repeat.py \
          scripts/v9_corpus_parity.py scripts/incremental_paired_2011.py scripts/incremental-local-first-cut.py \
-         tests/Jornada.Integration.Tests/IncrementalRankProbe.cs tests/Jornada.Integration.Tests/IncrementalLocalRehearsal.cs; do
+         tests/Jornada.Integration.Tests/IncrementalRankProbe.cs tests/Jornada.Integration.Tests/IncrementalCausalProjection.cs tests/Jornada.Integration.Tests/IncrementalLocalRehearsal.cs; do
   cp "$control/Solution/$f" "$f"
 done
 git diff --quiet HEAD -- src database

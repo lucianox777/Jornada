@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import time
 
 from incremental_order_census import require
 
@@ -67,10 +68,20 @@ def component_rows(rows, stable, by_key, destinations, pending, fused, split, na
 
 
 def semantic_components(rows, stable, by_key, destinations, pending, fused, split, names, *, propagation_scope=None):
+    started = time.monotonic()
     components = component_rows(rows, stable, by_key, destinations, pending, fused, split, names)
     from incremental_p3_causal import write_trace
     write_trace(components, rows, by_key, stable, destinations, names, propagation_scope)
-    return {k: digest(v) for k, v in components.items()}
+    digests = {k: digest(v) for k, v in components.items()}
+    import os
+    target = os.environ.get("JORNADA_P3_TARGET_ORDER")
+    if target in ("A", "B", "C"):
+        from incremental_p3_progress import checkpoint
+        require(target == os.environ.get("JORNADA_INCREMENTAL_ORDER"), "CAUSAL_TARGET_ORDER")
+        checkpoint(os.environ["JORNADA_P3_CAUSAL_VARIANT"], target, len(rows["deliveries"]), digests,
+                   Path(os.environ["JORNADA_V9_E2E_PRIVATE_ROOT"]),
+                   timings=dict(snapshotSeconds=rows["causalSnapshotSeconds"],traceAndDigestSeconds=time.monotonic()-started))
+    return digests
 
 
 CAUSES = ("counterpartUnavailable", "blockingMiss", "belowThreshold", "margin", "resolutionRule",
