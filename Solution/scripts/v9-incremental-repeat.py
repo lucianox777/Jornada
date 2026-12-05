@@ -426,13 +426,14 @@ def compare(root):
                 and comparisons[-1]["tables"]["facts"]["rowsA"] == 16
                 and comparisons[-1]["tables"]["cadastralValidity"]["rowsA"] > 0, "PAIRED_COVERAGE")
         variants = [http.get_json(root / f"paired-build-{n}.json") for n in (1, 2)]
-        require([v["commit"] for v in variants] == [paired.REFERENCE, paired.OPTIMIZED]
-                and variants[0]["assembly"] != variants[1]["assembly"], "PAIRED_BUILD")
-        public = dict(schema="P3_PAIRED_2011_V1", run=receipt["run"], attempt=receipt["attempt"],
+        paired.verify_builds(variants, a["plan"]["commit"])
+        schema = "P3_PAIRED_PROCESSOR_V1" if paired.processor_pair() else "P3_PAIRED_2011_V1"
+        public = dict(schema=schema, run=receipt["run"], attempt=receipt["attempt"],
                       sha=a["plan"]["commit"], variants=variants, sealedInputs=a["plan"]["sealedInputs"],
                       corpusParity=a["plan"]["corpusParity"]["receiptSha256"], winner=a["plan"]["winner"],
                       cuts=comparisons, equivalent=passed)
-        write(Path(os.environ["RUNNER_TEMP"]) / "p3-paired-2011.json", public)
+        filename = "p3-paired-processor.json" if paired.processor_pair() else "p3-paired-2011.json"
+        write(Path(os.environ["RUNNER_TEMP"]) / filename, public)
         require(passed, "PAIRED_SEMANTIC_DIVERGENCE")
         return
     if not diagnostic_only:

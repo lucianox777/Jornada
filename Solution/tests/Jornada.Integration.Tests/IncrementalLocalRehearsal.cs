@@ -15,11 +15,14 @@ internal static class IncrementalLocalRehearsal
         bool measureBound, DirectoryInfo root)
     {
         string? Env(string key) => Environment.GetEnvironmentVariable(key);
+        var paired = Env("JORNADA_PAIRED_PROCESSOR") == "true";
+        var volume = paired ? 1000 : 10000;
+        var expectedVersions = paired ? 2364 : 23367;
         if (Env("JORNADA_LOCAL_REHEARSAL_SEED") != "31709" || Env("JORNADA_HTTP_COHORT_SEED") != "31709"
             || Env("GITHUB_ACTIONS") != null || Env("GITHUB_REF") != null || Env("RUNNER_ENVIRONMENT") != null
             || Env("JORNADA_INCREMENTAL_ORDER") != "A" || Env("INCREMENTAL_ROUND") != "1"
-            || Env("JORNADA_PAIRED_2011") != "false" || Env("JORNADA_RANK_DIAGNOSTIC") != "false"
-            || Env("JORNADA_ORDER_A_DIAGNOSTIC") != "false" || Env("JORNADA_E2E_HTTP_VOLUME_COUNT") != "10000"
+            || Env("JORNADA_PAIRED_2011") != (paired ? "true" : "false") || Env("JORNADA_RANK_DIAGNOSTIC") != "false"
+            || Env("JORNADA_ORDER_A_DIAGNOSTIC") != "false" || Env("JORNADA_E2E_HTTP_VOLUME_COUNT") != (paired ? "1000" : "10000")
             || Env("JORNADA_HTTP_COHORT_PROFILE") != "clean" || cut != 1 || measureBound
             || root.FullName != "/private/round-1" || !root.Exists || root.LinkTarget != null || root.Parent!.LinkTarget != null
             || !OperatingSystem.IsLinux() || !Directory.GetDirectories("/sys/class/net").SequenceEqual(["/sys/class/net/lo"]))
@@ -38,7 +41,7 @@ internal static class IncrementalLocalRehearsal
         var input = preflight.RootElement;
         if (input.GetProperty("seed").GetInt32() != 31709 || input.GetProperty("sourceFingerprint").GetString() != SourceFingerprint
             || input.GetProperty("campaign38PopulationUsed").GetBoolean() || !input.GetProperty("independentGeneration").GetBoolean()
-            || input.GetProperty("baseIdentities").GetInt32() != 10000 || input.GetProperty("sourceVersions").GetInt32() != 23367)
+            || input.GetProperty("baseIdentities").GetInt32() != volume || input.GetProperty("sourceVersions").GetInt32() != expectedVersions)
             throw new InvalidDataException("INCREMENTAL_LOCAL_REHEARSAL_CORPUS");
         var wave = input.GetProperty("packagesByWave").EnumerateArray().Single(w => w.GetProperty("wave").GetInt32() == 1);
         var package = wave.GetProperty("packages").EnumerateArray().Single(p => p.GetProperty("manager").GetString() == "SEHAB");

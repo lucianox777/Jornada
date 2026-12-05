@@ -11,7 +11,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
-from incremental_paired_2011 import REFERENCE, OPTIMIZED, additional_tables, factual_clocks, seal
+from incremental_paired_2011 import REFERENCE, OPTIMIZED, additional_tables, factual_clocks, seal, verify_builds
 from incremental_rank_diagnostic import compare_cut, key
 
 
@@ -30,6 +30,18 @@ class PairedProofTests(unittest.TestCase):
             (root / "fixture/facts.zip").write_bytes(b"changed subject")
             with self.assertRaisesRegex(ValueError, "INPUT_DRIFT"):
                 seal(root)
+
+    def test_processor_pair_binds_the_operational_assembly_to_both_runtime_trees(self):
+        variants = [
+            dict(commit="de571d975db03c079e0514f207a1e9d3a5dace9d", tree="8a04a4ce6c0ba5943344101a5ab0810c401c792e", operationalSql="aa"*32),
+            dict(commit="cd"*20, tree="4f0be7fc4c836867921b1966f17ca766514d805e", operationalSql="bb"*32)]
+        with patch.dict(os.environ, JORNADA_PAIRED_PROCESSOR="true"):
+            verify_builds(variants, "cd"*20)
+            for field in ("commit", "tree", "operationalSql"):
+                bad = copy.deepcopy(variants)
+                bad[1][field] = bad[0][field]
+                with self.assertRaisesRegex(ValueError, "PAIRED_BUILD"):
+                    verify_builds(bad, "cd"*20)
 
     def witness(self, person, oid, record_id):
         header = dict(State="REFERENCIA", Version=2, HasCpf=True, HasGovernedCorrection=False,
@@ -123,7 +135,7 @@ class PairedProofTests(unittest.TestCase):
                                          state="state",publicationProof={}))
                     (folder/"cuts.json").write_text(json.dumps(dict(attempt=number,plan=plan,cuts=cuts)))
                 with patch.dict(os.environ, RUNNER_TEMP=tmp, GITHUB_RUN_ID="run", GITHUB_RUN_ATTEMPT="1",
-                                JORNADA_RANK_DIAGNOSTIC="false", JORNADA_PAIRED_2011="true"):
+                                JORNADA_RANK_DIAGNOSTIC="false", JORNADA_PAIRED_2011="true", JORNADA_PAIRED_PROCESSOR="false"):
                     if flip:
                         with self.assertRaisesRegex(ValueError,"PAIRED_SEMANTIC_DIVERGENCE"):
                             compare_receipt(root)

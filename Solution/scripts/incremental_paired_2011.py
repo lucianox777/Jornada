@@ -14,6 +14,22 @@ def enabled():
     return os.getenv("JORNADA_PAIRED_2011") == "true"
 
 
+def processor_pair():
+    return os.getenv("JORNADA_PAIRED_PROCESSOR") == "true"
+
+
+def verify_builds(variants, sha):
+    if processor_pair():
+        check([v["commit"] for v in variants] == ["de571d975db03c079e0514f207a1e9d3a5dace9d", sha]
+              and [v["tree"] for v in variants] == ["8a04a4ce6c0ba5943344101a5ab0810c401c792e",
+                                                     "4f0be7fc4c836867921b1966f17ca766514d805e"]
+              and all(len(bytes.fromhex(v["operationalSql"])) == 32 for v in variants)
+              and variants[0]["operationalSql"] != variants[1]["operationalSql"], "PAIRED_BUILD")
+    else:
+        check([v["commit"] for v in variants] == [REFERENCE, OPTIMIZED]
+              and variants[0]["assembly"] != variants[1]["assembly"], "PAIRED_BUILD")
+
+
 def seal(root, *, create=False):
     # Both rounds read, but never write, the fixture and sealed model selection.
     files = {}
