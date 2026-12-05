@@ -19,6 +19,7 @@ from e2e_http_resources import ResourceWindow
 import incremental_source_baseline as baseline
 import incremental_p3_baseline as p3
 import incremental_source_gap as gap
+import incremental_source_rulers as rulers
 from incremental_order_census import ORDERS, metrics, pending_census, require
 
 repeat = runpy.run_path(str(Path(__file__).with_name("v9-incremental-repeat.py")))
@@ -78,6 +79,7 @@ def measure(root, order, diagnostic=None):
     population = set(oracle.values())
     clocks, names, latest_evaluation, latest_decision = {}, {}, {}, {}
     reference = p3.load_reference()
+    first_eligible = {}
     cuts = []
     affected = []
     def published(ordinal, wave, item, observed):
@@ -94,9 +96,10 @@ def measure(root, order, diagnostic=None):
             UNION ALL
             SELECT CONCAT('protected|',pessoa_observacao_id,'|',LOWER(CONVERT(char(36),pessoa_uuid)))
             FROM #current WHERE status='RESOLVIDO' AND metodo_resolucao IN ({methods});
-            SELECT CONCAT('resident|',pessoa_observacao_id,'|',pessoa_uuid)
+            SELECT CONCAT('resident|',pessoa_observacao_id,'|',pessoa_uuid,'|',metodo_resolucao)
             FROM #current WHERE status='RESOLVIDO' AND pessoa_uuid IS NOT NULL; COMMIT;"""
         before = {}
+        propagated_before = {}
         rows = http.sql_rows(precheck, attempt)
         expected_ids = set()
         anchors = {}
@@ -104,14 +107,18 @@ def measure(root, order, diagnostic=None):
             tag, *fields = row.split("|")
             if tag == "eligible" and len(fields) == 1:
                 expected_ids.add(int(fields[0]))
-            elif tag == "resident" and len(fields) == 2:
+            elif tag == "resident" and len(fields) == 3:
                 require(int(fields[0]) not in before, "DUPLICATE_RESIDENT")
                 before[int(fields[0])] = str(uuid.UUID(fields[1]))
+                if fields[2] == rulers.PROPAGATION:
+                    propagated_before[int(fields[0])] = before[int(fields[0])]
             else:
                 require(tag == "protected" and len(fields) == 2, "PRECHECK_ROW")
                 observation, target = fields
                 require(int(observation) not in anchors, "DUPLICATE_PROTECTED_VERSION")
                 anchors[int(observation)] = str(uuid.UUID(target))
+        for obs in expected_ids:
+            first_eligible.setdefault(obs, ordinal)
         if diagnostic:
             diagnostic.mark(ordinal, "drain")
         try:
@@ -160,7 +167,25 @@ def measure(root, order, diagnostic=None):
                 "PROTECTED_REFERENCE_CHANGED_DURING_PUBLICATION")
         decisions={key(r):r for r in rows["decisions"] if r["ordinal"]==ordinal}
         groups={keys_by_id[r["source"]]:r["group"] for r in witness["sources"]}
-        require(len(groups)==len(witness["sources"])==len(decisions) and expected_ids=={r["source"] for r in witness["sources"]},"SCORED_COUNT")
+        witness_ids = {r["source"] for r in witness["sources"]}
+        require(expected_ids == witness_ids and len(groups) == len(witness["sources"]), "SCORED_COUNT")
+        first = {keys_by_id[i]: cut for i, cut in first_eligible.items()}
+        current = {keys_by_id[i] for i in expected_ids}
+        proven = rulers.propagation_keys(by_key, destinations, rows["propagationEvents"])
+        latest_decision.update(decisions)
+        missing, early = rulers.unexplained_sources(by_key, destinations, propagated_before, set(first),
+                                                    latest_decision, proven, protected)
+        missing.update(current - decisions.keys())
+        if missing:
+            diagnostic_counts = gap.diagnose(ordinal, missing, by_key, bases, destinations, before, expected_ids,
+                                             witness_ids, rows["propagationEvents"])
+            emit(folder / "source-gap.json", gap.public_receipt(diagnostic_counts, ordinal))
+            require(False, "ELIGIBLE_WITHOUT_DECISION")
+        require(current == groups.keys() == decisions.keys() and len(decisions) ==
+                sum(r["ordinal"] == ordinal for r in rows["decisions"]), "SCORED_COUNT")
+        require(len(proven) == proof["propagatedObservations"] and
+                proven == {k for k, r in by_key.items() if r["metodo"] == rulers.PROPAGATION},
+                "PROPAGATION_PROVENANCE")
         phase_times=http.get_json(folder/f"timing-{ordinal}.json")
         require(set(phase_times)=={"readMs","snapshotMs","groupingMs","scoringMs","translationMs"} and
                 all(type(v) in (float,int) and math.isfinite(v) and v>=0 for v in phase_times.values()),"PHASE_TIMING")
@@ -171,9 +196,12 @@ def measure(root, order, diagnostic=None):
             require(r["resultado_publicacao"] in ("INDEFINIDA","NOVA_IDENTIDADE","ASSOCIACAO_EXISTENTE") and
                     ((r["resultado_publicacao"]=="INDEFINIDA")==(target is None)),"PUBLICATION_STATE")
             if target is None:
-                require(destinations[k] is None or by_key[k]["metodo"] in protected,"UNPROTECTED_ABSTENTION")
+                require(destinations[k] is None or by_key[k]["metodo"] in protected or k in proven,"UNPROTECTED_ABSTENTION")
             else:
                 require(target==destinations[k] and origins[k[:2]]["canonicalUuid"]==target,"DESTINATION")
+        for k, previous in latest_decision.items():
+            if previous["publishedUuid"] is not None and previous["publishedUuid"] != destinations[k]:
+                require(k in proven or by_key[k]["metodo"] in protected, "ACCEPTED_DESTINATION")
         if diagnostic:
             diagnostic.mark(ordinal, "population")
         quality,fused,split=metrics(bases,destinations)
@@ -213,7 +241,6 @@ def measure(root, order, diagnostic=None):
             diagnostic.mark(ordinal, "individual_comparison")
         stable = {k:(k[0], bases[k], source_key(k)[2]) for k in by_key}
         require(len(set(stable.values())) == len(by_key), "ORACLE_VERSION_KEYS")
-        latest_decision.update(decisions)
         if ordinal == 8:
             public_rows = [
                 dict(manager=k[0], opaque=k[1], package=admitted_files[r["ordinal"]], hasCpf=r["hasCpf"],
@@ -224,13 +251,11 @@ def measure(root, order, diagnostic=None):
             with ResourceWindow(folder) as serving:
                 sample = http.public_identity_sample(fixture,public_rows)
             final_projection.update(sample=sample, metrics=serving.receipt(4))
-        missing = baseline.unprotected_sources(by_key, protected) - latest_decision.keys()
-        if missing:
-            diagnostic_counts = gap.diagnose(ordinal, missing, by_key, bases, destinations, before, expected_ids,
-                                             {r["source"] for r in witness["sources"]}, rows["propagationEvents"])
-            emit(folder / "source-gap.json", gap.public_receipt(diagnostic_counts, ordinal))
-        source, groups, misses, truth_members = baseline.published_sources(
-            bases, by_key, destinations, latest_decision, protected, population, identity["source_fdr_groups"])
+        source, groups, misses, truth_members, operational = rulers.measure(
+            ordinal, bases, destinations, first, current, latest_decision, proven, early,
+            population, identity["source_fdr_groups"])
+        operational["referencesWithPublishedRun"] = sum(e["withPublishedRun"] for e in rows["propagationEvents"])
+        operational["referencesWithoutRun"] = len(proven) - operational["referencesWithPublishedRun"]
         evidence = baseline.evaluation_witness(bases, keys_by_id, witness, before, decisions, truth_members)
         latest_evaluation.update(evidence)
         causes = baseline.loss_counts(misses, truth_members, latest_evaluation, by_key, destinations, quality["fn"])
@@ -250,7 +275,8 @@ def measure(root, order, diagnostic=None):
                 and bound["ComparedConfigurations"] == 24 and bound["PredeclaredMaximumAcceptedPerIdentity"] == 8
                 and bound["IndependentGroups"] == len(population) and bound["OperationallyCertified"] is False,
                 "SOURCE_BOUND_RECONCILIATION")
-        cuts[-1]["individual"] = dict(componentSha256=components, source=source, bound=bound, publicationProof=proof,
+        cuts[-1]["individual"] = dict(componentSha256=components, source=source, operationalSources=operational,
+                                      bound=bound, publicationProof=proof,
                                       falseNegativeCauses=causes,
                                       historicalPairParity=baseline.historical_pairs(order, ordinal, quality))
         cuts[-1]["p3Comparison"] = p3.compare_cut(reference[order, ordinal], cuts[-1])
@@ -335,6 +361,11 @@ def consolidate(root):
     reference = p3.load_reference()
     for round_ in rounds:
         for cut in round_["cuts"]:
+            ops = cut["individual"]["operationalSources"]
+            require(ops["referencesWithPublishedRun"] + ops["referencesWithoutRun"] ==
+                    cut["individual"]["publicationProof"]["propagatedObservations"], "PROPAGATION_LEDGER_COUNT")
+            rulers.validate(cut["individual"]["source"], cut["individual"]["operationalSources"],
+                            cut["individual"]["publicationProof"]["propagatedObservations"])
             require(cut.get("p3Comparison") == p3.compare_cut(reference[round_["plan"]["order"],cut["ordinal"]], cut),
                     "P3_COMPARISON_RECEIPT")
     comparisons = [c["p3Comparison"] for r in rounds for c in r["cuts"]]

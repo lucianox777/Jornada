@@ -49,7 +49,7 @@ class IncrementalOrdersTests(unittest.TestCase):
         import incremental_p3_baseline as p3
         reference = p3.load_reference()
         consolidate=runpy.run_path(str(Path(__file__).resolve().parents[2]/"scripts/v9-incremental-orders.py"))["consolidate"]
-        for fault in ("none","partial","zip","metrics","duplicate-attempt","parity","serving"):
+        for fault in ("none","partial","zip","metrics","duplicate-attempt","parity","serving","ruler"):
             with self.subTest(fault=fault), TemporaryDirectory() as tmp:
                 root=Path(tmp)
                 env=dict(RUNNER_TEMP=tmp,GITHUB_SHA="f"*40,GITHUB_RUN_ID="1",GITHUB_RUN_ATTEMPT="1")
@@ -74,6 +74,13 @@ class IncrementalOrdersTests(unittest.TestCase):
                                          originsWithConfirmation=q["people"], propagatedObservations=0)
                             cut["individual"]=dict(historicalPairParity=False, componentSha256=component, publicationProof=proof,
                                                    source=ref["source"], bound=ref["bound"], falseNegativeCauses=ref["fn"])
+                            src = ref["source"]
+                            empty = {k: None if k in ("observedFdr", "recall") else 0 for k in src}
+                            cut["individual"]["operationalSources"] = dict(
+                                currentlyEligible=src["eligible"], previouslyEligible=0, reevaluated=0,
+                                beforeFirstEligibility=0, afterEligibility=0, withOwnAbstention=0,
+                                propagationWithoutOwnDecision=empty, allCurrentPropagations=empty, expanded=src,
+                                referencesWithPublishedRun=int(fault == "ruler"), referencesWithoutRun=0)
                             cut["p3Comparison"] = p3.compare_cut(ref,cut)
                             traces = [dict(base=key, versions=1, protected=0, references=1, fused=True,
                                            reasons={}, retrieval={}, intervals={}, mechanisms={}, scores={})
@@ -98,7 +105,7 @@ class IncrementalOrdersTests(unittest.TestCase):
                     (folder/"order.json").write_text(json.dumps(dict(plan=plan,cuts=cuts,serving=serving)))
                     (folder/"affected-private.json").write_text(json.dumps([dict(fused=["private1","private2"],split=["private1"])]*8))
                 with patch.dict(os.environ,env):
-                    if fault in ("zip","metrics","duplicate-attempt","parity","serving"):
+                    if fault in ("zip","metrics","duplicate-attempt","parity","serving","ruler"):
                         with self.assertRaises(ValueError):consolidate(root)
                     else:
                         consolidate(root)
