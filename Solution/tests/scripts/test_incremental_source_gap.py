@@ -46,7 +46,7 @@ class MissingDecisionTests(unittest.TestCase):
         consolidate = runpy.run_path(str(SCRIPTS / "v9-incremental-orders.py"))["consolidate"]
         with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, dict(
                 RUNNER_TEMP=temp, GITHUB_RUN_ID="717", GITHUB_RUN_ATTEMPT="1", GITHUB_SHA="1"*40,
-                ORDER_A_OUTCOME="failure", ORDER_B_OUTCOME="skipped", ORDER_C_OUTCOME="skipped")):
+                JORNADA_P3_CAUSAL="false", ORDER_A_OUTCOME="failure", ORDER_B_OUTCOME="skipped", ORDER_C_OUTCOME="skipped")):
             root = Path(temp)
             folder = root / "round-1"
             folder.mkdir()
