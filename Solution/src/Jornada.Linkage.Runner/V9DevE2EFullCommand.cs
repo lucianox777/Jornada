@@ -47,14 +47,21 @@ public static partial class V9DevE2EFullCommand
 
     public static async Task RunAsync(string[] args)
     {
-        var cohort = args.Length == 2 && args[0] == HttpCohortFlag && args[1] is ("catalog" or "full");
+        var cohort = args.Length == 2 && args[0] == HttpCohortFlag && args[1] == "catalog";
         if (cohort) await VerifyHttpCohortAdmissionAsync();
         var scale = cohort || args.Length == 2 && args[0] == ScaleFlag && ScaleAdmitted;
         var comparison = scale && V9Phase4Matrix.SixArmAdmitted &&
             args[1] is "six-compare" or "repeat-2" or "staged-1" or "staged-2";
-        var repeated = args.Length == 2 && args[0] == Flag && args[1] == "repeat"
-            && Environment.GetEnvironmentVariable("JORNADA_V9_REPEAT_VERIFIED_1K") == "true";
-        if (args.Length != 2 || (!scale && args[0] != Flag) || (!repeated && !comparison && args[1] is not ("catalog" or "full" or "matrix"))
+        // The operational harness may only install its pinned catalog here.
+        // Physical FULL belongs to the two pre-existing scientific workflows.
+        var scientific = Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true"
+            && Environment.GetEnvironmentVariable("GITHUB_REPOSITORY") == "lucianox777/Jornada"
+            && Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME") == "pull_request"
+            && Environment.GetEnvironmentVariable("JORNADA_V9_PHASE4_MATRIX") == "true"
+            && Environment.GetEnvironmentVariable("GITHUB_WORKFLOW") is
+                ("Jornada V9 phase 4 S4b 1k contrast" or "Jornada V9 PO-authorized phase 4 scale DEV");
+        if (args.Length != 2 || (!scale && args[0] != Flag)
+            || (args[1] != "catalog" && (!scientific || (!comparison && args[1] is not ("full" or "matrix"))))
             || (scale && args[1] == "matrix")
             || Environment.GetEnvironmentVariable("JORNADA_RUNTIME_MODE") != "DEV"
             || Environment.GetEnvironmentVariable("JORNADA_E2E_V9_DEV_FULL") != "true"
@@ -135,13 +142,6 @@ public static partial class V9DevE2EFullCommand
                Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(
                    await File.ReadAllBytesAsync(Path.Combine(root, "wave-preflight-receipt.json")))))
             throw new InvalidDataException("RUNNER_V9_DEV_E2E_LINEAGE_INVALID");
-
-        if (repeated)
-        {
-            stage = "repeat-verified-full";
-            await VerifyRepeatedFullAsync(root, config, sql, attempt, boundary.Runtime.ModelId, total, eligible);
-            return;
-        }
 
         stage = "scorer";
         var loaded = await V9ConfiguredArtifactLoader.LoadAsync(config["Linkage:V9SelectionFile"]!, CancellationToken.None);
@@ -268,9 +268,9 @@ public static partial class V9DevE2EFullCommand
                 physicalTiming = [read,snapshot,group,score,translate];
         Task<ProbabilisticLinkageRunSummary> ExecuteFull() => matrixEnabled
             ? V9Phase4Matrix.MeasurePhysicalFullAsync(root,sql,attempt,
-                () => runner.RunV9ControlledDevAsync(request,attempt,CancellationToken.None),
+                () => runner.RunV9ScientificFullAsync(request,attempt,CancellationToken.None),
                 () => physicalTiming,CancellationToken.None)
-            : runner.RunV9ControlledDevAsync(request,attempt,CancellationToken.None);
+            : runner.RunV9ScientificFullAsync(request,attempt,CancellationToken.None);
         ProbabilisticLinkageRunSummary summary;
         if (fullDiagnostic)
         {

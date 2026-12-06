@@ -176,6 +176,23 @@ public sealed class ProbabilisticLinkageBatchRunner(
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
+        if (request.Mode != LinkageRunType.INCREMENTAL)
+            throw new InvalidOperationException("RUNNER_V9_OPERATIONAL_MODE_REQUIRES_INCREMENTAL");
+        return await RunV9DisposableAsync(request, disposableAttemptId, ct);
+    }
+
+    internal Task<ProbabilisticLinkageRunSummary> RunV9ScientificFullAsync(
+        ProbabilisticLinkageRunRequest request, Guid disposableAttemptId, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (request.Mode != LinkageRunType.FULL)
+            throw new InvalidOperationException("RUNNER_V9_SCIENTIFIC_MODE_REQUIRES_FULL");
+        return RunV9DisposableAsync(request, disposableAttemptId, ct);
+    }
+
+    private async Task<ProbabilisticLinkageRunSummary> RunV9DisposableAsync(
+        ProbabilisticLinkageRunRequest request, Guid disposableAttemptId, CancellationToken ct)
+    {
         ct.ThrowIfCancellationRequested();
         if (linkage is not IV9ControlledDevCohortScorer devScorer
             || request.ModelVersion != 9 || !request.Publish

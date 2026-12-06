@@ -4,6 +4,7 @@ import importlib.util
 import json
 import math
 import os
+import sys
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parents[1] / ".local/e2e"
@@ -446,5 +447,37 @@ def main():
     return 0 if integral else 1
 
 
+def incremental_1k():
+    temp = Path(os.environ["RUNNER_TEMP"])
+    sha, run, attempt = (os.environ[key] for key in ("GITHUB_SHA", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT"))
+    names = ("ADMISSION", "CHECKOUT", "CUSTODY", "ISOLATION", "HTTP", "CONTRACTS", "APOIO", "RUNTIME", "CLEANUP", "REPEAT")
+    steps = {name: os.environ[name + "_STEP"] for name in names}
+    passed = False
+    try:
+        measurements = inspect_run(OUT, sha)
+        apoio = typed_apoio_receipt(read(OUT / "apoio-tipo.json"), sha, run, attempt)
+        repeat = read(temp / "v9-incremental-repeat.json")
+        cpu_user, cpu_system, rss = (temp / "harness-resources").read_text().split()
+        cpu = float(cpu_user) + float(cpu_system)
+        passed = (all(outcome == "success" for outcome in steps.values()) and all(measurements.values())
+                  and bool(apoio) and math.isfinite(cpu) and cpu >= 0 and int(rss) > 0
+                  and repeat["schema"] == "V9_DEV_INCREMENTAL_REPEAT_1K_V2"
+                  and (repeat["run"], repeat["attempt"]) == (run, attempt)
+                  and len(repeat["rounds"]) == 2 and all(r["plan"]["commit"] == sha for r in repeat["rounds"])
+                  and repeat["functionalStatus"] == "PASS" and repeat["p3Passed"] is True
+                  and repeat["acceptanceEvaluated"] is True and repeat["reproducible"] is True
+                  and repeat["divergentCuts"] == [] and len(repeat["diagnosticCuts"]) == 8)
+    except (ValueError, OSError, KeyError, TypeError, AttributeError):
+        pass
+    receipt = dict(schema="V9_DEV_INCREMENTAL_HTTP_1K_V1", sha=sha, run=run, attempt=attempt,
+                   steps=steps, functional1kPassed=passed, integralAcceptanceEvaluated=False)
+    (temp / "e2e-integral-dev.json").write_text(json.dumps(receipt, sort_keys=True))
+    return 0 if passed else 1
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["incremental-1k"]:
+        raise SystemExit(incremental_1k())
+    if sys.argv[1:]:
+        raise SystemExit("EVIDENCE_MODE_UNKNOWN")
     raise SystemExit(main())

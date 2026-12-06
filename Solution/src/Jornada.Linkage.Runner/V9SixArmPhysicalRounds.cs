@@ -88,7 +88,7 @@ public static partial class V9DevE2EFullCommand
         var request = new ProbabilisticLinkageRunRequest(LinkageRunType.FULL, 9, null, null, null,
             100, 1, null, "V9_DEV_SIX_ARM", label, Guid.NewGuid(), true);
         var run = await V9Phase4Matrix.MeasurePhysicalFullAsync(output, sql, attempt,
-            () => runner.RunV9ControlledDevAsync(request, attempt, CancellationToken.None), () => timing, CancellationToken.None);
+            () => runner.RunV9ScientificFullAsync(request, attempt, CancellationToken.None), () => timing, CancellationToken.None);
         if (run.Status != LinkageRunStatus.PUBLICADO || run.Elegiveis != eligible || run.Avaliados != eligible ||
             run.RunId != capturedRun || counters is null)
             throw new InvalidDataException("RUNNER_V9_COMPARATIVE_PUBLICATION");

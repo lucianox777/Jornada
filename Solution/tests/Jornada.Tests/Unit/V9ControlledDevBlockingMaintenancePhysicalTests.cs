@@ -306,7 +306,7 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
             async Task<Guid> FullAsync(int expected)
             {
                 var runner = await RunnerAsync();
-                var result = await runner.RunV9ControlledDevAsync(new ProbabilisticLinkageRunRequest(
+                var result = await runner.RunV9ScientificFullAsync(new ProbabilisticLinkageRunRequest(
                     LinkageRunType.FULL, 9, null, null, null, 100, 1, null, "RF1936",
                     "REAL_AUTOMATIC_PROJECTION", Guid.NewGuid(), true), attempt, CancellationToken.None);
                 Assert.That(result.Status, Is.EqualTo(LinkageRunStatus.PUBLICADO));
@@ -401,7 +401,7 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
             {
                 var failingRunner = await RunnerAsync();
                 var fault = Assert.ThrowsAsync<SqlException>((Func<Task>)(() =>
-                    failingRunner.RunV9ControlledDevAsync(new ProbabilisticLinkageRunRequest(
+                    failingRunner.RunV9ScientificFullAsync(new ProbabilisticLinkageRunRequest(
                         LinkageRunType.FULL,9,null,null,null,100,1,null,"RF1936","SYNTHETIC_SYNC_FAILURE",
                         Guid.NewGuid(),true),attempt,CancellationToken.None)));
                 Assert.That(fault!.Number, Is.EqualTo(52992));
@@ -643,7 +643,7 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
             var runsBefore = await CountSqlAsync(db, "SELECT COUNT_BIG(*) FROM identidade.linkage_run;");
             var corrupt = await RunnerAsync();
             var stale = Assert.ThrowsAsync<InvalidDataException>((Func<Task>)(() =>
-                corrupt.RunV9ControlledDevAsync(new ProbabilisticLinkageRunRequest(
+                corrupt.RunV9ScientificFullAsync(new ProbabilisticLinkageRunRequest(
                     LinkageRunType.FULL,9,null,null,null,100,1,null,"RF1936","STALE_NEGATIVE",
                     Guid.NewGuid(),true),attempt,CancellationToken.None)));
             Assert.That(stale!.Message, Is.EqualTo("RUNNER_V9_BLOCKING_COVERAGE_STALE_OR_INCOMPLETE"));

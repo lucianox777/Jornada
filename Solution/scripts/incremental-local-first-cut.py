@@ -24,7 +24,7 @@ import urllib.request
 import uuid
 
 IMAGE = "mcr.microsoft.com/mssql/server:2022-CU26-ubuntu-22.04@sha256:ba4c8329f48fb8f02e1416be6a930ebfd71268caee78aa985f3af4315e457c89"
-TREE = "4f0be7fc4c836867921b1966f17ca766514d805e"
+TREE = "2767e4ce2da2fd00c163ed7c2682ce79e67b1be2"
 WINNER = "6655a82cdda7f46f95896ce0a9abe26cc17ff290665a8347adb1a13683ec68ee"
 CATALOG = "1555e6bf4fbe81ab6da8177c195fe2a8eceab536cb7f6fe5eb618fcb8a46de98"
 PRIVATE = Path("/private")
@@ -64,6 +64,7 @@ MANAGER = ORDERS[ORDER][0][0]
 
 
 def in_container():
+    queue = os.environ.get("JORNADA_LOCAL_QUEUE_GATE") == "true"
     paired = os.environ.get("JORNADA_PAIRED_PROCESSOR") == "true"
     require(list(Path("/sys/class/net").iterdir()) == [Path("/sys/class/net/lo")], "EXTERNAL_INTERFACE")
     runner = SOLUTION / "src/Jornada.Linkage.Runner/bin/Release/net10.0/Jornada.Linkage.Runner.dll"
@@ -81,7 +82,7 @@ def in_container():
         wait(lambda: http.open(base + "/health/ready", timeout=3).status == 200, 120)
         pre = json.loads((PRIVATE / "fixture/delivery-preflight-receipt.json").read_bytes())
         require((pre["seed"], pre["baseIdentities"], pre["sourceFingerprint"]) ==
-                (31709, 1000 if paired else 10000, "7F1800AEECD7FB4F8305749B1D8E89B88FCF218EFC039C060DE233F0586CB80C"), "FIXTURE")
+                (31709, 1000 if paired or queue else 10000, "7F1800AEECD7FB4F8305749B1D8E89B88FCF218EFC039C060DE233F0586CB80C"), "FIXTURE")
         pack, = [p for p in pre["packagesByWave"][0]["packages"] if p["manager"] == MANAGER]
         name = pack["fileName"]
         require(name == Path(name).name, "ZIP_NAME")
@@ -100,6 +101,10 @@ def in_container():
             with http.open(urllib.request.Request(endpoint + "/" + delivery, headers=headers), timeout=10) as response:
                 return json.load(response)["status"] == "PROCESSADA"
         wait(processed, 300)
+        if queue:
+            subprocess.run(["dotnet", runner, "--v9-dev-incremental-queue", "drain"], check=True, timeout=600)
+            (PRIVATE / ROUND / "head.json").write_text(json.dumps([delivery, sha, pack["versions"], None]))
+            return
         controls = [
             ([delivery, "1"], {"JORNADA_HTTP_COHORT_SEED": "355"}, b"INCREMENTAL_LOCAL_REHEARSAL_SCOPE"),
             ([delivery, "2"], {}, b"INCREMENTAL_LOCAL_REHEARSAL_SCOPE"),
@@ -169,7 +174,7 @@ def profile_time(phase, started, variant):
                               seconds=round(time.monotonic()-started, 3))), file=sys.stderr, flush=True)
 
 
-def rehearse(private, *, reference=False, trace=False, paired=False):
+def rehearse(private, *, reference=False, trace=False, paired=False, queue=False):
     require(private.stat().st_uid == os.getuid() and private.stat().st_mode & 0o077 == 0, "PRIVATE_DIRECTORY")
     tree = "aa914bf746628d14b55f3a9c6b49e6245697761b" if reference else TREE
     if paired and output("git", "rev-parse", "HEAD") == "de571d975db03c079e0514f207a1e9d3a5dace9d":
@@ -223,9 +228,9 @@ def rehearse(private, *, reference=False, trace=False, paired=False):
         sql(database, f"EXEC sys.sp_addextendedproperty @name=N'Jornada.EnvironmentProfile',@value=N'Development';\nEXEC sys.sp_addextendedproperty @name=N'Jornada.V9.DevAttempt',@value=N'{attempt}';\nGO\n:r database/Jornada_Dev_Incremental_Publicacao.sql")
         sql(database, f"DECLARE @attempt uniqueidentifier='{attempt}';\n" + catalog.read_text())
         env = dict(JORNADA_RUNTIME_MODE="DEV", DOTNET_ENVIRONMENT="Development", ASPNETCORE_ENVIRONMENT="Development",
-                   JORNADA_INCREMENTAL_RANK_WITNESS="true", JORNADA_RANK_DIAGNOSTIC="false", JORNADA_ORDER_A_DIAGNOSTIC="false",
+                   JORNADA_LOCAL_QUEUE_GATE="true" if queue else "false", JORNADA_INCREMENTAL_RANK_WITNESS="false" if queue else "true", JORNADA_RANK_DIAGNOSTIC="false", JORNADA_ORDER_A_DIAGNOSTIC="false",
                    JORNADA_PAIRED_2011="true" if paired else "false", JORNADA_PAIRED_PROCESSOR="true" if paired else "false", JORNADA_LOCAL_ORDER=ORDER, JORNADA_P3_TARGET_ORDER=ORDER if trace else "none",
-                   JORNADA_P3_CAUSAL="true" if trace else "false", JORNADA_INCREMENTAL_ORDER=ORDER, INCREMENTAL_ROUND=str(ROUND_NUMBER), JORNADA_E2E_HTTP_VOLUME_COUNT="1000" if paired else "10000",
+                   JORNADA_P3_CAUSAL="true" if trace else "false", JORNADA_INCREMENTAL_ORDER=ORDER, INCREMENTAL_ROUND=str(ROUND_NUMBER), JORNADA_E2E_HTTP_VOLUME_COUNT="1000" if paired or queue else "10000",
                    JORNADA_HTTP_COHORT_PROFILE="clean", JORNADA_HTTP_COHORT_SEED="31709", JORNADA_LOCAL_REHEARSAL_SEED="31709",
                    JORNADA_E2E_V9_DEV_FULL="true", JORNADA_E2E_IBGE_1K="true", JORNADA_V9_E2E_PRIVATE_ROOT=f"/private/{ROUND}",
                    Linkage__SelectedModelVersion="9", Linkage__V9SelectionFile="/private/selection/selection.json",
@@ -262,8 +267,8 @@ def rehearse(private, *, reference=False, trace=False, paired=False):
         query = repeat["receipt_query"]
         require(sql(database, query(1, delivery, sha, WINNER)) == "1"
                 and sql(database, "SELECT COUNT(*) FROM silver.pessoa_observacao;") == str(versions)
-                and sql(database, "SELECT run_id FROM ingestao.v9_fila_entrega WHERE ordinal=1;").lower() == str(uuid.UUID(run)), "PUBLICATION_RECEIPT")
-        if paired:
+                and (queue or sql(database, "SELECT run_id FROM ingestao.v9_fila_entrega WHERE ordinal=1;").lower() == str(uuid.UUID(run))), "PUBLICATION_RECEIPT")
+        if paired or queue:
             require(sql(database, "SELECT COUNT_BIG(*) FROM silver.registro_observacao") == "4",
                     "PAIRED_FIRST_CUT_FACTS")
         if trace:
@@ -275,7 +280,7 @@ def rehearse(private, *, reference=False, trace=False, paired=False):
                 repeat["publication_proof"](rows)
             local_trace(private, repeat, rows, reference)
     print(json.dumps(dict(schema="P3_LOCAL_FIRST_CUT_V1", sha=output("git", "rev-parse", "HEAD"), runtime=tree,
-                          seed=31709, order=ORDER, cut=1, pairedProcessor=paired, versions=versions, published=True, rankWitness=True, acceptanceEvaluated=False)))
+                          seed=31709, order=ORDER, cut=1, pairedProcessor=paired, versions=versions, published=True, rankWitness=not queue, operationalQueue=queue, acceptanceEvaluated=False)))
 
 
 if __name__ == "__main__":
@@ -284,6 +289,7 @@ if __name__ == "__main__":
     group.add_argument("--winner-archive", type=Path)
     group.add_argument("--inside", action="store_true", help=argparse.SUPPRESS)
     pair = parser.add_mutually_exclusive_group()
+    pair.add_argument("--operational-1k", action="store_true", help="Publish the first factual package with the operational drain")
     pair.add_argument("--reference-solution", type=Path)
     pair.add_argument("--processor-reference", type=Path, help="Rehearse the factual pair on synthetic seed 31709")
     pair.add_argument("--processor-input", type=Path, help=argparse.SUPPRESS)
@@ -299,6 +305,7 @@ if __name__ == "__main__":
             private = Path(tmp)
             runpy.run_path("scripts/v9-e2e-1k-winner-pin.py")["verify"](args.winner_archive.resolve(strict=True), private / "selection")
             fixture = private / "fixture"
+            queue = args.operational_1k
             paired = bool(args.processor_input or args.processor_reference)
             if paired:
                 require(ORDER == "A", "LOCAL_FACTUAL_ORDER")
@@ -311,10 +318,10 @@ if __name__ == "__main__":
                 require(output("git", "rev-parse", "HEAD") == "a3f2e8eca9578483bcf699ac943846e4881c6e44", "REFERENCE_SHA")
                 shutil.copytree(args.p1_input.resolve(strict=True), fixture)
             else:
-                original = runpy.run_path("scripts/e2e-http-cohort-driver.py")["generate_waves"](private, 31709, people=1000 if paired else 10000)
+                original = runpy.run_path("scripts/e2e-http-cohort-driver.py")["generate_waves"](private, 31709, people=1000 if paired or queue else 10000)
                 subprocess.run([sys.executable, "scripts/v9_prepare_cadastral_corpus.py", original, fixture], check=True,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            if args.processor_reference:
+            if args.processor_reference or queue:
                 wave = runpy.run_path("scripts/v9-phase4-scale.py")["W"]
                 wave.BRIDGE.SEED = 31709
                 pre = wave.verify(fixture)
@@ -335,7 +342,7 @@ if __name__ == "__main__":
                 require(output("git", "-C", reference, "rev-parse", "HEAD") == "de571d975db03c079e0514f207a1e9d3a5dace9d", "REFERENCE_SHA")
                 subprocess.run([sys.executable, reference / "scripts/incremental-local-first-cut.py",
                                 "--winner-archive", args.winner_archive.resolve(strict=True), "--processor-input", fixture], check=True)
-            rehearse(private, reference=bool(args.p1_input), trace=bool(args.reference_solution or args.p1_input), paired=paired)
+            rehearse(private, reference=bool(args.p1_input), trace=bool(args.reference_solution or args.p1_input), paired=paired, queue=queue)
             if paired:
                 require(seal(private) == sealed, "PAIRED_INPUT_DRIFT")
             if args.p1_input:

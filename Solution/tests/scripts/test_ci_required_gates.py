@@ -382,8 +382,6 @@ class IntegralDevWorkflowTests(unittest.TestCase):
         self.assertEqual(set(inputs), {"expected_sha", "http_cohort_10k", "incremental_1k", "paired_2011", "paired_processor", "causal_order", "p3_causal", "incremental_rank_diagnostic", "incremental_10k_orders", "incremental_order_a_diagnostic"})
         self.assertEqual((inputs["incremental_rank_diagnostic"]["type"], inputs["incremental_rank_diagnostic"]["default"]), ("boolean", "false"))
         self.assertEqual((inputs["incremental_1k"]["type"], inputs["incremental_1k"]["default"]), ("boolean", "false"))
-        self.assertEqual(inputs["http_cohort_10k"]["type"], "boolean")
-        self.assertEqual(inputs["http_cohort_10k"]["default"], "false")
         self.assertEqual(inputs["expected_sha"]["required"], "true")
         self.assertEqual(self.workflow["permissions"], {"contents": "read"})
         job = self.workflow["jobs"]["dev-1k"]
@@ -408,17 +406,15 @@ class IntegralDevWorkflowTests(unittest.TestCase):
         self.assertIn("python3 Solution/scripts/v9-winner38-custody.py runner", step["run"])
         self.assertNotIn("continue-on-error", step)
 
-    def test_integral_full_uses_existing_1k_pipeline_after_verified_custody(self):
+    def test_integral_dispatch_uses_operational_rounds_after_custody(self):
         ids = [step.get("id") for step in self.steps]
-        self.assertLess(ids.index("custody"), ids.index("full_1k"))
-        self.assertLess(ids.index("http"), ids.index("full_1k"))
-        full = self.steps[ids.index("full_1k")]
-        self.assertEqual(full["uses"], "./.github/actions/v9-dev-full-1k")
-        self.assertNotIn("GH_TOKEN", full.get("env", {}))
-        standalone = (ROOT / ".github/workflows/jornada-v9-dev-1k-physical.yml").read_text()
-        self.assertIn("uses: ./.github/actions/v9-dev-full-1k", standalone)
+        self.assertLess(ids.index("custody"), ids.index("incremental_second_round"))
+        self.assertLess(ids.index("cleanup"), ids.index("incremental_second_round"))
+        self.assertLess(ids.index("incremental_second_round"), ids.index("repeat_comparison"))
         action = (ROOT / ".github/actions/v9-dev-full-1k/action.yml").read_text()
-        for command in ("v9-e2e-1k-http.py ingest", "run_cli full", "v9-e2e-1k-acceptance.py"):
+        for retired in ("run_cli full", "run_cli repeat", "e2e-http-cohort-run.sh"):
+            self.assertNotIn(retired, action)
+        for command in ("--v9-dev-incremental-queue install", "v9-incremental-physical-1k.py", "v9-incremental-repeat.sh"):
             self.assertIn(command, action)
 
     def test_automatic_gate_runs_the_queue_and_requires_the_recovery_receipt(self):
@@ -443,7 +439,7 @@ class IntegralDevWorkflowTests(unittest.TestCase):
                "GITHUB_REPOSITORY_OWNER": "lucianox777", "GITHUB_SHA": sha, "EXPECTED_SHA": sha, "INCREMENTAL": "false", "HTTP_10K": "false"}
         script = self.steps[0]["run"]
         self.assertEqual(subprocess.run(["bash", "-c", script], env=env).returncode, 0)
-        self.assertNotEqual(subprocess.run(["bash","-c",script], env={**env,"INCREMENTAL":"true","HTTP_10K":"true"}).returncode, 0)
+        self.assertNotEqual(subprocess.run(["bash","-c",script], env={**env,"INCREMENTAL":"true","ORDERS":"true"}).returncode, 0)
         for key, value in [("GITHUB_REF", "refs/heads/feature"), ("GITHUB_REF_TYPE", "tag"),
                            ("GITHUB_EVENT_NAME", "push"), ("GITHUB_REF_PROTECTED", "false"),
                            ("EXPECTED_SHA", "b" * 40), ("EXPECTED_SHA", "abc"),
@@ -633,7 +629,7 @@ class IntegralDevWorkflowTests(unittest.TestCase):
         # Enumerate the reachable steps independently of their timeout declarations.
         active = [s for s in self.steps if "if" not in s or
                   ("inputs.incremental_10k_orders" in s["if"] and "!inputs.incremental_10k_orders" not in s["if"]) or
-                  s["name"] == "Descartar a cópia privada da tentativa"]
+                  s["name"] in ("Descartar a cópia privada da tentativa", "Compilar o runtime admitido para a repetição incremental")]
         import re
         budgets = [re.fullmatch(r"(?:\$\{\{ inputs.incremental_10k_orders && )?(\d+)(?: \|\| 120 \}\})?", s["timeout-minutes"])
                    for s in active]
@@ -645,7 +641,7 @@ class IntegralDevWorkflowTests(unittest.TestCase):
         self.assertEqual(repeat["with"]["path"], "${{ runner.temp }}/v9-incremental-repeat.json")
         self.assertEqual(repeat["with"]["if-no-files-found"], "error")
         self.assertIn("!inputs.incremental_1k", upload["if"])
-        self.assertIn("inputs.incremental_1k", repeat["if"])
+        self.assertIn("!inputs.incremental_10k_orders", repeat["if"])
         self.assertEqual(upload["with"]["path"], "${{ runner.temp }}/e2e-integral-dev.json")
         self.assertEqual(upload["with"]["if-no-files-found"], "error")
         self.assertTrue(all("continue-on-error" not in step for step in self.steps))

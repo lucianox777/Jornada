@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       http_cohort_10k:
-        description: 'Executar também a coorte HTTP seed 355 pré-registrada'
+        description: 'Modo FULL encerrado. Para o 10k use incremental_10k_orders.'
         type: boolean
         default: false
       incremental_1k:
@@ -60,7 +60,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: ${{ inputs.p3_causal && 330 || inputs.incremental_10k_orders && 360 || 120 }}
     env:
-      JORNADA_INCREMENTAL_RANK_WITNESS: ${{ (inputs.incremental_1k || inputs.incremental_10k_orders) && 'true' || 'false' }}
+      JORNADA_INCREMENTAL_RANK_WITNESS: 'true'
       JORNADA_P3_TARGET_ORDER: ${{ inputs.causal_order }}
       JORNADA_P3_CAUSAL: ${{ inputs.p3_causal && 'true' || 'false' }}
       JORNADA_PAIRED_PROCESSOR: ${{ inputs.paired_processor && 'true' || 'false' }}
@@ -83,13 +83,14 @@ jobs:
         timeout-minutes: ${{ inputs.incremental_10k_orders && 1 || 120 }}
         env:
           ORIGINAL_PAIR: ${{ inputs.paired_2011 }}
-          INCREMENTAL: ${{ inputs.incremental_1k }}
           HTTP_10K: ${{ inputs.http_cohort_10k }}
+          INCREMENTAL: ${{ inputs.incremental_1k }}
           ORDERS: ${{ inputs.incremental_10k_orders }}
           EXPECTED_SHA: ${{ inputs.expected_sha }}
         run: |
           set -euo pipefail
           [[ "${JORNADA_PAIRED_PROCESSOR:-false}" != true || ( "${ORIGINAL_PAIR:-false}" == false && "${JORNADA_PAIRED_2011:-false}" == true ) ]]
+          [[ "${HTTP_10K:-false}" == false ]] || { echo 'O 10k operacional exige incremental_10k_orders.'; exit 2; }
           case "${JORNADA_P3_CAUSAL:-false}:${JORNADA_P3_TARGET_ORDER:-none}" in
             false:none|true:A|true:C|true:B) ;;
             *) exit 2 ;;
@@ -98,8 +99,7 @@ jobs:
           [[ "${JORNADA_ORDER_A_DIAGNOSTIC:-false}" != true || "${ORDERS:-false}" == true ]]
           [[ "${JORNADA_RANK_DIAGNOSTIC:-false}" != true || "$INCREMENTAL" == true ]]
           [[ "${JORNADA_PAIRED_2011:-false}" != true || ( "$INCREMENTAL" == true && "${JORNADA_RANK_DIAGNOSTIC:-false}" == false ) ]]
-          [[ "$INCREMENTAL" != true || "$HTTP_10K" == false ]]
-          [[ "${ORDERS:-false}" != true || ( "$INCREMENTAL" == false && "$HTTP_10K" == false && "${JORNADA_RANK_DIAGNOSTIC:-false}" == false ) ]]
+          [[ "${ORDERS:-false}" != true || ( "$INCREMENTAL" == false && "${JORNADA_RANK_DIAGNOSTIC:-false}" == false ) ]]
           [[ "$GITHUB_REPOSITORY" == lucianox777/Jornada ]]
           [[ "$GITHUB_ACTOR" == "$GITHUB_REPOSITORY_OWNER" && "$GITHUB_TRIGGERING_ACTOR" == "$GITHUB_REPOSITORY_OWNER" ]]
           [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_REF" == refs/heads/master ]]
@@ -235,30 +235,13 @@ jobs:
           done
           rm -rf -- .local/e2e/bronze .local/e2e/staging .local/e2e/packages .local/e2e/volume-1k-fixture .local/e2e/ibge-1k
           rm -f -- .env "$RUNNER_TEMP/jornada-e2e-internal.log"
-      - name: Executar duas ondas HTTP e um FULL V9 com a seleção verificada
-        id: full_1k
-        if: success() && steps.custody.outcome == 'success' && steps.http.outcome == 'success' && steps.cleanup.outcome == 'success'
-        uses: ./.github/actions/v9-dev-full-1k
-        with:
-          cohort_10k: ${{ inputs.http_cohort_10k }}
-        env:
-          JORNADA_RUNTIME_MODE: DEV
-          DOTNET_ENVIRONMENT: Development
-          ASPNETCORE_ENVIRONMENT: Development
-          JORNADA_E2E_V9_DEV_FULL: 'true'
-          JORNADA_E2E_HTTP_VOLUME_COUNT: '1000'
-          JORNADA_E2E_IBGE_1K: 'true'
-          Linkage__SelectedModelVersion: '9'
-          Linkage__V9BlockingMaintenance__Enabled: 'true'
-          Linkage__V9BlockingMaintenance__DiagnosticLegacyFixture: 'false'
-          LinkageReplay__CaptureBronzeSources: 'false'
       - name: Compilar o runtime admitido para a repetição incremental
         timeout-minutes: ${{ inputs.incremental_10k_orders && 7 || 120 }}
-        if: ${{ !inputs.p3_causal && (inputs.incremental_1k || inputs.incremental_10k_orders) }}
+        if: ${{ !inputs.p3_causal }}
         working-directory: Solution
         run: bash scripts/incremental-admitted-build.sh
       - name: Executar sequência incremental 1k em base limpa 1
-        if: success() && inputs.incremental_1k && steps.custody.outcome == 'success'
+        if: success() && !inputs.incremental_10k_orders && steps.custody.outcome == 'success'
         uses: ./.github/actions/v9-dev-full-1k
         with:
           incremental_round: '1'
@@ -280,7 +263,7 @@ jobs:
         run: bash scripts/incremental-paired-build.sh 2
       - name: Executar sequência incremental 1k em base limpa 2
         id: incremental_second_round
-        if: success() && inputs.incremental_1k && steps.custody.outcome == 'success'
+        if: success() && !inputs.incremental_10k_orders && steps.custody.outcome == 'success'
         uses: ./.github/actions/v9-dev-full-1k
         with:
           incremental_round: '2'
@@ -298,12 +281,12 @@ jobs:
           Linkage__V9DevDeliveryQueue: 'true'
       - name: Comparar os oito cortes e publicar o recibo de reprodutibilidade
         id: repeat_comparison
-        if: success() && inputs.incremental_1k
+        if: success() && !inputs.incremental_10k_orders
         env:
           P3_SECOND_ROUND_OUTCOME: ${{ steps.incremental_second_round.outcome }}
         run: python3 Solution/scripts/v9-incremental-repeat.py compare
       - name: Publicar recibo da repetição 1k
-        if: always() && inputs.incremental_1k && !inputs.paired_2011 && !inputs.paired_processor && (steps.repeat_comparison.outcome == 'success' || steps.repeat_comparison.outcome == 'failure')
+        if: always() && !inputs.incremental_10k_orders && !inputs.paired_2011 && !inputs.paired_processor && (steps.repeat_comparison.outcome == 'success' || steps.repeat_comparison.outcome == 'failure')
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: ${{ inputs.incremental_rank_diagnostic && 'incremental-rank-diagnostic-1k' || 'incremental-repeat-1k' }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -548,12 +531,11 @@ jobs:
               raise SystemExit("INCREMENTAL_P3_PRIVATE_CAUSAL_COMPARISON_REQUIRED")
           PYTHON
           fi
-      - name: Avaliar evidências dos dois marcos
+      - name: Conferir o recibo funcional incremental e as evidências da cadeia HTTP
         if: always() && !inputs.incremental_1k && !inputs.incremental_10k_orders && steps.checkout.outcome == 'success'
         env:
           ADMISSION_STEP: ${{ steps.admission.outcome }}
-          HTTP_COHORT_10K_STEP: ${{ steps.full_1k.outputs.cohort_outcome }}
-          FULL_1K_STEP: ${{ steps.full_1k.outcome }}
+          REPEAT_STEP: ${{ steps.repeat_comparison.outcome }}
           CUSTODY_STEP: ${{ steps.custody.outcome }}
           CHECKOUT_STEP: ${{ steps.checkout.outcome }}
           ISOLATION_STEP: ${{ steps.isolation.outcome }}
@@ -562,7 +544,7 @@ jobs:
           APOIO_STEP: ${{ steps.apoio.outcome }}
           RUNTIME_STEP: ${{ steps.runtime.outcome }}
           CLEANUP_STEP: ${{ steps.cleanup.outcome }}
-        run: python3 Solution/scripts/e2e-integral-dev-evidence.py
+        run: python3 Solution/scripts/e2e-integral-dev-evidence.py incremental-1k
       - name: Publicar somente o recibo agregado
         id: evidence
         if: always() && !inputs.incremental_1k && !inputs.incremental_10k_orders && steps.checkout.outcome == 'success'

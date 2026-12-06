@@ -1,4 +1,4 @@
-name: Jornada DEV single physical FULL 1k
+name: Jornada DEV physical incremental
 description: Run the verified two-wave HTTP, SQL, Runner and oracle pipeline on a fresh DEV database.
 inputs:
   physical_incremental:
@@ -17,14 +17,6 @@ inputs:
     description: 'Ordem pré-registrada A, B ou C para a coorte incremental'
     required: false
     default: ''
-  cohort_10k:
-    description: 'Run the admitted integral HTTP cohort after the verified 1k chain'
-    required: false
-    default: 'false'
-outputs:
-  cohort_outcome:
-    description: 'Physical 10k chain outcome'
-    value: ${{ steps.cohort.outcome }}
 runs:
   using: composite
   steps:
@@ -73,7 +65,7 @@ runs:
         elif [[ "$ROUND" == 2 ]]; then
           [[ -s "$root/round-1/cuts.json" && -s "$root/fixture/delivery-preflight-receipt.json" ]]
         else
-          [[ "$ROUND" =~ ^[01]$ && ! -e "$root/fixture" ]]
+          [[ "$ROUND" == 1 && ! -e "$root/fixture" ]]
         fi
         attempt="${JORNADA_V9_DEV_ATTEMPT:-}"
         if [[ -z "$attempt" || "$ROUND" != 0 || "$DIRECTED" == true ]]; then attempt="$(python3 -c 'import uuid; print(uuid.uuid4())')"; fi
@@ -181,7 +173,7 @@ runs:
         Linkage__V9DevDeliveryQueue: 'true'
       run: bash scripts/e2e-prevalidate-directed-fact.sh
     - name: Ingestão HTTP, publicação e conferência das projeções
-      if: inputs.incremental_round == '0' && inputs.directed_preflight != 'true'
+      if: inputs.physical_incremental == 'true'
       env:
         PHYSICAL: ${{ inputs.physical_incremental }}
       working-directory: Solution
@@ -190,31 +182,17 @@ runs:
         set -euo pipefail
         umask 077
         root="$JORNADA_V9_E2E_PRIVATE_ROOT"
-        run_cli() {
-          dotnet run --no-build -c Release --no-launch-profile --project src/Jornada.Linkage.Runner -- --v9-dev-full-1k "$1" >"$root/runner-$1.log" 2>&1 || {
-            grep -E '^V9_DEV_E2E_FAILURE stage=([a-z-]|v9)+ type=[A-Za-z0-9_-]+ code=[A-Z0-9_]+$' "$root/runner-$1.log" || true
-            grep -E '^V9_DEV_REPEAT_COUNTS fulls=[0-9]+ origins=[0-9]+ links=[0-9]+ people=[0-9]+$' "$root/runner-$1.log" || true
-            grep -E '^V9_DEV_REPEAT_TRANSITIONS changedReferences=[0-9]+ newlyResolved=[0-9]+$' "$root/runner-$1.log" || true
-            echo "V9_E2E_RUNNER_STAGE_FAILED_$1"; exit 1;
-          }
-        }
         python3 -m unittest discover -s scripts/tests -p test_e2e_chain_isolation.py
         source scripts/e2e-chain-isolation.sh
-        api_port=5088
-        resultado_port=5089
-        if [[ "$PHYSICAL" == true ]]; then
-          api_port=5090
-          resultado_port=5096
-        fi
+        api_port=5090
+        resultado_port=5096
         chain_port_free "$api_port"
         chain_port_free "$resultado_port"
         chain_ports=("$api_port" "$resultado_port")
         chain_database full "v9-probe-sql-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$JORNADA_V9_DEV_ATTEMPT_DB" 1433
-        run_cli catalog
-        if [[ "$PHYSICAL" == true ]]; then
-          dotnet src/Jornada.Linkage.Runner/bin/Release/net10.0/Jornada.Linkage.Runner.dll --v9-dev-incremental-queue install >"$root/install.log" 2>&1
-        fi
-        echo 'V9_E2E_CATALOG_EXECUTED'
+        runner=src/Jornada.Linkage.Runner/bin/Release/net10.0/Jornada.Linkage.Runner.dll
+        dotnet "$runner" --v9-dev-full-1k catalog >"$root/catalog.log" 2>&1
+        dotnet "$runner" --v9-dev-incremental-queue install >"$root/install.log" 2>&1
         contracts="$PWD/config/contracts/gestores/SEHAB"
         support="$PWD/tests/fixtures/external-contracts/gestores/SEHAB"
         if [[ -e "$contracts" ]]; then diff -qr "$support" "$contracts" >/dev/null; else cp -R "$support" "$contracts"; fi
@@ -222,7 +200,6 @@ runs:
         export BronzeStorage__Provider=FileSystem
         export BronzeStorage__RootPath="$root/bronze"
         export IngestionStaging__RootPath="$root/staging"
-        if [[ "$PHYSICAL" != true ]]; then export JORNADA_E2E_PROVE_POISON=true; fi
         export Processor__MaxProcessingAttempts=2
         export Processor__RetryBaseSeconds=1
         export Processor__RetryMaxSeconds=1
@@ -248,47 +225,7 @@ runs:
         [[ "$ready" == 1 ]] || { echo 'V9_E2E_RESULTADO_READINESS_FAILED'; exit 1; }
         chain_listener "$api" "$api_port"
         chain_listener "$resultado" "$resultado_port"
-        if [[ "$PHYSICAL" == true ]]; then
-          python3 scripts/v9-incremental-physical-1k.py
-          exit
-        fi
-        python3 scripts/v9-e2e-1k-http.py ingest --root "$root/fixture"
-        cp "$root/fixture/http-lineage.json" "$root/http-lineage.json"
-        python3 scripts/v9-e2e-1k-progressive-states.py before "$root/fixture"
-        run_cli full
-        python3 scripts/v9-e2e-1k-progressive-states.py after "$root/fixture"
-        python3 scripts/v9-e2e-1k-membership-oracle.py --root "$root"
-        echo 'V9_E2E_FULL_PUBLICATION_PASS_NOT_INTEGRAL'
-        python3 scripts/v9-e2e-1k-identity-census.py \
-          --wave "$root/fixture/ingestion/wave-01/delivery/bridge-manifest.json" "$root/fixture/ingestion/wave-01/delivery/bridge-truth.jsonl" \
-          --wave "$root/fixture/ingestion/wave-02/delivery/bridge-manifest.json" "$root/fixture/ingestion/wave-02/delivery/bridge-truth.jsonl" \
-          --sql "$root/sql-census.json" --runner "$root/runner-receipt.json" --receipt "$root/identity-receipt.json"
-        python3 scripts/v9-e2e-1k-fn-oracle.py --root "$root"
-        cp "$root/sql-census.json" "$root/identity-receipt.json" "$root/runner-receipt.json" "$root/fixture/"
-        python3 scripts/v9-e2e-1k-http.py api --root "$root/fixture"
-        python3 scripts/v9-e2e-1k-factual.py verify --root "$root/fixture"
-        python3 scripts/v9-e2e-1k-system-api.py --root "$root/fixture"
-        python3 scripts/v9-e2e-1k-person-census.py --root "$root/fixture"
-        python3 scripts/v9-e2e-1k-acceptance.py "$root"
-        export JORNADA_V9_REPEAT_VERIFIED_1K=true
-        run_cli repeat
-        # Explicit allowlist of aggregate files only. Never upload the private root.
-        out="$RUNNER_TEMP/v9-e2e-1k-aggregate"
-        mkdir -m 700 "$out"
-        cp "$root/selection/winner-pin-receipt.json" "$root/http-lineage.json" "$root/runner-receipt.json" "$root/identity-receipt.json" "$root/fixture/api-receipt.json" "$root/fixture/factual-receipt.json" "$root/fixture/system-api-receipt.json" "$root/fixture/person-census-receipt.json" "$root/fixture/progressive-state-receipt.json" "$root/membership-receipt.json" "$root/scalar-receipt.json" "$root/actual-graph-receipt.json" "$root/fn-receipt.json" "$root/nucleus-receipt.json" "$root/repeat-receipt.json" "$out/"
-        printf '%s\n' "$JORNADA_E2E_EXACT_SHA" > "$out/commit.txt"
-        printf '%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$out/github-attempt.txt"
-        echo 'V9_E2E_1K_PHYSICAL_NUCLEUS_PASS_NOT_INTEGRAL'
-    - name: Coorte HTTP com 10.000 pessoas-base após o 1k
-      if: success() && inputs.cohort_10k == 'true'
-      id: cohort
-      working-directory: Solution
-      shell: bash
-      env:
-        JORNADA_HTTP_COHORT_SEED: '355'
-        JORNADA_HTTP_COHORT_PROFILE: clean
-        JORNADA_E2E_HTTP_VOLUME_COUNT: '10000'
-      run: bash scripts/e2e-http-cohort-run.sh
+        python3 scripts/v9-incremental-physical-1k.py
     - name: Dispose SQL from this attempt
       if: always() && steps.reserve_sql.outcome == 'success'
       shell: bash
