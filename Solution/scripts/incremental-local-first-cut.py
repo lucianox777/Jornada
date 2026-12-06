@@ -229,7 +229,7 @@ def rehearse(private, *, reference=False, trace=False, paired=False, queue=False
         sql(database, f"DECLARE @attempt uniqueidentifier='{attempt}';\n" + catalog.read_text())
         env = dict(JORNADA_RUNTIME_MODE="DEV", DOTNET_ENVIRONMENT="Development", ASPNETCORE_ENVIRONMENT="Development",
                    JORNADA_LOCAL_QUEUE_GATE="true" if queue else "false", JORNADA_INCREMENTAL_RANK_WITNESS="false" if queue else "true", JORNADA_RANK_DIAGNOSTIC="false", JORNADA_ORDER_A_DIAGNOSTIC="false",
-                   JORNADA_PAIRED_2011="true" if paired else "false", JORNADA_PAIRED_PROCESSOR="true" if paired else "false", JORNADA_LOCAL_ORDER=ORDER, JORNADA_P3_TARGET_ORDER=ORDER if trace else "none",
+                   JORNADA_PAIRED_2011="true" if paired else "false", JORNADA_PAIRED_PROCESSOR="true" if paired else "false", JORNADA_LOCAL_ORDER=ORDER, JORNADA_P3_TARGET_ORDER=ORDER if trace else ("vinculo-vigente" if os.environ.get("JORNADA_P3_TARGET_ORDER") == "vinculo-vigente" else "none"),
                    JORNADA_P3_CAUSAL="true" if trace else "false", JORNADA_INCREMENTAL_ORDER=ORDER, INCREMENTAL_ROUND=str(ROUND_NUMBER), JORNADA_E2E_HTTP_VOLUME_COUNT="1000" if paired or queue else "10000",
                    JORNADA_HTTP_COHORT_PROFILE="clean", JORNADA_HTTP_COHORT_SEED="31709", JORNADA_LOCAL_REHEARSAL_SEED="31709",
                    JORNADA_E2E_V9_DEV_FULL="true", JORNADA_E2E_IBGE_1K="true", JORNADA_V9_E2E_PRIVATE_ROOT=f"/private/{ROUND}",
@@ -243,6 +243,7 @@ def rehearse(private, *, reference=False, trace=False, paired=False, queue=False
         sdk = Path(shutil.which("dotnet")).resolve().parent
         app_name = name + "-app"
         stack.callback(subprocess.run, ["docker", "rm", "-fv", app_name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        rehearsal_started = time.monotonic()
         with (private / ROUND / "diagnostic.log").open("x") as log:
             application = subprocess.run(["docker", "run", "--rm", "--name", app_name, "--network", "container:" + sid, "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
                             "--user", f"{os.getuid()}:{os.getgid()}", "--mount", f"type=bind,src={SOLUTION},dst={SOLUTION},readonly",
@@ -268,6 +269,12 @@ def rehearse(private, *, reference=False, trace=False, paired=False, queue=False
         require(sql(database, query(1, delivery, sha, WINNER)) == "1"
                 and sql(database, "SELECT COUNT(*) FROM silver.pessoa_observacao;") == str(versions)
                 and (queue or sql(database, "SELECT run_id FROM ingestao.v9_fila_entrega WHERE ordinal=1;").lower() == str(uuid.UUID(run))), "PUBLICATION_RECEIPT")
+        if queue or os.environ.get("JORNADA_P3_TARGET_ORDER") == "vinculo-vigente":
+            sql(database, "EXEC identidade.sp_conferir_vinculo_vigente;")
+        if os.environ.get("JORNADA_P3_TARGET_ORDER") == "vinculo-vigente" and not queue:
+            timing = json.loads((private / ROUND / "runner-phase-1.json").read_bytes())
+            # The probe's monotonic clock is nested in the physical drain.
+            runpy.run_path("scripts/v9-incremental-orders.py")["verify_publication_timing"](timing, (time.monotonic() - rehearsal_started) * 1000)
         if paired or queue:
             require(sql(database, "SELECT COUNT_BIG(*) FROM silver.registro_observacao") == "4",
                     "PAIRED_FIRST_CUT_FACTS")

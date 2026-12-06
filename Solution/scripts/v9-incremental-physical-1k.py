@@ -38,6 +38,7 @@ def main():
                            check=True, timeout=3600)
         query = repeat["receipt_query"](ordinal, item["deliveryId"], item["zipSha256"], WINNER)
         http.require(http.sql_scalar(query, attempt) == "1", "PHYSICAL_GATE_PUBLICATION")
+        http.sql_rows("EXEC identidade.sp_conferir_vinculo_vigente;", attempt)
         rows = repeat["snapshot"](attempt, diagnostic=True, p3_proof=True)
         repeat["publication_proof"](rows)
         http.require(observed == len(rows["versions"]) and rows["gold"] and
@@ -57,7 +58,7 @@ def main():
                  "PHYSICAL_GATE_FACTS")
     receipt = dict(schema="V9_DEV_INCREMENTAL_PHYSICAL_1K_V1", sha=os.environ["JORNADA_E2E_EXACT_SHA"],
                    run=os.environ["GITHUB_RUN_ID"], attempt=os.environ["GITHUB_RUN_ATTEMPT"],
-                   publishedRuns=proof["publishedRuns"], versionsByCut=cuts, winner=WINNER,
+                   publishedRuns=proof["publishedRuns"], currentLinkOracleCuts=len(cuts), versionsByCut=cuts, winner=WINNER,
                    baseIdentities=1000, corpusParity=parity["receiptSha256"],
                    identity=proof["identity"],
                    facts=facts["facts"], attributed=facts["attributed"], unattributed=facts["unattributed"])

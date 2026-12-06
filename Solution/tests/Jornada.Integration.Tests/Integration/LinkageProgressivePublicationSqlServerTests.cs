@@ -307,13 +307,13 @@ public sealed class LinkageProgressivePublicationSqlServerTests
                         segundo_candidato_uuid,score_segundo,margem,status,motivo,calculado_em,
                         resultado_publicacao,pessoa_uuid_publicado,status_publicacao,motivo_publicacao,
                         pessoa_origem_id_publicado,politica_publicacao_versao,universo_referencia,publicado_em)
-                    OUTPUT INSERTED.linkage_resultado_id
                     VALUES(
                         @run,@model,@version,@obs,
                         NULL,@candidate,0.83000000,NULL,NULL,0.01000000,
                         N'CONFLITO',N'MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE',SYSUTCDATETIME(),
                         N'INDEFINIDA',NULL,N'CONFLITO',N'MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE',
                         @source,N'LINKAGE_PROGRESSIVE_PUBLICATION_V1',N'RUN_COMPLETO_TESTE',SYSUTCDATETIME());
+                    SELECT CONVERT(bigint,SCOPE_IDENTITY());
                     """;
                 result.Parameters.AddWithValue("@run", runId);
                 result.Parameters.AddWithValue("@model", model.ModelId);

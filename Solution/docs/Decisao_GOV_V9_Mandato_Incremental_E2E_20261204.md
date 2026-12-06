@@ -566,3 +566,51 @@ Após o aceite excepcional do P3, foram encerradas as propostas #1988, #1990 e #
 **Candidata P4.** A entrada operacional do Runner exige INCREMENTAL em DEV. Os testes SQL de caracterização e os contrastes científicos da fase 4 usam uma entrada interna específica de FULL descartável. O catálogo de preparo, MODEL_VALIDATION, V8 e a verificação dos arquivos históricos continuam disponíveis. O despacho operacional de 10k usa `incremental_10k_orders`; a antiga entrada `http_cohort_10k=true` reprova na admissão. O despacho padrão de 1k mantém a cadeia HTTP e seus controles de isolamento, autoria, contratos e auditoria, seguida de duas execuções pela fila e conferência do recibo funcional. O recibo identifica seu escopo de 1k.
 
 **Medido localmente.** O ensaio isolado com seed 31709 no commit `82dde2122` publicou o primeiro corte, com 489 versões, pela operação ordinária de drenagem. O controle verificou o SHA do ZIP, a publicação e o índice. As chamadas antigas de FULL 1k, repetição e FULL da coorte HTTP 10k reprovaram na admissão. A compilação Release passou sem avisos e a suíte unitária oficial passou em 2.506 casos. A prova da candidata em runner hospedado precede o squash. A materialização do vínculo vigente segue em PR própria após o P4.
+
+### Materialização transacional do vínculo vigente por observação
+
+**Implementação da classe A decidida na #2023.** A migração canônica de 06/12 mantém uma linha por observação em `identidade.vinculo_vigente`, com índice de leitura por pessoa. A view pública conserva as dez colunas do vínculo vigente. A carga inicial e a conferência por corte usam o cálculo integral anterior, preservado em `identidade.v_calculo_vinculo_corrente`. A transação instala os gatilhos, popula a tabela, verifica a igualdade e altera a view. Qualquer divergência interrompe a transação.
+
+| Escrita que pode mudar o vínculo | Observações conferidas na própria transação |
+|---|---|
+| CPF determinístico, retorno de UUID, correção, conflito e histórico ativo em `vinculo_fonte` | Observações de ambos os lados da alteração |
+| Resultado probabilístico e publicação ou alteração da precedência de uma run | Observações do resultado, incluindo as alcançadas por um evento de referência dessa run |
+| Mudança da origem de uma observação | A própria observação. A nova observação só pode receber vínculo após o INSERT, por chave estrangeira |
+| Transição da origem progressiva ou inclusão de evento de referência | Todas as observações da origem, inclusive históricas. A atualização da tabela precede a projeção dos fatos no gatilho de UPDATE da origem |
+
+**Conferência.** O gate físico 1k compara a tabela com o oráculo em cada um dos oito cortes. A conferência testa unicidade e diferença de conjuntos nos dois sentidos. No 10k, o modo de classe A (`incremental_10k_orders=true`, `causal_order=vinculo-vigente`) exige também os sete digests de cada um dos oito cortes A/B/C. A referência imutável é `incremental-p3-causal-baseline.json`, cujos 168 valores coincidiram com os recibos P3 aceitos das runs 47581515262, 47595134509 e 47601098627. A dispensa causal do P3 contra P1 continua limitada ao seu confronto original. A adoção da regra do CPF na mesma origem requer a PR de classe D posterior.
+
+**Medido localmente.** Instalação limpa em SQL Server descartável, carga DEV, reaplicação sobre dados e igualdade com o cálculo anterior no cenário com publicações concorrentes em precedência, retorno de UUID, conflitos e correções governadas. O cenário também verifica recomposição Gold em replay e rollback. A validação hospedada e os confrontos por corte permanecem pendentes.
+
+**Previsão preliminar para P5.** A etapa P3 dos recibos 10k de A/C/B levou 24min11s, 32min11s e 31min59s, respectivamente. Em cada ordem foram processadas 23.204 versões. O Processor somou 8,14/12,15/12,14 min e o linkage 12,87/15,47/15,33 min. Os subtotais do scorer integram o linkage. Ao fim das ordens foram reavaliadas 2.007/2.072/1.917 pendências anteriores. Os cortes têm pacotes de tamanhos diferentes. Essas observações não estabelecem proporcionalidade da cadeia até 100k.
+
+A extrapolação linear do tempo de etapa para dez vezes a população dá 241min50s/321min50s/319min50s. No cenário C, restariam 8min10s dos 330 min para preparo, encerramento e desvios. Esse cenário não cobre o custo da nova manutenção transacional nem o efeito da classe D. Antes de admitir P5, atualizar a estimativa com a referência final, incluir o preparo, a verificação e a limpeza e confrontar com o saldo líquido. Se não couber, planejar jobs por blocos contíguos de entregas, com a mesma ordem durável, estado e modelo. A passagem de estado requer custódia autorizada, verificação por digest, teste de retomada e conferência dos vínculos e do índice no limite do bloco. O particionamento reduz tempo por job e mantém o consumo agregado no orçamento. Este registro não admite execução.
+
+No ensaio local de primeiro corte com seed 31709, a API, o Processor e o Runner admitiram, processaram e publicaram 489 versões. A conferência comparou o vínculo materializado com o cálculo integral após a publicação e preservou os quatro fatos em Silver. As duas primeiras preparações locais pararam na prontidão da API porque o manifesto de arquivos estáticos do binário copiado apontava a outra worktree. A recompilação Release no caminho da candidata resolveu a falha. Esses preparos não consumiram horas de runner.
+
+Os dois testes físicos oficiais de Gold (`GoldUuidRecompositionTests`) passaram na candidata local, inclusive as contraprovas de linha materializada ausente, contenção entre duas conexões e rollback seguido de nova conferência. A comparação em Python admite as três ordens com os 168 digests esperados e rejeita ordem ausente, corte sem prova física e alterações individuais de vigência, efeitos publicados e partição.
+
+**Correções da candidata #2031.** O primeiro HEAD `9d4239a85` passou a prova 1k nos oito cortes, com 2.349 versões e 16 fatos (run 47612833768/1, artefato 15972257584, SHA-256 `cdfaf41ce2d470ab03daac72e4c2d50a41ae3580ee43cc633731716e757e6f17`). A CI 47612866926/1 revelou a contagem histórica fixa de 89 migrações e dois fixtures de publicação com OUTPUT sem INTO em tabela que passou a ter gatilho. O LocalDB 47612833759 extrai o último predicado do DT-06 para testar o gatilho de auditoria DT-15 e incluiu indevidamente uma exigência exclusiva da instalação completa. Atualizamos a contagem para 90, preservamos a posição e o conteúdo do predicado de auditoria e retornamos o identificador da linha inserida por SCOPE_IDENTITY na mesma instrução em lote. O ensaio DT-06 local passou no upgrade, na reaplicação e na restauração. Passaram os quatro testes físicos locais de publicação em ondas, conflito governado, equivalência da view e concorrência.
+
+A primeira implementação atingiu o limite de espera local antes da publicação do primeiro pacote de 4.883 versões da seed independente 31709. Com 1.116 chamadas de criação/confirmação de origem, a procedure acumulou 48,45 s de CPU; os gatilhos da origem e do evento acumularam, respectivamente, 27,27 e 26,40 s. Esses tempos se sobrepõem. O plano corrigido reutiliza a compilação e limita a atualização a estados e eventos capazes de produzir ou retirar referência segundo o oráculo. Na mesma seed, em base limpa, o primeiro corte publicou as 4.883 versões e confirmou a igualdade com o oráculo. Em amostra de 4.589 chamadas, a mesma procedure acumulou 1,95 s de CPU e os gatilhos, respectivamente, 0,50 e 0,24 s. Os tempos descrevem o perfil local. A prova 10k de 24 cortes da classe A continua pendente.
+
+### Desempenho do vínculo materializado no 10k da classe A
+
+**DECIDIDO pelo PO em 06/12/2026, complemento ao item 3.** O aceite inclui a comparação de desempenho por fase, ordem e corte com o P3 no runtime otimizado da #2022. Uma piora material exige diagnóstico e correção de classe A antes da conclusão. A referência, o oráculo e os 168 digests continuam vigentes. O despacho executa A, C e B sob a mesma custódia, publica o recibo de cada ordem antes da seguinte e limita o job completo a 330 minutos. As pastas históricas identificam A=1, B=2 e C=3, independentemente da ordem de execução.
+
+**Referência medida.** As etapas P3 das três runs duraram, respectivamente, 24min11s, 32min11s e 31min59s. A tabela transcreve os contadores originais em milissegundos. Cada célula apresenta Processor / linkage inclusivo. O primeiro cronômetro cobre a espera física pelo processamento; o segundo cobre o drain, incluindo publicação. Os recibos históricos não individualizam o intervalo da publicação. Uma diferença entre o tempo total e os dois subtotais também inclui HTTP, conferências e outros custos.
+
+| Corte | A (ms) | C (ms) | B (ms) |
+|---|---:|---:|---:|
+| 1 | 91074 / 68168 | 121215 / 99456 | 121214 / 101547 |
+| 2 | 91043 / 88873 | 121069 / 126963 | 121054 / 124448 |
+| 3 | 91048 / 113883 | 121114 / 134003 | 121061 / 132313 |
+| 4 | 91044 / 135332 | 121075 / 151497 | 121068 / 150703 |
+| 5 | 31039 / 89231 | 61081 / 105244 | 61064 / 100912 |
+| 6 | 31035 / 90442 | 61213 / 100420 | 61085 / 101052 |
+| 7 | 31026 / 91266 | 61039 / 104829 | 61044 / 103113 |
+| 8 | 31023 / 94824 | 61047 / 105612 | 61072 / 105775 |
+
+Fontes do P3 em `0ddbd40dc`, tentativa 1, com digests vinculados no [recibo das três ordens](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7451289784). [Ordem A](https://github.com/lucianox777/Jornada/actions/runs/47581515262), [ordem C](https://github.com/lucianox777/Jornada/actions/runs/47595134509), [ordem B](https://github.com/lucianox777/Jornada/actions/runs/47601098627).
+
+**Conferência da candidata.** Manter as mesmas medições inclusivas para calcular diferenças absolutas e relativas em cada um dos 24 cortes. A sonda também separa, com relógio monotônico, a entrada no Runner até o início de `full-publication` e desse ponto até o retorno do Runner após o commit. A segunda parcela inclui recomposição, índice e commit. Ambas particionam o tempo interno do Runner. Reportar a publicação separadamente e indicar a indisponibilidade do valor histórico isolado. Comparar os tamanhos dos pacotes, as pendências e o trabalho por ordem e corte ao investigar regressões. O recibo e a análise antecedem o aceite.

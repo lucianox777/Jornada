@@ -37,6 +37,18 @@ class IncrementalOrdersTests(unittest.TestCase):
         self.assertEqual(ORDERS["B"][0],ORDERS["A"][0][::-1])
         self.assertEqual(ORDERS["C"],(("SMADS","SMS","SEHAB","SMDET"),("SMDET","SEHAB","SMS","SMADS")))
 
+    def test_publication_is_a_disjoint_part_of_the_measured_runner(self):
+        import runpy
+        verify = runpy.run_path(str(Path(__file__).resolve().parents[2] / "scripts/v9-incremental-orders.py"))["verify_publication_timing"]
+        phases = dict(beforePublicationMs=204.5, publicationToReturnMs=33.75, runnerMs=238.25)
+        verify(phases, 250)
+        for invalid in ({}, dict(phases, beforePublicationMs=True), dict(phases, publicationToReturnMs=0),
+                        dict(phases, runnerMs=220), dict(phases, beforePublicationMs=float("nan"))):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "PUBLICATION_PHASE_TIMING"):
+                verify(invalid, 250)
+        with self.assertRaisesRegex(ValueError, "PUBLICATION_PHASE_TIMING"):
+            verify(phases, 200)
+
     def test_consolidation_requires_all_physical_orders_and_identical_zip_set(self):
         import hashlib
         import json
@@ -49,12 +61,13 @@ class IncrementalOrdersTests(unittest.TestCase):
         import incremental_p3_baseline as p3
         reference = p3.load_reference()
         consolidate=runpy.run_path(str(Path(__file__).resolve().parents[2]/"scripts/v9-incremental-orders.py"))["consolidate"]
-        for fault in ("none","partial","zip","metrics","duplicate-attempt","parity","serving","ruler","paired","wrong-paired-order"):
+        for fault in ("none","partial","zip","metrics","publication-timing","duplicate-attempt","parity","serving","ruler","paired","wrong-paired-order"):
             with self.subTest(fault=fault), TemporaryDirectory() as tmp:
                 root=Path(tmp)
                 env=dict(RUNNER_TEMP=tmp,GITHUB_SHA="f"*40,GITHUB_RUN_ID="1",GITHUB_RUN_ATTEMPT="1")
                 paired = fault in ("paired", "wrong-paired-order")
                 env["JORNADA_P3_CAUSAL"] = "true" if paired else "false"
+                env["JORNADA_P3_TARGET_ORDER"] = "vinculo-vigente" if fault in ("none", "publication-timing") else "none"
                 if paired:
                     (root / "causal-state").mkdir()
                     (root / "causal-state/active").write_text("P3")
@@ -74,6 +87,9 @@ class IncrementalOrdersTests(unittest.TestCase):
                             ref = reference[order,ordinal]
                             q = dict(ref["pair"], fusedGold=1, fusedBases=2, splitBases=1)
                             cut=dict(**package,ordinal=ordinal,quality=q,http=cost,processor=cost,linkage=cost)
+                            if env["JORNADA_P3_TARGET_ORDER"] == "vinculo-vigente" and not (
+                                    fault == "publication-timing" and order == "C" and ordinal == 8):
+                                cut["runnerTiming"] = dict(beforePublicationMs=1, publicationToReturnMs=1, runnerMs=2)
                             component = dict(ref["sha256"], fusedBases="a"*64)
                             proof = dict(confirmationDifferences=0, precedenceDifferences=0, publicationDifferences=0,
                                          originsWithConfirmation=q["people"], propagatedObservations=0)
@@ -114,7 +130,7 @@ class IncrementalOrdersTests(unittest.TestCase):
                     (folder/"order.json").write_text(json.dumps(summary))
                     (folder/"affected-private.json").write_text(json.dumps([dict(fused=["private1","private2"],split=["private1"])]*8))
                 with patch.dict(os.environ,env):
-                    if fault in ("zip","metrics","duplicate-attempt","parity","serving","ruler","wrong-paired-order"):
+                    if fault in ("zip","metrics","publication-timing","duplicate-attempt","parity","serving","ruler","wrong-paired-order"):
                         with self.assertRaises(ValueError):consolidate(root)
                     else:
                         consolidate(root)

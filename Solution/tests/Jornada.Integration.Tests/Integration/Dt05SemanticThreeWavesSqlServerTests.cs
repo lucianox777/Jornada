@@ -78,12 +78,12 @@ public sealed class Dt05SemanticThreeWavesSqlServerTests
                       segundo_candidato_uuid,score_segundo,margem,status,motivo,calculado_em,
                       resultado_publicacao,pessoa_uuid_publicado,status_publicacao,motivo_publicacao,
                       pessoa_origem_id_publicado,politica_publicacao_versao,universo_referencia,publicado_em)
-                    OUTPUT INSERTED.linkage_resultado_id
                     VALUES(@run,@model,@version,@obs,
                       NULL,NULL,@score,NULL,NULL,NULL,N'NAO_RESOLVIDO',
                       N'SEM_CANDIDATO_NO_RULESET_BLOCKING',SYSUTCDATETIME(),
                       N'NOVA_IDENTIDADE',@initial,N'RESOLVIDO',@reason,
                       @source,N'LINKAGE_PROGRESSIVE_PUBLICATION_V1',N'RUN_COMPLETO_TESTE',SYSUTCDATETIME());
+                    SELECT CONVERT(bigint,SCOPE_IDENTITY());
                     """;
                 command.Parameters.AddWithValue("@run", runIds[wave]);
                 command.Parameters.AddWithValue("@model", modelId);

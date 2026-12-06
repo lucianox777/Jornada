@@ -60,7 +60,13 @@ runs:
           elif [[ "$ROUND" == 1 ]]; then
             [[ ! -e "$root/fixture" ]]
           else
-            [[ -s "$root/round-$((ROUND-1))/order.json" && -s "$root/fixture/delivery-preflight-receipt.json" ]]
+            # A=1, B=2 e C=3 identificam as pastas históricas. A execução física é A, C, B.
+            case "$ORDER" in
+              C) previous_round=1 ;;
+              B) previous_round=3 ;;
+              *) exit 1 ;;
+            esac
+            [[ ! -e "$root/round-$ROUND" && -s "$root/round-$previous_round/order.json" && -s "$root/fixture/delivery-preflight-receipt.json" ]]
           fi
         elif [[ "$ROUND" == 2 ]]; then
           [[ -s "$root/round-1/cuts.json" && -s "$root/fixture/delivery-preflight-receipt.json" ]]
