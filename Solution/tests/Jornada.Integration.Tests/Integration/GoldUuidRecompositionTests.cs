@@ -82,6 +82,34 @@ public sealed class GoldUuidRecompositionTests
         await SqlBatchRunner.ExecuteFileAsync(first, Path.Combine(db, "tests", "20261204_Gold_Precedencia_Documental.sql"));
 
         await ExecuteAsync(first, "EXEC identidade.sp_conferir_vinculo_vigente;");
+        // Exercise a batch and a singleton on published history. An unrelated missing
+        // row must stay missing until its own observation is submitted for repair.
+        await ExecuteAsync(first, """
+            BEGIN TRANSACTION;
+            DECLARE @batch identidade.ObservacoesVinculo, @other identidade.ObservacoesVinculo;
+            INSERT @batch SELECT TOP (2) pessoa_observacao_id FROM identidade.vinculo_vigente ORDER BY pessoa_observacao_id;
+            INSERT @other SELECT TOP (1) v.pessoa_observacao_id FROM identidade.vinculo_vigente v
+                WHERE NOT EXISTS (SELECT 1 FROM @batch b WHERE b.pessoa_observacao_id=v.pessoa_observacao_id)
+                ORDER BY v.pessoa_observacao_id;
+            IF (SELECT COUNT(*) FROM @batch)<>2 OR (SELECT COUNT(*) FROM @other)<>1
+                THROW 52996,'Fixture de recalculo incompleta.',1;
+            DELETE FROM identidade.vinculo_vigente WHERE pessoa_observacao_id IN
+                (SELECT pessoa_observacao_id FROM @batch UNION ALL SELECT pessoa_observacao_id FROM @other);
+            -- Seis IDs ausentes simulam exclusões e mantêm as duas linhas reais no limite de oito.
+            INSERT @batch VALUES (-1),(-2),(-3),(-4),(-5),(-6);
+            EXEC identidade.sp_atualizar_vinculo_vigente @batch;
+            IF (SELECT COUNT(*) FROM identidade.vinculo_vigente v JOIN @batch b ON b.pessoa_observacao_id=v.pessoa_observacao_id)<>2
+                OR EXISTS (SELECT 1 FROM identidade.vinculo_vigente v JOIN @other o ON o.pessoa_observacao_id=v.pessoa_observacao_id)
+                THROW 52996,'Escopo do recalculo divergiu.',1;
+            DELETE FROM identidade.vinculo_vigente WHERE pessoa_observacao_id IN (SELECT pessoa_observacao_id FROM @batch);
+            INSERT @batch VALUES(-7);
+            EXEC identidade.sp_atualizar_vinculo_vigente @batch;
+            IF (SELECT COUNT(*) FROM identidade.vinculo_vigente v JOIN @batch b ON b.pessoa_observacao_id=v.pessoa_observacao_id)<>2
+                THROW 52996,'Nono id do lote perdeu cobertura.',1;
+            EXEC identidade.sp_atualizar_vinculo_vigente @other;
+            EXEC identidade.sp_conferir_vinculo_vigente;
+            ROLLBACK TRANSACTION;
+            """);
         await ExecuteAsync(first, "BEGIN TRANSACTION; DELETE FROM identidade.vinculo_vigente WHERE pessoa_observacao_id=(SELECT MIN(pessoa_observacao_id) FROM identidade.vinculo_vigente);");
         var missingLink = Assert.ThrowsAsync<SqlException>((Func<Task>)(() => ExecuteAsync(first, "EXEC identidade.sp_conferir_vinculo_vigente;")));
         Assert.That(missingLink!.Number, Is.EqualTo(52995));

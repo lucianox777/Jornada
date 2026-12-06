@@ -1952,6 +1952,7 @@ public sealed class ProcessorRepositoryTests
         await cmd.ExecuteNonQueryAsync();
         await SqlBatchRunner.ExecuteFileAsync(conn, Path.Combine(db, "migrations", "20261203_V9_Incremental_Corte_SQL.sql"));
         await SqlBatchRunner.ExecuteFileAsync(conn, Path.Combine(db, "migrations", "20261206_Vinculo_Vigente_Por_Observacao.sql"));
+        await SqlBatchRunner.ExecuteFileAsync(conn, Path.Combine(db, "migrations", "20261206_Vinculo_Vigente_Recalculo_Dirigido.sql"));
         forjada.Value = true;
         cmd.CommandText = prepareRun + "\nEXEC identidade.sp_publicar_resolucao_progressiva_linkage_lote @run;";
         var malformed = Assert.ThrowsAsync<SqlException>((Func<Task>)(async () => await cmd.ExecuteNonQueryAsync()));
