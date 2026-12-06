@@ -61,13 +61,14 @@ class IncrementalOrdersTests(unittest.TestCase):
         import incremental_p3_baseline as p3
         reference = p3.load_reference()
         consolidate=runpy.run_path(str(Path(__file__).resolve().parents[2]/"scripts/v9-incremental-orders.py"))["consolidate"]
-        for fault in ("none","partial","zip","metrics","publication-timing","duplicate-attempt","parity","serving","ruler","paired","wrong-paired-order"):
+        for fault in ("none","partial","zip","metrics","publication-timing","missing-internal","duplicate-attempt","parity","serving","ruler","paired","wrong-paired-order"):
             with self.subTest(fault=fault), TemporaryDirectory() as tmp:
                 root=Path(tmp)
                 env=dict(RUNNER_TEMP=tmp,GITHUB_SHA="f"*40,GITHUB_RUN_ID="1",GITHUB_RUN_ATTEMPT="1")
                 paired = fault in ("paired", "wrong-paired-order")
                 env["JORNADA_P3_CAUSAL"] = "true" if paired else "false"
-                env["JORNADA_P3_TARGET_ORDER"] = "vinculo-vigente" if fault in ("none", "publication-timing") else "none"
+                env["JORNADA_P3_TARGET_ORDER"] = "vinculo-vigente" if fault in ("none", "publication-timing", "missing-internal") else "none"
+                env["JORNADA_PROCESSOR_PHASES"] = "true" if fault == "missing-internal" else "false"
                 if paired:
                     (root / "causal-state").mkdir()
                     (root / "causal-state/active").write_text("P3")
@@ -130,7 +131,7 @@ class IncrementalOrdersTests(unittest.TestCase):
                     (folder/"order.json").write_text(json.dumps(summary))
                     (folder/"affected-private.json").write_text(json.dumps([dict(fused=["private1","private2"],split=["private1"])]*8))
                 with patch.dict(os.environ,env):
-                    if fault in ("zip","metrics","publication-timing","duplicate-attempt","parity","serving","ruler","wrong-paired-order"):
+                    if fault in ("zip","metrics","publication-timing","missing-internal","duplicate-attempt","parity","serving","ruler","wrong-paired-order"):
                         with self.assertRaises(ValueError):consolidate(root)
                     else:
                         consolidate(root)
