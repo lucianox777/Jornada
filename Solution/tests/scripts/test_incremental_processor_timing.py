@@ -1,3 +1,4 @@
+import copy
 import io
 import json
 from pathlib import Path
@@ -6,7 +7,7 @@ import unittest
 import uuid
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts'))
-from incremental_processor_timing import cut_measurements, micros, post_commit_events
+from incremental_processor_timing import cut_measurements, micros, post_commit_events, verify_receipt
 
 
 class ProcessorTimingTests(unittest.TestCase):
@@ -34,6 +35,22 @@ class ProcessorTimingTests(unittest.TestCase):
         self.assertEqual(1, result["retriedLots"])
         self.assertNotIn(str(self.lot), json.dumps(result))
         self.assertEqual([0, 80], cut_measurements([self.row], marks, observed-20, 80, (observed+500, observed+800))["commitToClientUsBounds"])
+
+    def test_receipt_rejects_missing_or_contradictory_phase_bounds(self):
+        marks = self.read([self.event])
+        observed = micros(self.stamp) + 20
+        receipt = cut_measurements([self.row], marks, observed, 80, (observed, observed+500))
+        verify_receipt(receipt)
+        for key, invalid in (("lots", True), ("retriedLots", 2),
+                             ("reservationToFinalUpdateUsByLot", []),
+                             ("commitToClientUsBounds", [0, 80]),
+                             ("finalUpdateToPostCommitEventUsBoundsByLot", [[2, 1]])):
+            bad = copy.deepcopy(receipt)
+            bad[key] = invalid
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                verify_receipt(bad)
+        with self.assertRaises(ValueError):
+            verify_receipt(None)
 
     def test_multiple_lots_use_last_confirmation_once(self):
         second = uuid.uuid4()

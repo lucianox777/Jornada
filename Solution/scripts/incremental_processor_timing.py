@@ -87,3 +87,20 @@ def read_lot_times(read_rows, delivery):
     rows = read_rows(lot_query(delivery))
     end = time.time_ns() // 1000
     return rows, (start, end)
+
+def verify_receipt(receipt):
+    check(isinstance(receipt, dict))
+    n = receipt.get("lots")
+    retried = receipt.get("retriedLots")
+    check(type(n) is int and n > 0 and type(retried) is int and 0 <= retried <= n)
+    def ordered(bounds):
+        return (isinstance(bounds, list) and len(bounds) == 2
+                and all(type(v) is int for v in bounds) and 0 <= bounds[0] <= bounds[1])
+    for name in ("createdToLastReservationUsByLot", "reservationToFinalUpdateUsByLot"):
+        values = receipt.get(name)
+        check(isinstance(values, list) and len(values) == n and all(type(v) is int and v >= 0 for v in values))
+    intervals = receipt.get("finalUpdateToPostCommitEventUsBoundsByLot")
+    check(isinstance(intervals, list) and len(intervals) == n and all(ordered(v) for v in intervals))
+    bounds = receipt.get("commitToClientUsBounds")
+    signed = receipt.get("clientMinusLatestPostCommitEventUs")
+    check(ordered(bounds) and type(signed) is int and bounds[0] == max(0, signed - 1))
