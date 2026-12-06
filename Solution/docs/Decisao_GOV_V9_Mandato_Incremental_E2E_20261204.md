@@ -741,3 +741,41 @@ Os valores abaixo são segundos. Em cada célula, a sequência acompanha a refer
 **Critérios e precedência.** Ausência demonstrada de piora material remanescente e demais gates aprovados permitem o aceite ordinário. Piora interna material demonstrada exige correção e validação. Se a atribuição continuar inconclusiva, o PO autoriza o fechamento exclusivamente em DEV com ressalva de desempenho, desde que a pendência se restrinja a esses 90,678 s, a equivalência se mantenha, inexista outra incompatibilidade, todos os demais gates tenham passado e estejam preservadas a segurança, a custódia e a correção funcional. Esta decisão prevalece sobre a exigência anterior de concluir a atribuição antes da classe D somente nesse caso. Registrar o desfecho efetivo e a limitação. Modelo, limiares, política de identidade, qualidade, orçamento e autorizações de produção seguem suas decisões próprias.
 
 **Sequência.** Preparar a classe D em branch isolada durante o diagnóstico. Integrar e validar conforme a #2023 após o fechamento autorizado da classe A. O P5 usará os marcos internos da #2036 no runtime final validado, respeitando o pré-registro, a comparabilidade da carga, custódia, margem e saldo. A medição prospectiva do P5 identifica seus próprios gargalos. A ressalva histórica depende de prova específica para ser resolvida.
+
+### Resultado do diagnóstico local do Processor na classe A
+
+**MEDIDO em DEV em 06/12/2026.** No ensaio dirigido de A2, a seed independente 31709 gerou um único conjunto de oito ZIPs. Os hashes físicos foram conferidos nas duas variantes. Cada base descartável recebeu A1 (4.883 versões), publicou pelo modelo #38, confirmou o recibo e o índice, e recebeu A2 (4.834 versões). Ao medir A2, ambas tinham duas entregas admitidas e exatamente uma concluída na fila. A referência usou a árvore de runtime `4f0be7fc4c836867921b1966f17ca766514d805e` da #2022 e a variante usou `2767e4ce2da2fd00c163ed7c2682ce79e67b1be2`. O SQL e o runtime da variante coincidem com os da rodada corretiva. A sonda da #2036, a ordem dos pacotes e o método foram os mesmos nos dois lados. Uma tentativa por lote em ambas as bases.
+
+| Marco em A2 (segundos) | Referência | Variante |
+|---|---:|---:|
+| Criação à reserva | 0,094343 | 0,051076 |
+| Reserva à última escrita antes do commit | 105,311237 | 91,427660 |
+| Última escrita ao evento posterior ao commit, intervalo | 0,191823–0,279576 | 0,213020–0,299265 |
+| Commit à observação pelo cliente, intervalo | 15,439180–22,163368 | 1,104542–2,033898 |
+
+O trecho da reserva à última escrita foi 13,883577 s menor na variante em A2 neste par. O horário exato do commit não é observável. Os intervalos limitam a sua posição entre as marcas da aplicação e do SQL. A comparação local usa outro corpus e outro ambiente. As diferenças entre limites de observação não permitem corrigir as janelas históricas por subtração.
+
+As tentativas locais anteriores ficaram incompletas. Na coleta por corte, a referência alcançou A3 e a variante alcançou A1 antes da interrupção do drain. Os intervalos da reserva à última escrita na referência foram 104,478265 / 114,331461 / 109,544232 s e na variante 89,970990 s em A1. A primeira coleta sem marcos recuperáveis também terminou antecipadamente.
+
+Para alcançar A4 e A8, o ensaio local seguinte reconstituiu a ordem desde A1, com outro conjunto fixo da seed 31709 compartilhado entre as variantes. Na referência, conferimos separadamente os sete recibos duráveis contra os ZIPs, o run publicado, a versão do modelo e as contagens de avaliação. Com A8 admitida e sete cortes concluídos, o digest do índice corrente coincidiu com o do sétimo recibo. A última entrega foi medida até a observação de PROCESSADA.
+
+A conferência retrospectiva do instrumento local tentou comparar cada recibo antigo com a posição final do cursor e reprovou após recolher os oito marcos da referência. A consulta independente usou o ordinal de cada recibo histórico e conferiu o índice corrente no ordinal da cabeça. Os sete recibos reconciliaram. A preparação do segundo lado encontrou os diretórios de entrega já selados. O ensaio leu o pré-registro existente e verificou o tamanho e o SHA-256 de cada um dos oito ZIPs antes de abrir a base da variante.
+
+No par de oito cortes, o digest dos oito SHA-256 de transporte, em ordem de onda e gestor (hexadecimal minúsculo, um por linha, LF final), foi `3bd9ad8676e4a90f32456ba4084658b2e4c60e785dad05088f777cde7f8e54b5`. Cada entrega teve um lote e uma reserva. Nas duas bases, os sete cortes precedentes chegaram à publicação pelo vencedor e deixaram recibo com digest do índice. A tabela inclui os resultados desfavoráveis de reserva e de observação pelo cliente.
+
+| Corte | Versões | Reserva (referência / variante), s | Reserva à última escrita, s | Diferença interna, s | Última escrita ao evento posterior ao commit, s | Commit à observação HTTP, s |
+|---|---:|---:|---:|---:|---|---|
+| A1 | 4883 | 0,078844 / 0,054544 | 91,570455 / 73,836994 | -17,733461 | 0,150798–0,257706 / 0,153035–0,256039 | 1,146921–2,034261 / 0,723808–2,034682 |
+| A2 | 4834 | 0,078838 / 0,085137 | 104,265573 / 98,862439 | -5,403134 | 0,194746–0,287727 / 0,224241–0,314535 | 16,499843–22,155876 / 21,854866–22,175901 |
+| A3 | 4829 | 0,047483 / 0,096260 | 93,091118 / 80,840277 | -12,250841 | 0,196341–0,287564 / 0,265700–0,354188 | 1,540603–2,031432 / 1,495427–2,034693 |
+| A4 | 4881 | 0,129016 / 0,210781 | 101,973337 / 90,148085 | -11,825252 | 0,319106–0,405723 / 0,211359–0,297891 | 18,582245–22,156443 / 0,391902–2,032198 |
+| A5 | 958 | 0,033317 / 0,069076 | 37,202326 / 32,593928 | -4,608398 | 0,047526–0,133637 / 0,032067–0,121870 | 1,098648–2,033685 / 1,637543–2,032514 |
+| A6 | 999 | 0,135326 / 0,112781 | 38,670116 / 33,666057 | -5,004059 | 0,069610–0,155893 / 0,040200–0,129610 | 21,648430–22,167396 / 0,510522–2,032393 |
+| A7 | 1012 | 0,062503 / 0,065280 | 40,451119 / 35,752772 | -4,698347 | 0,049189–0,136142 / 0,046448–0,133679 | 19,941770–22,150674 / 0,494488–2,032339 |
+| A8 | 971 | 0,058890 / 0,072013 | 39,144772 / 34,878936 | -4,265836 | 0,068126–0,154959 / 0,049018–0,135482 | 21,248162–22,170428 / 1,350675–2,031970 |
+
+**VALIDADO exclusivamente em DEV, com ressalva de desempenho (item 4.c).** Na seed 31709, o intervalo da reserva à última escrita caiu em A2, A4 e A8 em 5,403134 / 11,825252 / 4,265836 s no par de oito cortes. Em A2, o cliente observou o evento posterior ao commit 16,499844 s depois na referência e 21,854867 s depois na variante. Os limites desde o commit se sobrepõem. A espera de reserva também aumentou em alguns cortes. Esses marcos locais não explicam o acréscimo histórico de **90,678 s** da ordem A. A atribuição permanece **inconclusiva**. A redução de **358,221 s** no conjunto A/C/B corresponde à janela observada do Processor. A diferença de instrumentação no linkage histórico impede isolar a contribuição do SQL.
+
+O fechamento abrange `827adc8279ddad04397c7fb1363f97ce84d17317`, run **47696287705/1**. Os 24 oráculos, 168 digests, gates funcionais e de qualidade e a prova factual 1k já registrados sustentam a equivalência. Os controles de pós-merge e Diagnostics passaram. No diagnóstico, a execução usou apenas a seed sintética independente, servidores descartáveis sem rede externa e ZIPs fixos. Os resultados não revelaram nova incompatibilidade funcional, de segurança ou de custódia. A ressalva abrange somente o resíduo histórico de A2/A4/A8. O item 4.c dispensa concluir sua causa antes da classe D. Não houve despacho científico adicional. A coleta local terminou às **20h32min44s BRT**, dentro da janela única iniciada às 19h09min01s. Os contêineres foram encerrados e a cópia de trabalho temporária foi removida após a conferência dos digests.
+
+A classe D segue em branch e PR próprias, com regressões proporcionais à mudança de identidade e seus aceites 1k e 10k. P5 depende do runtime final validado, da previsão por corte, do pré-registro, da custódia e do saldo. Os marcos da #2036 medirão os gargalos desse runtime. A limitação histórica permanece registrada. [Resultado e artefatos](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7465363312). [Instrumentação #2036](https://github.com/lucianox777/Jornada/pull/2036). [Decisão e precedência #2037](https://github.com/lucianox777/Jornada/pull/2037).
