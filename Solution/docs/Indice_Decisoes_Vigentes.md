@@ -911,3 +911,5 @@ A [DT-15](DT15_Governanca_Decisao_Modelo.md) especifica comparação pareada ATI
 - 05/12/2026 — [Reconciliação secundária F1 dos recibos do P3](Decisao_GOV_V9_Mandato_Incremental_E2E_20261204.md#auditoria-f1-da-reconciliação-dos-recibos). O aceite exige consistência por componente, lado e corte. A prova causal de A7/A8 permanece pendente.
 
 - 05/12/2026 — [Resultado de A e auditoria F1](Decisao_GOV_V9_Mandato_Incremental_E2E_20261204.md#decisão-subsequente-à-ordem-a-e-à-auditoria-f1). Prova de procedência anterior à decisão e dispensa excepcional condicionada à evidência final das três ordens.
+
+- 06/12/2026 — [Aceite excepcional do P3 em DEV](Decisao_GOV_V9_Mandato_Incremental_E2E_20261204.md#aceite-excepcional-do-p3-em-dev-em-06122026). Dispensa expressa para 206 diferenças residuais nos 24 cortes, zero incompatíveis e igualdade final de partições e pares em A, C e B. Libera o P4.
