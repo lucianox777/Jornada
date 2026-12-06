@@ -112,3 +112,9 @@ Referências: [manual integrado](Manual_Sistema_Consolidado_20261009.md),
 [DT-20](DT20_Supervisao_Opt_In_Workers.md),
 [DT-21](DT21_Testes_Resiliencia_Workers.md),
 [runbook de testes](Runbook_Testes_Tecnicos.md).
+
+### Evidência de parada individual no Compose descartável
+
+A CI pós-merge 47683995981/1 registrou uma recusa do pedido confirmado depois da leitura inicial de supervisão ON. A etapa encerrou antes de registrar admissão no diário. O artefato 16001613532 conserva o resultado original. A causa específica da recusa permanece em apuração. [Checkpoint do pós-merge](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7462576613).
+
+O instrumento do gate C3.3c registra a resposta HTTP e o estado observado dos três residentes antes e depois do pedido confirmado. Em caso de recusa, faz uma única leitura posterior e mantém a reprovação. As observações conservam apenas estados enumerados e indicadores de prontidão, correspondência de contêiner e PID com a leitura inicial e vigência do heartbeat. Uma observação posterior pode identificar um estado persistente. Ela não comprova qual condição valia no instante da recusa. O teste continua exigindo a mesma identidade comprovada para a parada e os cinco serviços pares preservados.

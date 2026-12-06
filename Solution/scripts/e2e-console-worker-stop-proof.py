@@ -30,6 +30,36 @@ def inspect(cid: str) -> dict:
     return json.loads(docker("inspect", "--format", "{{json .}}", cid))
 
 
+def summarize_stop_observation(status: dict, project: str, snapshots: dict) -> dict:
+    """Keep only closed state labels and equality with this attempt's original residents."""
+    workers = status.get("workers")
+    states = workers if isinstance(workers, list) else []
+    seen = [row for row in states if isinstance(row, dict)]
+    summary = {}
+    for worker in WORKERS:
+        matching = [row for row in seen if row.get("worker") == worker]
+        if len(matching) != 1:
+            summary[worker] = {"state": "UNOBSERVED"}
+            continue
+        row = matching[0]
+        cid, pid = snapshots[worker]
+        state = row.get("state")
+        age = row.get("heartbeatAgeSeconds")
+        summary[worker] = {
+            "state": state if state in ("ATIVO", "PARADO", "REINICIANDO", "ERRO") else "UNKNOWN",
+            "sameContainer": row.get("containerId") == cid,
+            "sameHostPid": row.get("hostPid") == pid,
+            "heartbeatInWindow": type(age) is int and 0 <= age <= 45,
+        }
+    mode = status.get("mode")
+    return {
+        "mode": mode if mode in ("ON", "OFF", "REINICIANDO", "ERRO") else "UNKNOWN",
+        "sameProject": status.get("composeProject") == project,
+        "allPeersReady": all(status.get(key) is True for key in ("sqlRunning", "apiReady", "resultadoApiLive")),
+        "workers": summary,
+    }
+
+
 def main() -> None:
     run = os.environ.get("GITHUB_RUN_ID", "")
     attempt = os.environ.get("GITHUB_RUN_ATTEMPT", "")
@@ -140,6 +170,20 @@ def main() -> None:
                     "stale HTTP PID stopped a worker")
             code, result = http(base, endpoint, "POST",
                                 {"containerId": cid, "hostPid": pid, "confirmed": True})
+            observed = result if code == 200 else None
+            if code != 200:
+                # A later read cannot establish the exact reason for the refusal.
+                try:
+                    status_code, current = http(base, "/api/workers/supervisor")
+                    if status_code == 200:
+                        observed = current
+                except (OSError, ValueError):
+                    pass
+            with (out / "confirmed-stop-observation.json").open("x", encoding="utf-8") as evidence:
+                json.dump({"httpStatus": code,
+                           "before": summarize_stop_observation(before, project, snapshots),
+                           "after": summarize_stop_observation(observed, project, snapshots)
+                           if isinstance(observed, dict) else None}, evidence)
             require(code == 200 and result.get("mode") == "ERRO",
                     "confirmed private Console stop was not accepted")
             after = {x["worker"]: x for x in result["workers"]}

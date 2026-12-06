@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """C3.3d: negative contract for isolated append-only worker journal (offline)."""
+import json
 from pathlib import Path
+import runpy
 
 ROOT=Path(__file__).resolve().parents[1]
 JOURNAL=ROOT/"src/Jornada.DevConsole/IsolatedWorkerAuditJournal.cs"
@@ -63,6 +65,28 @@ def main():
     assert 'fullId.StartsWith(id, StringComparison.Ordinal)' in status
     assert 'new DockerServiceSnapshot(\n            fullId' in status
     assert 'members[worker]["containerId"] == cid' in stop
+    helpers = runpy.run_path(str(STOP))
+    names = helpers["WORKERS"]
+    snapshots = {name: ("fixture-" + name, 12345) for name in names}
+    observations = [{"worker": name, "state": "ATIVO", "containerId": snapshots[name][0],
+                     "hostPid": 12345, "heartbeatAgeSeconds": 45} for name in names]
+    fixture = {"mode": "ON", "composeProject": "fixture-project", "workers": observations,
+               "apiReady": True, "sqlRunning": True, "resultadoApiLive": True}
+    summarize = helpers["summarize_stop_observation"]
+    result = summarize(fixture, "fixture-project", snapshots)
+    assert result["allPeersReady"] and result["sameProject"]
+    assert all(row == {"state": "ATIVO", "sameContainer": True, "sameHostPid": True,
+                       "heartbeatInWindow": True} for row in result["workers"].values())
+    observations[0].update(state="fixture-unexpected", hostPid=None, heartbeatAgeSeconds=46)
+    observations[1]["containerId"] = None
+    observations.append(dict(observations[2]))
+    result = summarize(fixture, "another-project", snapshots)
+    assert not result["sameProject"]
+    assert result["workers"][names[0]] == {"state": "UNKNOWN", "sameContainer": True,
+                                          "sameHostPid": False, "heartbeatInWindow": False}
+    assert not result["workers"][names[1]]["sameContainer"]
+    assert result["workers"][names[2]] == {"state": "UNOBSERVED"}
+    assert "fixture-" not in json.dumps(result) and "12345" not in json.dumps(result)
     print("C3.3d: PASS private allowlisted audit journal guard/append (offline)")
 
 if __name__=="__main__":
