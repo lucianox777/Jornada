@@ -79,10 +79,34 @@ IF NOT EXISTS (
 -- invariance require actual before/after data proofs in a separate test.
 DECLARE @viewSql NVARCHAR(MAX) = OBJECT_DEFINITION(
     OBJECT_ID(N'identidade.v_vinculo_corrente', N'V'));
-IF @viewSql IS NULL
-   OR @viewSql NOT LIKE N'%linkage_run%'
-   OR @viewSql NOT LIKE N'%PUBLICADO%'
-    THROW 52625, 'V9 schema preflight: published-only view shape unavailable.', 1;
+IF OBJECT_ID(N'identidade.vinculo_vigente',N'U') IS NULL
+BEGIN
+    IF @viewSql IS NULL OR @viewSql NOT LIKE N'%linkage_run%' OR @viewSql NOT LIKE N'%PUBLICADO%'
+        THROW 52625, 'V9 schema preflight: published-only view shape unavailable.', 1;
+END
+ELSE
+BEGIN
+    -- The materialized interface reads the current table. Its writer derives
+    -- membership from the oracle and the publication transitions of the run.
+    DECLARE @oracle nvarchar(max)=OBJECT_DEFINITION(OBJECT_ID(N'identidade.v_calculo_vinculo_corrente',N'V'));
+    IF @oracle IS NULL OR @oracle NOT LIKE N'%linkage_run%' OR @oracle NOT LIKE N'%PUBLICADO%'
+       OR EXISTS (SELECT 1 FROM (VALUES
+            (N'identidade.v_vinculo_corrente',N'identidade.vinculo_vigente'),
+            (N'identidade.sp_atualizar_vinculo_vigente',N'identidade.v_calculo_vinculo_corrente'),
+            (N'identidade.sp_atualizar_vinculo_vigente',N'identidade.vinculo_vigente')
+       ) required(reader,source)
+       WHERE NOT EXISTS (SELECT 1 FROM sys.sql_expression_dependencies d
+            WHERE d.referencing_id=OBJECT_ID(required.reader) AND d.referenced_id=OBJECT_ID(required.source)))
+       OR EXISTS (SELECT 1 FROM (VALUES
+            (N'identidade.tr_vigente_linkage_run',N'identidade.linkage_run'),
+            (N'identidade.tr_vigente_linkage_resultado',N'identidade.linkage_resultado')
+       ) required(trigger_name,source)
+       WHERE NOT EXISTS (SELECT 1 FROM sys.triggers t JOIN sys.sql_expression_dependencies d
+            ON d.referencing_id=t.object_id AND d.referenced_id=OBJECT_ID(N'identidade.sp_atualizar_vinculo_vigente')
+            WHERE t.object_id=OBJECT_ID(required.trigger_name) AND t.parent_id=OBJECT_ID(required.source)
+              AND t.is_disabled=0 AND OBJECT_DEFINITION(t.object_id) LIKE N'%PUBLICADO%'))
+        THROW 52625, 'V9 schema preflight: published-only materialization unavailable.', 1;
+END;
 
 -- The preflight neither reads a sealed TEST corpus nor inserts a linkage run.
 SELECT

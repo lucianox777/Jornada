@@ -16,7 +16,7 @@
       "status": "BOUND_FOR_TECHNICAL_RC",
       "source_commit": "be02e6044bc5322540673548d9abb947f1c90837",
       "canonical_ddl": "Solution/database/Jornada_Fase1_v3.70.sql",
-      "structural_fingerprint_sha256": "a1efa12e72213588e5cbb29ba0ad017df7a9fa787634fddab9627d543a8b5a4f",
+      "structural_fingerprint_sha256": "ec89952bfbb24d9070c576eb64c06fde256f79ef5b10c9a85b4f0f3551cdbdd0",
       "structural_fingerprint_method": "SHA256_SORTED_METADATA_LINES_FROM_Jornada_Dev_DdlFingerprint.sql",
       "migration_manifest": "Solution/database/migrations/manifest.txt",
       "migration_manifest_sha256": "bba11b8d0961419241b28dc37922c74fa34af0a1d973897029f52228addd5261",
