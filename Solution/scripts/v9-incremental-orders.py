@@ -248,6 +248,9 @@ def measure(root, order, diagnostic=None):
                          pending=trajectory, protectedVerified=len(anchors), goldIdentities=touched, indexRows=index_rows, workload=workload, scorerTiming=phase_times, referencesConsulted=len({p for r in witness["sources"] for p in r["candidates"]}),
                          goldRecordScoreRows=len(witness["gold"]),silverDirectionalScoreRows=len(witness["silver"]),
                          newVersions=item["versions"],linkage=timing.receipt(len(decisions)),http=item["submit"],processor=item["processor"]))
+        if os.environ.get("JORNADA_PROCESSOR_PHASES") == "true":
+            require(item.get("processorInternal", {}).get("lots") == len(item["lotVersions"]), "PROCESSOR_TIMING_LOTS")
+            cuts[-1]["processorInternal"] = item["processorInternal"]
         if diagnostic:
             diagnostic.mark(ordinal, "individual_comparison")
         stable = {k:(k[0], bases[k], source_key(k)[2]) for k in by_key}
@@ -336,6 +339,9 @@ def validate_order(round_, changed, reference):
     for cut in round_["cuts"]:
         if os.environ.get("JORNADA_P3_TARGET_ORDER") == "vinculo-vigente":
             verify_publication_timing(cut.get("runnerTiming"), cut["linkage"]["elapsedMs"])
+        if os.environ.get("JORNADA_PROCESSOR_PHASES") == "true":
+            from incremental_processor_timing import verify_receipt
+            verify_receipt(cut.get("processorInternal"))
         ops = cut["individual"]["operationalSources"]
         require(ops["referencesWithPublishedRun"] + ops["referencesWithoutRun"] ==
                 cut["individual"]["publicationProof"]["propagatedObservations"], "PROPAGATION_LEDGER_COUNT")

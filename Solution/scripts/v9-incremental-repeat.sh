@@ -35,7 +35,13 @@ export Processor__PollingMilliseconds=100 SemiblindIdentitySearch__Enabled=false
 trap 'result=$?; chain_stop || exit 32; exit "$result"' EXIT
 chain_start "$PWD/src/Jornada.Api" "$round/api.log" dotnet bin/Release/net10.0/Jornada.Api.dll
 api=$chain_pid
-chain_start "$PWD/src/Jornada.Processor.Worker" "$round/processor.log" dotnet bin/Release/net10.0/Jornada.Processor.Worker.dll
+worker_env=()
+if [[ "${JORNADA_PROCESSOR_PHASES:-false}" == true ]]; then
+  [[ -n "${JORNADA_INCREMENTAL_ORDER:-}" && "${JORNADA_P3_TARGET_ORDER:-}" == vinculo-vigente && "${JORNADA_RUNTIME_MODE:-}" == DEV ]]
+  worker_env=(env Logging__Console__FormatterName=json Logging__Console__FormatterOptions__UseUtcTimestamp=true
+              Logging__Console__FormatterOptions__TimestampFormat=O)
+fi
+chain_start "$PWD/src/Jornada.Processor.Worker" "$round/processor.log" "${worker_env[@]}" dotnet bin/Release/net10.0/Jornada.Processor.Worker.dll
 worker_pid=$chain_pid
 for _ in {1..120}; do
   if curl --fail --silent --output "$round/ready.json" "$ASPNETCORE_URLS/health/ready"; then break; fi

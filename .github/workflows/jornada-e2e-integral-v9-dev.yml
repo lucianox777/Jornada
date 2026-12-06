@@ -61,6 +61,7 @@ jobs:
     timeout-minutes: ${{ (inputs.p3_causal || inputs.incremental_10k_orders) && 330 || 120 }}
     env:
       JORNADA_INCREMENTAL_RANK_WITNESS: 'true'
+      JORNADA_PROCESSOR_PHASES: ${{ inputs.incremental_10k_orders && inputs.causal_order == 'vinculo-vigente' && 'true' || 'false' }}
       JORNADA_P3_TARGET_ORDER: ${{ inputs.causal_order }}
       JORNADA_P3_CAUSAL: ${{ inputs.p3_causal && 'true' || 'false' }}
       JORNADA_PAIRED_PROCESSOR: ${{ inputs.paired_processor && 'true' || 'false' }}
