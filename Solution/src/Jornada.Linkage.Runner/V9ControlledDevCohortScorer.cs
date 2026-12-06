@@ -157,9 +157,15 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
                 x.Observation.DataNascimento)).ToArray();
         DiagnosticPhaseObserver?.Invoke("full-grouping");
         IReadOnlyList<V9DevDirectionalScore>? directions = null;
+        // A scheduled reassessment is individual. Its previous link and Silver
+        // neighbors must not vote in other sources' ordinary r1 decisions.
+        var reviewed = verified.CpfReviewObservations;
+        var groupingEdges = reviewed.Count == 0 ? physical.Edges : physical.Edges
+            .Where(edge => !reviewed.Contains(frozenRows[edge.A - 1].PessoaObservacaoId)
+                && !reviewed.Contains(frozenRows[edge.B - 1].PessoaObservacaoId)).ToArray();
         var grouped = DiagnosticObserver is null
-            ? winner.ScoreControlledDevCohort(cohort, physical.Edges)
-            : winner.ScoreControlledDevCohort(cohort, physical.Edges, values => directions = values);
+            ? winner.ScoreControlledDevCohort(cohort, groupingEdges)
+            : winner.ScoreControlledDevCohort(cohort, groupingEdges, values => directions = values);
         if (grouped.SnapshotSha256 != winner.WinnerSha256
             || grouped.IdentityByObservation.Count != frozenRows.Count
             || grouped.Decisions.Count != frozenRows.Count)
@@ -234,7 +240,7 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
         // weak/incompatible SILVER blocking candidate. It is never an empty
         // candidate search for NEW identity publication.
         var silverWithCandidates = new HashSet<long>();
-        foreach (var (a, b) in physical.Edges)
+        foreach (var (a, b) in groupingEdges)
         {
             if (a < 1 || a >= b || b > frozenRows.Count)
                 throw new InvalidDataException("RUNNER_V9_DEV_GRAPH_EDGE_INVALID");
@@ -242,13 +248,12 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
             silverWithCandidates.Add(frozenRows[b - 1].PessoaObservacaoId);
         }
         DiagnosticPhaseObserver?.Invoke("full-translation");
-        var translation = V9ControlledDevGroupGoldR1.Translate(
-            groups, raw, verified.CandidatesByObservation,
-            verified.ExistingResolvedGoldLinksByObservation
-                ?? throw new InvalidDataException("RUNNER_V9_DEV_GOLD_LINKS_NOT_READ"),
-            silverWithCandidates,
+        var priorLinks = verified.ExistingResolvedGoldLinksByObservation
+            ?? throw new InvalidDataException("RUNNER_V9_DEV_GOLD_LINKS_NOT_READ");
+        var translation = V9ControlledDevGroupGoldR1.TranslateWithCpfReviews(
+            groups, raw, verified.CandidatesByObservation, priorLinks, silverWithCandidates,
             verified.NoEligibleBlockingPassObservationIds
-                ?? throw new InvalidDataException("RUNNER_V9_DEV_BLOCKING_PASS_CENSUS_MISSING"));
+                ?? throw new InvalidDataException("RUNNER_V9_DEV_BLOCKING_PASS_CENSUS_MISSING"), reviewed);
         var ready = new Dictionary<long,
             (IdentityObservation Observation, ProbabilisticLinkageDecision Decision)>();
         foreach (var row in frozenRows)
@@ -293,6 +298,29 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
 /// </summary>
 public static class V9ControlledDevGroupGoldR1
 {
+    internal static IReadOnlyDictionary<long, ProbabilisticLinkageDecision> TranslateWithCpfReviews(
+        IReadOnlyDictionary<long, Guid> groups,
+        IReadOnlyDictionary<long, ProbabilisticLinkageDecision> decisions,
+        IReadOnlyDictionary<long, IReadOnlyList<V9ControlledDevOperationalCandidateSource.GoldCandidate>> candidates,
+        IReadOnlyDictionary<long, Guid> established,
+        IReadOnlySet<long> silverNeighbors,
+        IReadOnlySet<long> noEligiblePass,
+        IReadOnlySet<long> cpfReviews)
+    {
+        if (cpfReviews.Count == 0)
+            return Translate(groups, decisions, candidates, established, silverNeighbors, noEligiblePass);
+
+        var groupedSizes = groups.Values.CountBy(id => id).ToDictionary();
+        foreach (var id in cpfReviews)
+        {
+            if (!established.TryGetValue(id, out var prior) || prior == Guid.Empty
+                || !groups.TryGetValue(id, out var group) || groupedSizes[group] != 1 || silverNeighbors.Contains(id))
+                throw new InvalidDataException("RUNNER_V9_CPF_REVIEW_ORIGIN_MISMATCH");
+        }
+        var retained = established.Where(entry => !cpfReviews.Contains(entry.Key)).ToDictionary();
+        return Translate(groups, decisions, candidates, retained, silverNeighbors, noEligiblePass);
+    }
+
     public static IReadOnlyDictionary<long, ProbabilisticLinkageDecision> Translate(
         IReadOnlyDictionary<long, Guid> groupByObservation,
         IReadOnlyDictionary<long, ProbabilisticLinkageDecision> individualFs,

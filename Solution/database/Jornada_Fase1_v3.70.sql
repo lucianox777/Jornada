@@ -95,4 +95,5 @@
 :r database/migrations/20261204_V9_Gold_Nome_Publicacao_Por_UUID.sql
 :r database/migrations/20261206_Vinculo_Vigente_Por_Observacao.sql
 :r database/migrations/20261206_Vinculo_Vigente_Recalculo_Dirigido.sql
+:r database/migrations/20261206_Cpf_Vigente_Na_Origem.sql
 :r database/migrations/20260910_Schema_Consolidation_370.sql

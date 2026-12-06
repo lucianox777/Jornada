@@ -1786,6 +1786,286 @@ public sealed class ProcessorRepositoryTests
     }
 
     [Test]
+    public async Task Current_source_cpf_moves_prior_versions_and_facts_and_rejects_an_older_correction()
+    {
+        var cs = RequireIntegrationConnection();
+        await PrepareDatabaseAsync(cs);
+        var repo = CreateRepository(cs);
+        var key = "CPF-D-" + Guid.NewGuid().ToString("N");
+        var start = new DateTimeOffset(2026, 1, 1, 10, 0, 0, TimeSpan.Zero);
+        const string firstCpf = "11144477735";
+        const string secondCpf = "52998224725";
+        Guid? template = null;
+        await using var db = new SqlConnection(cs);
+        await db.OpenAsync();
+
+        // Reconfirm A with a newer stamp, retransmit it in another delivery, then admit B at the same stamp.
+        // The durable admission breaks that last tie; the number of Silver versions is unchanged.
+        var waves = new[] {
+            (Day: 1, Content: 'a', Cpf: firstCpf, Expected: firstCpf),
+            (Day: 3, Content: 'b', Cpf: secondCpf, Expected: secondCpf),
+            (Day: 2, Content: 'c', Cpf: firstCpf, Expected: secondCpf),
+            (Day: 4, Content: 'a', Cpf: firstCpf, Expected: firstCpf),
+            (Day: 4, Content: 'a', Cpf: firstCpf, Expected: firstCpf),
+            (Day: 4, Content: 'b', Cpf: secondCpf, Expected: secondCpf)
+        };
+        for (var i = 0; i < waves.Length; i++)
+        {
+            var (day, content, cpf, expected) = waves[i];
+            var admitted = start.AddDays(10 + i);
+            var id = await CreatePendingFactualBatchCloneAsync(cs, key, admitted,
+                isolatedSystem: template is null, templateDelivery: template);
+            template ??= id;
+            var batch = await repo.ReserveNextAsync(key, TimeSpan.FromMinutes(2), id, default)
+                ?? throw new InvalidOperationException("CPF_ORIGEM_LOTE_INDISPONIVEL");
+            var person = new ParsedPerson(start.AddDays(day), key, key, new string(content, 64), null, cpf,
+                null, "Pessoa " + content, new DateOnly(1980, 1, 1), "Mae Sintetica " + content, [], []);
+            var fact = new ParsedFact(key, key + i, RegistroOperacao.INCLUSAO, new string((char)('0' + i), 64),
+                DateOnly.FromDateTime(admitted.UtcDateTime), null, null, null, null, null, "VIGENTE", null, null, 15m, null, null);
+            var manifest = new IngestionPackageManifest(2, batch.PessoaSchemaVersao, batch.CodigoSistemaOrigem,
+                batch.Natureza, batch.CodigoTipo, batch.TipoVersao, admitted);
+            await repo.PersistValidatedAsync(batch, new ParsedPackage(manifest, [person], [fact]), default);
+
+            using var query = db.CreateCommand();
+            query.CommandText = """
+                DECLARE @destino uniqueidentifier = (SELECT pessoa_uuid FROM identidade.cpf_ancora WHERE cpf=@cpf);
+                DECLARE @origem bigint = (SELECT pessoa_origem_id FROM silver.pessoa_observacao WHERE lote_id=@lot
+                    UNION SELECT pessoa_origem_id FROM silver.pessoa_confirmacao_cadastral WHERE lote_id=@lot);
+                SELECT (SELECT COUNT(*) FROM silver.pessoa_observacao WHERE pessoa_origem_id=@origem),
+                       (SELECT COUNT(*) FROM silver.pessoa_observacao po JOIN identidade.v_vinculo_corrente v
+                          ON v.pessoa_observacao_id=po.pessoa_observacao_id WHERE po.pessoa_origem_id=@origem AND v.pessoa_uuid=@destino),
+                       (SELECT COUNT(*) FROM silver.registro_observacao ro JOIN silver.pessoa_observacao po
+                          ON po.pessoa_observacao_id=ro.pessoa_observacao_id
+                          JOIN gold.beneficio_concedido b ON b.registro_observacao_id=ro.registro_observacao_id
+                          JOIN serving.registro_integrado s ON s.registro_observacao_id=ro.registro_observacao_id
+                         WHERE po.pessoa_origem_id=@origem AND b.pessoa_uuid=@destino AND s.pessoa_uuid=@destino),
+                       (SELECT COUNT(DISTINCT pessoa_uuid) FROM identidade.cpf_ancora WHERE cpf IN (@a,@b)),
+                       (SELECT COUNT(*) FROM identidade.reancoragem_cpf_origem c
+                          JOIN identidade.pessoa_origem_progressiva_evento e ON e.evento_id=c.evento_id
+                         WHERE e.pessoa_origem_id=@origem AND c.uuid_anterior<>c.uuid_destino),
+                       (SELECT COUNT(*) FROM identidade.fn_observacoes_resolvidas_por_uuid(@destino) v
+                          JOIN silver.pessoa_observacao po ON po.pessoa_observacao_id=v.pessoa_observacao_id
+                         WHERE po.pessoa_origem_id=@origem),
+                       (SELECT COUNT(*) FROM identidade.fn_observacoes_resolvidas_por_uuid(
+                           (SELECT pessoa_uuid FROM identidade.cpf_ancora WHERE cpf=IIF(@cpf=@a,@b,@a))) v
+                           JOIN silver.pessoa_observacao po ON po.pessoa_observacao_id=v.pessoa_observacao_id
+                          WHERE po.pessoa_origem_id=@origem);
+                """;
+            query.Parameters.AddWithValue("@cpf", expected);
+            query.Parameters.AddWithValue("@lot", batch.LoteId);
+            query.Parameters.AddWithValue("@a", firstCpf);
+            query.Parameters.AddWithValue("@b", secondCpf);
+            await using var reader = await query.ExecuteReaderAsync();
+            Assert.That(await reader.ReadAsync(), Is.True);
+            var versions = Math.Min(i + 1, 3);
+            Assert.That(reader.GetInt32(0), Is.EqualTo(versions));
+            Assert.That(reader.GetInt32(1), Is.EqualTo(versions), $"Source membership after delivery {i + 1}");
+            Assert.That(reader.GetInt32(2), Is.EqualTo(i + 1), "Each movement follows the current source");
+            Assert.That(reader.GetInt32(4), Is.EqualTo(new[] {0, 1, 1, 2, 2, 3}[i]), "Audit records each move once");
+            Assert.That(reader.GetInt32(5), Is.EqualTo(versions), "All versions contribute to the new Gold");
+            Assert.That(reader.GetInt32(6), Is.Zero, "Withdrawn evidence must leave the old Gold");
+            if (i >= 1) Assert.That(reader.GetInt32(3), Is.EqualTo(2), "CPF anchors retain distinct UUIDs");
+        }
+        // Fail after the attempted move and before the lot can commit.
+        var after = start.AddDays(20);
+        var brokenId = await CreatePendingFactualBatchCloneAsync(cs, key, after, templateDelivery: template);
+        var broken = await repo.ReserveNextAsync(key, TimeSpan.FromMinutes(2), brokenId, default)
+            ?? throw new InvalidOperationException("CPF_ORIGEM_LOTE_INDISPONIVEL");
+        var correction = new ParsedPerson(after, key, key, new string('d', 64), null, firstCpf, null,
+            "Correcao", new DateOnly(1981, 1, 1), "Mae", [], []);
+        var invalidFact = new ParsedFact(key + "-AUSENTE", key + "-F", RegistroOperacao.INCLUSAO, new string('9', 64),
+            DateOnly.FromDateTime(after.UtcDateTime), null, null, null, null, null, "VIGENTE", null, null, 15m, null, null);
+        var brokenManifest = new IngestionPackageManifest(2, broken.PessoaSchemaVersao, broken.CodigoSistemaOrigem,
+            broken.Natureza, broken.CodigoTipo, broken.TipoVersao, after);
+        var failure = Assert.ThrowsAsync<InvalidDataException>((Func<Task>)(() =>
+            repo.PersistValidatedAsync(broken, new ParsedPackage(brokenManifest, [correction], [invalidFact]), default)));
+        Assert.That(failure!.Message, Does.Contain("Pessoa da entrega não encontrada"));
+        using (var rollback = db.CreateCommand())
+        {
+            rollback.CommandText = """
+                SELECT (SELECT COUNT(*) FROM identidade.reancoragem_cpf_origem WHERE lote_id=@lote),
+                       (SELECT COUNT(*) FROM silver.pessoa_confirmacao_cadastral WHERE lote_id=@lote),
+                       (SELECT COUNT(*) FROM serving.registro_integrado f JOIN silver.registro_observacao r
+                           ON r.registro_observacao_id=f.registro_observacao_id JOIN silver.pessoa_observacao p
+                           ON p.pessoa_observacao_id=r.pessoa_observacao_id JOIN identidade.cpf_ancora a
+                           ON a.pessoa_uuid=f.pessoa_uuid WHERE p.id_pessoa_entrega=@code AND a.cpf=@cpf);
+                """;
+            rollback.Parameters.AddWithValue("@lote", broken.LoteId);
+            rollback.Parameters.AddWithValue("@code", key);
+            rollback.Parameters.AddWithValue("@cpf", secondCpf);
+            await using var rolled = await rollback.ExecuteReaderAsync();
+            Assert.That(await rolled.ReadAsync(), Is.True);
+            Assert.That(rolled.GetInt32(0), Is.Zero);
+            Assert.That(rolled.GetInt32(1), Is.Zero);
+            Assert.That(rolled.GetInt32(2), Is.EqualTo(waves.Length));
+        }
+        var migrations = Path.Combine(AppContext.BaseDirectory, "database", "migrations");
+        foreach (var file in new[] { "20261206_Vinculo_Vigente_Por_Observacao.sql",
+            "20261206_Vinculo_Vigente_Recalculo_Dirigido.sql", "20261206_Cpf_Vigente_Na_Origem.sql" })
+            await SqlBatchRunner.ExecuteFileAsync(db, Path.Combine(migrations, file));
+        using var verifyUpgrade = db.CreateCommand();
+        verifyUpgrade.CommandText = "EXEC identidade.sp_conferir_vinculo_vigente;";
+        await verifyUpgrade.ExecuteNonQueryAsync();
+    }
+
+    [Test]
+    public async Task Cpf_already_anchored_in_another_manager_moves_only_the_corrected_origin()
+    {
+        var cs = RequireIntegrationConnection();
+        await PrepareDatabaseAsync(cs);
+        var repo = CreateRepository(cs);
+        var key = "CPF-BASE-" + Guid.NewGuid().ToString("N");
+        var start = new DateTimeOffset(2026, 2, 1, 0, 0, 0, TimeSpan.Zero);
+        const string existingCpf = "11144477735";
+        const string replacedCpf = "52998224725";
+        const string outsideCpf = "12345678909";
+        var managers = new HashSet<long>();
+
+        async Task<Guid> Admit(string nature, string code, string cpf, int day, Guid? previous = null)
+        {
+            var date = start.AddDays(day);
+            var id = await CreatePendingFactualBatchCloneAsync(cs, key, date,
+                isolatedSystem: previous is null, templateDelivery: previous, nature: nature);
+            var batch = await repo.ReserveNextAsync(key, TimeSpan.FromMinutes(2), id, default)
+                ?? throw new InvalidOperationException("CPF_ORIGEM_LOTE_INDISPONIVEL");
+            managers.Add(batch.GestorId);
+            var person = new ParsedPerson(date, code, code, new string((char)('a' + day), 64),
+                null, cpf, null, "Pessoa " + day, new DateOnly(1970 + day, 5, 3), "Mae " + day, [], []);
+            var manifest = new IngestionPackageManifest(2, batch.PessoaSchemaVersao, batch.CodigoSistemaOrigem,
+                batch.Natureza, batch.CodigoTipo, batch.TipoVersao, date);
+            await repo.PersistValidatedAsync(batch, new ParsedPackage(manifest, [person], []), default);
+            return id;
+        }
+
+        await using var db = new SqlConnection(cs);
+        await db.OpenAsync();
+
+        // Set up already-published references under the three people before any CPF correction.
+        // The individual FS decisions and margins are exercised separately with the frozen model.
+        async Task<long> EstablishPreviousReference(string cpf)
+        {
+            var source = await LinkageProgressivePublicationSqlServerTests.ProcessProvisionalSourceAsync(db, cs);
+            await using var tx = (SqlTransaction)await db.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+            using var previous = db.CreateCommand();
+            previous.Transaction = tx;
+            previous.CommandText = """
+                DECLARE @uuid uniqueidentifier=(SELECT pessoa_uuid FROM identidade.cpf_ancora WHERE cpf=@cpf);
+                DECLARE @version bigint;
+                EXEC identidade.sp_publicar_referencia_progressiva_deterministica
+                    @origin,@uuid,N'ESTADO_INICIAL_TESTE',N'FIXTURE_ANTES_DA_REANCORAGEM',@version OUTPUT;
+                """;
+            previous.Parameters.AddWithValue("@cpf", cpf);
+            previous.Parameters.AddWithValue("@origin", source.SourceId);
+            await previous.ExecuteNonQueryAsync();
+            await tx.CommitAsync();
+            return source.SourceId;
+        }
+
+        await Admit("SERVICO", key, existingCpf, 0);
+        var local = await Admit("BENEFICIO", key, replacedCpf, 1);
+        await Admit("BENEFICIO", key + "-FORA", outsideCpf, 2, local);
+        var loser = await EstablishPreviousReference(replacedCpf);
+        var recipient = await EstablishPreviousReference(existingCpf);
+        var outside = await EstablishPreviousReference(outsideCpf);
+        var correction = await Admit("BENEFICIO", key, existingCpf, 3, local);
+        Assert.That(managers, Has.Count.EqualTo(2));
+
+        using var captured = db.CreateCommand();
+        captured.CommandText = """
+            SELECT pessoa_origem_id FROM identidade.reavaliacao_origem_apos_cpf
+            WHERE entrega_id=@delivery AND pessoa_origem_id IN(@loser,@recipient,@outside);
+            """;
+        captured.Parameters.AddWithValue("@delivery", correction);
+        captured.Parameters.AddWithValue("@loser", loser);
+        captured.Parameters.AddWithValue("@recipient", recipient);
+        captured.Parameters.AddWithValue("@outside", outside);
+        var eligible = new List<long>();
+        await using (var affected = await captured.ExecuteReaderAsync())
+            while (await affected.ReadAsync()) eligible.Add(affected.GetInt64(0));
+        Assert.That(eligible, Is.EquivalentTo(new[] { loser, recipient }));
+
+        // Exercise the SQL publisher with two frozen decisions. This fixture checks
+        // the persistence contract independently of the model and its scientific regressions.
+        await using (var tx = (SqlTransaction)await db.BeginTransactionAsync(System.Data.IsolationLevel.Serializable))
+        using (var publication = db.CreateCommand())
+        {
+            publication.Transaction = tx;
+            publication.CommandText = """
+                DECLARE @run uniqueidentifier=NEWID(),@n bigint,@model uniqueidentifier;
+                SELECT @model=modelo_id FROM identidade.modelo_linkage WHERE versao=9;
+                IF @model IS NULL BEGIN
+                    SET @model=NEWID();
+                    INSERT identidade.modelo_linkage(modelo_id,versao,status,algoritmo_versao,normalizacao_versao,
+                        deduplicacao_metodo,base_referencia,gerado_em)
+                    VALUES(@model,9,'RASCUNHO','TESTE_PUBLICACAO','FIXTURE','FIXTURE','FIXTURE',SYSDATETIMEOFFSET());
+                END;
+                DECLARE @target uniqueidentifier=(SELECT pessoa_uuid FROM identidade.cpf_ancora WHERE cpf=@targetCpf);
+                DECLARE @old uniqueidentifier=(SELECT pessoa_uuid FROM identidade.cpf_ancora WHERE cpf=@oldCpf);
+                INSERT identidade.linkage_run(linkage_run_id,modelo_id,modelo_versao,tipo_run,status,iniciado_em,correlation_id,solicitado_por)
+                    VALUES(@run,@model,9,'INCREMENTAL','PREPARANDO',SYSDATETIMEOFFSET(),@delivery,'V9_DEV_QUEUE');
+                EXEC identidade.sp_capturar_reavaliacao_cpf @run,@delivery,@n OUTPUT;
+                EXEC identidade.sp_capturar_vigencia_cadastral_linkage @run;
+                UPDATE identidade.linkage_run SET status='EXECUTANDO' WHERE linkage_run_id=@run;
+                INSERT identidade.linkage_resultado(linkage_run_id,modelo_id,modelo_versao,pessoa_observacao_id,
+                    pessoa_uuid_resolvido,melhor_candidato_uuid,score_melhor,segundo_candidato_uuid,score_segundo,margem,
+                    status,motivo,calculado_em)
+                SELECT @run,@model,9,t.observacao_vigente,IIF(t.pessoa_origem_id=@loser,@target,NULL),
+                    IIF(t.pessoa_origem_id=@loser,@target,@old),0.98,IIF(t.pessoa_origem_id=@loser,@old,@target),
+                    IIF(t.pessoa_origem_id=@loser,0.12,0.92),IIF(t.pessoa_origem_id=@loser,0.86,0.06),
+                    IIF(t.pessoa_origem_id=@loser,'RESOLVIDO','CONFLITO'),
+                    IIF(t.pessoa_origem_id=@loser,'TESTE_ASSOCIACAO','MARGEM_INSUFICIENTE'),SYSDATETIMEOFFSET()
+                FROM identidade.reavaliacao_cpf_run t WHERE t.linkage_run_id=@run;
+                EXEC identidade.sp_publicar_reavaliacao_cpf @run,@model,0.95,0.5;
+                EXEC identidade.sp_publicar_reavaliacao_cpf @run,@model,0.95,0.5;
+                SELECT (SELECT COUNT(*) FROM identidade.reavaliacao_cpf_run WHERE linkage_run_id=@run),
+                    (SELECT COUNT(*) FROM identidade.pessoa_origem_progressiva_evento
+                     WHERE linkage_run_id=@run AND politica_versao='REAVALIACAO_APOS_CPF_D' AND pessoa_origem_id=@loser),
+                    (SELECT COUNT(*) FROM identidade.pessoa_origem_progressiva WHERE pessoa_origem_id IN(@loser,@recipient)
+                     AND canonical_uuid=@target),
+                    (SELECT COUNT(*) FROM identidade.pessoa_origem_progressiva p JOIN identidade.cpf_ancora a
+                     ON a.pessoa_uuid=p.canonical_uuid WHERE p.pessoa_origem_id=@outside AND a.cpf=@outsideCpf);
+                """;
+            publication.Parameters.AddWithValue("@delivery", correction);
+            publication.Parameters.AddWithValue("@loser", loser);
+            publication.Parameters.AddWithValue("@recipient", recipient);
+            publication.Parameters.AddWithValue("@outside", outside);
+            publication.Parameters.AddWithValue("@targetCpf", existingCpf);
+            publication.Parameters.AddWithValue("@oldCpf", replacedCpf);
+            publication.Parameters.AddWithValue("@outsideCpf", outsideCpf);
+            await using (var checks = await publication.ExecuteReaderAsync())
+            {
+                Assert.That(await checks.ReadAsync(), Is.True);
+                Assert.That(checks.GetInt32(0), Is.EqualTo(2), "Only affected representatives enter the run");
+                Assert.That(checks.GetInt32(1), Is.EqualTo(1), "Publish the strong decision exactly once");
+                Assert.That(checks.GetInt32(2), Is.EqualTo(2), "The other reference survives insufficient margin");
+                Assert.That(checks.GetInt32(3), Is.EqualTo(1), "The outside person keeps its source");
+            }
+            await tx.RollbackAsync();
+        }
+
+        using var query = db.CreateCommand();
+        query.CommandText = """
+            SELECT po.id_pessoa_entrega,v.pessoa_uuid,a.pessoa_uuid
+            FROM silver.pessoa_observacao po
+            JOIN identidade.v_vinculo_corrente v ON v.pessoa_observacao_id=po.pessoa_observacao_id
+            JOIN identidade.cpf_ancora a ON a.cpf=CASE WHEN po.id_pessoa_entrega=@code THEN @cpf ELSE @outside END
+            WHERE po.id_pessoa_entrega IN(@code,@outsideCode) ORDER BY po.pessoa_observacao_id;
+            """;
+        query.Parameters.AddWithValue("@code", key);
+        query.Parameters.AddWithValue("@outsideCode", key + "-FORA");
+        query.Parameters.AddWithValue("@cpf", existingCpf);
+        query.Parameters.AddWithValue("@outside", outsideCpf);
+        await using var rows = await query.ExecuteReaderAsync();
+        int observed = 0;
+        while (await rows.ReadAsync())
+        {
+            Assert.That(rows.GetGuid(1), Is.EqualTo(rows.GetGuid(2)), rows.GetString(0));
+            observed++;
+        }
+        Assert.That(observed, Is.EqualTo(4));
+    }
+
+    [Test]
     public async Task Snapshot_uses_A7_outside_the_run_and_rejects_inconsistent_receipts()
     {
         var cs = RequireIntegrationConnection();
@@ -1953,6 +2233,7 @@ public sealed class ProcessorRepositoryTests
         await SqlBatchRunner.ExecuteFileAsync(conn, Path.Combine(db, "migrations", "20261203_V9_Incremental_Corte_SQL.sql"));
         await SqlBatchRunner.ExecuteFileAsync(conn, Path.Combine(db, "migrations", "20261206_Vinculo_Vigente_Por_Observacao.sql"));
         await SqlBatchRunner.ExecuteFileAsync(conn, Path.Combine(db, "migrations", "20261206_Vinculo_Vigente_Recalculo_Dirigido.sql"));
+        await SqlBatchRunner.ExecuteFileAsync(conn, Path.Combine(db, "migrations", "20261206_Cpf_Vigente_Na_Origem.sql"));
         forjada.Value = true;
         cmd.CommandText = prepareRun + "\nEXEC identidade.sp_publicar_resolucao_progressiva_linkage_lote @run;";
         var malformed = Assert.ThrowsAsync<SqlException>((Func<Task>)(async () => await cmd.ExecuteNonQueryAsync()));
@@ -2027,7 +2308,7 @@ public sealed class ProcessorRepositoryTests
         await cmd.ExecuteNonQueryAsync();
     }
 
-    internal static async Task<Guid> CreatePendingFactualBatchCloneAsync(string connectionString, string idempotencyKey, DateTimeOffset? referenceDate = null, bool isolatedSystem = false, Guid? templateDelivery = null)
+    internal static async Task<Guid> CreatePendingFactualBatchCloneAsync(string connectionString, string idempotencyKey, DateTimeOffset? referenceDate = null, bool isolatedSystem = false, Guid? templateDelivery = null, string nature = "BENEFICIO")
     {
         await using var connection = new SqlConnection(connectionString);
         await connection.OpenAsync();
@@ -2036,7 +2317,7 @@ public sealed class ProcessorRepositoryTests
             DECLARE @template UNIQUEIDENTIFIER=(
                 SELECT TOP(1) e.entrega_id
                 FROM ingestao.entrega e
-                WHERE e.natureza='BENEFICIO' AND (@templateDelivery IS NULL OR e.entrega_id=@templateDelivery)
+                WHERE e.natureza=@nature AND (@templateDelivery IS NULL OR e.entrega_id=@templateDelivery)
                 ORDER BY e.recebido_em,e.entrega_id);
             IF @template IS NULL THROW 51298,'Fixture sem Entrega factual BENEFICIO.',1;
 
@@ -2078,6 +2359,7 @@ public sealed class ProcessorRepositoryTests
             VALUES(NEWID(),@entrega,1,1,0,0,'PENDENTE');
             SELECT @entrega;
             """;
+        command.Parameters.Add("@nature", System.Data.SqlDbType.VarChar, 20).Value = nature;
         command.Parameters.Add("@templateDelivery", System.Data.SqlDbType.UniqueIdentifier).Value = (object?)templateDelivery ?? DBNull.Value;
         command.Parameters.AddWithValue("@isolated", isolatedSystem);
         command.Parameters.Add("@reference_date", System.Data.SqlDbType.DateTimeOffset).Value = (object?)referenceDate ?? DBNull.Value;

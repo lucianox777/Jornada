@@ -36,6 +36,31 @@ public sealed class V9ControlledDevGroupGoldR1Tests
             noEligiblePass ?? new HashSet<long>());
 
     [Test]
+    public void Directed_cpf_review_retains_individual_score_margin_and_outside_references()
+    {
+        var groups = new Dictionary<long, Guid> { [1] = Group, [2] = Group2 };
+        var raw = new Dictionary<long, ProbabilisticLinkageDecision> { [1] = Resolved(Y), [2] = Resolved(Y) };
+        var candidates = new Dictionary<long, IReadOnlyList<V9ControlledDevOperationalCandidateSource.GoldCandidate>>
+            { [1] = [Candidate(X), Candidate(Y)], [2] = [Candidate(Y)] };
+        var prior = new Dictionary<long, Guid> { [1] = X, [2] = X };
+        IReadOnlyDictionary<long, ProbabilisticLinkageDecision> Review() =>
+            V9ControlledDevGroupGoldR1.TranslateWithCpfReviews(groups, raw, candidates, prior,
+                new HashSet<long>(), new HashSet<long>(), new HashSet<long> { 1 });
+
+        var output = Review();
+        Assert.That(output[1], Is.EqualTo(raw[1]));
+        Assert.That(output[2].Status, Is.EqualTo(ResolutionStatus.CONFLITO));
+        raw[1] = raw[1] with { Status = ResolutionStatus.CONFLITO, PessoaUuidResolvido = null,
+            SegundoCandidatoUuid = X, Margem = .2m, Motivo = "MARGEM_INSUFICIENTE" };
+        Assert.That(Review()[1], Is.EqualTo(raw[1]));
+        groups[1] = Group2;
+        Assert.Throws<InvalidDataException>((Action)(() => Review()));
+        groups[1] = Group;
+        prior.Remove(1);
+        Assert.Throws<InvalidDataException>((Action)(() => Review()));
+    }
+
+    [Test]
     public void Singleton_with_independent_frozen_FS_approval_keeps_real_Gold_destination()
     {
         var output = Run(

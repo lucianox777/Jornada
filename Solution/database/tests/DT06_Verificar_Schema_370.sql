@@ -2,7 +2,7 @@
 SET NOCOUNT ON;
 IF OBJECT_ID(N'jornada.schema_migration',N'U') IS NULL
     THROW 51366, 'DT06: ledger ausente.', 1;
-IF (SELECT COUNT(*) FROM jornada.schema_migration) <> 91
+IF (SELECT COUNT(*) FROM jornada.schema_migration) <> 92
     THROW 51367, 'DT06: conjunto de migrations incompleto ou inesperado.', 1;
 IF (SELECT COUNT(*) FROM jornada.schema_migration WHERE migration_name IN (
         N'migrations/20261129_DT10_Vigencia_Cadastral.sql',
@@ -99,6 +99,20 @@ IF OBJECT_ID(N'identidade.sp_conferir_vinculo_vigente',N'P') IS NULL
         (N'identidade.tr_vigente_linkage_run')) exigida(nome)
        WHERE NOT EXISTS(SELECT 1 FROM sys.triggers WHERE object_id=OBJECT_ID(exigida.nome,N'TR') AND is_disabled=0))
     THROW 51379,'DT06: manutencao do vinculo vigente incompleta.',1;
+
+IF NOT EXISTS (SELECT 1 FROM jornada.schema_migration WHERE migration_name=N'migrations/20261206_Cpf_Vigente_Na_Origem.sql')
+   OR OBJECT_ID(N'identidade.reancoragem_cpf_origem',N'U') IS NULL
+   OR OBJECT_ID(N'identidade.reavaliacao_origem_apos_cpf',N'U') IS NULL
+   OR OBJECT_ID(N'identidade.reavaliacao_cpf_run',N'U') IS NULL
+   OR OBJECT_ID(N'identidade.sp_aplicar_cpf_vigente_origem',N'P') IS NULL
+   OR OBJECT_ID(N'identidade.sp_capturar_reavaliacao_cpf',N'P') IS NULL
+   OR OBJECT_ID(N'identidade.sp_publicar_reavaliacao_cpf',N'P') IS NULL
+   OR OBJECT_ID(N'identidade.sp_incluir_referencias_anteriores_cpf',N'P') IS NULL
+   OR OBJECT_ID(N'identidade.sp_verificar_reancoragem_cpf',N'P') IS NULL
+   OR EXISTS(SELECT 1 FROM (VALUES(N'identidade.tr_reancoragem_cpf_origem_imutavel'),
+        (N'identidade.tr_reavaliacao_origem_apos_cpf_imutavel'),(N'identidade.tr_reavaliacao_cpf_run_imutavel')) exigida(nome)
+        WHERE NOT EXISTS(SELECT 1 FROM sys.triggers WHERE object_id=OBJECT_ID(exigida.nome,N'TR') AND is_disabled=0))
+    THROW 51379,'DT06: reancoragem ou reavaliacao por CPF incompleta.',1;
 
 -- Existence alone is insufficient: a disabled append-only trigger would leave
 -- the DT-15 attestation mutable while a schema-only preflight still passed.

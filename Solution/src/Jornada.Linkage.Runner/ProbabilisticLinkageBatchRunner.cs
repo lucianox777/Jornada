@@ -343,7 +343,8 @@ public sealed class ProbabilisticLinkageBatchRunner(
         try
         {
             if (controlledDev) DevPhaseObserver?.Invoke("full-freeze-universe");
-            var universe = await CreateRunAndMaterializeUniverseAsync(runId, model, request, started, workCt);
+            var universe = await CreateRunAndMaterializeUniverseAsync(runId, model, request, started,
+                maintenance is not null && request.Publish && request.Mode == LinkageRunType.INCREMENTAL, workCt);
             eligible = universe.Eligible;
             // DT-05: pin the entire visible candidate corpus, not only selected run items.
             // This is opt-in until the immutable NAS manifest and replay verification are gated.
@@ -431,7 +432,7 @@ public sealed class ProbabilisticLinkageBatchRunner(
             var finished = DateTimeOffset.UtcNow;
             if (controlledDev) DevPhaseObserver?.Invoke("full-publication");
             var status = request.Publish
-                ? await PublishAsync(runId, eligible, evaluated, finished, workCt, maintenance,
+                ? await PublishAsync(runId, eligible, evaluated, finished, model, workCt, maintenance,
                     controlledDev && request.Mode == LinkageRunType.INCREMENTAL ? request.CorrelationId : null)
                 : await CompleteWithoutPublicationAsync(runId, eligible, evaluated, finished, workCt);
 
@@ -514,6 +515,7 @@ public sealed class ProbabilisticLinkageBatchRunner(
         ProbabilisticLinkageModelRef model,
         ProbabilisticLinkageRunRequest request,
         DateTimeOffset started,
+        bool reevaluateAffectedCpfSources,
         CancellationToken ct)
     {
         await using var connection = await operationalSql.OpenAsync(ct);
@@ -567,6 +569,10 @@ public sealed class ProbabilisticLinkageBatchRunner(
                     ORDER BY po.pessoa_observacao_id
                 ) x;
 
+                DECLARE @reavaliadas_resolvidas bigint=0;
+                IF @reavaliar_cpf=1
+                    EXEC identidade.sp_capturar_reavaliacao_cpf @run_id,@correlation_id,@reavaliadas_resolvidas OUTPUT;
+
                 DECLARE @elegiveis BIGINT = (SELECT COUNT_BIG(*) FROM identidade.linkage_run_item WHERE linkage_run_id=@run_id);
                 DECLARE @reavaliados BIGINT=0;
                 DECLARE @fresh_pendentes BIGINT=0;
@@ -579,7 +585,7 @@ public sealed class ProbabilisticLinkageBatchRunner(
                       ON vc.pessoa_observacao_id=li.pessoa_observacao_id
                     WHERE li.linkage_run_id=@run_id
                       AND vc.status IN(N'NAO_RESOLVIDO',N'CONFLITO');
-
+                    SET @reavaliados+=@reavaliadas_resolvidas;
                     SET @fresh_pendentes=@elegiveis-@reavaliados;
                 END;
 
@@ -617,6 +623,7 @@ public sealed class ProbabilisticLinkageBatchRunner(
             command.Parameters.Add("@gestor_codigo", SqlDbType.NVarChar, 30).Value = (object?)request.GestorCodigo ?? DBNull.Value;
             command.Parameters.Add("@mode", SqlDbType.NVarChar, 30).Value = request.Mode.ToString();
             command.Parameters.Add("@capturar_vigencia", SqlDbType.Bit).Value = request.Publish;
+            command.Parameters.Add("@reavaliar_cpf", SqlDbType.Bit).Value = reevaluateAffectedCpfSources;
 
             await using var reader = await command.ExecuteReaderAsync(ct);
             if (!await reader.ReadAsync(ct))
@@ -1074,7 +1081,7 @@ public sealed class ProbabilisticLinkageBatchRunner(
     }
 
     private async Task<LinkageRunStatus> PublishAsync(
-        Guid runId, long eligible, long evaluated, DateTimeOffset finished, CancellationToken ct,
+        Guid runId, long eligible, long evaluated, DateTimeOffset finished, ProbabilisticLinkageModelRef model, CancellationToken ct,
         V9ControlledDevBlockingMaintenance? maintenance = null, Guid? queuedDelivery = null)
     {
         await using var connection = await operationalSql.OpenAsync(ct);
@@ -1116,6 +1123,8 @@ public sealed class ProbabilisticLinkageBatchRunner(
 
                 {PublicationIntegrityGuardSql()}
 
+                IF @reavaliar_cpf=1 EXEC identidade.sp_publicar_reavaliacao_cpf @run_id,@modelo_cpf,@limiar_cpf,@margem_cpf;
+
                 {ProgressivePublicationSql()}
 
                 {ProbabilisticConflictReviewQueueSql()}
@@ -1137,6 +1146,10 @@ public sealed class ProbabilisticLinkageBatchRunner(
                 CommandTimeout = commandTimeoutSeconds
             };
             prepare.Parameters.Add("@run_id", SqlDbType.UniqueIdentifier).Value = runId;
+            prepare.Parameters.Add("@modelo_cpf", SqlDbType.UniqueIdentifier).Value = model.ModelId;
+            prepare.Parameters.AddWithValue("@limiar_cpf", model.Threshold);
+            prepare.Parameters.AddWithValue("@margem_cpf", model.ConflictMargin);
+            prepare.Parameters.Add("@reavaliar_cpf", SqlDbType.Bit).Value = maintenance is not null && queuedDelivery.HasValue;
             prepare.Parameters.Add("@avaliados", SqlDbType.BigInt).Value = evaluated;
             prepare.Parameters.Add("@elegiveis", SqlDbType.BigInt).Value = eligible;
             prepare.Parameters.Add("@fim", SqlDbType.DateTimeOffset).Value = finished;
@@ -1158,7 +1171,6 @@ public sealed class ProbabilisticLinkageBatchRunner(
             if (maintenance is not null) DevPhaseObserver?.Invoke("publish-recompose-gold");
             publicationStage = "recompose-gold";
             await recompose.ExecuteNonQueryAsync(ct);
-
             logger.LogInformation(
                 "Publicação linkage {RunId}: fase 3/4 - sincronizando fatos/Serving em lote.",
                 runId);
@@ -1186,6 +1198,20 @@ public sealed class ProbabilisticLinkageBatchRunner(
                       AND pessoa_uuid_publicado IS NOT NULL
                     ORDER BY pessoa_uuid_publicado;
                     """;
+                if (maintenance is not null && queuedDelivery.HasValue)
+                {
+                    projected.CommandText = """
+                        SELECT pessoa_uuid_publicado FROM identidade.linkage_resultado
+                        WHERE linkage_run_id=@run_id AND resultado_publicacao='NOVA_IDENTIDADE' AND pessoa_uuid_publicado IS NOT NULL
+                        UNION
+                        SELECT u.uuid FROM identidade.reavaliacao_cpf_run t
+                        JOIN identidade.reavaliacao_origem_apos_cpf a ON a.evento_id=t.evento_id AND a.pessoa_origem_id=t.pessoa_origem_id
+                        JOIN identidade.pessoa_origem_progressiva_evento e ON e.linkage_run_id=t.linkage_run_id
+                            AND e.pessoa_origem_id=t.pessoa_origem_id AND e.politica_versao=N'REAVALIACAO_APOS_CPF_D'
+                        CROSS APPLY (VALUES(a.uuid_antes),(e.canonical_uuid)) u(uuid)
+                        WHERE t.linkage_run_id=@run_id ORDER BY 1;
+                        """;
+                }
                 projected.Parameters.Add("@run_id", SqlDbType.UniqueIdentifier).Value = runId;
                 await using var reader = await projected.ExecuteReaderAsync(ct);
                 while (await reader.ReadAsync(ct))

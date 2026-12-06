@@ -51,6 +51,7 @@ public static class V9ControlledDevOperationalCandidateSource
         IReadOnlyDictionary<long, Guid>? ExistingResolvedGoldLinksByObservation = null)
     {
         /// <summary>Physically authenticated Silver-to-Silver graph for this SNAPSHOT.</summary>
+        internal IReadOnlySet<long> CpfReviewObservations { get; init; } = new HashSet<long>();
         public V9ControlledDevSilverGraph.Receipt? SilverGraph { get; init; }
         public V9OperationalBlockingManifest.Receipt? IsolatedBlockingManifest { get; init; }
         public IReadOnlySet<long>? NoEligibleBlockingPassObservationIds { get; init; }
@@ -398,6 +399,27 @@ public static class V9ControlledDevOperationalCandidateSource
             }
         }
 
+        var cpfReviews = new HashSet<long>();
+        if (useIsolatedProjection)
+        {
+            // Only the frozen representatives of the queued CPF event can reopen their prior link.
+            await using var review = new SqlCommand("""
+                SELECT DISTINCT t.observacao_vigente,a.uuid_antes
+                FROM identidade.reavaliacao_cpf_run t
+                JOIN identidade.reavaliacao_origem_apos_cpf a ON a.evento_id=t.evento_id AND a.pessoa_origem_id=t.pessoa_origem_id
+                WHERE t.linkage_run_id=@run_id;
+                """, connection, snapshot);
+            review.Parameters.Add("@run_id", SqlDbType.UniqueIdentifier).Value = runId;
+            await using var readers = await review.ExecuteReaderAsync(cancellationToken);
+            while (await readers.ReadAsync(cancellationToken))
+            {
+                var id = readers.GetInt64(0);
+                if (!existingResolvedGold.TryGetValue(id, out var established) || established != readers.GetGuid(1)
+                    || !cpfReviews.Add(id))
+                    throw new InvalidDataException("RUNNER_V9_CPF_REVIEW_ORIGIN_MISMATCH");
+            }
+        }
+
         var winner = pinnedWinner.FrozenWinner;
         if (pinnedWinner.ModelId !=
                 V9OperationalSqlModelConverter.ModelIdFromWinnerSha(pinnedWinner.WinnerSha256))
@@ -502,6 +524,7 @@ public static class V9ControlledDevOperationalCandidateSource
             new ReadOnlyDictionary<long, IdentityObservation>(authenticatedSilver),
             new ReadOnlyDictionary<long, Guid>(existingResolvedGold))
         {
+            CpfReviewObservations = cpfReviews,
             SilverGraph = silverGraph,
             IsolatedBlockingManifest = blockingManifest,
             NoEligibleBlockingPassObservationIds = noEligiblePass,

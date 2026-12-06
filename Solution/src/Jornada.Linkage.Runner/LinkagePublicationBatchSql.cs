@@ -10,13 +10,22 @@ internal static class LinkagePublicationBatchSql
     // pre-extension schema remains compatible; a migrated schema must have
     // its versioned procedure. Reversal installs the original procedure.
     internal const string RecomposeAffectedGoldSql = """
+        IF OBJECT_ID(N'identidade.sp_recompor_gold_linkage_lote',N'P') IS NULL
+           AND EXISTS(SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'Jornada.LinkagePublicationScale')
+            THROW 52994,'Publication scale procedure missing.',1;
         IF OBJECT_ID(N'identidade.sp_recompor_gold_linkage_lote',N'P') IS NOT NULL
         BEGIN
-            EXEC identidade.sp_recompor_gold_linkage_lote @run_id=@run_id;
-            RETURN;
+            -- V3 reconstructs individual links and cannot project a substituted CPF.
+            -- Once that history exists, the indexed current-link table below is authoritative.
+            DECLARE @reancorada bit=0;
+            IF OBJECT_ID(N'identidade.sp_verificar_reancoragem_cpf',N'P') IS NOT NULL
+                EXEC identidade.sp_verificar_reancoragem_cpf @reancorada OUTPUT;
+            IF @reancorada=0
+            BEGIN
+                EXEC identidade.sp_recompor_gold_linkage_lote @run_id=@run_id;
+                RETURN;
+            END;
         END;
-        IF EXISTS(SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'Jornada.LinkagePublicationScale')
-            THROW 52994,'Publication scale procedure missing.',1;
         SET NOCOUNT ON;
 
         SELECT u.pessoa_uuid
@@ -39,6 +48,9 @@ internal static class LinkagePublicationBatchSql
 
         CREATE UNIQUE CLUSTERED INDEX IX_gold_progressiva_uuid
             ON #gold_progressiva(pessoa_uuid);
+
+        IF OBJECT_ID(N'identidade.sp_incluir_referencias_anteriores_cpf',N'P') IS NOT NULL
+            EXEC identidade.sp_incluir_referencias_anteriores_cpf @run_id;
 
         SELECT DISTINCT x.pessoa_uuid,x.pessoa_observacao_id
         INTO #gold_obs_ids
