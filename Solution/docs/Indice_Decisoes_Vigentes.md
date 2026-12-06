@@ -731,6 +731,8 @@
 > [Console DEV](Console_DEV_Supervisao_Atual.md).
 > Nenhuma implementação altera uma decisão normativa por si só.
 >
+> **PO, 06/12/2026.** O teto cumulativo de 48h rege medições dedicadas. A CI tem contador próprio. Após as classes A e D, P5 começa com uma trajetória diagnóstica; P6 exige nova autorização. [Precedência, admissão e continuidade](Decisao_GOV_V9_Mandato_Incremental_E2E_20261204.md#retomada-orçamento-por-finalidade-e-escala-diagnóstica-até-100k).
+
 # Índice de decisões vigentes — Jornada
 
 > **Síntese prioritária (12/10/2026):** [parecer da massa sintética canônica de 30 mil pessoas](Parecer_Suficiencia_Bootstrap_30mil_V9_20261012.md) — **sim para iniciar calibração sintética DEV**, **não comprovado para as 81 células V9 ou eficácia populacional**. O contrato versionado da fonte define campos exigidos; Splink externo não é gate, mas TEST congelado e conferência matemática independente permanecem.
