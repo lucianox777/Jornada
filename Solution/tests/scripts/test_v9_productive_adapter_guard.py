@@ -21,6 +21,10 @@ class V9ProductiveAdapterGuardTests(unittest.TestCase):
         self.assertIn("boundary.EnsureProductiveCertified();", section)
         self.assertIn("RUNNER_V9_PRODUCTIVE_ADAPTER_NOT_CERTIFIED", section)
         self.assertIn("RUNNER_V9_REPLAY_NOT_SUPPORTED", section)
+        self.assertLess(section.index("if (request.Mode == LinkageRunType.FULL)"),
+                        section.index("RUNNER_V9_OPERATIONAL_FULL_RETIRED"))
+        self.assertLess(section.index("RUNNER_V9_OPERATIONAL_FULL_RETIRED"),
+                        section.index("boundary.EnsureProductiveCertified();"))
         self.assertIn("RUNNER_V9_SELECTION_VERSION_MISMATCH", section)
         self.assertLess(section.index("boundary.EnsureProductiveCertified();"),
                         section.index("RUNNER_V9_PRODUCTIVE_ADAPTER_NOT_CERTIFIED"))

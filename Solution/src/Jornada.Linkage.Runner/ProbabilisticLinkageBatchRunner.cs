@@ -158,6 +158,8 @@ public sealed class ProbabilisticLinkageBatchRunner(
         if (request.ModelVersion is int version && version != 9)
             throw new InvalidOperationException(
                 "RUNNER_V9_SELECTION_VERSION_MISMATCH: despacho tipado exige modelo V9.");
+        if (request.Mode == LinkageRunType.FULL)
+            throw new InvalidOperationException("RUNNER_V9_OPERATIONAL_FULL_RETIRED");
         boundary.EnsureProductiveCertified();
         throw new InvalidOperationException(
             "RUNNER_V9_PRODUCTIVE_ADAPTER_NOT_CERTIFIED");
