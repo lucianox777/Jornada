@@ -502,3 +502,40 @@ Capturar sob custódia antes da decisão os passes e chaves de blocking, as obse
 O aceite ordinário exige zero incompatíveis e zero diferenças sem explicação. O PO autoriza dispensa explícita, exclusivamente após a prova estendida, com zero incompatíveis, gates estatísticos e funcionais cumpridos e igualdade individual de partições e pares com P1 no corte final de cada ordem. Registrar quantidade, cortes e categorias de todas as diferenças residuais e seguir para P4. O recibo histórico de A conserva seu FAIL. Custódia, limites de custo e gates de integridade permanecem aplicáveis.
 
 **Implementação instrumental proposta.** Durante a pausa síncrona anterior ao agrupamento, já concluída a manutenção do índice, a sonda lê em SNAPSHOT os passes calculados com o vencedor fixado, as chaves físicas, os contribuintes e as revisões das origens. O confronto reconstrói cada interseção de cláusulas e a união dos passes e exige igualdade com os candidatos efetivamente observados. Os dados individuais ficam no diretório privado da tentativa. O progresso público distingue mudanças de candidatos, decisões próprias examinadas e linhas históricas mantidas, novas ou superadas no corte seguinte. A atribuição de uma cascata exige prova do passe alterado e compatibilidade com as evidências concorrentes, margem e vínculo. Os recibos V1 conservam o verificador de cobertura ordinária. Nos recibos V2, pendências ficam discriminadas por corte, componente, remoção e adição; a condição para análise de dispensa mantém os totais de não explicadas. A concessão da dispensa e o avanço ao P4 dependem da conferência da série e dos demais gates.
+
+### Aceite excepcional do P3 em DEV em 06/12/2026
+
+**VALIDADO em DEV com dispensa expressa da exigência de zero diferenças sem explicação**, conforme a decisão subsequente à ordem A. O SHA protegido medido foi `0ddbd40dcbc45ced38e6e36ec68cd52376e0ae1f`. Foram conferidos os recibos estendidos dos 24 cortes da seed 355 na sequência A, C e B. As três ordens atingiram 10.000 pessoas-base e 23.204 versões. Em cada ordem, o digest individual da partição final e as contagens de pares finais coincidiram com o P1 daquela ordem. O P3 otimizado reproduziu os 168 digests históricos. O verificador conferiu a procedência dos artefatos e reconciliou a cobertura a partir dos componentes detalhados.
+
+| Ordem | Run/tentativa | Comparadas | Conformes | Incompatíveis | Sem prova individual | Job |
+|---|---|---:|---:|---:|---:|---|
+| A | 47581515262/1 | 23161 | 23105 | 0 | 56 | 48min41s |
+| C | 47595134509/1 | 22429 | 22293 | 0 | 136 | 1h04min59s |
+| B | 47601098627/1 | 23733 | 23719 | 0 | 14 | 1h03min04s |
+
+**Risco residual aceito.** Das 69.323 remoções e adições comparadas, 69.117 ficaram explicadas e 206 permaneceram sem prova causal individual. São contagens por lado e por corte, com possível persistência da mesma diferença entre cortes. Cada célula abaixo soma remoções e adições.
+
+| Ordem e corte | Decisões por origem | Partição | Pendência | Vigência/índice | Efeitos publicados | Bases fundidas | Total |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| A7 | 16 | 2 | 1 | 12 | 3 | 2 | 36 |
+| A8 | 20 | 0 | 0 | 0 | 0 | 0 | 20 |
+| C5 | 4 | 2 | 1 | 14 | 5 | 0 | 26 |
+| C6 | 15 | 4 | 2 | 27 | 7 | 0 | 55 |
+| C7 | 19 | 0 | 0 | 6 | 0 | 0 | 25 |
+| C8 | 30 | 0 | 0 | 0 | 0 | 0 | 30 |
+| B7 | 4 | 0 | 0 | 0 | 0 | 0 | 4 |
+| B8 | 10 | 0 | 0 | 0 | 0 | 0 | 10 |
+
+**Qualidade observada no corte final.** O recall abaixo usa versões-fonte vinculadas ao verdadeiro contraparte sobre elegíveis ao r1. O FDR usa aceites falsos sobre aceites da régua primária. Os efeitos das propagações e dos falsos vínculos permanecem nos recibos operacionais e nos pares.
+
+| Ordem | Recall por fonte | FDR por fonte | TP por pares | FP por pares | FN por pares | Bases fundidas | Bases divididas |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| A | 11994/13836 | 5/15311 | 20228 | 8 | 3004 | 2 | 458 |
+| C | 12085/13833 | 0/15353 | 20413 | 0 | 2819 | 0 | 430 |
+| B | 12171/13801 | 0/15402 | 20556 | 0 | 2676 | 0 | 425 |
+
+O FDR primário observado permaneceu abaixo de 1% em todos os cortes calculáveis. A maior fração observada foi aproximadamente 0,033%. Os gates preservaram o estimador condicional, o cap 8, as 24 configurações e os controles de publicação e precedência. Os erros de identidade continuam contabilizados, inclusive oito falsos pares no corte final de A. O aceite excepcional tem alcance DEV; a certificação científica continua no TEST lacrado do Calibrador.
+
+**Aceite factual.** A prova pareada 47543857379/1 registrou equivalência nos oito cortes e 16 fatos no corte final. O recibo funcional 47429158348/1 cobriu AA01 e CRA1 do Apoio até Serving, replay, escopos, Monitor, busca desabilitada e o fato sem atribuição preservado em Silver, Gold e Serving. A rodada estendida conservou o runtime validado e os gates do Serving nas três ordens. Os FAILs e as diferenças de empacotamento entre execuções permanecem nos registros históricos. [Evidência funcional e seus limites](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7441858064).
+
+**Orçamento ao concluir B.** Os três jobs somaram 2h56min44s. Consumo cumulativo de 34h56min19s, saldo de 13h03min41s, reserva de 5h50min e saldo livre de 7h13min41s antes dos custos posteriores. O P4 passa a ser a próxima etapa. [Recibos, digests e multiplicidades por lado](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7451289784).
