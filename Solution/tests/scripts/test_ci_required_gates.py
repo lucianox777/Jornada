@@ -491,6 +491,10 @@ class IntegralDevWorkflowTests(unittest.TestCase):
         def admitted(**overrides):
             return subprocess.run(["bash", "-c", self.steps[0]["run"]], env={**env, **overrides}).returncode == 0
         self.assertTrue(admitted())
+        self.assertTrue(admitted(JORNADA_P3_TARGET_ORDER="vinculo-vigente"))
+        self.assertFalse(admitted(JORNADA_P3_TARGET_ORDER="vinculo-vigente", ORDERS="false"))
+        self.assertFalse(admitted(JORNADA_P3_TARGET_ORDER="vinculo-vigente", JORNADA_P3_CAUSAL="true"))
+        self.assertFalse(admitted(JORNADA_P3_TARGET_ORDER="vinculo-vigente", JORNADA_ORDER_A_DIAGNOSTIC="true"))
         processor = dict(JORNADA_PAIRED_PROCESSOR="true", JORNADA_PAIRED_2011="true", INCREMENTAL="true", ORDERS="false")
         self.assertTrue(admitted(**processor))
         self.assertFalse(admitted(**processor, ORIGINAL_PAIR="true"))

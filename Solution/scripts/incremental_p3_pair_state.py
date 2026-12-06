@@ -41,6 +41,18 @@ def candidate_reference():
     return record
 
 
+def verify_current_link_reference(rounds):
+    reference = candidate_reference()["orders"]
+    require([r["plan"]["order"] for r in rounds] == list("ABC"), "CURRENT_LINK_REFERENCE_ORDERS")
+    for result in rounds:
+        order = result["plan"]["order"]
+        cuts = result["cuts"]
+        require([c["ordinal"] for c in cuts] == list(range(1, 9)), "CURRENT_LINK_REFERENCE_CUTS")
+        for cut, expected in zip(cuts, reference[order]):
+            require(cut.get("currentLinkOracleVerified") is True and
+                    cut["individual"]["componentSha256"] == expected, "CURRENT_LINK_REFERENCE_DIGEST")
+
+
 def material(root):
     # The eight ZIPs, the corresponding sidecars and all logical source fields of both versions are sealed.
     parity = compare_waves(root / "fixture-v1", root / "fixture")

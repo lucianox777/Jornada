@@ -29,6 +29,25 @@ class TargetOrderProgressTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "COMPONENTS"):
                 public_cut("C", "P3", 2, dict(reference, private="value"), reference)
 
+    def test_current_link_requires_all_reference_digests_and_oracle_checks(self):
+        from copy import deepcopy
+        from incremental_p3_pair_state import candidate_reference, verify_current_link_reference
+        reference = candidate_reference()["orders"]
+        rounds = [dict(plan=dict(order=order), cuts=[
+            dict(ordinal=n, currentLinkOracleVerified=True, individual=dict(componentSha256=digest))
+            for n, digest in enumerate(reference[order], 1)]) for order in "ABC"]
+        verify_current_link_reference(rounds)
+        for field in ("validity", "publishedEffects", "identityPartitions"):
+            altered = deepcopy(rounds)
+            altered[-1]["cuts"][-1]["individual"]["componentSha256"][field] = "0" * 64
+            with self.assertRaisesRegex(ValueError, "REFERENCE_DIGEST"):
+                verify_current_link_reference(altered)
+        rounds[1]["cuts"][6]["currentLinkOracleVerified"] = False
+        with self.assertRaisesRegex(ValueError, "REFERENCE_DIGEST"):
+            verify_current_link_reference(rounds)
+        with self.assertRaisesRegex(ValueError, "REFERENCE_ORDERS"):
+            verify_current_link_reference(rounds[:2])
+
     def test_each_order_binds_both_actual_transports_to_their_own_sealed_wave(self):
         from incremental_p3_pair_state import verify_admissions
         from incremental_order_census import ORDERS

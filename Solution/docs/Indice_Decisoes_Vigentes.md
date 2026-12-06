@@ -1,8 +1,10 @@
 > **PO, 05/12/2026.** O teto da campanha passa a 48 horas-runner cumulativas, preservados o perímetro de débitos, a reserva, os limites por variante e job e as admissões sucessivas de C e B. [Teto, precedência e saldo de referência](Decisao_GOV_V9_Mandato_Incremental_E2E_20261204.md#teto-cumulativo-de-48-horas-da-campanha).
 
-> **P4 em validação, 06/12.** O regime operacional do V9 usa a fila INCREMENTAL. Os ensaios científicos conservam entradas próprias. O aceite do P3 consta da #2029. [Implementação, evidências e precedência](Decisao_GOV_V9_Mandato_Incremental_E2E_20261204.md#p4--reconciliação-e-conversão-do-gate-físico-1k).
+> **P4 integrado na #2030, 06/12.** O regime operacional do V9 usa a fila INCREMENTAL. Os ensaios científicos conservam entradas próprias. O aceite do P3 consta da #2029. [Implementação, evidências e precedência](Decisao_GOV_V9_Mandato_Incremental_E2E_20261204.md#p4--reconciliação-e-conversão-do-gate-físico-1k).
 
 > **PO, 05/12/2026.** O preparo causal A/C/B tem compilação própria das duas variantes, validação das condições dos passos e acompanhamento a cada dez minutos. A reserva passa a excluir a repetição completa do 10k e mantém P4, validações e margem. [Precedência e orçamento](Decisao_GOV_V9_Mandato_Incremental_E2E_20261204.md#admissão-do-preparo-causal-e-reserva-após-475509615301).
+
+> **Classe A em preparação, 06/12.** [Escritas transacionais, oráculo e referência para os 24 cortes](Decisao_GOV_V9_Mandato_Incremental_E2E_20261204.md#materialização-transacional-do-vínculo-vigente-por-observação).
 
 > **PO, 05/12/2026.** Depois do aceite P3 e de P4, materializar o vínculo vigente por observação (classe A) e depois implementar a prevalência do CPF vigente na mesma origem (classe D). A reavaliação pelo modelo fica restrita às origens sem CPF das duas pessoas afetadas. Seguem provas separadas antes de P5. [Precedência e critérios de aceite](Decisao_GOV_V9_Mandato_Incremental_E2E_20261204.md#continuação-após-o-perfil-do-processor-e-precedência-do-cpf-na-mesma-origem).
 

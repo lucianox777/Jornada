@@ -135,6 +135,8 @@ def measure(root, order, diagnostic=None):
         if diagnostic:
             diagnostic.mark(ordinal, "snapshot")
         rows=repeat["snapshot"](attempt,order_census=True,individual=True,p3_proof=True)
+        if os.environ.get("JORNADA_P3_TARGET_ORDER") == "vinculo-vigente":
+            http.sql_rows("EXEC identidade.sp_conferir_vinculo_vigente;", attempt)
         proof = repeat["publication_proof"](rows)
         require(len(rows["versions"])==observed and len(rows["deliveries"])==ordinal and not rows["facts"], "CENSUS")
         gold={r["personUuid"]:r["goldState"] for r in rows["gold"]}
@@ -279,6 +281,10 @@ def measure(root, order, diagnostic=None):
                                       bound=bound, publicationProof=proof,
                                       falseNegativeCauses=causes,
                                       historicalPairParity=baseline.historical_pairs(order, ordinal, quality))
+        if os.environ.get("JORNADA_P3_TARGET_ORDER") == "vinculo-vigente":
+            from incremental_p3_pair_state import candidate_reference
+            require(components == candidate_reference()["orders"][order][ordinal - 1], "CURRENT_LINK_REFERENCE_DIGEST")
+            cuts[-1]["currentLinkOracleVerified"] = True
         cuts[-1]["p3Comparison"] = p3.compare_cut(reference[order, ordinal], cuts[-1])
         emit(folder/f"aggregate-cut-{ordinal}.json",cuts[-1])
         if diagnostic:

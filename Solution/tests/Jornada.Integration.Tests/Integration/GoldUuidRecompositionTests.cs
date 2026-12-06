@@ -45,9 +45,9 @@ public sealed class GoldUuidRecompositionTests
         await SqlBatchRunner.ExecuteCanonicalSchemaAsync(first, db);
         await SqlBatchRunner.ExecuteFileAsync(first, Path.Combine(db, "Jornada_Seed_Dev.sql"));
 
-        var currentLink = await ScalarAsync(first, "SELECT OBJECT_DEFINITION(OBJECT_ID(N'identidade.v_vinculo_corrente'))");
+        var currentLink = await ScalarAsync(first, "SELECT OBJECT_DEFINITION(OBJECT_ID(N'identidade.v_calculo_vinculo_corrente'))");
         // OBJECT_DEFINITION preserves the comments preceding the canonical view declaration.
-        var viewHeader = new Regex(@"^[ \t]*CREATE(?:\s+OR\s+ALTER)?\s+VIEW\s+identidade\.v_vinculo_corrente\s+AS\b",
+        var viewHeader = new Regex(@"^[ \t]*CREATE(?:\s+OR\s+ALTER)?\s+VIEW\s+identidade\.v_calculo_vinculo_corrente\s+AS\b",
             RegexOptions.IgnoreCase | RegexOptions.Multiline);
         Assert.That(viewHeader.Matches(currentLink), Has.Count.EqualTo(1));
         await ExecuteAsync(first, viewHeader.Replace(currentLink, "CREATE PROCEDURE #CurrentLinkBeforePerformance AS", 1));
@@ -81,6 +81,11 @@ public sealed class GoldUuidRecompositionTests
         await SqlBatchRunner.ExecuteFileAsync(first, Path.Combine(db, "tests", "20261203_Gold_UUID_Equivalencia.sql"));
         await SqlBatchRunner.ExecuteFileAsync(first, Path.Combine(db, "tests", "20261204_Gold_Precedencia_Documental.sql"));
 
+        await ExecuteAsync(first, "EXEC identidade.sp_conferir_vinculo_vigente;");
+        await ExecuteAsync(first, "BEGIN TRANSACTION; DELETE FROM identidade.vinculo_vigente WHERE pessoa_observacao_id=(SELECT MIN(pessoa_observacao_id) FROM identidade.vinculo_vigente);");
+        var missingLink = Assert.ThrowsAsync<SqlException>((Func<Task>)(() => ExecuteAsync(first, "EXEC identidade.sp_conferir_vinculo_vigente;")));
+        Assert.That(missingLink!.Number, Is.EqualTo(52995));
+        await ExecuteAsync(first, "IF @@TRANCOUNT>0 ROLLBACK; EXEC identidade.sp_conferir_vinculo_vigente;");
         var target = Guid.Parse(await ScalarAsync(first, "SELECT TOP(1) CONVERT(char(36),pessoa_uuid) FROM gold.pessoa ORDER BY pessoa_uuid"));
         var recompose = $"EXEC identidade.sp_recompor_gold_pessoa '{target:D}';";
         const string checksum = "SELECT (SELECT * FROM gold.pessoa ORDER BY pessoa_uuid FOR JSON PATH, INCLUDE_NULL_VALUES)";
@@ -95,6 +100,20 @@ public sealed class GoldUuidRecompositionTests
         await ExecuteAsync(first, "ROLLBACK");
         Assert.That(await ScalarAsync(second, checksum), Is.EqualTo(initial));
         await ExecuteAsync(second, "BEGIN TRANSACTION; " + recompose + " ROLLBACK;");
+
+        const string editLink = """
+            UPDATE identidade.vinculo_fonte SET motivo=N'CONTROLE_TRANSACIONAL'
+            WHERE vinculo_id=(SELECT MIN(vinculo_id) FROM identidade.v_vinculo_corrente
+                              WHERE metodo_resolucao=N'CPF_DETERMINISTICO');
+            IF @@ROWCOUNT<>1 THROW 52996,'Controle concorrente sem vinculo de referencia.',1;
+            EXEC identidade.sp_conferir_vinculo_vigente;
+            """;
+        await ExecuteAsync(first, "BEGIN TRANSACTION; " + editLink);
+        var busy = Assert.ThrowsAsync<SqlException>((Func<Task>)(() => ExecuteAsync(second, editLink)));
+        Assert.That(busy!.Number, Is.EqualTo(1222));
+        await ExecuteAsync(first, "ROLLBACK; EXEC identidade.sp_conferir_vinculo_vigente;");
+        await ExecuteAsync(second, "BEGIN TRANSACTION; " + editLink + " ROLLBACK;");
+        await ExecuteAsync(second, "EXEC identidade.sp_conferir_vinculo_vigente;");
     }
 
     private static async Task ExecuteAsync(SqlConnection db, string sql)

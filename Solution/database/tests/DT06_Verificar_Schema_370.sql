@@ -94,5 +94,16 @@ IF EXISTS(
     WHERE t.object_id=OBJECT_ID(N'auditoria.tr_v9_dt10_lower_policy_autorizacao_append_only',N'TR')
       AND t.is_disabled=1)
     THROW 51374, 'DT06: trigger append-only DT-15 desabilitada.', 1;
+IF OBJECT_ID(N'identidade.sp_conferir_vinculo_vigente',N'P') IS NULL
+   OR NOT EXISTS (SELECT 1 FROM jornada.schema_migration WHERE migration_name=N'migrations/20261206_Vinculo_Vigente_Por_Observacao.sql')
+   OR EXISTS (SELECT 1 FROM (VALUES
+        (N'identidade.tr_vigente_vinculo_fonte'),
+        (N'identidade.tr_vigente_linkage_resultado'),
+        (N'silver.tr_vigente_pessoa_observacao'),
+        (N'identidade.tr_vigente_pessoa_origem_progressiva'),
+        (N'identidade.tr_vigente_pessoa_origem_progressiva_evento'),
+        (N'identidade.tr_vigente_linkage_run')) exigida(nome)
+       WHERE NOT EXISTS(SELECT 1 FROM sys.triggers WHERE object_id=OBJECT_ID(exigida.nome,N'TR') AND is_disabled=0))
+    THROW 51379,'DT06: manutencao do vinculo vigente incompleta.',1;
 SELECT N'DT06_VERIFY_OK' AS resultado, (SELECT COUNT(*) FROM jornada.schema_migration) AS migrations;
 GO
