@@ -678,3 +678,66 @@ O modo de vínculo vigente mantém o cronômetro monotônico da janela HTTP e a 
 Durações em microssegundos. O SQL usa `DATEDIFF_BIG(MICROSECOND)` em timestamps `datetimeoffset(7)`; a resolução do campo não determina a acurácia física do relógio. Cliente e Worker no mesmo host usam UTC para correlacionar eventos. O cliente usa relógio monotônico para o teto da observação. A largura da janela de amostragem e o arredondamento são preservados nos limites. Distinções históricas permanecem no cronômetro HTTP/polling. Nenhuma duração interna é imputada às séries anteriores.
 
 No ensaio local da seed independente 31709, o primeiro corte publicou 4.883 versões e passou no oráculo com a medição habilitada. Um lote na primeira tentativa levou 95.119 µs até a reserva e 82.189.401 µs da reserva à última escrita. O intervalo da última escrita ao evento posterior ao commit ficou entre 140.093 e 461.108 µs; o intervalo do commit visível à observação do cliente ficou entre 398.276 e 2.034.871 µs. Esses valores caracterizam o ensaio local. Os testes verificam múltiplos lotes, tentativas, limites, observação anterior ao registro do evento e rejeição de dados duplicados, faltantes ou contraditórios.
+
+
+### Rodada corretiva do vínculo vigente em 06/12
+
+**MEDIDO em DEV.** A execução 47696287705/1 na master `827adc8279ddad04397c7fb1363f97ce84d17317` completou A, C e B com o modelo #38. Em cada ordem foram admitidas 10.000 pessoas-base e 23.204 versões. Nos 24 cortes a tabela materializada coincidiu com o oráculo integral e os 168 digests coincidiram com a referência. Cada recibo individual concordou com o agregado. A conferência incluiu o SHA-256 do ZIP no GitHub, a origem, a tentativa, a ordem e o conteúdo. A prova factual 1k segue vinculada ao seu próprio recibo. [Pré-registro](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7464097623). [Agregado 16010950101](https://github.com/lucianox777/Jornada/actions/runs/47696287705/artifacts/16010950101).
+
+| Recibo | SHA-256 |
+|---|---|
+| Agregado 16010950101 | `237ff4270e94334a7890357055447e382a308c8f7d0d70fd8bbd772bae1a765e` |
+| A 16008655503 | `77967f3795a6a88c5488720962c4783c70a7eca88ce65b4f584f4b9c2023d383` |
+| C 16008817879 | `3a099a208bf47269cc88e39f869d5b001c1e60f119a8e0d6fcb65e6917706f32` |
+| B 16010222483 | `3c61c18db52356c9d5db7472e52df01a1a0671d679768decf03a71a80dbe31d4` |
+
+A etapa medida de A levou 24min11s, a de C 22min27s e a de B 23min32s. Na #2022 foram 24min11s, 32min11s e 31min59s. O job completo consumiu 1h11min35s. Para interpretar as diferenças, conferimos também a carga de cada corte. Coincidiram versões novas, identidades Gold, linhas do índice, referências consultadas, incidências de candidatos e linhas de evidência Gold e Silver, incluindo a separação entre população nova e anterior.
+
+Os valores abaixo são segundos. Em cada célula, a sequência acompanha a referência #2022, a primeira medição da classe A (#2031) e o recálculo dirigido (#2033). Para publicação há dois valores, pois a #2022 só dispõe do drain inclusivo. A captura causal da #2022 integra o drain. O trecho entre início da publicação e retorno após o commit já está incluído no tempo de linkage. A janela do Processor termina na resposta HTTP que confirma PROCESSADA.
+
+| Corte | Processor #2022 / #2031 / #2033 (s) | Linkage inclusivo #2022 / #2031 / #2033 (s) | Publicação #2031 / #2033 (s) |
+|---|---:|---:|---:|
+| A1 | 91,074 / 91,089 / 91,129 | 68,168 / 85,684 / 83,058 | 63,829 / 62,488 |
+| A2 | 91,043 / 91,050 / 121,144 | 88,873 / 108,000 / 99,899 | 61,932 / 57,645 |
+| A3 | 91,048 / 121,058 / 91,063 | 113,883 / 110,148 / 107,672 | 68,984 / 64,629 |
+| A4 | 91,044 / 181,081 / 121,054 | 135,332 / 125,871 / 125,914 | 79,976 / 76,323 |
+| A5 | 31,039 / 121,050 / 31,192 | 89,231 / 79,982 / 74,534 | 39,240 / 36,284 |
+| A6 | 31,035 / 121,118 / 31,276 | 90,442 / 81,352 / 74,794 | 40,541 / 35,619 |
+| A7 | 31,026 / 121,120 / 31,100 | 91,266 / 80,990 / 76,193 | 40,352 / 36,947 |
+| A8 | 31,023 / 121,041 / 61,052 | 94,824 / 84,997 / 80,256 | 41,736 / 38,372 |
+| C1 | 121,215 / 91,092 / 91,131 | 99,456 / 83,530 / 84,156 | 61,704 / 63,123 |
+| C2 | 121,069 / 91,049 / 121,331 | 126,963 / 107,641 / 98,756 | 61,986 / 57,163 |
+| C3 | 121,114 / 121,058 / 91,425 | 134,003 / 142,313 / 108,164 | 72,119 / 64,585 |
+| C4 | 121,075 / 91,045 / 91,136 | 151,497 / 137,358 / 118,238 | 81,187 / 70,910 |
+| C5 | 61,081 / 121,063 / 31,038 | 105,244 / 85,892 / 78,351 | 39,600 / 35,100 |
+| C6 | 61,213 / 91,044 / 31,047 | 100,420 / 81,925 / 74,141 | 38,499 / 35,301 |
+| C7 | 61,039 / 121,041 / 31,040 | 104,829 / 84,886 / 75,494 | 40,905 / 36,187 |
+| C8 | 61,047 / 61,080 / 31,035 | 105,612 / 83,328 / 73,842 | 40,757 / 35,874 |
+| B1 | 121,214 / 91,144 / 91,247 | 101,547 / 85,695 / 82,610 | 63,562 / 62,444 |
+| B2 | 121,054 / 91,049 / 91,060 | 124,448 / 109,683 / 102,957 | 61,082 / 60,644 |
+| B3 | 121,061 / 121,120 / 91,074 | 132,313 / 131,996 / 117,181 | 68,433 / 62,797 |
+| B4 | 121,068 / 121,055 / 91,369 | 150,703 / 131,743 / 138,813 | 82,567 / 69,691 |
+| B5 | 61,064 / 121,051 / 31,446 | 100,912 / 83,654 / 86,657 | 40,013 / 33,675 |
+| B6 | 61,085 / 121,123 / 31,041 | 101,052 / 82,240 / 88,917 | 38,545 / 33,569 |
+| B7 | 61,044 / 121,050 / 31,165 | 103,113 / 83,739 / 92,983 | 40,263 / 35,798 |
+| B8 | 61,072 / 121,038 / 31,031 | 105,775 / 86,249 / 94,931 | 40,174 / 35,861 |
+
+| Ordem | Processor nas três séries (s) | Linkage nas três séries (s) | Publicação nas duas séries (s) |
+|---|---:|---:|---:|
+| A | 488,332 / 968,607 / 579,010 | 772,019 / 757,024 / 722,320 | 436,591 / 408,309 |
+| C | 728,853 / 788,472 / 519,183 | 928,024 / 806,873 / 711,142 | 436,756 / 398,244 |
+| B | 728,662 / 908,630 / 489,433 | 919,863 / 794,999 / 805,049 | 434,638 / 394,478 |
+
+**Desempenho observado.** A varredura corrigida na #2033 deixou de produzir quatro esperas consecutivas de cerca de 121 s em A5–A8. As quatro observações foram 31,192 / 31,276 / 31,100 / 61,052 s. A soma das três ordens no Processor caiu de 1.945,847 s na #2022 para 1.587,626 s. Na ordem A, individualmente, a espera acumulada ainda excedeu a referência em 90,678 s (18,6%). A2, A4 e A8 foram observados uma consulta de status mais tarde. Isso mede o que o cliente esperou. A duração interna dessas três entregas na #2022 é desconhecida. Os relógios internos da #2036 se aplicam prospectivamente. Preservar esse limite em qualquer previsão de escala.
+
+**Orçamento no fechamento da medição.** O job dedicado 146229908199 consumiu 4.295 s, com 85 s fora das três etapas por ordem. A chegou a 19h40min52s e o saldo dedicado a 28h19min08s. Antes do pós-merge da #2036, B somava 41h25min16s e C somava 61h06min08s. O pós-merge da #2036 pertence a B e será somado quando seus jobs terminarem. [Checkpoint com os recibos por ordem](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7465363312).
+
+### Fechamento delimitado da classe A em DEV
+
+**DECIDIDO pelo PO em 06/12/2026.** A decisão abrange o SHA `827adc8279ddad04397c7fb1363f97ce84d17317` e a tentativa 47696287705/1. Preservar os 24 oráculos, os 168 digests e os controles funcionais e de qualidade. A queda agregada da janela HTTP do Processor coexistiu com acréscimo de 90,678 s em A, concentrado em A2, A4 e A8. A observação uma consulta mais tarde deixa em aberto o custo interno. O linkage histórico inclui outra instrumentação e os recibos não separam sua contribuição. Preservar medições originais e resultados desfavoráveis.
+
+**Prazo e método.** Aproveitar o comparativo já iniciado na seed local independente 31709 e fixar, em cada variante, os mesmos ZIPs e a sequência das entregas precedentes. Foco nos caminhos de A2, A4 e A8, com os marcos e limites de observação da #2036. A janela adicional é única e corrida, de 06/12 às **19h09min01s até 21h09min01s BRT**, inclusive em trocas de sessão e de branch. Ao expirar, recolher os resultados, encerrar com segurança e publicar a conclusão ou a limitação. A decisão exclui outro 10k dedicado exclusivamente a investigar esse resíduo. Regressões por impacto de alterações posteriores continuam obrigatórias. [Checkpoint de início](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7465879818).
+
+**Critérios e precedência.** Ausência demonstrada de piora material remanescente e demais gates aprovados permitem o aceite ordinário. Piora interna material demonstrada exige correção e validação. Se a atribuição continuar inconclusiva, o PO autoriza o fechamento exclusivamente em DEV com ressalva de desempenho, desde que a pendência se restrinja a esses 90,678 s, a equivalência se mantenha, inexista outra incompatibilidade, todos os demais gates tenham passado e estejam preservadas a segurança, a custódia e a correção funcional. Esta decisão prevalece sobre a exigência anterior de concluir a atribuição antes da classe D somente nesse caso. Registrar o desfecho efetivo e a limitação. Modelo, limiares, política de identidade, qualidade, orçamento e autorizações de produção seguem suas decisões próprias.
+
+**Sequência.** Preparar a classe D em branch isolada durante o diagnóstico. Integrar e validar conforme a #2023 após o fechamento autorizado da classe A. O P5 usará os marcos internos da #2036 no runtime final validado, respeitando o pré-registro, a comparabilidade da carga, custódia, margem e saldo. A medição prospectiva do P5 identifica seus próprios gargalos. A ressalva histórica depende de prova específica para ser resolvida.
