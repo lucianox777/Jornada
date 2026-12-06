@@ -88,8 +88,7 @@ BEGIN
         JOIN @observacoes o ON v.pessoa_observacao_id=o.pessoa_observacao_id;
     INSERT identidade.vinculo_vigente(vinculo_id,pessoa_observacao_id,pessoa_uuid,metodo_resolucao,score,status,motivo,modelo_id,linkage_run_id,resolvido_em)
     SELECT v.vinculo_id,v.pessoa_observacao_id,v.pessoa_uuid,v.metodo_resolucao,v.score,v.status,v.motivo,v.modelo_id,v.linkage_run_id,v.resolvido_em
-    FROM @observacoes o JOIN identidade.v_calculo_vinculo_corrente v ON v.pessoa_observacao_id=o.pessoa_observacao_id
-    OPTION (RECOMPILE);
+    FROM @observacoes o JOIN identidade.v_calculo_vinculo_corrente v ON v.pessoa_observacao_id=o.pessoa_observacao_id;
 END;
 GO
 CREATE OR ALTER TRIGGER identidade.tr_vigente_vinculo_fonte ON identidade.vinculo_fonte
@@ -108,7 +107,13 @@ BEGIN
     SET NOCOUNT ON;
     DECLARE @observacoes identidade.ObservacoesVinculo;
     INSERT @observacoes(pessoa_observacao_id)
-    SELECT pessoa_observacao_id FROM inserted UNION SELECT pessoa_observacao_id FROM deleted;
+    SELECT r.pessoa_observacao_id FROM inserted r
+    JOIN identidade.linkage_run l ON l.linkage_run_id=r.linkage_run_id
+    WHERE l.status=N'PUBLICADO' AND r.resultado_publicacao IS NOT NULL AND r.status_publicacao IS NOT NULL AND r.publicado_em IS NOT NULL
+    UNION
+    SELECT r.pessoa_observacao_id FROM deleted r
+    JOIN identidade.linkage_run l ON l.linkage_run_id=r.linkage_run_id
+    WHERE l.status=N'PUBLICADO' AND r.resultado_publicacao IS NOT NULL AND r.status_publicacao IS NOT NULL AND r.publicado_em IS NOT NULL;
     EXEC identidade.sp_atualizar_vinculo_vigente @observacoes;
 END;
 GO
@@ -131,7 +136,8 @@ BEGIN
     DECLARE @observacoes identidade.ObservacoesVinculo;
     INSERT @observacoes(pessoa_observacao_id)
     SELECT po.pessoa_observacao_id FROM silver.pessoa_observacao po
-    JOIN (SELECT pessoa_origem_id FROM inserted UNION SELECT pessoa_origem_id FROM deleted) origens
+    JOIN (SELECT pessoa_origem_id FROM inserted WHERE estado='REFERENCIA'
+          UNION SELECT pessoa_origem_id FROM deleted WHERE estado='REFERENCIA') origens
       ON origens.pessoa_origem_id=po.pessoa_origem_id;
     EXEC identidade.sp_atualizar_vinculo_vigente @observacoes;
 END;
@@ -145,7 +151,10 @@ BEGIN
     DECLARE @observacoes identidade.ObservacoesVinculo;
     INSERT @observacoes(pessoa_observacao_id)
     SELECT po.pessoa_observacao_id FROM silver.pessoa_observacao po
-    JOIN (SELECT pessoa_origem_id FROM inserted UNION SELECT pessoa_origem_id FROM deleted) origens
+    JOIN (SELECT DISTINCT e.pessoa_origem_id
+          FROM inserted e JOIN identidade.pessoa_origem_progressiva p ON p.pessoa_origem_id=e.pessoa_origem_id
+          WHERE e.estado='REFERENCIA' AND e.completo=1 AND p.estado='REFERENCIA'
+            AND p.versao=e.versao AND p.canonical_uuid=e.canonical_uuid) origens
       ON origens.pessoa_origem_id=po.pessoa_origem_id;
     EXEC identidade.sp_atualizar_vinculo_vigente @observacoes;
 END;

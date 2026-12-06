@@ -2,7 +2,7 @@
 SET NOCOUNT ON;
 IF OBJECT_ID(N'jornada.schema_migration',N'U') IS NULL
     THROW 51366, 'DT06: ledger ausente.', 1;
-IF (SELECT COUNT(*) FROM jornada.schema_migration) <> 89
+IF (SELECT COUNT(*) FROM jornada.schema_migration) <> 90
     THROW 51367, 'DT06: conjunto de migrations incompleto ou inesperado.', 1;
 IF (SELECT COUNT(*) FROM jornada.schema_migration WHERE migration_name IN (
         N'migrations/20261129_DT10_Vigencia_Cadastral.sql',
@@ -87,13 +87,6 @@ IF NOT EXISTS (SELECT 1 FROM jornada.schema_migration WHERE migration_name=N'mig
                  AND referenced_id=OBJECT_ID(N'silver.fn_vigencia_pessoa_cadastral'))
     THROW 51379,'DT06: confirmacao cadastral duravel A7 ausente.',1;
 
--- Existence alone is insufficient: a disabled append-only trigger would leave
--- the DT-15 attestation mutable while a schema-only preflight still passed.
-IF EXISTS(
-    SELECT 1 FROM sys.triggers t
-    WHERE t.object_id=OBJECT_ID(N'auditoria.tr_v9_dt10_lower_policy_autorizacao_append_only',N'TR')
-      AND t.is_disabled=1)
-    THROW 51374, 'DT06: trigger append-only DT-15 desabilitada.', 1;
 IF OBJECT_ID(N'identidade.sp_conferir_vinculo_vigente',N'P') IS NULL
    OR NOT EXISTS (SELECT 1 FROM jornada.schema_migration WHERE migration_name=N'migrations/20261206_Vinculo_Vigente_Por_Observacao.sql')
    OR EXISTS (SELECT 1 FROM (VALUES
@@ -105,5 +98,13 @@ IF OBJECT_ID(N'identidade.sp_conferir_vinculo_vigente',N'P') IS NULL
         (N'identidade.tr_vigente_linkage_run')) exigida(nome)
        WHERE NOT EXISTS(SELECT 1 FROM sys.triggers WHERE object_id=OBJECT_ID(exigida.nome,N'TR') AND is_disabled=0))
     THROW 51379,'DT06: manutencao do vinculo vigente incompleta.',1;
+
+-- Existence alone is insufficient: a disabled append-only trigger would leave
+-- the DT-15 attestation mutable while a schema-only preflight still passed.
+IF EXISTS(
+    SELECT 1 FROM sys.triggers t
+    WHERE t.object_id=OBJECT_ID(N'auditoria.tr_v9_dt10_lower_policy_autorizacao_append_only',N'TR')
+      AND t.is_disabled=1)
+    THROW 51374, 'DT06: trigger append-only DT-15 desabilitada.', 1;
 SELECT N'DT06_VERIFY_OK' AS resultado, (SELECT COUNT(*) FROM jornada.schema_migration) AS migrations;
 GO
