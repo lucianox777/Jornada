@@ -362,14 +362,18 @@ class TestMasterPushPhysicalWorkflowPolicy(__import__("unittest").TestCase):
 
 
 class IntegralDevWorkflowTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
+    @staticmethod
+    def parse_workflow(filename):
         # Ubuntu provides PyYAML for system Python, independently of setup-python.
         import subprocess
-        workflow = ROOT / ".github/workflows/jornada-e2e-integral-v9-dev.yml"
+        workflow = ROOT / ".github/workflows" / filename
         parse = "import json,sys,yaml; print(json.dumps(yaml.load(sys.stdin, Loader=yaml.BaseLoader)))"
-        cls.workflow = json.loads(subprocess.check_output(
+        return json.loads(subprocess.check_output(
             ["/usr/bin/python3", "-c", parse], input=workflow.read_text(), text=True))
+
+    @classmethod
+    def setUpClass(cls):
+        cls.workflow = cls.parse_workflow("jornada-e2e-integral-v9-dev.yml")
         cls.steps = cls.workflow["jobs"]["dev-1k"]["steps"]
 
     def test_only_manual_dispatch_on_a_read_only_hosted_runner(self):
@@ -416,6 +420,19 @@ class IntegralDevWorkflowTests(unittest.TestCase):
         action = (ROOT / ".github/actions/v9-dev-full-1k/action.yml").read_text()
         for command in ("v9-e2e-1k-http.py ingest", "run_cli full", "v9-e2e-1k-acceptance.py"):
             self.assertIn(command, action)
+
+    def test_automatic_gate_runs_the_queue_and_requires_the_recovery_receipt(self):
+        standalone = self.parse_workflow("jornada-v9-dev-1k-physical.yml")
+        steps = standalone["jobs"]["dev-1k-physical"]["steps"]
+        physical, recovery = [s for s in steps if s.get("uses") == "./.github/actions/v9-dev-full-1k"]
+        self.assertEqual(physical["with"], {"physical_incremental": "true"})
+        self.assertEqual(physical["env"]["Linkage__V9DevDeliveryQueue"], "true")
+        self.assertEqual(recovery["with"], {"directed_preflight": "true"})
+        self.assertNotIn("if", recovery)
+        self.assertFalse(any(s.get("continue-on-error") for s in steps))
+        action = (ROOT / ".github/actions/v9-dev-full-1k/action.yml").read_text()
+        self.assertIn('[[ -s "$root/catalog.sql" && -s "$RUNNER_TEMP/v9-e2e-1k-aggregate/physical-incremental.json" ]]', action)
+        self.assertIn('python3 scripts/v9-incremental-physical-1k.py', action)
 
     def test_dispatch_guard_rejects_wrong_ref_sha_event_owner_or_protection(self):
         import subprocess

@@ -82,7 +82,7 @@ def receipt(sha, run, attempt, ordinal):
                 historicalRowsPreserved=True, identicalReplay=True, statisticsIncluded=False)
 
 
-def run(folder, ordinal):
+def run(folder, ordinal, *, recover_poison=False):
     driver = runpy.run_path(str(ROOT / "scripts/v9-e2e-1k-http.py"))
     request = driver["http"]
     request.__globals__["API"] = os.environ["ASPNETCORE_URLS"]
@@ -105,7 +105,22 @@ def run(folder, ordinal):
         return str(uuid.UUID(body["entregaId"]))
     def get(route):
         return request(route,"SEHAB",key)
+    if recover_poison:
+        require(ordinal == 1 and os.environ.get("GITHUB_WORKFLOW") == "Jornada V9 DEV 1k physical INCREMENTAL"
+                and os.environ.get("JORNADA_RUNTIME_MODE") == "DEV", "DIRECTED_RECOVERY_SCOPE")
+        recovery = runpy.run_path(str(ROOT / "scripts/v9-e2e-1k-recovery.py"))
+        recovery["install_fault"](sql)
     delivery = submit()
+    if recover_poison:
+        # Close the quarantined head before authorizing a new admission under D5.
+        with (folder/"terminal-drain.log").open("xb") as log:
+            subprocess.run(["dotnet", ROOT/"src/Jornada.Linkage.Runner/bin/Release/net10.0/Jornada.Linkage.Runner.dll",
+                            "--v9-dev-incremental-queue", "drain"], cwd=ROOT, check=True, timeout=900,
+                           stdout=log, stderr=subprocess.STDOUT)
+        require(sql(cursor) == "1|1" and history(rows) == before, "DIRECTED_TERMINAL_HEAD")
+        attempts = recovery["recover"](sql, delivery, PACKAGE_SHA.upper())
+        require(attempts >= 2 and sql(cursor) == "2|1", "DIRECTED_RECOVERY_ADMISSION")
+        ordinal = 2
     deadline = time.monotonic()+240
     delay = 1
     while True:
@@ -129,6 +144,8 @@ def run(folder, ordinal):
     require(history(rows) == after, "DIRECTED_REPLAY_HISTORY")
     proof = receipt(os.environ["JORNADA_E2E_EXACT_SHA"], os.environ["GITHUB_RUN_ID"],
                     os.environ["GITHUB_RUN_ATTEMPT"], ordinal)
+    if recover_poison:
+        proof.update(recoveredPoisonAttempts=attempts, terminalOrdinal=1)
     with (folder/"directed-fact.json").open("x") as f:
         json.dump(proof, f)
     print("P3_DIRECTED_FACT_PHYSICAL_PASS")
@@ -136,7 +153,8 @@ def run(folder, ordinal):
 
 if __name__ == "__main__":
     try:
-        run(Path(sys.argv[1]), int(sys.argv[2]))
+        require(sys.argv[3:] in ([], ["--recover-poison"]), "DIRECTED_ARGUMENTS")
+        run(Path(sys.argv[1]), int(sys.argv[2]), recover_poison=bool(sys.argv[3:]))
     except Exception as exc:
         code = type(exc).__name__
         if isinstance(exc, ValueError) and re.fullmatch(
