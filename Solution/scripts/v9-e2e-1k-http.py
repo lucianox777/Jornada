@@ -141,6 +141,12 @@ def ingest(root, attempt, population=1000, *, after_delivery=None, manager_order
             "DIRTY_SILVER_ATTEMPT")
     require(sql_scalar("SELECT COUNT_BIG(*) FROM identidade.linkage_run;", attempt) == "0",
             "DIRTY_RUN_ATTEMPT")
+    timed = os.environ.get("JORNADA_PROCESSOR_PHASES") == "true"
+    if timed:
+        require(cohort and receipt_dir and os.environ.get("JORNADA_RUNTIME_MODE") == "DEV",
+                "PROCESSOR_TIMING_MODE")
+        from incremental_processor_timing import post_commit_events, cut_measurements, read_lot_times
+    log_offset = 0
     keys = credentials()
     observed = 0
     deliveries = 0
@@ -188,6 +194,8 @@ def ingest(root, attempt, population=1000, *, after_delivery=None, manager_order
                     diagnostic.mark(ordinal, "processor_sql_sample")
                     diagnostic.sql_sample(sql_rows(PROCESSOR_SQL, attempt), before=True)
                     diagnostic.mark(ordinal, "submit")
+                if timed:
+                    earliest_commit_ns = time.monotonic_ns()
                 with (ResourceWindow(root) if cohort else nullcontext()) as submit:
                     status, response = http(ROUTES + "/ingestao/entregas", manager, keys[manager], raw, upload_headers)
                 require(status == 202 and response, "HTTP_INGESTION_NOT_ACCEPTED")
@@ -200,10 +208,17 @@ def ingest(root, attempt, population=1000, *, after_delivery=None, manager_order
                     deadline = time.monotonic() + (480 if population == 1000 else 7200)
                     poll_wait = 1
                     while time.monotonic() < deadline:
+                        if timed:
+                            poll_start_ns = time.monotonic_ns()
                         status, receipt = http(ROUTES + "/ingestao/entregas/" + delivery, manager, keys[manager])
                         require(status == 200 and receipt, "HTTP_STATUS_UNAVAILABLE")
                         if receipt["status"] == "PROCESSADA":
+                            if timed:
+                                observed_us = time.time_ns() // 1000
+                                upper_us = (time.monotonic_ns() - earliest_commit_ns + 999) // 1000
                             break
+                        if timed:
+                            earliest_commit_ns = poll_start_ns
                         if diagnostic and receipt["status"] in ("REJEITADA","QUARENTENA"):
                             reason = sql_scalar(f"""SELECT CASE
                                 WHEN EXISTS (SELECT 1 FROM ingestao.lote WHERE entrega_id='{delivery}'
@@ -255,6 +270,15 @@ def ingest(root, attempt, population=1000, *, after_delivery=None, manager_order
                     lots = sql_rows(f"""SELECT CONCAT((SELECT COUNT_BIG(*) FROM silver.pessoa_observacao p WHERE p.lote_id=l.lote_id),'|',
                         (SELECT COUNT_BIG(*) FROM silver.registro_observacao r WHERE r.lote_id=l.lote_id))
                         FROM ingestao.lote l WHERE l.entrega_id='{delivery}' ORDER BY l.lote_seq""", attempt)
+                    if timed:
+                        times, query_window = read_lot_times(lambda query: sql_rows(query, attempt), delivery)
+                        require(len(times) == len(lots), "PROCESSOR_TIMING_LOTS")
+                        with (receipt_dir / "processor.log").open(encoding="utf-8") as worker_log:
+                            worker_log.seek(log_offset)
+                            events = post_commit_events(worker_log, delivery)
+                            log_offset = worker_log.tell()
+                        delivery_rows[-1]["processorInternal"] = cut_measurements(
+                            times, events, observed_us, upper_us, query_window)
                     parts = [tuple(map(int, line.split("|"))) for line in lots]
                     require(parts and all(len(row) == 2 for row in parts), "SQL_LOT_CENSUS")
                     delivery_rows[-1].update(lotVersions=[row[0] for row in parts], lotRecords=[row[1] for row in parts],

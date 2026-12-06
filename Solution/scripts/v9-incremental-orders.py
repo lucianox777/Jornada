@@ -248,6 +248,8 @@ def measure(root, order, diagnostic=None):
                          pending=trajectory, protectedVerified=len(anchors), goldIdentities=touched, indexRows=index_rows, workload=workload, scorerTiming=phase_times, referencesConsulted=len({p for r in witness["sources"] for p in r["candidates"]}),
                          goldRecordScoreRows=len(witness["gold"]),silverDirectionalScoreRows=len(witness["silver"]),
                          newVersions=item["versions"],linkage=timing.receipt(len(decisions)),http=item["submit"],processor=item["processor"]))
+        if "processorInternal" in item:
+            cuts[-1]["processorInternal"] = item["processorInternal"]
         if diagnostic:
             diagnostic.mark(ordinal, "individual_comparison")
         stable = {k:(k[0], bases[k], source_key(k)[2]) for k in by_key}

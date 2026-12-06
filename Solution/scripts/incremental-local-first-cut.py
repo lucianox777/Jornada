@@ -74,7 +74,13 @@ def in_container():
     with ExitStack() as stack:
         for project in ("Jornada.Api", "Jornada.Processor.Worker"):
             folder = SOLUTION / "src" / project
-            proc = subprocess.Popen(["dotnet", folder / "bin/Release/net10.0" / (project + ".dll")], cwd=folder)
+            extra = {}
+            if os.environ.get("JORNADA_PROCESSOR_PHASES") == "true" and project == "Jornada.Processor.Worker":
+                extra["env"] = {**os.environ, "Logging__Console__FormatterName": "json",
+                                "Logging__Console__FormatterOptions__UseUtcTimestamp": "true",
+                                "Logging__Console__FormatterOptions__TimestampFormat": "O"}
+                extra["stdout"] = stack.enter_context((PRIVATE / ROUND / "processor.log").open("xb"))
+            proc = subprocess.Popen(["dotnet", folder / "bin/Release/net10.0" / (project + ".dll")], cwd=folder, **extra)
             stack.callback(proc.wait)
             stack.callback(proc.terminate)
         base = API_URL
@@ -94,12 +100,22 @@ def in_container():
         headers = {"X-Jornada-Gestor": MANAGER, "X-Jornada-Access-Key": key, "Idempotency-Key": f"v9-1k-1-{MANAGER}-" + sha[:18],
                    "Content-Type": "application/zip", "Content-Disposition": "attachment; filename=" + name}
         endpoint = base + "/api/v1/ingestao/entregas"
+        earliest_commit_ns = time.monotonic_ns()
         with http.open(urllib.request.Request(endpoint, data=payload, headers=headers), timeout=120) as response:
             require(response.status == 202, "HTTP_STATUS")
             delivery = str(uuid.UUID(json.load(response)["entregaId"]))
         def processed():
+            nonlocal earliest_commit_ns
+            poll_ns = time.monotonic_ns()
             with http.open(urllib.request.Request(endpoint + "/" + delivery, headers=headers), timeout=10) as response:
-                return json.load(response)["status"] == "PROCESSADA"
+                if json.load(response)["status"] == "PROCESSADA":
+                    if os.environ.get("JORNADA_PROCESSOR_PHASES") == "true":
+                        observed = time.time_ns() // 1000
+                        upper = (time.monotonic_ns() - earliest_commit_ns + 999) // 1000
+                        (PRIVATE / ROUND / "processor-observed.json").write_text(json.dumps([observed, upper]))
+                    return True
+                earliest_commit_ns = poll_ns
+                return False
         wait(processed, 300)
         if queue:
             subprocess.run(["dotnet", runner, "--v9-dev-incremental-queue", "drain"], check=True, timeout=600)
@@ -240,6 +256,8 @@ def rehearse(private, *, reference=False, trace=False, paired=False, queue=False
                    BronzeStorage__Provider="FileSystem", BronzeStorage__RootPath=f"/private/{ROUND}/bronze", IngestionStaging__RootPath=f"/private/{ROUND}/staging",
                    SemiblindIdentitySearch__Enabled="false", ASPNETCORE_URLS=API_URL, HOME="/tmp", DOTNET_ROOT="/dotnet",
                    PATH="/dotnet:/usr/local/bin:/usr/bin:/bin", ConnectionStrings__Jornada=f"Server=127.0.0.1,1433;Database={database};User Id=sa;Password={credential};Encrypt=Mandatory;ServerCertificate=/private/{ROUND}/sql-server.pem;Pooling=False")
+        if os.environ.get("JORNADA_PROCESSOR_PHASES") == "true":
+            env["JORNADA_PROCESSOR_PHASES"] = "true"
         sdk = Path(shutil.which("dotnet")).resolve().parent
         app_name = name + "-app"
         stack.callback(subprocess.run, ["docker", "rm", "-fv", app_name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -264,6 +282,14 @@ def rehearse(private, *, reference=False, trace=False, paired=False, queue=False
             statuses = re.findall(rb'HTTP Error ([1-5][0-9]{2})', diagnostic)
             raise ValueError(f"LOCAL_FIRST_CUT_APPLICATION exit={application.returncode} line={lines[-1:]!r} http={statuses[-1:]!r}")
         delivery, sha, versions, run = json.loads((private / ROUND / "head.json").read_bytes())
+        if os.environ.get("JORNADA_PROCESSOR_PHASES") == "true":
+            from incremental_processor_timing import cut_measurements, read_lot_times, post_commit_events
+            with (private / ROUND / "processor.log").open() as log:
+                events = post_commit_events(log, delivery)
+            observation = json.loads((private / ROUND / "processor-observed.json").read_bytes())
+            times, query_window = read_lot_times(lambda query: sql(database, query).splitlines(), delivery)
+            measures = cut_measurements(times, events, *observation, query_window)
+            print(json.dumps({"seed": 31709, "localProcessorInternal": measures}), flush=True)
         repeat = runpy.run_path("scripts/v9-incremental-repeat.py")
         query = repeat["receipt_query"]
         require(sql(database, query(1, delivery, sha, WINNER)) == "1"
