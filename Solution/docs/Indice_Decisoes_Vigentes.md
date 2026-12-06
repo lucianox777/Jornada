@@ -1,4 +1,4 @@
-> **PO, 06/12/2026.** O aceite da classe A exige a comparação de desempenho nos 24 cortes do 10k A/C/B frente à #2022 e o tratamento de piora material. [Decisão, tempos de referência e alcance dos cronômetros](Decisao_GOV_V9_Mandato_Incremental_E2E_20261204.md#desempenho-do-vínculo-materializado-no-10k-da-classe-a).
+> **PO, 06/12/2026.** O aceite da classe A exige a comparação de desempenho nos 24 cortes do 10k A/C/B frente à #2022 e o tratamento de piora material. [Decisão, tempos de referência e alcance dos cronômetros](Decisao_GOV_V9_Mandato_Incremental_E2E_20261204.md#desempenho-do-vínculo-materializado-no-10k-da-classe-a). O diagnóstico do Processor e a migração corretiva estão no [registro de recálculo por observação](Decisao_GOV_V9_Mandato_Incremental_E2E_20261204.md#recálculo-do-vínculo-após-a-primeira-série-da-classe-a).
 
 > **PO, 05/12/2026.** O teto da campanha passa a 48 horas-runner cumulativas, preservados o perímetro de débitos, a reserva, os limites por variante e job e as admissões sucessivas de C e B. [Teto, precedência e saldo de referência](Decisao_GOV_V9_Mandato_Incremental_E2E_20261204.md#teto-cumulativo-de-48-horas-da-campanha).
 

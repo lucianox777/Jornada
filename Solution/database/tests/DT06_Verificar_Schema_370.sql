@@ -2,7 +2,7 @@
 SET NOCOUNT ON;
 IF OBJECT_ID(N'jornada.schema_migration',N'U') IS NULL
     THROW 51366, 'DT06: ledger ausente.', 1;
-IF (SELECT COUNT(*) FROM jornada.schema_migration) <> 90
+IF (SELECT COUNT(*) FROM jornada.schema_migration) <> 91
     THROW 51367, 'DT06: conjunto de migrations incompleto ou inesperado.', 1;
 IF (SELECT COUNT(*) FROM jornada.schema_migration WHERE migration_name IN (
         N'migrations/20261129_DT10_Vigencia_Cadastral.sql',
@@ -89,6 +89,7 @@ IF NOT EXISTS (SELECT 1 FROM jornada.schema_migration WHERE migration_name=N'mig
 
 IF OBJECT_ID(N'identidade.sp_conferir_vinculo_vigente',N'P') IS NULL
    OR NOT EXISTS (SELECT 1 FROM jornada.schema_migration WHERE migration_name=N'migrations/20261206_Vinculo_Vigente_Por_Observacao.sql')
+   OR NOT EXISTS (SELECT 1 FROM jornada.schema_migration WHERE migration_name=N'migrations/20261206_Vinculo_Vigente_Recalculo_Dirigido.sql')
    OR EXISTS (SELECT 1 FROM (VALUES
         (N'identidade.tr_vigente_vinculo_fonte'),
         (N'identidade.tr_vigente_linkage_resultado'),
