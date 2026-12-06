@@ -20,7 +20,7 @@ def processor_pair():
 
 def verify_builds(variants, sha):
     if processor_pair():
-        check([v["commit"] for v in variants] == ["de571d975db03c079e0514f207a1e9d3a5dace9d", "0ddbd40dcbc45ced38e6e36ec68cd52376e0ae1f"]
+        check([v["commit"] for v in variants] == ["de571d975db03c079e0514f207a1e9d3a5dace9d", sha]
               and [v["tree"] for v in variants] == ["8a04a4ce6c0ba5943344101a5ab0810c401c792e",
                                                      "4f0be7fc4c836867921b1966f17ca766514d805e"]
               and all(len(bytes.fromhex(v["operationalSql"])) == 32 for v in variants)
