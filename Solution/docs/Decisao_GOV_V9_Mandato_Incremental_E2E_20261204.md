@@ -622,3 +622,38 @@ Fontes do P3 em `0ddbd40dc`, tentativa 1, com digests vinculados no [recibo das 
 **Diagnóstico e correção de classe A.** Na seed independente 31709, o plano do INSERT de `sp_atualizar_vinculo_vigente` pôde percorrer o histórico de resultados depois da publicação. A chamada deveria consultar as observações recebidas. Em estado com 4.883 versões, medimos 128 chamadas unitárias sob rollback. Com o plano de lote já em cache, a consulta original consumiu 4.044.360 leituras lógicas e 5.033 ms de CPU nas 128 chamadas. A primeira proposta, apenas correlacionar a leitura pelo id, ainda consumiu 2.533.273 leituras depois de um lote grande em outra repetição. A migração distingue conjuntos de até oito observações das publicações maiores. O primeiro caminho limita a estimativa do conjunto de entrada a oito e correlaciona cada id ao oráculo; o segundo preserva a leitura em lote. O limite técnico seleciona o plano para o mesmo conjunto de observações, independentemente de seus atributos. A PK segue rejeitando duplicidades.
 
 Depois de uma publicação de 4.883 versões, a consulta escolhida consumiu 6.942 leituras e 16 ms de CPU nas 128 chamadas unitárias. Dezesseis chamadas com duas observações consumiram 1.628 leituras, e com oito, 6.217; na consulta anterior foram 505.865 e 507.570. A atualização do lote de 4.883 linhas levou 157 ms na variante e 152 ms na original. Os tempos são do SQL local em base descartável, com comparação integral antes do rollback. Os testes verificam a inclusão das chaves nas duas fronteiras (oito e nove entradas), a preservação de uma ausência fora do conjunto e a recuperação por chamada própria. A prova do 10k no SHA corretivo continua necessária.
+
+### Série 10k antes da correção do recálculo
+
+**MEDIDO em DEV.** Na master `5556d9b7b`, a ordem A levou 31min13s, C levou 28min32s e B levou 30min20s. Na etapa correspondente da #2022, foram 24min11s, 32min11s e 31min59s, respectivamente. Os três recibos individuais concordaram com o agregado 16001806785, SHA-256 `5765599c338af3a31cf342568c84d6b303bd1db72bcefca7eef6466a9e742f30`. Os 24 cortes reproduziram o oráculo e os 168 digests. O job consumiu 1h31min39s de medição dedicada. [Recibos, comparações e contabilização](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7462305917).
+
+Tempos em segundos. As colunas com dois valores mostram primeiro a #2022 e depois a #2031. O Processor inclui a espera até a confirmação de conclusão. O drain mede toda a chamada do linkage. As duas últimas colunas particionam o tempo medido dentro do Runner da #2031. A publicação está incluída no drain e na série histórica a sua duração isolada é desconhecida.
+
+| Corte | Processor | Drain do linkage | Runner antes da publicação | Publicação até retorno |
+|---|---:|---:|---:|---:|
+| A1 | 91,074 / 91,089 | 68,168 / 85,684 | 18,704 | 63,829 |
+| A2 | 91,043 / 91,050 | 88,873 / 108,000 | 42,920 | 61,932 |
+| A3 | 91,048 / 121,058 | 113,883 / 110,148 | 38,023 | 68,984 |
+| A4 | 91,044 / 181,081 | 135,332 / 125,871 | 42,749 | 79,976 |
+| A5 | 31,039 / 121,050 | 89,231 / 79,982 | 37,585 | 39,240 |
+| A6 | 31,035 / 121,118 | 90,442 / 81,352 | 37,636 | 40,541 |
+| A7 | 31,026 / 121,120 | 91,266 / 80,990 | 37,476 | 40,352 |
+| A8 | 31,023 / 121,041 | 94,824 / 84,997 | 39,952 | 41,736 |
+| C1 | 121,215 / 91,092 | 99,456 / 83,530 | 18,686 | 61,704 |
+| C2 | 121,069 / 91,049 | 126,963 / 107,641 | 42,591 | 61,986 |
+| C3 | 121,114 / 121,058 | 134,003 / 142,313 | 67,037 | 72,119 |
+| C4 | 121,075 / 91,045 | 151,497 / 137,358 | 52,954 | 81,187 |
+| C5 | 61,081 / 121,063 | 105,244 / 85,892 | 43,310 | 39,600 |
+| C6 | 61,213 / 91,044 | 100,420 / 81,925 | 40,241 | 38,499 |
+| C7 | 61,039 / 121,041 | 104,829 / 84,886 | 40,814 | 40,905 |
+| C8 | 61,047 / 61,080 | 105,612 / 83,328 | 39,522 | 40,757 |
+| B1 | 121,214 / 91,144 | 101,547 / 85,695 | 18,942 | 63,562 |
+| B2 | 121,054 / 91,049 | 124,448 / 109,683 | 45,474 | 61,082 |
+| B3 | 121,061 / 121,120 | 132,313 / 131,996 | 60,447 | 68,433 |
+| B4 | 121,068 / 121,055 | 150,703 / 131,743 | 46,066 | 82,567 |
+| B5 | 61,064 / 121,051 | 100,912 / 83,654 | 40,495 | 40,013 |
+| B6 | 61,085 / 121,123 | 101,052 / 82,240 | 40,456 | 38,545 |
+| B7 | 61,044 / 121,050 | 103,113 / 83,739 | 40,359 | 40,263 |
+| B8 | 61,072 / 121,038 | 105,775 / 86,249 | 42,949 | 40,174 |
+
+A piora do Processor foi mais intensa na ordem A, com acréscimo de 480,275 s. Em B o acréscimo foi de 179,968 s e em C foi de 59,619 s. A #2033 integrou o recálculo dirigido em `17096861a`. Na comprovação do DDL corrigido, a única linha de metadados alterada identificou a procedure de recálculo. A instalação limpa, o upgrade e o bundle coincidiram no SHA-256 estrutural `80c88cf5fe82d6d632e9c4f1b5e15c8f71b55927517bc06a55fe6d6c9ea6c55d`. A CI da candidata aprovou 198 testes SQL, incluindo os quatro testes discriminantes. [Procedência da candidata](https://github.com/lucianox777/Jornada/pull/2033#issuecomment-7461951392). [CI e TRX](https://github.com/lucianox777/Jornada/actions/runs/47681554270/artifacts/16001891281).
