@@ -386,7 +386,7 @@ class IntegralDevWorkflowTests(unittest.TestCase):
         self.assertEqual(self.workflow["permissions"], {"contents": "read"})
         job = self.workflow["jobs"]["dev-1k"]
         self.assertEqual(job["runs-on"], "ubuntu-latest")
-        self.assertEqual(job["timeout-minutes"], "${{ inputs.p3_causal && 330 || inputs.incremental_10k_orders && 360 || 120 }}")
+        self.assertEqual(job["timeout-minutes"], "${{ (inputs.p3_causal || inputs.incremental_10k_orders) && 330 || 120 }}")
         self.assertEqual((inputs["incremental_10k_orders"]["type"], inputs["incremental_10k_orders"]["default"]), ("boolean", "false"))
         self.assertEqual(self.steps[0]["id"], "admission")
         self.assertEqual(self.steps[1]["with"]["ref"], "${{ github.sha }}")
@@ -521,7 +521,7 @@ class IntegralDevWorkflowTests(unittest.TestCase):
             self.assertEqual(step["with"], {"incremental_order":"${{ inputs.causal_order }}",
                                            "incremental_round":"${{ steps.target_prepare.outputs.round }}"})
         orders=[s for s in self.steps if s.get("id") in ("order_a", "order_b", "order_c")]
-        self.assertEqual([(s["with"]["incremental_order"],s["with"]["incremental_round"]) for s in orders], list(zip("ABC","123")))
+        self.assertEqual([(s["with"]["incremental_order"],s["with"]["incremental_round"]) for s in orders], list(zip("ACB","132")))
         for s in orders[1:]:
             self.assertIn("!inputs.incremental_order_a_diagnostic",s["if"])
         for s in orders:
@@ -609,7 +609,7 @@ class IntegralDevWorkflowTests(unittest.TestCase):
             self.assertNotEqual(evaluate("false").returncode, 0)
 
     def test_artifact_is_exact_receipt_and_physical_failure_is_not_ignored(self):
-        repeat, paired, target, a, b, c, orders, upload = [s for s in self.steps if "upload-artifact@" in s.get("uses", "")]
+        repeat, paired, target, a, c, b, orders, upload = [s for s in self.steps if "upload-artifact@" in s.get("uses", "")]
         self.assertIn("always() && inputs.p3_causal", target["if"])
         self.assertEqual(target["with"]["path"].splitlines(), [
             "${{ runner.temp }}/p3-progress-${{ inputs.causal_order }}-P1.json",
@@ -621,7 +621,7 @@ class IntegralDevWorkflowTests(unittest.TestCase):
         self.assertIn("!inputs.paired_processor", repeat["if"])
         self.assertEqual(paired["with"]["path"], "${{ runner.temp }}/${{ inputs.paired_processor && 'p3-paired-processor.json' || 'p3-paired-2011.json' }}")
         self.assertEqual(paired["with"]["if-no-files-found"], "error")
-        for letter, step, following in zip("ABC", [a,b,c], ["order_b","order_c","order_summary"]):
+        for letter, step, following in zip("ACB", [a,c,b], ["order_c","order_b","order_summary"]):
             ids = [x.get("id") for x in self.steps]
             self.assertLess(ids.index("order_"+letter.lower()), self.steps.index(step))
             self.assertLess(self.steps.index(step), ids.index(following))

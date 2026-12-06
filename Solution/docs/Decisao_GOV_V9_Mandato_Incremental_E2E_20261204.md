@@ -576,3 +576,24 @@ Os dois testes físicos oficiais de Gold (`GoldUuidRecompositionTests`) passaram
 **Correções da candidata #2031.** O primeiro HEAD `9d4239a85` passou a prova 1k nos oito cortes, com 2.349 versões e 16 fatos (run 47612833768/1, artefato 15972257584, SHA-256 `cdfaf41ce2d470ab03daac72e4c2d50a41ae3580ee43cc633731716e757e6f17`). A CI 47612866926/1 revelou a contagem histórica fixa de 89 migrações e dois fixtures de publicação com OUTPUT sem INTO em tabela que passou a ter gatilho. O LocalDB 47612833759 extrai o último predicado do DT-06 para testar o gatilho de auditoria DT-15 e incluiu indevidamente uma exigência exclusiva da instalação completa. Atualizamos a contagem para 90, preservamos a posição e o conteúdo do predicado de auditoria e retornamos o identificador da linha inserida por SCOPE_IDENTITY na mesma instrução em lote. O ensaio DT-06 local passou no upgrade, na reaplicação e na restauração. Passaram os quatro testes físicos locais de publicação em ondas, conflito governado, equivalência da view e concorrência.
 
 A primeira implementação atingiu o limite de espera local antes da publicação do primeiro pacote de 4.883 versões da seed independente 31709. Com 1.116 chamadas de criação/confirmação de origem, a procedure acumulou 48,45 s de CPU; os gatilhos da origem e do evento acumularam, respectivamente, 27,27 e 26,40 s. Esses tempos se sobrepõem. O plano corrigido reutiliza a compilação e limita a atualização a estados e eventos capazes de produzir ou retirar referência segundo o oráculo. Na mesma seed, em base limpa, o primeiro corte publicou as 4.883 versões e confirmou a igualdade com o oráculo. Em amostra de 4.589 chamadas, a mesma procedure acumulou 1,95 s de CPU e os gatilhos, respectivamente, 0,50 e 0,24 s. Os tempos descrevem o perfil local. A prova 10k de 24 cortes da classe A continua pendente.
+
+### Desempenho do vínculo materializado no 10k da classe A
+
+**DECIDIDO pelo PO em 06/12/2026, complemento ao item 3.** O aceite inclui a comparação de desempenho por fase, ordem e corte com o P3 no runtime otimizado da #2022. Uma piora material exige diagnóstico e correção de classe A antes da conclusão. A referência, o oráculo e os 168 digests continuam vigentes. O despacho executa A, C e B sob a mesma custódia, publica o recibo de cada ordem antes da seguinte e limita o job completo a 330 minutos. As pastas históricas identificam A=1, B=2 e C=3, independentemente da ordem de execução.
+
+**Referência medida.** As etapas P3 das três runs duraram, respectivamente, 24min11s, 32min11s e 31min59s. A tabela transcreve os contadores originais em milissegundos. Cada célula apresenta Processor / linkage inclusivo. O primeiro cronômetro cobre a espera física pelo processamento; o segundo cobre o drain, incluindo publicação. Os recibos históricos não individualizam o intervalo da publicação. Uma diferença entre o tempo total e os dois subtotais também inclui HTTP, conferências e outros custos.
+
+| Corte | A (ms) | C (ms) | B (ms) |
+|---|---:|---:|---:|
+| 1 | 91074 / 68168 | 121215 / 99456 | 121214 / 101547 |
+| 2 | 91043 / 88873 | 121069 / 126963 | 121054 / 124448 |
+| 3 | 91048 / 113883 | 121114 / 134003 | 121061 / 132313 |
+| 4 | 91044 / 135332 | 121075 / 151497 | 121068 / 150703 |
+| 5 | 31039 / 89231 | 61081 / 105244 | 61064 / 100912 |
+| 6 | 31035 / 90442 | 61213 / 100420 | 61085 / 101052 |
+| 7 | 31026 / 91266 | 61039 / 104829 | 61044 / 103113 |
+| 8 | 31023 / 94824 | 61047 / 105612 | 61072 / 105775 |
+
+Fontes do P3 em `0ddbd40dc`, tentativa 1, com digests vinculados no [recibo das três ordens](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7451289784). [Ordem A](https://github.com/lucianox777/Jornada/actions/runs/47581515262), [ordem C](https://github.com/lucianox777/Jornada/actions/runs/47595134509), [ordem B](https://github.com/lucianox777/Jornada/actions/runs/47601098627).
+
+**Conferência da candidata.** Manter as mesmas medições inclusivas para calcular diferenças absolutas e relativas em cada um dos 24 cortes. A sonda também separa, com relógio monotônico, a entrada no Runner até o início de `full-publication` e desse ponto até o retorno do Runner após o commit. A segunda parcela inclui recomposição, índice e commit. Ambas particionam o tempo interno do Runner. Reportar a publicação separadamente e indicar a indisponibilidade do valor histórico isolado. Comparar os tamanhos dos pacotes, as pendências e o trabalho por ordem e corte ao investigar regressões. O recibo e a análise antecedem o aceite.

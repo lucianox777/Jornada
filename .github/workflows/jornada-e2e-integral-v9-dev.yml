@@ -58,7 +58,7 @@ jobs:
       contents: read
       actions: read
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ inputs.p3_causal && 330 || inputs.incremental_10k_orders && 360 || 120 }}
+    timeout-minutes: ${{ (inputs.p3_causal || inputs.incremental_10k_orders) && 330 || 120 }}
     env:
       JORNADA_INCREMENTAL_RANK_WITNESS: 'true'
       JORNADA_P3_TARGET_ORDER: ${{ inputs.causal_order }}
@@ -419,42 +419,10 @@ jobs:
           path: ${{ runner.temp }}/v9-incremental-order-A.json
           if-no-files-found: error
           retention-days: 30
-      - name: Executar ordem incremental B em uma base limpa
-        id: order_b
-        timeout-minutes: 98
-        if: success() && inputs.incremental_10k_orders && !inputs.p3_causal && steps.custody.outcome == 'success' && !inputs.incremental_order_a_diagnostic && steps.receipt_a.outcome == 'success'
-        uses: ./.github/actions/v9-incremental-p3-order
-        with:
-          incremental_round: '2'
-          incremental_order: 'B'
-        env:
-          JORNADA_RUNTIME_MODE: DEV
-          DOTNET_ENVIRONMENT: Development
-          ASPNETCORE_ENVIRONMENT: Development
-          JORNADA_E2E_V9_DEV_FULL: 'true'
-          JORNADA_E2E_HTTP_VOLUME_COUNT: '10000'
-          JORNADA_HTTP_COHORT_SEED: '355'
-          JORNADA_HTTP_COHORT_PROFILE: clean
-          JORNADA_E2E_IBGE_1K: 'true'
-          Linkage__SelectedModelVersion: '9'
-          Linkage__V9BlockingMaintenance__Enabled: 'true'
-          Linkage__V9BlockingMaintenance__DiagnosticLegacyFixture: 'false'
-          LinkageReplay__CaptureBronzeSources: 'false'
-          Linkage__V9DevDeliveryQueue: 'true'
-      - name: Publicar recibo agregado da ordem B
-        id: receipt_b
-        timeout-minutes: 2
-        if: success() && inputs.incremental_10k_orders && steps.order_b.outcome == 'success'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: incremental-order-B-10k-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/v9-incremental-order-B.json
-          if-no-files-found: error
-          retention-days: 30
       - name: Executar ordem incremental C em uma base limpa
         id: order_c
         timeout-minutes: 98
-        if: success() && inputs.incremental_10k_orders && !inputs.p3_causal && steps.custody.outcome == 'success' && !inputs.incremental_order_a_diagnostic && steps.receipt_b.outcome == 'success'
+        if: success() && inputs.incremental_10k_orders && !inputs.p3_causal && steps.custody.outcome == 'success' && !inputs.incremental_order_a_diagnostic && steps.receipt_a.outcome == 'success'
         uses: ./.github/actions/v9-incremental-p3-order
         with:
           incremental_round: '3'
@@ -481,6 +449,38 @@ jobs:
         with:
           name: incremental-order-C-10k-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/v9-incremental-order-C.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Executar ordem incremental B em uma base limpa
+        id: order_b
+        timeout-minutes: 98
+        if: success() && inputs.incremental_10k_orders && !inputs.p3_causal && steps.custody.outcome == 'success' && !inputs.incremental_order_a_diagnostic && steps.receipt_c.outcome == 'success'
+        uses: ./.github/actions/v9-incremental-p3-order
+        with:
+          incremental_round: '2'
+          incremental_order: 'B'
+        env:
+          JORNADA_RUNTIME_MODE: DEV
+          DOTNET_ENVIRONMENT: Development
+          ASPNETCORE_ENVIRONMENT: Development
+          JORNADA_E2E_V9_DEV_FULL: 'true'
+          JORNADA_E2E_HTTP_VOLUME_COUNT: '10000'
+          JORNADA_HTTP_COHORT_SEED: '355'
+          JORNADA_HTTP_COHORT_PROFILE: clean
+          JORNADA_E2E_IBGE_1K: 'true'
+          Linkage__SelectedModelVersion: '9'
+          Linkage__V9BlockingMaintenance__Enabled: 'true'
+          Linkage__V9BlockingMaintenance__DiagnosticLegacyFixture: 'false'
+          LinkageReplay__CaptureBronzeSources: 'false'
+          Linkage__V9DevDeliveryQueue: 'true'
+      - name: Publicar recibo agregado da ordem B
+        id: receipt_b
+        timeout-minutes: 2
+        if: success() && inputs.incremental_10k_orders && steps.order_b.outcome == 'success'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: incremental-order-B-10k-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/v9-incremental-order-B.json
           if-no-files-found: error
           retention-days: 30
       - name: Consolidar os cortes e as diferenças de qualidade entre ordens

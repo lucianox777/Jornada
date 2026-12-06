@@ -1,4 +1,5 @@
 #if INCREMENTAL_RANK_PROBE
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using Jornada.Contracts;
@@ -152,7 +153,34 @@ internal static class IncrementalRankProbe
         if (diagnostics != null) runner.DevPhaseObserver = diagnostics.Phase;
         var request = new ProbabilisticLinkageRunRequest(LinkageRunType.INCREMENTAL, 9, null, null, null,
             100, 1, null, "V9_DEV_QUEUE", "PACKAGE_PROCESSED", delivery, true);
+        var measurePublication = Environment.GetEnvironmentVariable("JORNADA_P3_TARGET_ORDER") == "vinculo-vigente";
+        long? publicationStarted = null;
+        if (measurePublication)
+        {
+            runner.DevPhaseObserver = phase =>
+            {
+                if (phase == "full-publication")
+                {
+                    if (publicationStarted.HasValue)
+                        throw new InvalidDataException("INCREMENTAL_PROBE_DUPLICATE_PUBLICATION");
+                    publicationStarted = Stopwatch.GetTimestamp();
+                }
+            };
+        }
+        var started = Stopwatch.GetTimestamp();
         var result = await runner.RunV9ControlledDevAsync(request, attempt, default);
+        var finished = Stopwatch.GetTimestamp();
+        if (measurePublication)
+        {
+            var boundary = publicationStarted ?? throw new InvalidDataException("INCREMENTAL_PROBE_MISSING_PUBLICATION");
+            using var output = new FileStream(Path.Combine(root.FullName, $"runner-phase-{cut}.json"), FileMode.CreateNew);
+            JsonSerializer.Serialize(output, new
+            {
+                beforePublicationMs = Stopwatch.GetElapsedTime(started, boundary).TotalMilliseconds,
+                publicationToReturnMs = Stopwatch.GetElapsedTime(boundary, finished).TotalMilliseconds,
+                runnerMs = Stopwatch.GetElapsedTime(started, finished).TotalMilliseconds
+            });
+        }
         if (observed == Guid.Empty || result.RunId != observed || await V9DevDeliveryQueue.HeadAsync(db, false, default) != null)
             throw new InvalidDataException("INCREMENTAL_PROBE_PUBLICATION");
         if (Environment.GetEnvironmentVariable("JORNADA_P3_CAUSAL") == "true"

@@ -243,6 +243,7 @@ def rehearse(private, *, reference=False, trace=False, paired=False, queue=False
         sdk = Path(shutil.which("dotnet")).resolve().parent
         app_name = name + "-app"
         stack.callback(subprocess.run, ["docker", "rm", "-fv", app_name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        rehearsal_started = time.monotonic()
         with (private / ROUND / "diagnostic.log").open("x") as log:
             application = subprocess.run(["docker", "run", "--rm", "--name", app_name, "--network", "container:" + sid, "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
                             "--user", f"{os.getuid()}:{os.getgid()}", "--mount", f"type=bind,src={SOLUTION},dst={SOLUTION},readonly",
@@ -270,6 +271,10 @@ def rehearse(private, *, reference=False, trace=False, paired=False, queue=False
                 and (queue or sql(database, "SELECT run_id FROM ingestao.v9_fila_entrega WHERE ordinal=1;").lower() == str(uuid.UUID(run))), "PUBLICATION_RECEIPT")
         if queue or os.environ.get("JORNADA_P3_TARGET_ORDER") == "vinculo-vigente":
             sql(database, "EXEC identidade.sp_conferir_vinculo_vigente;")
+        if os.environ.get("JORNADA_P3_TARGET_ORDER") == "vinculo-vigente" and not queue:
+            timing = json.loads((private / ROUND / "runner-phase-1.json").read_bytes())
+            # The probe's monotonic clock is nested in the physical drain.
+            runpy.run_path("scripts/v9-incremental-orders.py")["verify_publication_timing"](timing, (time.monotonic() - rehearsal_started) * 1000)
         if paired or queue:
             require(sql(database, "SELECT COUNT_BIG(*) FROM silver.registro_observacao") == "4",
                     "PAIRED_FIRST_CUT_FACTS")

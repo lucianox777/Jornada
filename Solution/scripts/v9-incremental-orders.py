@@ -33,6 +33,15 @@ def emit(path, value):
         json.dump(value, out, sort_keys=True, allow_nan=False)
 
 
+def verify_publication_timing(phases, drain_ms):
+    require(isinstance(phases, dict) and set(phases) == {"beforePublicationMs", "publicationToReturnMs", "runnerMs"}
+            and all(type(v) in (int, float) and math.isfinite(v) and v > 0 for v in phases.values())
+            and type(drain_ms) in (int, float) and math.isfinite(drain_ms)
+            and phases["runnerMs"] <= drain_ms + 1
+            and math.isclose(phases["beforePublicationMs"] + phases["publicationToReturnMs"],
+                             phases["runnerMs"], abs_tol=0.001), "PUBLICATION_PHASE_TIMING")
+
+
 def read_truth(fixture):
     oracle = {}
     for wave in (1, 2):
@@ -284,6 +293,9 @@ def measure(root, order, diagnostic=None):
         if os.environ.get("JORNADA_P3_TARGET_ORDER") == "vinculo-vigente":
             from incremental_p3_pair_state import candidate_reference
             require(components == candidate_reference()["orders"][order][ordinal - 1], "CURRENT_LINK_REFERENCE_DIGEST")
+            phase_receipt = http.get_json(folder / f"runner-phase-{ordinal}.json")
+            verify_publication_timing(phase_receipt, cuts[-1]["linkage"]["elapsedMs"])
+            cuts[-1]["runnerTiming"] = phase_receipt
             cuts[-1]["currentLinkOracleVerified"] = True
         cuts[-1]["p3Comparison"] = p3.compare_cut(reference[order, ordinal], cuts[-1])
         emit(folder/f"aggregate-cut-{ordinal}.json",cuts[-1])
@@ -322,6 +334,8 @@ def validate_order(round_, changed, reference):
         require(all(all(cut[stage][field]>0 for field in ("samples","elapsedMs","rssBytes","diskBytes"))
                     for stage in ("http","processor","linkage")), "MISSING_STAGE_METRICS")
     for cut in round_["cuts"]:
+        if os.environ.get("JORNADA_P3_TARGET_ORDER") == "vinculo-vigente":
+            verify_publication_timing(cut.get("runnerTiming"), cut["linkage"]["elapsedMs"])
         ops = cut["individual"]["operationalSources"]
         require(ops["referencesWithPublishedRun"] + ops["referencesWithoutRun"] ==
                 cut["individual"]["publicationProof"]["propagatedObservations"], "PROPAGATION_LEDGER_COUNT")
