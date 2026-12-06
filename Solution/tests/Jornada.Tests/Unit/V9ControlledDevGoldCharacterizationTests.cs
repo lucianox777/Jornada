@@ -278,7 +278,7 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
         Guid attempt, string temp, int count, int batch)
     {
         var runner = await NewDevRunnerAsync(config, sql, attempt, temp);
-        var full = await runner.RunV9ControlledDevAsync(
+        var full = await runner.RunV9ScientificFullAsync(
             new ProbabilisticLinkageRunRequest(LinkageRunType.FULL, 9, null, null,
                 null, batch, 1, null, "V9_DEV_GOLD_PR1", "CHARACTERIZATION_ONLY",
                 Guid.NewGuid(), true), attempt, CancellationToken.None);

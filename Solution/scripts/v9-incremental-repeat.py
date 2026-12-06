@@ -469,7 +469,9 @@ def compare(root):
                 and comparisons[-1]["tables"]["facts"]["rowsA"] == 16
                 and comparisons[-1]["tables"]["cadastralValidity"]["rowsA"] > 0, "PAIRED_COVERAGE")
         variants = [http.get_json(root / f"paired-build-{n}.json") for n in (1, 2)]
-        paired.verify_builds(variants, a["plan"]["commit"])
+        # Historical Processor reproduction pins both variants independently of this workflow checkout.
+        expected_variant = "0ddbd40dcbc45ced38e6e36ec68cd52376e0ae1f" if paired.processor_pair() else a["plan"]["commit"]
+        paired.verify_builds(variants, expected_variant)
         schema = "P3_PAIRED_PROCESSOR_V1" if paired.processor_pair() else "P3_PAIRED_2011_V1"
         public = dict(schema=schema, run=receipt["run"], attempt=receipt["attempt"],
                       sha=a["plan"]["commit"], variants=variants, sealedInputs=a["plan"]["sealedInputs"],

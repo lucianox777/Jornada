@@ -1,4 +1,4 @@
-name: Jornada V9 DEV 1k physical FULL
+name: Jornada V9 DEV 1k physical INCREMENTAL
 
 on:
   pull_request:
@@ -7,6 +7,7 @@ on:
       - '.github/workflows/jornada-v9-dev-1k-physical.yml'
       - '.github/actions/v9-dev-full-1k/action.yml'
       - 'Solution/scripts/v9-e2e-1k-*'
+      - 'Solution/scripts/v9-incremental-physical-1k.py'
       - 'Solution/scripts/incremental_directed_fact.py'
       - 'Solution/scripts/incremental-directed-fact.sql'
       - 'Solution/scripts/e2e-prevalidate-directed-fact.sh'
@@ -103,10 +104,14 @@ jobs:
           set -euo pipefail
           ./scripts/nuget-lock-bootstrap.sh
           dotnet build Jornada.sln --no-restore -c Release -warnaserror
-      - name: Execute the physical two-wave FULL in DEV
+      - name: Publicar e conferir os oito cortes da fila em DEV
         uses: ./.github/actions/v9-dev-full-1k
-      - name: Pré-validar o fato dirigido em outra base limpa
-        if: github.event_name == 'pull_request'
+        with:
+          physical_incremental: 'true'
+        env:
+          Linkage__V9DevDeliveryQueue: 'true'
+          INCREMENTAL_ROUND: '2'
+      - name: Conferir POISON, readmissão e fato dirigido em outra base limpa
         uses: ./.github/actions/v9-dev-full-1k
         with:
           directed_preflight: 'true'

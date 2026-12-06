@@ -6,7 +6,7 @@ if [[ "${JORNADA_PAIRED_PROCESSOR:-false}" == true ]]; then
   case "$1" in
     1) variant=de571d975db03c079e0514f207a1e9d3a5dace9d
        tree=8a04a4ce6c0ba5943344101a5ab0810c401c792e ;;
-    2) variant=$GITHUB_SHA
+    2) variant=0ddbd40dcbc45ced38e6e36ec68cd52376e0ae1f
        tree=4f0be7fc4c836867921b1966f17ca766514d805e ;;
     *) exit 2 ;;
   esac

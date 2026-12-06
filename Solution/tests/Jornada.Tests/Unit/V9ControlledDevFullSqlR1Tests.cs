@@ -253,7 +253,7 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
                 LinkageRunType.FULL, 9, null, null, null, 100, 1, null,
                 "V9_DEV_DISPOSABLE_CI", "R1_FULL_REAL_SQL_GOLD_ONLY",
                 Guid.NewGuid(), true);
-            var result = await runner.RunV9ControlledDevAsync(
+            var result = await runner.RunV9ScientificFullAsync(
                 request, attempt, CancellationToken.None);
             Assert.Multiple((Action)(() =>
             {
@@ -678,7 +678,7 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
             var runner = await NewDevRunnerAsync(configuration, sql, attempt, temp);
             try
             {
-                await runner.RunV9ControlledDevAsync(
+                await runner.RunV9ScientificFullAsync(
                     new ProbabilisticLinkageRunRequest(
                         LinkageRunType.FULL, 9, target, null, null,
                         100, 1, null, "V9_DEV_R1_S8_UNAUTHENTICATED_GOLD",
@@ -759,7 +759,7 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
         // 100+100. Both versions of the SAME persistent origin must resolve
         // to Z without any forbidden V9 group inheritance.
         var repeated = await NewDevRunnerAsync(configuration, sql, attempt, temp);
-        var full = await repeated.RunV9ControlledDevAsync(
+        var full = await repeated.RunV9ScientificFullAsync(
             new ProbabilisticLinkageRunRequest(
                 LinkageRunType.FULL, 9, null, null, null, 133, 1, null,
                 "V9_DEV_R1_REPEAT_133", "FULL_VERSIONED_ORIGIN",
@@ -861,7 +861,7 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
             Exception? blockedFailure = null;
             try
             {
-                await contender.RunV9ControlledDevAsync(
+                await contender.RunV9ScientificFullAsync(
                     new ProbabilisticLinkageRunRequest(
                         LinkageRunType.FULL, 9, long.MaxValue, null, null,
                         100, 1, null, "V9_DEV_R1_CONCURRENCY", "LOCK_DENIAL",
@@ -888,7 +888,7 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
         // Gestor code is a valid empty SQL scope. Do NOT use an unknown
         // PessoaObservacaoId: the run header itself has a real Silver FK.
         var empty = await NewDevRunnerAsync(configuration, sql, attempt, temp);
-        var zero = await empty.RunV9ControlledDevAsync(
+        var zero = await empty.RunV9ScientificFullAsync(
             new ProbabilisticLinkageRunRequest(
                 LinkageRunType.FULL, 9, null, "V9_NONEXISTENT_GESTOR", null, 100, 1, null,
                 "V9_DEV_R1_EMPTY", "ZERO_SELECTED_ROWS",
@@ -919,7 +919,7 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
             secondVersionId = Convert.ToInt64(await version.ExecuteScalarAsync(),
                 System.Globalization.CultureInfo.InvariantCulture);
         var singleton = await NewDevRunnerAsync(configuration, sql, attempt, temp);
-        var one = await singleton.RunV9ControlledDevAsync(
+        var one = await singleton.RunV9ScientificFullAsync(
             new ProbabilisticLinkageRunRequest(
                 LinkageRunType.FULL, 9, secondVersionId, null, null, 200, 1, null,
                 "V9_DEV_R1_SINGLE", "ONE_SELECTED_ROW",
@@ -997,7 +997,7 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
             var failing = await NewDevRunnerAsync(configuration, sql, attempt, temp);
             try
             {
-                await failing.RunV9ControlledDevAsync(
+                await failing.RunV9ScientificFullAsync(
                     new ProbabilisticLinkageRunRequest(
                         LinkageRunType.FULL, 9, null, null, null, 100, 1, null,
                         "V9_DEV_FAILCLOSED_BATCH2", "DISPOSABLE_SQL_NEGATIVE",
@@ -1180,7 +1180,7 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
         }
         Assert.That(await CountSqlAsync(connection, "SELECT COUNT_BIG(*) FROM gold.pessoa;"), Is.Zero);
         var runner = await NewDevRunnerAsync(configuration, sql, attempt, temp);
-        var run = await runner.RunV9ControlledDevAsync(
+        var run = await runner.RunV9ScientificFullAsync(
             new ProbabilisticLinkageRunRequest(LinkageRunType.FULL, 9, observationId,
                 null, null, 100, 1, null, "V9_DEV_B1_Z_FOUNDER", "S1_INDEPENDENT_FOUNDER",
                 Guid.NewGuid(), true), attempt, CancellationToken.None);
