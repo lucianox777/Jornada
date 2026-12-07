@@ -1,5 +1,8 @@
 # Decisões canônicas de identidade e linkage — 29/09/2026
 
+> **Precedência de 06/12/2026, classe D em DEV.** O evento de reancoragem por CPF identifica as origens sem CPF das duas pessoas afetadas. O procedimento vigente usa o universo integral de candidatos e transfere apenas a origem selecionada se o #38 indicar com confiança e margem uma terceira pessoa. Observações e fatos acompanham essa origem. O vínculo anterior e seu motivo permanecem auditáveis. As demais origens e âncoras ficam preservadas, sem revisão em cascata ou aprovação humana por registro. Abstenção conserva o vínculo anterior sem confirmá-lo de novo. A política tem provas funcionais e científicas próprias, inclusive a publicação real do vencedor. [Decisão e critérios de aceite](Decisao_GOV_V9_Mandato_Incremental_E2E_20261204.md#terceiro-destino-na-reavaliação-da-classe-d-2039).
+
+
 > **Precedência de 05/12/2026.** O PO aprovou a reancoragem da origem pelo CPF vigente, com preservação das âncoras e exceção dirigida para reavaliar origens sem CPF. Implementação prevista após P4 e a materialização do vínculo vigente. [Escopo e condições da nova decisão](Decisao_GOV_V9_Mandato_Incremental_E2E_20261204.md#continuação-após-o-perfil-do-processor-e-precedência-do-cpf-na-mesma-origem).
 
 > **PO 29/11/2026 — [vigência cadastral, 51835 e idempotência](Decisao_GOV_V9_Vigencia_Cadastral_51835_20261129.md).** DC-ID-01/02 reafirmadas. A recência rege o conteúdo da origem persistente. Prevalecem continuidade, âncoras e composição da identidade. A conferência semicega apoia a correção na Secretaria. Vínculos individuais governados ficam para conciliação dos mecanismos excepcionais.

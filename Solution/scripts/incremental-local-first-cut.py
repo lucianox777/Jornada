@@ -24,7 +24,7 @@ import urllib.request
 import uuid
 
 IMAGE = "mcr.microsoft.com/mssql/server:2022-CU26-ubuntu-22.04@sha256:ba4c8329f48fb8f02e1416be6a930ebfd71268caee78aa985f3af4315e457c89"
-TREE = "2767e4ce2da2fd00c163ed7c2682ce79e67b1be2"
+TREE = "cd15cda528ed329f150d79d92cc6aac750ebc265"
 WINNER = "6655a82cdda7f46f95896ce0a9abe26cc17ff290665a8347adb1a13683ec68ee"
 CATALOG = "1555e6bf4fbe81ab6da8177c195fe2a8eceab536cb7f6fe5eb618fcb8a46de98"
 PRIVATE = Path("/private")
@@ -66,6 +66,7 @@ MANAGER = ORDERS[ORDER][0][0]
 def in_container():
     queue = os.environ.get("JORNADA_LOCAL_QUEUE_GATE") == "true"
     paired = os.environ.get("JORNADA_PAIRED_PROCESSOR") == "true"
+    factual = paired or queue or os.environ.get("JORNADA_LOCAL_REPEAT_1K") == "true"
     require(list(Path("/sys/class/net").iterdir()) == [Path("/sys/class/net/lo")], "EXTERNAL_INTERFACE")
     runner = SOLUTION / "src/Jornada.Linkage.Runner/bin/Release/net10.0/Jornada.Linkage.Runner.dll"
     probe = SOLUTION / "tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll"
@@ -88,7 +89,7 @@ def in_container():
         wait(lambda: http.open(base + "/health/ready", timeout=3).status == 200, 120)
         pre = json.loads((PRIVATE / "fixture/delivery-preflight-receipt.json").read_bytes())
         require((pre["seed"], pre["baseIdentities"], pre["sourceFingerprint"]) ==
-                (31709, 1000 if paired or queue else 10000, "7F1800AEECD7FB4F8305749B1D8E89B88FCF218EFC039C060DE233F0586CB80C"), "FIXTURE")
+                (31709, 1000 if factual else 10000, "7F1800AEECD7FB4F8305749B1D8E89B88FCF218EFC039C060DE233F0586CB80C"), "FIXTURE")
         pack, = [p for p in pre["packagesByWave"][0]["packages"] if p["manager"] == MANAGER]
         name = pack["fileName"]
         require(name == Path(name).name, "ZIP_NAME")
@@ -190,8 +191,9 @@ def profile_time(phase, started, variant):
                               seconds=round(time.monotonic()-started, 3))), file=sys.stderr, flush=True)
 
 
-def rehearse(private, *, reference=False, trace=False, paired=False, queue=False):
+def rehearse(private, *, reference=False, trace=False, paired=False, queue=False, repeat_1k=False):
     require(private.stat().st_uid == os.getuid() and private.stat().st_mode & 0o077 == 0, "PRIVATE_DIRECTORY")
+    factual = paired or queue or repeat_1k
     tree = "aa914bf746628d14b55f3a9c6b49e6245697761b" if reference else TREE
     if paired and output("git", "rev-parse", "HEAD") == "de571d975db03c079e0514f207a1e9d3a5dace9d":
         tree = "8a04a4ce6c0ba5943344101a5ab0810c401c792e"
@@ -243,10 +245,15 @@ def rehearse(private, *, reference=False, trace=False, paired=False, queue=False
         sql(database, ":r database/Jornada_Fase1_v3.70.sql\n:r database/migrations/20261113_V9_Operational_Frozen_Model_Conversion.sql\n:r database/migrations/20261124_V9_Blocking_Chave_Isolada.sql")
         sql(database, f"EXEC sys.sp_addextendedproperty @name=N'Jornada.EnvironmentProfile',@value=N'Development';\nEXEC sys.sp_addextendedproperty @name=N'Jornada.V9.DevAttempt',@value=N'{attempt}';\nGO\n:r database/Jornada_Dev_Incremental_Publicacao.sql")
         sql(database, f"DECLARE @attempt uniqueidentifier='{attempt}';\n" + catalog.read_text())
+        target_order = os.environ.get("JORNADA_P3_TARGET_ORDER", "none")
+        if trace:
+            target_order = ORDER
+        elif target_order not in ("vinculo-vigente", "cpf-vigente"):
+            target_order = "none"
         env = dict(JORNADA_RUNTIME_MODE="DEV", DOTNET_ENVIRONMENT="Development", ASPNETCORE_ENVIRONMENT="Development",
-                   JORNADA_LOCAL_QUEUE_GATE="true" if queue else "false", JORNADA_INCREMENTAL_RANK_WITNESS="false" if queue else "true", JORNADA_RANK_DIAGNOSTIC="false", JORNADA_ORDER_A_DIAGNOSTIC="false",
-                   JORNADA_PAIRED_2011="true" if paired else "false", JORNADA_PAIRED_PROCESSOR="true" if paired else "false", JORNADA_LOCAL_ORDER=ORDER, JORNADA_P3_TARGET_ORDER=ORDER if trace else ("vinculo-vigente" if os.environ.get("JORNADA_P3_TARGET_ORDER") == "vinculo-vigente" else "none"),
-                   JORNADA_P3_CAUSAL="true" if trace else "false", JORNADA_INCREMENTAL_ORDER=ORDER, INCREMENTAL_ROUND=str(ROUND_NUMBER), JORNADA_E2E_HTTP_VOLUME_COUNT="1000" if paired or queue else "10000",
+                   JORNADA_LOCAL_REPEAT_1K="true" if repeat_1k else "false", JORNADA_LOCAL_QUEUE_GATE="true" if queue else "false", JORNADA_INCREMENTAL_RANK_WITNESS="false" if queue else "true", JORNADA_RANK_DIAGNOSTIC="false", JORNADA_ORDER_A_DIAGNOSTIC="false",
+                   JORNADA_PAIRED_2011="true" if paired else "false", JORNADA_PAIRED_PROCESSOR="true" if paired else "false", JORNADA_LOCAL_ORDER=ORDER, JORNADA_P3_TARGET_ORDER=target_order,
+                   JORNADA_P3_CAUSAL="true" if trace else "false", JORNADA_INCREMENTAL_ORDER=ORDER, INCREMENTAL_ROUND=str(ROUND_NUMBER), JORNADA_E2E_HTTP_VOLUME_COUNT="1000" if factual else "10000",
                    JORNADA_HTTP_COHORT_PROFILE="clean", JORNADA_HTTP_COHORT_SEED="31709", JORNADA_LOCAL_REHEARSAL_SEED="31709",
                    JORNADA_E2E_V9_DEV_FULL="true", JORNADA_E2E_IBGE_1K="true", JORNADA_V9_E2E_PRIVATE_ROOT=f"/private/{ROUND}",
                    Linkage__SelectedModelVersion="9", Linkage__V9SelectionFile="/private/selection/selection.json",
@@ -295,13 +302,16 @@ def rehearse(private, *, reference=False, trace=False, paired=False, queue=False
         require(sql(database, query(1, delivery, sha, WINNER)) == "1"
                 and sql(database, "SELECT COUNT(*) FROM silver.pessoa_observacao;") == str(versions)
                 and (queue or sql(database, "SELECT run_id FROM ingestao.v9_fila_entrega WHERE ordinal=1;").lower() == str(uuid.UUID(run))), "PUBLICATION_RECEIPT")
-        if queue or os.environ.get("JORNADA_P3_TARGET_ORDER") == "vinculo-vigente":
+        if queue or os.environ.get("JORNADA_P3_TARGET_ORDER") in ("vinculo-vigente", "cpf-vigente"):
             sql(database, "EXEC identidade.sp_conferir_vinculo_vigente;")
-        if os.environ.get("JORNADA_P3_TARGET_ORDER") == "vinculo-vigente" and not queue:
+        if os.environ.get("JORNADA_P3_TARGET_ORDER") in ("vinculo-vigente", "cpf-vigente") and not queue:
             timing = json.loads((private / ROUND / "runner-phase-1.json").read_bytes())
             # The probe's monotonic clock is nested in the physical drain.
             runpy.run_path("scripts/v9-incremental-orders.py")["verify_publication_timing"](timing, (time.monotonic() - rehearsal_started) * 1000)
-        if paired or queue:
+        if os.environ.get("JORNADA_P3_TARGET_ORDER") == "cpf-vigente":
+            from incremental_cpf_review import read_cut
+            print(json.dumps(dict(cpfReview=read_cut(delivery, 1, lambda query: sql(database, query)))))
+        if factual:
             require(sql(database, "SELECT COUNT_BIG(*) FROM silver.registro_observacao") == "4",
                     "PAIRED_FIRST_CUT_FACTS")
         if trace:
@@ -323,6 +333,7 @@ if __name__ == "__main__":
     group.add_argument("--inside", action="store_true", help=argparse.SUPPRESS)
     pair = parser.add_mutually_exclusive_group()
     pair.add_argument("--operational-1k", action="store_true", help="Publish the first factual package with the operational drain")
+    pair.add_argument("--repeat-1k", action="store_true", help="Rehearse the factual class-D reproducibility probe on seed 31709")
     pair.add_argument("--reference-solution", type=Path)
     pair.add_argument("--processor-reference", type=Path, help="Rehearse the factual pair on synthetic seed 31709")
     pair.add_argument("--processor-input", type=Path, help=argparse.SUPPRESS)
@@ -340,6 +351,8 @@ if __name__ == "__main__":
             fixture = private / "fixture"
             queue = args.operational_1k
             paired = bool(args.processor_input or args.processor_reference)
+            if args.repeat_1k:
+                require(os.environ.get("JORNADA_P3_TARGET_ORDER") == "cpf-vigente" and ORDER == "A", "LOCAL_REPEAT_SCOPE")
             if paired:
                 require(ORDER == "A", "LOCAL_FACTUAL_ORDER")
             if args.processor_input:
@@ -351,10 +364,10 @@ if __name__ == "__main__":
                 require(output("git", "rev-parse", "HEAD") == "a3f2e8eca9578483bcf699ac943846e4881c6e44", "REFERENCE_SHA")
                 shutil.copytree(args.p1_input.resolve(strict=True), fixture)
             else:
-                original = runpy.run_path("scripts/e2e-http-cohort-driver.py")["generate_waves"](private, 31709, people=1000 if paired or queue else 10000)
+                original = runpy.run_path("scripts/e2e-http-cohort-driver.py")["generate_waves"](private, 31709, people=1000 if paired or queue or args.repeat_1k else 10000)
                 subprocess.run([sys.executable, "scripts/v9_prepare_cadastral_corpus.py", original, fixture], check=True,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            if args.processor_reference or queue:
+            if args.processor_reference or queue or args.repeat_1k:
                 wave = runpy.run_path("scripts/v9-phase4-scale.py")["W"]
                 wave.BRIDGE.SEED = 31709
                 pre = wave.verify(fixture)
@@ -375,7 +388,7 @@ if __name__ == "__main__":
                 require(output("git", "-C", reference, "rev-parse", "HEAD") == "de571d975db03c079e0514f207a1e9d3a5dace9d", "REFERENCE_SHA")
                 subprocess.run([sys.executable, reference / "scripts/incremental-local-first-cut.py",
                                 "--winner-archive", args.winner_archive.resolve(strict=True), "--processor-input", fixture], check=True)
-            rehearse(private, reference=bool(args.p1_input), trace=bool(args.reference_solution or args.p1_input), paired=paired, queue=queue)
+            rehearse(private, reference=bool(args.p1_input), trace=bool(args.reference_solution or args.p1_input), paired=paired, queue=queue, repeat_1k=args.repeat_1k)
             if paired:
                 require(seal(private) == sealed, "PAIRED_INPUT_DRIFT")
             if args.p1_input:

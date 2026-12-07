@@ -19,14 +19,17 @@ internal static class IncrementalLocalRehearsal
         var order = Env("JORNADA_INCREMENTAL_ORDER");
         var round = order switch { "A" => "1", "B" => "2", "C" => "3", _ => null };
         var manager = order switch { "A" => "SEHAB", "B" => "SMS", "C" => "SMADS", _ => null };
-        var volume = paired ? 1000 : 10000;
-        var expectedVersions = paired ? 2364 : 23367;
+        var repeat = Env("JORNADA_LOCAL_REPEAT_1K") == "true";
+        var factual = paired || repeat;
+        var volume = factual ? 1000 : 10000;
+        var expectedVersions = factual ? 2364 : 23367;
         if (Env("JORNADA_LOCAL_REHEARSAL_SEED") != "31709" || Env("JORNADA_HTTP_COHORT_SEED") != "31709"
             || Env("GITHUB_ACTIONS") != null || Env("GITHUB_REF") != null || Env("RUNNER_ENVIRONMENT") != null
-            || round is null || Env("INCREMENTAL_ROUND") != round || paired && order != "A"
+            || round is null || Env("INCREMENTAL_ROUND") != round || factual && order != "A"
+            || repeat && (paired || Env("JORNADA_P3_TARGET_ORDER") != "cpf-vigente" || Env("JORNADA_P3_CAUSAL") != "false")
             || order != "A" && (Env("JORNADA_P3_TARGET_ORDER") != order || Env("JORNADA_P3_CAUSAL") != "true")
             || Env("JORNADA_PAIRED_2011") != (paired ? "true" : "false") || Env("JORNADA_RANK_DIAGNOSTIC") != "false"
-            || Env("JORNADA_ORDER_A_DIAGNOSTIC") != "false" || Env("JORNADA_E2E_HTTP_VOLUME_COUNT") != (paired ? "1000" : "10000")
+            || Env("JORNADA_ORDER_A_DIAGNOSTIC") != "false" || Env("JORNADA_E2E_HTTP_VOLUME_COUNT") != (factual ? "1000" : "10000")
             || Env("JORNADA_HTTP_COHORT_PROFILE") != "clean" || cut != 1 || measureBound
             || root.FullName != $"/private/round-{round}" || !root.Exists || root.LinkTarget != null || root.Parent!.LinkTarget != null
             || !OperatingSystem.IsLinux() || !Directory.GetDirectories("/sys/class/net").SequenceEqual(["/sys/class/net/lo"]))

@@ -382,6 +382,32 @@ BEGIN
           AND solicitado_por='V9_DEV_QUEUE' AND status='EXECUTANDO')
         THROW 52994,'Reavaliacao sem publicacao incremental correspondente.',1;
 
+    -- Conferir toda a seleção congelada, inclusive as abstenções. Uma situação
+    -- obsoleta ou um resultado ausente não pode produzir um recibo de conservação.
+    IF EXISTS (
+        SELECT 1 FROM identidade.reavaliacao_cpf_run t
+        JOIN identidade.reavaliacao_origem_apos_cpf a ON a.evento_id=t.evento_id AND a.pessoa_origem_id=t.pessoa_origem_id
+        JOIN identidade.pessoa_origem_progressiva p WITH(UPDLOCK,HOLDLOCK) ON p.pessoa_origem_id=t.pessoa_origem_id
+        LEFT JOIN identidade.fn_vigencia_publicacao_linkage(@run) v ON v.pessoa_origem_id=t.pessoa_origem_id
+        LEFT JOIN identidade.linkage_resultado r ON r.linkage_run_id=@run AND r.pessoa_observacao_id=t.observacao_vigente
+        WHERE t.linkage_run_id=@run AND (
+            r.linkage_resultado_id IS NULL OR r.modelo_id<>@modelo OR v.estado IS NULL OR v.estado<>'VIGENTE_NO_RUN'
+            OR v.representante_observacao_id IS NULL OR v.representante_observacao_id<>t.observacao_vigente
+            OR (r.status='RESOLVIDO' AND NOT EXISTS(SELECT 1 FROM gold.pessoa g
+                    WHERE g.pessoa_uuid=r.pessoa_uuid_resolvido AND g.estado_identidade='REFERENCIA'))
+            OR p.estado<>'REFERENCIA' OR NOT (
+                (p.versao=a.versao_antes AND p.canonical_uuid=a.uuid_antes)
+                OR EXISTS(SELECT 1 FROM identidade.pessoa_origem_progressiva_evento e
+                    WHERE e.linkage_run_id=@run AND e.pessoa_origem_id=p.pessoa_origem_id AND e.versao=p.versao
+                      AND e.expected_version=a.versao_antes AND e.canonical_uuid=p.canonical_uuid
+                      AND e.canonical_uuid=r.pessoa_uuid_resolvido AND e.politica_versao=N'REAVALIACAO_APOS_CPF_D'))
+            OR EXISTS(SELECT 1 FROM silver.pessoa_observacao o JOIN identidade.vinculo_fonte f
+                ON f.pessoa_observacao_id=o.pessoa_observacao_id WHERE o.pessoa_origem_id=t.pessoa_origem_id
+                AND f.ativo=1 AND f.metodo_resolucao IN(N'CPF_DETERMINISTICO',N'UUID_JORNADA_RETROALIMENTACAO',
+                                                       N'CORRECAO_GOVERNADA',N'CONFLITO_GOVERNADO'))
+        ))
+        THROW 52994,'Reavaliacao congelada sem resultado valido ou com referencia alterada.',1;
+
     -- O resultado original do scorer já incorporou as guardas do modelo, antes
     -- do arredondamento no ledger. Um recibo persistido contraditório não autoriza a mudança.
     IF @limiar IS NULL OR @limiar<=0 OR @limiar>1 OR @margem IS NULL OR @margem<0 OR EXISTS(
@@ -413,12 +439,6 @@ BEGIN
               (N'CPF_DETERMINISTICO',N'UUID_JORNADA_RETROALIMENTACAO',N'CORRECAO_GOVERNADA',N'CONFLITO_GOVERNADO'));
     IF NOT EXISTS(SELECT 1 FROM #mudancas_cpf) RETURN;
     CREATE UNIQUE CLUSTERED INDEX ix_mudancas_cpf ON #mudancas_cpf(pessoa_origem_id);
-    -- Destinos fora do par aguardam o esclarecimento da política de classe D.
-    IF EXISTS(SELECT 1 FROM #mudancas_cpf m WHERE NOT EXISTS(
-        SELECT 1 FROM identidade.reavaliacao_cpf_run t JOIN identidade.reancoragem_cpf_origem e ON e.evento_id=t.evento_id
-        WHERE t.linkage_run_id=@run AND t.pessoa_origem_id=m.pessoa_origem_id AND m.destino IN(e.uuid_anterior,e.uuid_destino)))
-        THROW 52994,'Destino fora das pessoas afetadas pela reancoragem.',1;
-
     DECLARE @id uniqueidentifier,@lock int,@nome nvarchar(255);
     DECLARE refs CURSOR LOCAL FAST_FORWARD FOR
         SELECT uuid_antes FROM #mudancas_cpf UNION SELECT destino FROM #mudancas_cpf ORDER BY 1;
@@ -447,11 +467,42 @@ BEGIN
     FROM identidade.pessoa_origem_progressiva p JOIN #mudancas_cpf m ON p.pessoa_origem_id=m.pessoa_origem_id;
 END;
 GO
+-- Uma linha por origem e run publicado, mesmo quando dois eventos a selecionaram.
+CREATE OR ALTER VIEW identidade.v_desfecho_reavaliacao_cpf AS
+WITH origens AS (
+    SELECT DISTINCT t.linkage_run_id,t.pessoa_origem_id,t.observacao_vigente,a.uuid_antes
+    FROM identidade.reavaliacao_cpf_run t JOIN identidade.reavaliacao_origem_apos_cpf a
+        ON a.evento_id=t.evento_id AND a.pessoa_origem_id=t.pessoa_origem_id
+)
+SELECT o.linkage_run_id,o.pessoa_origem_id,r.status status_decisao,r.motivo,
+       CASE WHEN r.status='RESOLVIDO' AND r.pessoa_uuid_resolvido IS NOT NULL
+            AND NOT EXISTS(SELECT 1 FROM identidade.reavaliacao_cpf_run t
+                JOIN identidade.reancoragem_cpf_origem e ON e.evento_id=t.evento_id
+                WHERE t.linkage_run_id=o.linkage_run_id AND t.pessoa_origem_id=o.pessoa_origem_id
+                AND r.pessoa_uuid_resolvido IN(e.uuid_anterior,e.uuid_destino))
+            THEN 1 ELSE 0 END terceiro_vencedor,
+       CASE WHEN r.status IN ('NAO_RESOLVIDO','CONFLITO') AND r.motivo IS NOT NULL
+                AND r.pessoa_uuid_resolvido IS NULL AND r.pessoa_uuid_publicado=o.uuid_antes THEN 'ABSTENCAO'
+            WHEN r.status='RESOLVIDO' AND r.pessoa_uuid_resolvido=o.uuid_antes
+                AND r.pessoa_uuid_publicado=o.uuid_antes THEN 'CONSERVACAO'
+            WHEN r.status='RESOLVIDO' AND r.pessoa_uuid_resolvido<>o.uuid_antes
+                AND r.pessoa_uuid_publicado=r.pessoa_uuid_resolvido
+                AND EXISTS (SELECT 1 FROM identidade.pessoa_origem_progressiva_evento e
+                    WHERE e.linkage_run_id=o.linkage_run_id AND e.pessoa_origem_id=o.pessoa_origem_id
+                      AND e.canonical_uuid=r.pessoa_uuid_publicado AND e.politica_versao=N'REAVALIACAO_APOS_CPF_D')
+                THEN 'TRANSFERENCIA' ELSE 'INCONSISTENTE' END desfecho
+FROM origens o JOIN identidade.linkage_run l ON l.linkage_run_id=o.linkage_run_id AND l.status='PUBLICADO'
+LEFT JOIN identidade.linkage_resultado r ON r.linkage_run_id=o.linkage_run_id AND r.pessoa_observacao_id=o.observacao_vigente;
+GO
 -- A publicação usa este conjunto temporário para recompor o Gold em lote.
 CREATE OR ALTER PROCEDURE identidade.sp_incluir_referencias_anteriores_cpf @run_id uniqueidentifier
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF EXISTS(SELECT 1 FROM identidade.reavaliacao_cpf_run WHERE linkage_run_id=@run_id)
+       AND EXISTS(SELECT 1 FROM identidade.v_desfecho_reavaliacao_cpf
+                  WHERE linkage_run_id=@run_id AND desfecho='INCONSISTENTE')
+        THROW 52994,'A publicacao da reavaliacao diverge da decisao e do historico.',1;
     INSERT #gold_progressiva(pessoa_uuid)
     SELECT DISTINCT a.uuid_antes
     FROM identidade.reavaliacao_cpf_run t JOIN identidade.reavaliacao_origem_apos_cpf a

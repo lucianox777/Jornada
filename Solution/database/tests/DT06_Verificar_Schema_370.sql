@@ -106,6 +106,7 @@ IF NOT EXISTS (SELECT 1 FROM jornada.schema_migration WHERE migration_name=N'mig
    OR OBJECT_ID(N'identidade.reavaliacao_cpf_run',N'U') IS NULL
    OR OBJECT_ID(N'identidade.sp_aplicar_cpf_vigente_origem',N'P') IS NULL
    OR OBJECT_ID(N'identidade.sp_capturar_reavaliacao_cpf',N'P') IS NULL
+   OR OBJECT_ID(N'identidade.v_desfecho_reavaliacao_cpf',N'V') IS NULL
    OR OBJECT_ID(N'identidade.sp_publicar_reavaliacao_cpf',N'P') IS NULL
    OR OBJECT_ID(N'identidade.sp_incluir_referencias_anteriores_cpf',N'P') IS NULL
    OR OBJECT_ID(N'identidade.sp_verificar_reancoragem_cpf',N'P') IS NULL

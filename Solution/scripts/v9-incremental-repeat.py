@@ -405,6 +405,9 @@ def measure(root):
                      "ordinal":ordinal,"wave":wave,"manager":manager,"zipSha256":item["zipSha256"],
                      "sourcesSha256":item["sourceSetSha256Utf16le"],"state":canonical({name: rows[name] for name in TABLES}),"publicationProof":proof,
                      "elapsedSeconds":round(time.monotonic()-started,3)})
+        if os.environ.get("JORNADA_P3_TARGET_ORDER") == "cpf-vigente":
+            from incremental_cpf_review import read_cut
+            cuts[-1]["cpfReview"] = read_cut(item["deliveryId"], ordinal, lambda sql: http.sql_scalar(sql, attempt))
     http.ingest(fixture,attempt,after_delivery=published,manager_order=sorted(http.MANAGERS),receipt_dir=dest)
     require(len(cuts)==8, "INCREMENTAL_CUT_COUNT")
     result = {"attempt":str(attempt),"plan":plan,"cuts":cuts}
@@ -434,6 +437,12 @@ def compare(root):
     receipt = {"schema": "V9_DEV_INCREMENTAL_RANK_DIAGNOSTIC_V1" if diagnostic_only else "V9_DEV_INCREMENTAL_REPEAT_1K_V2",
                "rounds": [a, b], "run": os.environ["GITHUB_RUN_ID"], "attempt": os.environ["GITHUB_RUN_ATTEMPT"],
                "diagnosticComplete": False, "acceptanceEvaluated": False}
+    if os.environ.get("JORNADA_P3_TARGET_ORDER") == "cpf-vigente":
+        from incremental_cpf_review import summarize
+        totals = summarize(a["cuts"])
+        require(totals == summarize(b["cuts"]) and
+                [c["cpfReview"] for c in a["cuts"]] == [c["cpfReview"] for c in b["cuts"]], "CPF_REVIEW_REPRODUCIBILITY")
+        receipt["cpfReview"] = totals
     receipt["differences" if diagnostic_only else "legacyDifferences"] = differences
     report_path = Path(os.environ["RUNNER_TEMP"]) / "v9-incremental-repeat.json"
     histories = [{}, {}]

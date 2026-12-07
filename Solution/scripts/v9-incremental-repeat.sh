@@ -37,7 +37,7 @@ chain_start "$PWD/src/Jornada.Api" "$round/api.log" dotnet bin/Release/net10.0/J
 api=$chain_pid
 worker_env=()
 if [[ "${JORNADA_PROCESSOR_PHASES:-false}" == true ]]; then
-  [[ -n "${JORNADA_INCREMENTAL_ORDER:-}" && "${JORNADA_P3_TARGET_ORDER:-}" == vinculo-vigente && "${JORNADA_RUNTIME_MODE:-}" == DEV ]]
+  [[ -n "${JORNADA_INCREMENTAL_ORDER:-}" && ( "${JORNADA_P3_TARGET_ORDER:-}" == vinculo-vigente || "${JORNADA_P3_TARGET_ORDER:-}" == cpf-vigente ) && "${JORNADA_RUNTIME_MODE:-}" == DEV ]]
   worker_env=(env Logging__Console__FormatterName=json Logging__Console__FormatterOptions__UseUtcTimestamp=true
               Logging__Console__FormatterOptions__TimestampFormat=O)
 fi

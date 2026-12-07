@@ -12,10 +12,10 @@ on:
         type: boolean
         default: false
       causal_order:
-        description: 'Ordem pré-registrada do confronto causal, com P1 e P3 sob a mesma custódia'
+        description: 'Ordem causal pré-registrada ou regressão de vínculo vigente ou CPF da mesma origem'
         type: choice
         default: none
-        options: [none, A, C, B, vinculo-vigente]
+        options: [none, A, C, B, vinculo-vigente, cpf-vigente]
       p3_causal:
         description: 'Confrontar a ordem pré-registrada da candidata com o P1'
         type: boolean
@@ -61,7 +61,7 @@ jobs:
     timeout-minutes: ${{ (inputs.p3_causal || inputs.incremental_10k_orders) && 330 || 120 }}
     env:
       JORNADA_INCREMENTAL_RANK_WITNESS: 'true'
-      JORNADA_PROCESSOR_PHASES: ${{ inputs.incremental_10k_orders && inputs.causal_order == 'vinculo-vigente' && 'true' || 'false' }}
+      JORNADA_PROCESSOR_PHASES: ${{ inputs.incremental_10k_orders && (inputs.causal_order == 'vinculo-vigente' || inputs.causal_order == 'cpf-vigente') && 'true' || 'false' }}
       JORNADA_P3_TARGET_ORDER: ${{ inputs.causal_order }}
       JORNADA_P3_CAUSAL: ${{ inputs.p3_causal && 'true' || 'false' }}
       JORNADA_PAIRED_PROCESSOR: ${{ inputs.paired_processor && 'true' || 'false' }}
@@ -94,6 +94,7 @@ jobs:
           [[ "${HTTP_10K:-false}" == false ]] || { echo 'O 10k operacional exige incremental_10k_orders.'; exit 2; }
           case "${JORNADA_P3_CAUSAL:-false}:${JORNADA_P3_TARGET_ORDER:-none}" in
             false:vinculo-vigente) [[ "$ORDERS" == true && "${JORNADA_ORDER_A_DIAGNOSTIC:-false}" == false ]] ;;
+            false:cpf-vigente) [[ ( "$ORDERS" == true || "$INCREMENTAL" == true ) && "${JORNADA_ORDER_A_DIAGNOSTIC:-false}" == false && "${JORNADA_RANK_DIAGNOSTIC:-false}" == false && "${JORNADA_PAIRED_2011:-false}" == false ]] ;;
             false:none|true:A|true:C|true:B) ;;
             *) exit 2 ;;
           esac
@@ -528,6 +529,25 @@ jobs:
                           len(r["pairedCausality"].get("cuts", [])) != 8 for r in rounds)):
                   raise SystemExit("INCREMENTAL_P3_PAIRED_DIAGNOSIS_INCOMPLETE")
               print("INCREMENTAL_P3_PAIRED_DIAGNOSIS_COMPLETE_ACCEPTANCE_NOT_EVALUATED")
+              raise SystemExit(0)
+          if os.environ.get("JORNADA_P3_TARGET_ORDER") == "cpf-vigente":
+              rounds = receipt["rounds"]
+              if [r["plan"]["order"] for r in rounds] != list("ABC"):
+                  raise SystemExit("CPF_REFERENCE_ORDERS")
+              # Each difference needs an individual explanation, even when a reanchoring occurred.
+              from sys import path
+              path.insert(0, "Solution/scripts")
+              from incremental_cpf_review import reference_coverage, summarize
+              from incremental_p3_pair_state import candidate_reference
+              expected = candidate_reference()["orders"]
+              for result in rounds:
+                  order = result["plan"]["order"]
+                  delta = reference_coverage(result["cuts"], expected[order])
+                  if delta != result["cpfReferenceDifferences"] or summarize(result["cuts"]) != result["cpfReview"]:
+                      raise SystemExit("CPF_REFERENCE_RECEIPT_CONTRADICTION")
+                  if delta:
+                      raise SystemExit("CPF_REFERENCE_INDIVIDUAL_ATTRIBUTION_REQUIRED")
+              print("CPF_VIGENTE_24_CORTES_SEM_DIFERENCA_NA_REFERENCIA")
               raise SystemExit(0)
           if os.environ.get("JORNADA_P3_TARGET_ORDER") == "vinculo-vigente":
               from sys import path

@@ -1911,7 +1911,27 @@ public sealed class ProcessorRepositoryTests
     [Test]
     public async Task Cpf_already_anchored_in_another_manager_moves_only_the_corrected_origin()
     {
-        var cs = RequireIntegrationConnection();
+        var connection = new SqlConnectionStringBuilder(RequireIntegrationConnection()) { InitialCatalog = "master", Pooling = false };
+        await using var master = new SqlConnection(connection.ConnectionString);
+        await master.OpenAsync();
+        var database = "JornadaIntegration_Test_" + Guid.NewGuid().ToString("N");
+        using var admin = master.CreateCommand();
+        admin.CommandText = $"CREATE DATABASE [{database}]";
+        await admin.ExecuteNonQueryAsync();
+        try
+        {
+            connection.InitialCatalog = database;
+            await VerifyConcurrentCpfPublicationAsync(connection.ConnectionString);
+        }
+        finally
+        {
+            admin.CommandText = $"DROP DATABASE [{database}]";
+            await admin.ExecuteNonQueryAsync();
+        }
+    }
+
+    private static async Task VerifyConcurrentCpfPublicationAsync(string cs)
+    {
         await PrepareDatabaseAsync(cs);
         var repo = CreateRepository(cs);
         var key = "CPF-BASE-" + Guid.NewGuid().ToString("N");
@@ -1986,12 +2006,13 @@ public sealed class ProcessorRepositoryTests
 
         // Exercise the SQL publisher with two frozen decisions. This fixture checks
         // the persistence contract independently of the model and its scientific regressions.
+        var run = Guid.NewGuid();
         await using (var tx = (SqlTransaction)await db.BeginTransactionAsync(System.Data.IsolationLevel.Serializable))
         using (var publication = db.CreateCommand())
         {
             publication.Transaction = tx;
             publication.CommandText = """
-                DECLARE @run uniqueidentifier=NEWID(),@n bigint,@model uniqueidentifier;
+                DECLARE @n bigint,@model uniqueidentifier;
                 SELECT @model=modelo_id FROM identidade.modelo_linkage WHERE versao=9;
                 IF @model IS NULL BEGIN
                     SET @model=NEWID();
@@ -1999,13 +2020,42 @@ public sealed class ProcessorRepositoryTests
                         deduplicacao_metodo,base_referencia,gerado_em)
                     VALUES(@model,9,'RASCUNHO','TESTE_PUBLICACAO','FIXTURE','FIXTURE','FIXTURE',SYSDATETIMEOFFSET());
                 END;
-                DECLARE @target uniqueidentifier=(SELECT pessoa_uuid FROM identidade.cpf_ancora WHERE cpf=@targetCpf);
-                DECLARE @old uniqueidentifier=(SELECT pessoa_uuid FROM identidade.cpf_ancora WHERE cpf=@oldCpf);
                 INSERT identidade.linkage_run(linkage_run_id,modelo_id,modelo_versao,tipo_run,status,iniciado_em,correlation_id,solicitado_por)
                     VALUES(@run,@model,9,'INCREMENTAL','PREPARANDO',SYSDATETIMEOFFSET(),@delivery,'V9_DEV_QUEUE');
                 EXEC identidade.sp_capturar_reavaliacao_cpf @run,@delivery,@n OUTPUT;
                 EXEC identidade.sp_capturar_vigencia_cadastral_linkage @run;
                 UPDATE identidade.linkage_run SET status='EXECUTANDO' WHERE linkage_run_id=@run;
+                """;
+            publication.Parameters.AddWithValue("@run", run);
+            publication.Parameters.AddWithValue("@delivery", correction);
+            await publication.ExecuteNonQueryAsync();
+            await tx.CommitAsync();
+        }
+
+        const string publishSql = """
+            DECLARE @model uniqueidentifier=(SELECT modelo_id FROM identidade.linkage_run WHERE linkage_run_id=@run);
+            EXEC identidade.sp_publicar_reavaliacao_cpf @run,@model,0.95,0.5;
+            """;
+        async Task PublishAsync(SqlConnection connection, SqlTransaction tx)
+        {
+            using var cmd = new SqlCommand(publishSql, connection, tx);
+            cmd.Parameters.AddWithValue("@run", run);
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        await using (var tx = (SqlTransaction)await db.BeginTransactionAsync())
+        {
+            var missing = Assert.ThrowsAsync<SqlException>((Func<Task>)(() => PublishAsync(db, tx)));
+            Assert.That(missing!.Number, Is.EqualTo(52994), "Missing raw decisions stop publication");
+            await tx.RollbackAsync();
+        }
+
+        using (var publication = db.CreateCommand())
+        {
+            publication.CommandText = """
+                DECLARE @model uniqueidentifier=(SELECT modelo_id FROM identidade.linkage_run WHERE linkage_run_id=@run);
+                DECLARE @target uniqueidentifier=(SELECT pessoa_uuid FROM identidade.cpf_ancora WHERE cpf=@targetCpf);
+                DECLARE @old uniqueidentifier=(SELECT pessoa_uuid FROM identidade.cpf_ancora WHERE cpf=@oldCpf);
                 INSERT identidade.linkage_resultado(linkage_run_id,modelo_id,modelo_versao,pessoa_observacao_id,
                     pessoa_uuid_resolvido,melhor_candidato_uuid,score_melhor,segundo_candidato_uuid,score_segundo,margem,
                     status,motivo,calculado_em)
@@ -2015,22 +2065,90 @@ public sealed class ProcessorRepositoryTests
                     IIF(t.pessoa_origem_id=@loser,'RESOLVIDO','CONFLITO'),
                     IIF(t.pessoa_origem_id=@loser,'TESTE_ASSOCIACAO','MARGEM_INSUFICIENTE'),SYSDATETIMEOFFSET()
                 FROM identidade.reavaliacao_cpf_run t WHERE t.linkage_run_id=@run;
-                EXEC identidade.sp_publicar_reavaliacao_cpf @run,@model,0.95,0.5;
-                EXEC identidade.sp_publicar_reavaliacao_cpf @run,@model,0.95,0.5;
+                UPDATE identidade.linkage_run SET registros_elegiveis=(
+                    SELECT COUNT(*) FROM identidade.linkage_run_item WHERE linkage_run_id=@run),
+                    avaliados=@@ROWCOUNT,resolvidos=1,conflitos=1,pessoa_observacao_id_high_watermark=(
+                    SELECT MAX(pessoa_observacao_id) FROM identidade.linkage_run_item WHERE linkage_run_id=@run)
+                WHERE linkage_run_id=@run;
+                """;
+            publication.Parameters.AddWithValue("@run", run);
+            publication.Parameters.AddWithValue("@loser", loser);
+            publication.Parameters.AddWithValue("@targetCpf", outsideCpf);
+            publication.Parameters.AddWithValue("@oldCpf", replacedCpf);
+            await publication.ExecuteNonQueryAsync();
+        }
+
+        await using var peer = new SqlConnection(cs);
+        await peer.OpenAsync();
+        await using (var first = (SqlTransaction)await db.BeginTransactionAsync(System.Data.IsolationLevel.Serializable))
+        await using (var second = (SqlTransaction)await peer.BeginTransactionAsync(System.Data.IsolationLevel.Serializable))
+        {
+            await PublishAsync(db, first);
+            var retry = PublishAsync(peer, second);
+            await first.RollbackAsync();
+            await retry;
+            using var count = new SqlCommand("""
+                SELECT COUNT(*) FROM identidade.pessoa_origem_progressiva_evento
+                WHERE linkage_run_id=@run AND politica_versao='REAVALIACAO_APOS_CPF_D';
+                """, peer, second);
+            count.Parameters.AddWithValue("@run", run);
+            Assert.That(await count.ExecuteScalarAsync(), Is.EqualTo(1));
+            await second.RollbackAsync();
+        }
+        using (var checkRollback = db.CreateCommand())
+        {
+            checkRollback.CommandText = """
+                SELECT COUNT(*) FROM identidade.pessoa_origem_progressiva p
+                JOIN identidade.cpf_ancora a ON a.pessoa_uuid=p.canonical_uuid
+                WHERE p.pessoa_origem_id=@loser AND a.cpf=@oldCpf AND NOT EXISTS (
+                    SELECT 1 FROM identidade.pessoa_origem_progressiva_evento WHERE linkage_run_id=@run);
+                """;
+            checkRollback.Parameters.AddWithValue("@run", run);
+            checkRollback.Parameters.AddWithValue("@loser", loser);
+            checkRollback.Parameters.AddWithValue("@oldCpf", replacedCpf);
+            Assert.That(await checkRollback.ExecuteScalarAsync(), Is.EqualTo(1));
+        }
+        await using (var tx = (SqlTransaction)await db.BeginTransactionAsync(System.Data.IsolationLevel.Serializable))
+        using (var publication = db.CreateCommand())
+        {
+            await PublishAsync(db, tx);
+            await PublishAsync(db, tx);
+            using (var project = db.CreateCommand())
+            {
+                project.Transaction = tx;
+                project.CommandText = Jornada.Linkage.Runner.ProbabilisticLinkageBatchRunner.ProgressivePublicationSql()
+                    + "\n" + Jornada.Linkage.Runner.ProbabilisticLinkageBatchRunner.ProbabilisticConflictReviewQueueSql()
+                    + "\nUPDATE identidade.linkage_run SET status='PUBLICADO',publicado_em=@fim,finalizado_em=@fim WHERE linkage_run_id=@run_id;";
+                project.Parameters.AddWithValue("@run_id", run);
+                project.Parameters.AddWithValue("@fim", DateTimeOffset.UtcNow);
+                project.CommandText = "DECLARE @run_high_watermark bigint=(SELECT pessoa_observacao_id_high_watermark FROM identidade.linkage_run WHERE linkage_run_id=@run_id);\n" + project.CommandText;
+                project.Parameters.AddWithValue("@run_elegiveis", 2L);
+                await project.ExecuteNonQueryAsync();
+            }
+            publication.Transaction = tx;
+            publication.CommandText = """
+                DECLARE @target uniqueidentifier=(SELECT pessoa_uuid FROM identidade.cpf_ancora WHERE cpf=@targetCpf);
+                DECLARE @recipientUuid uniqueidentifier=(SELECT pessoa_uuid FROM identidade.cpf_ancora WHERE cpf=@recipientCpf);
                 SELECT (SELECT COUNT(*) FROM identidade.reavaliacao_cpf_run WHERE linkage_run_id=@run),
                     (SELECT COUNT(*) FROM identidade.pessoa_origem_progressiva_evento
                      WHERE linkage_run_id=@run AND politica_versao='REAVALIACAO_APOS_CPF_D' AND pessoa_origem_id=@loser),
                     (SELECT COUNT(*) FROM identidade.pessoa_origem_progressiva WHERE pessoa_origem_id IN(@loser,@recipient)
-                     AND canonical_uuid=@target),
+                     AND canonical_uuid=CASE WHEN pessoa_origem_id=@loser THEN @target ELSE @recipientUuid END),
                     (SELECT COUNT(*) FROM identidade.pessoa_origem_progressiva p JOIN identidade.cpf_ancora a
-                     ON a.pessoa_uuid=p.canonical_uuid WHERE p.pessoa_origem_id=@outside AND a.cpf=@outsideCpf);
+                     ON a.pessoa_uuid=p.canonical_uuid WHERE p.pessoa_origem_id=@outside AND a.cpf=@outsideCpf),
+                    (SELECT COUNT(*) FROM identidade.v_desfecho_reavaliacao_cpf WHERE linkage_run_id=@run
+                     AND ((pessoa_origem_id=@loser AND desfecho='TRANSFERENCIA' AND terceiro_vencedor=1)
+                       OR (pessoa_origem_id=@recipient AND desfecho='ABSTENCAO' AND status_decisao='CONFLITO'
+                           AND motivo='MARGEM_INSUFICIENTE' AND terceiro_vencedor=0))),
+                    (SELECT COUNT(*) FROM qualidade.divergencia_gestor d JOIN identidade.linkage_resultado r
+                       ON r.linkage_resultado_id=d.linkage_resultado_id WHERE r.linkage_run_id=@run);
                 """;
-            publication.Parameters.AddWithValue("@delivery", correction);
+            publication.Parameters.AddWithValue("@run", run);
             publication.Parameters.AddWithValue("@loser", loser);
             publication.Parameters.AddWithValue("@recipient", recipient);
             publication.Parameters.AddWithValue("@outside", outside);
-            publication.Parameters.AddWithValue("@targetCpf", existingCpf);
-            publication.Parameters.AddWithValue("@oldCpf", replacedCpf);
+            publication.Parameters.AddWithValue("@targetCpf", outsideCpf);
+            publication.Parameters.AddWithValue("@recipientCpf", existingCpf);
             publication.Parameters.AddWithValue("@outsideCpf", outsideCpf);
             await using (var checks = await publication.ExecuteReaderAsync())
             {
@@ -2039,8 +2157,11 @@ public sealed class ProcessorRepositoryTests
                 Assert.That(checks.GetInt32(1), Is.EqualTo(1), "Publish the strong decision exactly once");
                 Assert.That(checks.GetInt32(2), Is.EqualTo(2), "The other reference survives insufficient margin");
                 Assert.That(checks.GetInt32(3), Is.EqualTo(1), "The outside person keeps its source");
+                Assert.That(checks.GetInt32(4), Is.EqualTo(2), "The raw abstention and its reason survive publication");
+                Assert.That(checks.GetInt32(5), Is.Zero, "Reassessment creates no human review");
+
             }
-            await tx.RollbackAsync();
+            await tx.CommitAsync();
         }
 
         using var query = db.CreateCommand();
