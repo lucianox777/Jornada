@@ -1,3 +1,5 @@
+> **07/12/2026 · P5 MEDIDO em DEV até 40k.** Trajetória B, 32 cortes, 40.000 bases completas e 93.402 versões. O piloto encerrou com descarte do estado. A continuidade em 70k/100k exige decisão do PO sobre o plano revisado. [Resultado e previsão](Relatorio_P5_DEV_Trajetoria_B_40k_20261207.md).
+
 > **PO, 07/12/2026.** Autorizado um piloto diagnóstico P5 B até 40 mil bases em um job de até 330 min, com margem de 25% e reserva P5 de 11h. A autorização termina em 40k. [Decisão, precedência e orçamento](Decisao_GOV_V9_Mandato_Incremental_E2E_20261204.md#p5-diagnóstico-b-piloto-sequencial-de-zero-a-40-mil-pessoas-base).
 
 > **07/12/2026.** Classe D validada exclusivamente em DEV no runtime `cd15cda52`. A prova do #38 transferiu uma origem para uma terceira pessoa. As regressões 1k e 10k A/C/B preservaram os resultados da referência. P5 B aguarda capacidade e prova de retomada entre jobs. [Aceite e evidências](Decisao_GOV_V9_Mandato_Incremental_E2E_20261204.md#aceite-da-classe-d-em-dev-em-07122026) · [Previsão e plano P5](Decisao_GOV_V9_Mandato_Incremental_E2E_20261204.md#p5-diagnóstico--previsão-e-plano-antes-do-100k).
