@@ -36,13 +36,15 @@ def verify_progress(receipt):
     require(len(cuts) <= len(plan), "CUT_COUNT")
     total = 0
     for ordinal, (expected, measured) in enumerate(zip(plan, cuts), start=1):
-        require(expected["ordinal"] == ordinal and all(measured[k] == v for k, v in expected.items() if k != "stock"), "CUT_PLAN")
+        require(expected["ordinal"] == ordinal and all(measured[k] == v for k, v in expected.items() if k not in ("stock", "completePeople")), "CUT_PLAN")
         total += expected["versions"]
         census = measured["census"]
-        require(census["people"] == expected["stock"] and census["versionsReceived"] == total
+        require(census["people"] == expected["stock"] and census["completePeople"] == expected["completePeople"]
+                and 0 <= census["completePeople"] <= census["people"] and census["versionsReceived"] == total
                 and census["publicationOracle"] is True, "CUT_STOCK")
         verify_receipt(measured["processorInternal"])
-    require(receipt["verifiedPeople"] == (cuts[-1]["census"]["people"] if cuts else 0), "VERIFIED_STOCK")
+    require(receipt["observedPeople"] == (cuts[-1]["census"]["people"] if cuts else 0), "OBSERVED_STOCK")
+    require(receipt["verifiedPeople"] == (cuts[-1]["census"]["completePeople"] if cuts else 0), "VERIFIED_STOCK")
     if receipt["stop"] == "COMPLETE":
         require(receipt["mode"] == "hosted" and len(cuts) == 32 and receipt["verifiedPeople"] == 40_000
                 and "inFlightOrdinal" not in receipt, "COMPLETE")
@@ -127,7 +129,7 @@ def reconcile(sql, cuts, record, ordinal, delivery, repeat, prior_resident, prot
     new_origins = len(seen) - len(prior_resident)
     prior_resident.clear()
     prior_resident.update(resident)
-    return dict(people=package["stock"], protectedLinks=len(protected), changedPublishedOrigins=len(changed),
+    return dict(people=package["stock"], completePeople=package["completePeople"], protectedLinks=len(protected), changedPublishedOrigins=len(changed),
                 affectedPublishedDestinations=len(affected),
                 fusedDestinations=sum(len(b)>1 for b in destinations.values()),
                 splitBases=sum(len(d)>1 for d in resolved.values()), newOrigins=new_origins, origins=len(seen),
@@ -234,7 +236,8 @@ def measure(local, private, sid, credential, database, attempt, sql_on_server, p
                           drain=drain,phases=phases,seconds=round(elapsed,3))
             receipt["cuts"].append(result)
             receipt.pop("inFlightOrdinal")
-            receipt["verifiedPeople"]=census["people"]
+            receipt["observedPeople"]=census["people"]
+            receipt["verifiedPeople"]=census["completePeople"]
             verify_progress(receipt)
             save(receipt,destination)
             print("P5_VERIFIED_CUT "+json.dumps(result,separators=(",",":")),flush=True)

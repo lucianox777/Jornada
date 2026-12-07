@@ -8,7 +8,7 @@ import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
-from incremental_p5_corpus import ORDER, aggregate_digest, write_zip
+from incremental_p5_corpus import ORDER, annotate_stocks, aggregate_digest, write_zip
 from incremental_p5_measure import next_cut_deadline, phase_costs, verify_progress, PHASES
 
 
@@ -50,14 +50,14 @@ class Pilot40kTests(unittest.TestCase):
         self.assertIsNone(next_cut_deadline(0, [1600], 2800))
 
     def test_progress_requires_the_sealed_prefix_and_independent_stock(self):
-        plan = [dict(ordinal=i, stock=1250*i, versions=1250, sha=f"{i:064x}") for i in range(1, 33)]
+        plan = [dict(ordinal=i, stock=1250*i, completePeople=1250*i, versions=1250, sha=f"{i:064x}") for i in range(1, 33)]
         internal = dict(lots=1, retriedLots=0, createdToLastReservationUsByLot=[1],
                         reservationToFinalUpdateUsByLot=[1], finalUpdateToPostCommitEventUsBoundsByLot=[[0, 1]],
                         commitToClientUsBounds=[0, 1], clientMinusLatestPostCommitEventUs=0)
         cuts = [dict(ordinal=p["ordinal"], versions=p["versions"], sha=p["sha"],
-                     processorInternal=internal, census=dict(people=p["stock"], versionsReceived=p["stock"],
+                     processorInternal=internal, census=dict(people=p["stock"], completePeople=p["completePeople"], versionsReceived=p["stock"],
                                                              publicationOracle=True)) for p in plan]
-        receipt = dict(plan=plan, planSha256=aggregate_digest(plan), cuts=cuts, verifiedPeople=40_000,
+        receipt = dict(plan=plan, planSha256=aggregate_digest(plan), cuts=cuts, observedPeople=40_000, verifiedPeople=40_000,
                        mode="hosted", stop="COMPLETE")
         verify_progress(receipt)
         for change in (lambda r: r["cuts"].pop(), lambda r: r["cuts"].reverse(),
@@ -68,3 +68,9 @@ class Pilot40kTests(unittest.TestCase):
             change(bad)
             with self.assertRaises(ValueError):
                 verify_progress(bad)
+
+    def test_stock_counts_a_base_as_complete_only_after_all_its_versions(self):
+        cuts = [dict(ordinal=1, origins={"a": "X", "b": "Y"}),
+                dict(ordinal=2, origins={"a": "X"})]
+        annotate_stocks(cuts, {"X", "Y"})
+        self.assertEqual([(c["stock"], c["completePeople"]) for c in cuts], [(2, 1), (2, 2)])

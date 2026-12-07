@@ -1,4 +1,5 @@
 """Construct and seal the four successive cohorts before admitting the first ZIP."""
+from collections import Counter
 import csv
 import hashlib
 import io
@@ -39,6 +40,18 @@ def write_zip(directory, manager, manifest, rows):
     with (directory / filename).open("xb") as output:
         output.write(raw)
     return dict(file=filename, sha=sha, versions=len(rows), bytes=len(raw))
+
+
+def annotate_stocks(cuts, people):
+    expected = Counter(base for cut in cuts for base in cut["origins"].values())
+    require(expected.keys() == people, "P5_FINAL_STOCK")
+    admitted = Counter()
+    for cut in cuts:
+        admitted.update(cut["origins"].values())
+        cut["stock"] = len(admitted)
+        cut["completePeople"] = sum(n == expected[base] for base, n in admitted.items())
+        if cut["ordinal"] % 8 == 0:
+            require(cut["completePeople"] == cut["stock"] == 10_000 * cut["block"], "P5_STOCK")
 
 
 def prepare(fixture, packages, seed):
@@ -107,12 +120,7 @@ def prepare(fixture, packages, seed):
                                      role="prova" if ordinal % 8 == 0 else "formação",
                                      origins=identities[idx], profile=profiles[idx], **write_zip(packages, manager, manifest, rows))
         require(not oracle, "P5_MISSING_VERSION")
-    seen = set()
-    for ordinal in range(1, 33):
-        cut = cuts[ordinal]
-        seen.update(cut["origins"].values())
-        cut["stock"] = len(seen)
-        if ordinal % 8 == 0:
-            require(len(seen) == 10_000 * cut["block"], "P5_STOCK")
-    require(seen == set(people) and full_source == set(independent), "P5_FINAL_STOCK")
-    return [cuts[i] for i in range(1, 33)]
+    require(full_source == set(independent), "P5_FINAL_OBSERVATIONS")
+    trajectory = [cuts[i] for i in range(1, 33)]
+    annotate_stocks(trajectory, set(people))
+    return trajectory

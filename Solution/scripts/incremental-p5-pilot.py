@@ -26,14 +26,14 @@ def pilot(private, destination, mode, deadline, started):
     subprocess.run(["git","diff","--quiet","HEAD","--","src","database"],check=True)
     receipt=dict(schema="V9_DEV_P5_B40_V1",mode=mode,sha=sha,runtime=runtime,winner=WINNER,seed=seed,
                  run=os.getenv("GITHUB_RUN_ID") if mode=="hosted" else None,attempt=os.getenv("GITHUB_RUN_ATTEMPT") if mode=="hosted" else None,
-                 trajectory="B",targetPeople=POPULATION,verifiedPeople=0,cuts=[],stateDisposition="discard",stop="PREPARATION")
+                 trajectory="B",targetPeople=POPULATION,verifiedPeople=0,observedPeople=0,cuts=[],stateDisposition="discard",stop="PREPARATION")
     save(receipt,destination)
     try:
         old=runpy.run_path("scripts/e2e-http-cohort-driver.py")["generate_waves"](private,seed,people=POPULATION)
         fixture=private/"fixture"
         runpy.run_path("scripts/v9_prepare_cadastral_corpus.py")["materialize"](old,fixture)
         cuts=prepare(fixture,private/"packages",seed)
-        receipt["plan"]=[{k:c[k] for k in ("ordinal","wave","manager","block","role","versions","bytes","sha","stock","profile")} for c in cuts]
+        receipt["plan"]=[{k:c[k] for k in ("ordinal","wave","manager","block","role","versions","bytes","sha","stock","completePeople","profile")} for c in cuts]
         receipt["planSha256"]=aggregate_digest(receipt["plan"])
         receipt["oracleSha256"]=file_digest(fixture/"corpus/gabarito.json")
         receipt["semanticOracleSha256"]=aggregate_digest([(c["ordinal"],sorted(c["origins"].items())) for c in cuts])
