@@ -42,7 +42,7 @@ def write_zip(directory, manager, manifest, rows):
     return dict(file=filename, sha=sha, versions=len(rows), bytes=len(raw))
 
 
-def annotate_stocks(cuts, people):
+def annotate_stocks(cuts, people, group_size=10_000):
     expected = Counter(base for cut in cuts for base in cut["origins"].values())
     require(expected.keys() == people, "P5_FINAL_STOCK")
     admitted = Counter()
@@ -51,18 +51,27 @@ def annotate_stocks(cuts, people):
         cut["stock"] = len(admitted)
         cut["completePeople"] = sum(n == expected[base] for base, n in admitted.items())
         if cut["ordinal"] % 8 == 0:
-            require(cut["completePeople"] == cut["stock"] == 10_000 * cut["block"], "P5_STOCK")
+            require(cut["completePeople"] == cut["stock"] == group_size * cut["block"], "P5_STOCK")
 
 
 def prepare(fixture, packages, seed):
     require(seed in (SEED, REHEARSAL), "P5_SEED")
+    return _packages(fixture, packages, seed, POPULATION, 10_000)
+
+
+def prepare_local_diagnostic(fixture, packages, population):
+    require(population in (160, 1000), "P5_SMALL_LOCAL_POPULATION")
+    return _packages(fixture, packages, REHEARSAL, population, population)
+
+
+def _packages(fixture, packages, seed, population, group_size):
     corpus = fixture / "corpus"
     truth = json.loads((corpus / "gabarito.json").read_bytes())
-    require((truth["people"], truth["seed"], truth["error_profile"]) == (POPULATION, seed, "clean"), "P5_TRUTH")
+    require((truth["people"], truth["seed"], truth["error_profile"]) == (population, seed, "clean"), "P5_TRUTH")
     with (corpus / "pessoas_verdade.csv").open() as stream:
         people = [row["base_person_id"] for row in csv.DictReader(stream)]
-    require(len(people) == len(set(people)) == POPULATION, "P5_BASES")
-    block = {base: i // 10_000 for i, base in enumerate(sorted(people))}
+    require(len(people) == len(set(people)) == population, "P5_BASES")
+    block = {base: i // group_size for i, base in enumerate(sorted(people))}
     with (corpus / "observacoes.csv").open() as stream:
         independent = {row["observacao_id"]: row["base_person_id"] for row in csv.DictReader(stream)}
     require(len(independent) == truth["observations"], "P5_OBSERVATIONS")
@@ -99,7 +108,7 @@ def prepare(fixture, packages, seed):
                 require(sorted(archive.namelist()) == ["manifest.json", "pessoas.jsonl", "registros.jsonl"]
                         and not archive.read("registros.jsonl"), "P5_CADASTRAL")
                 manifest = archive.read("manifest.json")
-                parts = [[] for _ in range(4)]
+                parts = [[] for _ in range(population // group_size)]
                 identities = [dict() for _ in parts]
                 profiles = [dict(cpfPresent=0, motherPresent=0, birthPresent=0) for _ in parts]
                 with archive.open("pessoas.jsonl") as source:
@@ -121,6 +130,6 @@ def prepare(fixture, packages, seed):
                                      origins=identities[idx], profile=profiles[idx], **write_zip(packages, manager, manifest, rows))
         require(not oracle, "P5_MISSING_VERSION")
     require(full_source == set(independent), "P5_FINAL_OBSERVATIONS")
-    trajectory = [cuts[i] for i in range(1, 33)]
-    annotate_stocks(trajectory, set(people))
+    trajectory = [cuts[i] for i in range(1, 8 * (population // group_size) + 1)]
+    annotate_stocks(trajectory, set(people), group_size)
     return trajectory

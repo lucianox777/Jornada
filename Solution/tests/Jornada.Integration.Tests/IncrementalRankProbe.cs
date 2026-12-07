@@ -80,33 +80,11 @@ internal static class IncrementalRankProbe
         }
     }
 
-    private static async Task DrainAsync(IConfiguration config, Guid attempt, Guid delivery, int cut,
-        DirectoryInfo root, IncrementalDiagnosticPhases? diagnostics)
+    internal static Func<Guid> AttachWitness(V9ControlledDevCohortScorer scorer, OperationalSqlAdapter sql,
+        DirectoryInfo root, Guid delivery, int cut, bool timing)
     {
-        var sql = new OperationalSqlAdapter(config.GetConnectionString("Jornada")!);
-        var scorer = await V9ControlledDevCohortScorer.CreateAsync(config, sql, attempt, default, "Development");
-        if (diagnostics != null) scorer.DiagnosticPhaseObserver = diagnostics.Phase;
-        if (scorer.WinnerSha256 != V9DevRunnerSetup.Campaign38Winner)
-            throw new InvalidOperationException("INCREMENTAL_PROBE_WINNER");
-        await using var db = await sql.OpenAsync(default);
-        if (await V9DevDeliveryQueue.HeadAsync(db, false, default) != delivery
-            || await V9DevDeliveryQueue.HeadAsync(db, true, default) != delivery)
-            throw new InvalidOperationException("INCREMENTAL_PROBE_HEAD");
-        if (Environment.GetEnvironmentVariable("JORNADA_P3_CAUSAL") == "true"
-            && Environment.GetEnvironmentVariable("JORNADA_P3_TARGET_ORDER") is "A" or "B" or "C")
-        {
-            var selection = await V9ControlledDevSelection.VerifyAsync(config, sql, attempt, default);
-            var planner = V9FittedSnapshotExecutionRuntime.Load(selection.Runtime.FrozenWinner.SerializeUtf8(),
-                selection.Runtime.WinnerSha256);
-            scorer.DiagnosticPhaseObserver = phase =>
-            {
-                diagnostics?.Phase(phase);
-                if (phase == "full-grouping")
-                    IncrementalCausalProjection.BeforeDecision(db, root, cut, planner);
-            };
-        }
         Guid observed = Guid.Empty;
-        if (Environment.GetEnvironmentVariable("JORNADA_INCREMENTAL_ORDER") is "A" or "B" or "C")
+        if (timing)
         {
             scorer.DiagnosticTimingObserver = (read, snapshot, grouping, scoring, translation) =>
             {
@@ -150,6 +128,36 @@ internal static class IncrementalRankProbe
                     odds = Exact(s.LogOdds), posterior = Exact(s.Posterior) })
             });
         };
+        return () => observed;
+    }
+
+    private static async Task DrainAsync(IConfiguration config, Guid attempt, Guid delivery, int cut,
+        DirectoryInfo root, IncrementalDiagnosticPhases? diagnostics)
+    {
+        var sql = new OperationalSqlAdapter(config.GetConnectionString("Jornada")!);
+        var scorer = await V9ControlledDevCohortScorer.CreateAsync(config, sql, attempt, default, "Development");
+        if (diagnostics != null) scorer.DiagnosticPhaseObserver = diagnostics.Phase;
+        if (scorer.WinnerSha256 != V9DevRunnerSetup.Campaign38Winner)
+            throw new InvalidOperationException("INCREMENTAL_PROBE_WINNER");
+        await using var db = await sql.OpenAsync(default);
+        if (await V9DevDeliveryQueue.HeadAsync(db, false, default) != delivery
+            || await V9DevDeliveryQueue.HeadAsync(db, true, default) != delivery)
+            throw new InvalidOperationException("INCREMENTAL_PROBE_HEAD");
+        if (Environment.GetEnvironmentVariable("JORNADA_P3_CAUSAL") == "true"
+            && Environment.GetEnvironmentVariable("JORNADA_P3_TARGET_ORDER") is "A" or "B" or "C")
+        {
+            var selection = await V9ControlledDevSelection.VerifyAsync(config, sql, attempt, default);
+            var planner = V9FittedSnapshotExecutionRuntime.Load(selection.Runtime.FrozenWinner.SerializeUtf8(),
+                selection.Runtime.WinnerSha256);
+            scorer.DiagnosticPhaseObserver = phase =>
+            {
+                diagnostics?.Phase(phase);
+                if (phase == "full-grouping")
+                    IncrementalCausalProjection.BeforeDecision(db, root, cut, planner);
+            };
+        }
+        var observedRun = AttachWitness(scorer, sql, root, delivery, cut,
+            Environment.GetEnvironmentVariable("JORNADA_INCREMENTAL_ORDER") is "A" or "B" or "C");
 #if INCREMENTAL_P1_REFERENCE
         var runner = V9DevRunnerSetup.CreateRunner(config, sql, scorer, root.FullName);
 #else
@@ -186,7 +194,7 @@ internal static class IncrementalRankProbe
                 runnerMs = Stopwatch.GetElapsedTime(started, finished).TotalMilliseconds
             });
         }
-        if (observed == Guid.Empty || result.RunId != observed || await V9DevDeliveryQueue.HeadAsync(db, false, default) != null)
+        if (result.RunId == Guid.Empty || result.RunId != observedRun() || await V9DevDeliveryQueue.HeadAsync(db, false, default) != null)
             throw new InvalidDataException("INCREMENTAL_PROBE_PUBLICATION");
         if (Environment.GetEnvironmentVariable("JORNADA_P3_CAUSAL") == "true"
             && Environment.GetEnvironmentVariable("JORNADA_P3_TARGET_ORDER") is "A" or "B" or "C")

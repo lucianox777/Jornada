@@ -4,6 +4,7 @@ using System.Text.Json;
 using Jornada.Contracts;
 using Jornada.Linkage.Runner;
 using Jornada.Operational.Sql;
+using Jornada.Linkage.Parameters.Worker;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
@@ -17,9 +18,12 @@ internal static class IncrementalP5Probe
         var config = Host.CreateApplicationBuilder(Array.Empty<string>()).Configuration;
         var attempt = Guid.ParseExact(Environment.GetEnvironmentVariable("JORNADA_V9_DEV_ATTEMPT")!, "D");
         var mode = Environment.GetEnvironmentVariable("JORNADA_P5_MODE");
+        var small = (mode is "local-reference" or "local-diagnostic")
+            && Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == null
+            && (Environment.GetEnvironmentVariable("JORNADA_DIAGNOSTIC_BASES") is "160" or "1000");
         if (args.Length != 3 || !Guid.TryParseExact(args[1], "D", out var delivery)
             || !int.TryParse(args[2], out var cut) || cut is < 1 or > 32
-            || mode is not ("hosted" or "rehearsal") || mode == "rehearsal" && cut != 1
+            || (!small && mode is not ("hosted" or "rehearsal")) || small && cut > 8 || mode == "rehearsal" && cut != 1
             || Environment.GetEnvironmentVariable("JORNADA_P5_SEED") != (mode == "hosted" ? "41709" : "31709")
             || Environment.GetEnvironmentVariable("JORNADA_P5_ORDER") != "B"
             || Directory.GetDirectories("/sys/class/net").Length != 1 || !Directory.Exists("/sys/class/net/lo")
@@ -41,6 +45,19 @@ internal static class IncrementalP5Probe
             throw new InvalidDataException("P5_ORDINAL");
 
         var runner = V9DevRunnerSetup.CreateRunner(config, sql, scorer);
+        var root = new DirectoryInfo("/private/round-2");
+        Func<Guid>? observedRun = null;
+        if (small && mode == "local-diagnostic")
+        {
+            var selection = await V9ControlledDevSelection.VerifyAsync(config, sql, attempt, default);
+            var planner = V9FittedSnapshotExecutionRuntime.Load(selection.Runtime.FrozenWinner.SerializeUtf8(),
+                selection.Runtime.WinnerSha256);
+            scorer.DiagnosticPhaseObserver = phase =>
+            {
+                if (phase == "full-grouping") IncrementalCausalProjection.BeforeDecision(db, root, cut, planner);
+            };
+            observedRun = IncrementalRankProbe.AttachWitness(scorer, sql, root, delivery, cut, true);
+        }
         var clock = Stopwatch.StartNew();
         var marks = new List<object>();
         using var counters = new SqlCommand(File.ReadAllText("scripts/incremental-p5-reads.sql"), db);
@@ -60,6 +77,11 @@ internal static class IncrementalP5Probe
         Mark("end");
         if (await V9DevDeliveryQueue.HeadAsync(db, false, default) != null)
             throw new InvalidDataException("P5_UNPUBLISHED");
+        if (observedRun != null)
+        {
+            if (result.RunId == Guid.Empty || observedRun() != result.RunId) throw new InvalidDataException("P5_DIAGNOSTIC_RUN");
+            await IncrementalCausalProjection.CaptureAsync(db, root, cut);
+        }
         using var receipt = new FileStream($"/private/round-2/p5-runner-{cut}.json", FileMode.CreateNew);
         await JsonSerializer.SerializeAsync(receipt, new { delivery, run = result.RunId, cut, marks });
     }

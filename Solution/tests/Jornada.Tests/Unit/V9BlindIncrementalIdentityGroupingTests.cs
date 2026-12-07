@@ -18,6 +18,23 @@ public sealed class V9BlindIncrementalIdentityGroupingTests
         new(a, b, forward, reverse);
 
     [Test]
+    public void Equal_edges_can_change_the_logical_partner_when_two_same_manager_rows_reverse()
+    {
+        string Partner(string first, string second)
+        {
+            var rows = new[] { Row(1, "G1", baseId: first, partition: "DEV"),
+                Row(2, "G1", baseId: second, partition: "DEV"), Row(3, "G2", partition: "DEV") };
+            var groups = V9BlindIncrementalIdentityGrouping.BuildDev(rows, [Edge(1, 3), Edge(2, 3)])
+                .IdentityByObservation;
+            Assert.That(groups[1], Is.Not.EqualTo(groups[2]));
+            return groups[1] == groups[3] ? first : second;
+        }
+
+        Assert.That(Partner("X", "Y"), Is.EqualTo("X"));
+        Assert.That(Partner("Y", "X"), Is.EqualTo("Y"));
+    }
+
+    [Test]
     public void Strong_FS_pair_with_middle_name_variation_forms_blind_candidate()
     {
         var rows = new[]
