@@ -508,6 +508,8 @@ A reancoragem identifica na própria transação as origens sem CPF das duas pes
 
 As dez regressões físicas adicionais no SQL descartável passaram, incluindo CPF tardio com fatos, concorrência, proteção de referências e rollback de publicação. O digest estrutural em CANDIDATE_INFO vem da instalação canônica 3.70. Na primeira candidata, os três caminhos de instalação da CI concordaram entre si e a instalação limpa local reproduziu esse digest. O DT-06 parte de um clone 3.57 e atesta reentrada e restauração sobre essa base. A origem de cada digest deve acompanhar seu uso.
 
+Uma prova física adicional partiu de um resultado probabilístico publicado para a pessoa de um CPF já ancorado. A entrada de outro CPF, até então sem âncora, transferiu as duas versões da origem. O resultado bruto, o UUID publicado anteriormente e o escore histórico permaneceram consultáveis e a âncora original permaneceu com seu titular. A fixture usa uma associação inicial controlada e verifica o estado publicado antes da correção. O caso passou em SQL descartável junto à regressão preexistente de associação a destino estabelecido.
+
 **Ponto submetido ao PO.** A seleção de origens para reavaliação está limitada às duas pessoas da reancoragem. O universo de candidatos do modelo continua completo. Se uma decisão forte apontar uma terceira pessoa, há duas consequências possíveis para suas projeções e para os fatos da origem. A candidata interrompe essa publicação até que fique definido se a origem conserva a associação anterior ou se passa à terceira pessoa. Este ponto permanece em aberto e impede a integração da candidata.
 
 
