@@ -15,7 +15,7 @@ on:
         description: 'Ordem causal pré-registrada ou regressão de vínculo vigente ou CPF da mesma origem'
         type: choice
         default: none
-        options: [none, A, C, B, vinculo-vigente, cpf-vigente]
+        options: [none, A, C, B, vinculo-vigente, cpf-vigente, p5-b-40k]
       p3_causal:
         description: 'Confrontar a ordem pré-registrada da candidata com o P1'
         type: boolean
@@ -58,7 +58,7 @@ jobs:
       contents: read
       actions: read
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ (inputs.p3_causal || inputs.incremental_10k_orders) && 330 || 120 }}
+    timeout-minutes: ${{ (inputs.p3_causal || inputs.incremental_10k_orders || inputs.causal_order == 'p5-b-40k') && 330 || 120 }}
     env:
       JORNADA_INCREMENTAL_RANK_WITNESS: 'true'
       JORNADA_PROCESSOR_PHASES: ${{ inputs.incremental_10k_orders && (inputs.causal_order == 'vinculo-vigente' || inputs.causal_order == 'cpf-vigente') && 'true' || 'false' }}
@@ -93,6 +93,10 @@ jobs:
           [[ "${JORNADA_PAIRED_PROCESSOR:-false}" != true || ( "${ORIGINAL_PAIR:-false}" == false && "${JORNADA_PAIRED_2011:-false}" == true ) ]]
           [[ "${HTTP_10K:-false}" == false ]] || { echo 'O 10k operacional exige incremental_10k_orders.'; exit 2; }
           case "${JORNADA_P3_CAUSAL:-false}:${JORNADA_P3_TARGET_ORDER:-none}" in
+            false:p5-b-40k)
+              [[ "$ORDERS" == false && "$INCREMENTAL" == false && "$JORNADA_ORDER_A_DIAGNOSTIC" == false && "$JORNADA_RANK_DIAGNOSTIC" == false && "$JORNADA_PAIRED_2011" == false ]]
+              python3 -c 'import time; print("JORNADA_P5_START=" + str(time.monotonic()))' >> "$GITHUB_ENV"
+              ;;
             false:vinculo-vigente) [[ "$ORDERS" == true && "${JORNADA_ORDER_A_DIAGNOSTIC:-false}" == false ]] ;;
             false:cpf-vigente) [[ ( "$ORDERS" == true || "$INCREMENTAL" == true ) && "${JORNADA_ORDER_A_DIAGNOSTIC:-false}" == false && "${JORNADA_RANK_DIAGNOSTIC:-false}" == false && "${JORNADA_PAIRED_2011:-false}" == false ]] ;;
             false:none|true:A|true:C|true:B) ;;
@@ -136,13 +140,13 @@ jobs:
           python3 Solution/scripts/v9-winner38-custody.py runner
       - name: Contratos bidirecionais das APIs
         id: contracts
-        if: ${{ !inputs.incremental_1k && !inputs.incremental_10k_orders }}
+        if: ${{ !inputs.incremental_1k && !inputs.incremental_10k_orders && inputs.causal_order != 'p5-b-40k' }}
         run: |
           python3 Solution/scripts/openapi-contract-gate.py
           python3 Solution/scripts/resultado-openapi-contract-gate.py
       - name: ZIP determinístico da Solução de Apoio sem envio
         id: apoio
-        if: ${{ !inputs.incremental_10k_orders }}
+        if: ${{ !inputs.incremental_10k_orders && inputs.causal_order != 'p5-b-40k' }}
         run: |
           python3 -m venv "$RUNNER_TEMP/apoio-venv"
           "$RUNNER_TEMP/apoio-venv/bin/pip" install -r Produtos/ApoioSecretarias/requirements.txt
@@ -157,7 +161,7 @@ jobs:
         run: ./scripts/nuget-lock-bootstrap.sh
       - name: Reservar infraestrutura descartável da tentativa
         id: isolation
-        if: ${{ !inputs.incremental_1k && !inputs.incremental_10k_orders }}
+        if: ${{ !inputs.incremental_1k && !inputs.incremental_10k_orders && inputs.causal_order != 'p5-b-40k' }}
         working-directory: Solution
         run: |
           set -euo pipefail
@@ -184,7 +188,7 @@ jobs:
           python3 scripts/local_env_bootstrap.py
       - name: Executar aplicação HTTP e SQL descartável para 1k
         id: http
-        if: ${{ !inputs.incremental_1k && !inputs.incremental_10k_orders }}
+        if: ${{ !inputs.incremental_1k && !inputs.incremental_10k_orders && inputs.causal_order != 'p5-b-40k' }}
         timeout-minutes: 85
         working-directory: Solution
         env:
@@ -205,7 +209,7 @@ jobs:
             >"$RUNNER_TEMP/jornada-e2e-internal.log" 2>&1
       - name: Conferir rotas efetivamente mapeadas nos dois hosts
         id: runtime
-        if: ${{ !inputs.incremental_1k && !inputs.incremental_10k_orders }}
+        if: ${{ !inputs.incremental_1k && !inputs.incremental_10k_orders && inputs.causal_order != 'p5-b-40k' }}
         run: |
           dotnet test Solution/tests/Jornada.Tests/Jornada.Tests.csproj -c Release --no-build \
             --filter TestCategory=OpenApiRouteInventory --results-directory "$RUNNER_TEMP/route-inventory" \
@@ -244,7 +248,7 @@ jobs:
         working-directory: Solution
         run: bash scripts/incremental-admitted-build.sh
       - name: Executar sequência incremental 1k em base limpa 1
-        if: success() && !inputs.incremental_10k_orders && steps.custody.outcome == 'success'
+        if: success() && !inputs.incremental_10k_orders && inputs.causal_order != 'p5-b-40k' && steps.custody.outcome == 'success'
         uses: ./.github/actions/v9-dev-full-1k
         with:
           incremental_round: '1'
@@ -266,7 +270,7 @@ jobs:
         run: bash scripts/incremental-paired-build.sh 2
       - name: Executar sequência incremental 1k em base limpa 2
         id: incremental_second_round
-        if: success() && !inputs.incremental_10k_orders && steps.custody.outcome == 'success'
+        if: success() && !inputs.incremental_10k_orders && inputs.causal_order != 'p5-b-40k' && steps.custody.outcome == 'success'
         uses: ./.github/actions/v9-dev-full-1k
         with:
           incremental_round: '2'
@@ -284,12 +288,12 @@ jobs:
           Linkage__V9DevDeliveryQueue: 'true'
       - name: Comparar os oito cortes e publicar o recibo de reprodutibilidade
         id: repeat_comparison
-        if: success() && !inputs.incremental_10k_orders
+        if: success() && !inputs.incremental_10k_orders && inputs.causal_order != 'p5-b-40k'
         env:
           P3_SECOND_ROUND_OUTCOME: ${{ steps.incremental_second_round.outcome }}
         run: python3 Solution/scripts/v9-incremental-repeat.py compare
       - name: Publicar recibo da repetição 1k
-        if: always() && !inputs.incremental_10k_orders && !inputs.paired_2011 && !inputs.paired_processor && (steps.repeat_comparison.outcome == 'success' || steps.repeat_comparison.outcome == 'failure')
+        if: always() && !inputs.incremental_10k_orders && inputs.causal_order != 'p5-b-40k' && !inputs.paired_2011 && !inputs.paired_processor && (steps.repeat_comparison.outcome == 'success' || steps.repeat_comparison.outcome == 'failure')
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: ${{ inputs.incremental_rank_diagnostic && 'incremental-rank-diagnostic-1k' || 'incremental-repeat-1k' }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -503,6 +507,21 @@ jobs:
           path: ${{ runner.temp }}/v9-incremental-orders.json
           if-no-files-found: error
           retention-days: 30
+      - name: Medir a trajetória B até 40 mil pessoas-base em DEV
+        id: p5
+        if: success() && inputs.causal_order == 'p5-b-40k' && steps.custody.outcome == 'success'
+        timeout-minutes: 310
+        working-directory: Solution
+        run: python3 -u scripts/incremental-p5-pilot.py --hosted
+      - name: Publicar recibo diagnóstico e último corte conferido do P5
+        if: always() && inputs.causal_order == 'p5-b-40k' && (steps.p5.outcome == 'success' || steps.p5.outcome == 'failure')
+        timeout-minutes: 2
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: p5-b40-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p5-b40-receipt.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Descartar a cópia privada da tentativa
         timeout-minutes: ${{ inputs.incremental_10k_orders && 2 || 120 }}
         if: always() && steps.checkout.outcome == 'success'
@@ -561,7 +580,7 @@ jobs:
           PYTHON
           fi
       - name: Conferir o recibo funcional incremental e as evidências da cadeia HTTP
-        if: always() && !inputs.incremental_1k && !inputs.incremental_10k_orders && steps.checkout.outcome == 'success'
+        if: always() && !inputs.incremental_1k && !inputs.incremental_10k_orders && inputs.causal_order != 'p5-b-40k' && steps.checkout.outcome == 'success'
         env:
           ADMISSION_STEP: ${{ steps.admission.outcome }}
           REPEAT_STEP: ${{ steps.repeat_comparison.outcome }}
@@ -576,7 +595,7 @@ jobs:
         run: python3 Solution/scripts/e2e-integral-dev-evidence.py incremental-1k
       - name: Publicar somente o recibo agregado
         id: evidence
-        if: always() && !inputs.incremental_1k && !inputs.incremental_10k_orders && steps.checkout.outcome == 'success'
+        if: always() && !inputs.incremental_1k && !inputs.incremental_10k_orders && inputs.causal_order != 'p5-b-40k' && steps.checkout.outcome == 'success'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: e2e-integral-dev-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}

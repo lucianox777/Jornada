@@ -191,7 +191,7 @@ def profile_time(phase, started, variant):
                               seconds=round(time.monotonic()-started, 3))), file=sys.stderr, flush=True)
 
 
-def rehearse(private, *, reference=False, trace=False, paired=False, queue=False, repeat_1k=False):
+def rehearse(private, *, reference=False, trace=False, paired=False, queue=False, repeat_1k=False, pilot=None):
     require(private.stat().st_uid == os.getuid() and private.stat().st_mode & 0o077 == 0, "PRIVATE_DIRECTORY")
     factual = paired or queue or repeat_1k
     tree = "aa914bf746628d14b55f3a9c6b49e6245697761b" if reference else TREE
@@ -226,18 +226,21 @@ def rehearse(private, *, reference=False, trace=False, paired=False, queue=False
           'tlsprotocols = 1.2' 'forceencryption = 1' > /var/opt/mssql/mssql.conf
         exec /opt/mssql/bin/sqlservr
     """
+    # On the hosted pilot use the runner's standard SQL allocation, as in the 10k.
+    hosted_pilot = pilot is not None and pilot[0] == "hosted"
+    limits = [] if hosted_pilot else ["--memory", "3072m", "--cpus", "2", "-e", "MSSQL_MEMORY_LIMIT_MB=2304"]
     with ExitStack() as stack:
-        sid = output("docker", "run", "-d", "--network", "none", "--name", name, "--memory", "3072m", "--cpus", "2",
+        sid = output("docker", "run", "-d", "--network", "none", "--name", name, *limits,
                      "--mount", f"type=bind,src={SOLUTION}/database,dst=/work/Solution/database,readonly",
-                     "-e", "ACCEPT_EULA=Y", "-e", "MSSQL_PID=Developer", "-e", "MSSQL_MEMORY_LIMIT_MB=2304", "-e", "MSSQL_SA_PASSWORD", "--entrypoint", "/bin/bash", IMAGE, "-c", start_sql,
+                     "-e", "ACCEPT_EULA=Y", "-e", "MSSQL_PID=Developer", "-e", "MSSQL_SA_PASSWORD", "--entrypoint", "/bin/bash", IMAGE, "-c", start_sql,
                      env={**os.environ, "MSSQL_SA_PASSWORD": credential})
         stack.callback(output, "docker", "rm", "-fv", sid)
         require(output("docker", "inspect", "--format", "{{.HostConfig.NetworkMode}}", sid) == "none"
                 and not output("docker", "port", sid), "SQL_ISOLATION")
-        def sql(db, statement, *, json_rows=False):
+        def sql(db, statement, *, json_rows=False, timeout=None):
             return output("docker", "exec", "-i", "-w", "/work/Solution", sid, "sh", "-c",
                           'db="$1"; shift; SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" exec /opt/mssql-tools18/bin/sqlcmd -C -b -I -l 5 -S tcp:127.0.0.1,1433 -U sa -d "$db" -i /dev/stdin "$@"',
-                          "sql", db, *(("-y", "0", "-w", "65535") if json_rows else ("-h", "-1", "-W")), input="SET NOCOUNT ON;\n" + statement + "\n")
+                          "sql", db, *(("-t", str(timeout)) if timeout is not None else ()), *(("-y", "0", "-w", "65535") if json_rows else ("-h", "-1", "-W")), input="SET NOCOUNT ON;\n" + statement + "\n")
         wait(lambda: sql("master", "SELECT 1") == "1", 120)
         (private / ROUND / "sql-server.pem").write_text(output("docker", "exec", sid, "cat", "/tmp/jornada.pem") + "\n")
         sql("master", f"CREATE DATABASE [{database}];")
@@ -245,6 +248,10 @@ def rehearse(private, *, reference=False, trace=False, paired=False, queue=False
         sql(database, ":r database/Jornada_Fase1_v3.70.sql\n:r database/migrations/20261113_V9_Operational_Frozen_Model_Conversion.sql\n:r database/migrations/20261124_V9_Blocking_Chave_Isolada.sql")
         sql(database, f"EXEC sys.sp_addextendedproperty @name=N'Jornada.EnvironmentProfile',@value=N'Development';\nEXEC sys.sp_addextendedproperty @name=N'Jornada.V9.DevAttempt',@value=N'{attempt}';\nGO\n:r database/Jornada_Dev_Incremental_Publicacao.sql")
         sql(database, f"DECLARE @attempt uniqueidentifier='{attempt}';\n" + catalog.read_text())
+        if pilot is not None:
+            from incremental_p5_measure import measure
+            require(ORDER == "B" and not (reference or trace or paired or queue or repeat_1k), "P5_MODE")
+            return measure(globals(), private, sid, credential, database, attempt, sql, pilot)
         target_order = os.environ.get("JORNADA_P3_TARGET_ORDER", "none")
         if trace:
             target_order = ORDER
