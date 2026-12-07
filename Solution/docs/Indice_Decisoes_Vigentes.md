@@ -1,3 +1,5 @@
+> **PO, 07/12/2026 · diagnóstico posterior ao P5 40k.** Vigem as condições de captura, contraste em lote, equivalência e custo líquido. Nova campanha requer pré-registro e saldo. 70k, 100k, transferência de estado e P6 continuam reservados. [Aditivo](Aditivo_P5_Diagnostico_Reavaliacao_Dirigida_20261207.md).
+
 > **07/12/2026 · P5 MEDIDO em DEV até 40k.** Trajetória B, 32 cortes, 40.000 bases completas e 93.402 versões. O piloto encerrou com descarte do estado. A continuidade em 70k/100k exige decisão do PO sobre o plano revisado. [Resultado e previsão](Relatorio_P5_DEV_Trajetoria_B_40k_20261207.md).
 
 > **PO, 07/12/2026.** Autorizado um piloto diagnóstico P5 B até 40 mil bases em um job de até 330 min, com margem de 25% e reserva P5 de 11h. A autorização termina em 40k. [Decisão, precedência e orçamento](Decisao_GOV_V9_Mandato_Incremental_E2E_20261204.md#p5-diagnóstico-b-piloto-sequencial-de-zero-a-40-mil-pessoas-base).

@@ -147,6 +147,10 @@ def save(receipt, destination):
 
 def measure(local, private, sid, credential, database, attempt, sql_on_server, pilot):
     mode, cuts, receipt, destination, deadline = pilot
+    small = mode in ("local-diagnostic", "local-reference")
+    if small:
+        require(not os.getenv("GITHUB_ACTIONS") and receipt["seed"] == 31709
+                and len(cuts) == 8 and cuts[-1]["completePeople"] in (160, 1000), "LOCAL_DIAGNOSTIC")
     folder = private / "round-2"
     client = "scripts/incremental_p5_client.py"
     probe = "tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll"
@@ -172,6 +176,8 @@ def measure(local, private, sid, credential, database, attempt, sql_on_server, p
                   Logging__Console__FormatterOptions__TimestampFormat="O", HOME="/tmp", DOTNET_ROOT="/dotnet",
                   PATH="/dotnet:/usr/local/bin:/usr/bin:/bin",
                   ConnectionStrings__Jornada=f"Server=127.0.0.1,1433;Database={database};User Id=sa;Password={credential};Encrypt=Mandatory;ServerCertificate=/private/round-2/sql-server.pem;Pooling=False")
+    if small:
+        config["JORNADA_DIAGNOSTIC_BASES"] = str(cuts[-1]["completePeople"])
     def invoke(*argv, timeout=120):
         return subprocess.check_output(["docker","exec",app,*argv], text=True, stderr=subprocess.DEVNULL, timeout=timeout).strip()
     def counters():
@@ -223,12 +229,23 @@ def measure(local, private, sid, credential, database, attempt, sql_on_server, p
             times,interval=read_lot_times(lambda q:sql(q).splitlines(),str(delivery))
             internal=cut_measurements(times,events,*obs,interval)
             verify_receipt(internal)
+            prelinks = {}
+            if mode == "local-diagnostic":
+                from incremental_p5_diagnostic import predecision_links
+                prelinks = predecision_links(sql, cuts[:ordinal])
             _,drain=observed(lambda:invoke("dotnet",probe,"p5-b40",str(delivery),str(ordinal),
                                           timeout=remaining()),package["versions"])
             record=json.loads((folder/f"p5-runner-{ordinal}.json").read_bytes())
             require((record["delivery"],record["cut"])==(str(delivery),ordinal),"PHASE_BINDING")
             phases=phase_costs(record["marks"])
             census=reconcile(sql,cuts,record,ordinal,delivery,runner,resident,protected)
+            if small:
+                rows = runner["snapshot"](attempt, order_census=True, individual=True, causal=True, p3_proof=True,
+                                          read_json=lambda q: sql_on_server(database, q, json_rows=True, timeout=remaining()))
+                # Private snapshots stay outside the mounted application directory.
+                import gzip
+                with gzip.open(private / f"post-{ordinal}.json.gz", "xt") as stream:
+                    json.dump(dict(rows=rows, prelinks=prelinks), stream, allow_nan=False)
             elapsed=time.monotonic()-began
             history.append(elapsed)
             result={k:package[k] for k in ("ordinal","block","wave","manager","role","versions","bytes","sha","profile")}
@@ -238,9 +255,10 @@ def measure(local, private, sid, credential, database, attempt, sql_on_server, p
             receipt.pop("inFlightOrdinal")
             receipt["observedPeople"]=census["people"]
             receipt["verifiedPeople"]=census["completePeople"]
-            verify_progress(receipt)
+            if not small:
+                verify_progress(receipt)
             save(receipt,destination)
             print("P5_VERIFIED_CUT "+json.dumps(result,separators=(",",":")),flush=True)
         else:
-            receipt["stop"]="REHEARSAL" if mode=="rehearsal" else "COMPLETE"
+            receipt["stop"] = {"rehearsal": "REHEARSAL", "local-diagnostic": "LOCAL_CAPTURE", "local-reference": "LOCAL_REFERENCE", "hosted": "COMPLETE"}[mode]
         save(receipt,destination)

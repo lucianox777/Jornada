@@ -621,6 +621,10 @@ As provas são os cortes 8/16/24/32, sempre SEHAB na segunda onda. Cada prova co
 
 **MEDIDO em 07/12/2026.** A run 47852208561/1 concluiu os 32 cortes, com 40.000 bases completas e 93.402 versões em 1h56min47s. As quatro provas SEHAB consumiram 76,067, 134,723, 217,312 e 359,453 s. A tendência e a carga reavaliada fundamentam a revisão de capacidade. A autorização do piloto foi consumida e o estado foi descartado. A decisão sobre continuidade requer dimensionar a reconstrução ou a custódia e os limites por job. [Relatório, custos por corte e previsão de 70k/100k](Relatorio_P5_DEV_Trajetoria_B_40k_20261207.md).
 
+### Diagnóstico posterior ao piloto e condições da reavaliação dirigida
+
+**DECIDIDO em 07/12/2026.** O PO autoriza o inventário, a captura validada e o diagnóstico de qualidade e custo, inclusive o contraste científico no prefixo de 10k sob as condições fixadas. A implementação dirigida exige evidência prévia de trabalho evitável, equivalência individual com a referência incremental integral nos 10k e 40k e redução de custo líquido. A correção de defeito demonstrado segue separadamente em classe B. O aditivo prevalece sobre interpretações conflitantes da equivalência e preserva o encerramento anterior. Saldo de entrada de medições 24h57min39s e reserva P5 de 9h03min13s. Nenhum aumento do teto. [Aditivo integral, evidências e limites](Aditivo_P5_Diagnostico_Reavaliacao_Dirigida_20261207.md).
+
 ### Auditoria F1 da reconciliação dos recibos
 
 **DECIDIDO em 05/12/2026.** A segunda verificação dos recibos deve recalcular a cobertura dos sete componentes por corte, separando remoções e adições, conferir o balanço de cada lado e confrontar os totais com os três resumos. Contadores devem ser inteiros não negativos. O produtor emite uma representação compacta para componentes inalterados. Uma contradição no recibo deve ser detectada mesmo quando outro corte já comprova cobertura incompleta.
