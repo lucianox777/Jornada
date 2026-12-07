@@ -135,6 +135,7 @@ class PairedProofTests(unittest.TestCase):
                                          state="state",publicationProof={}))
                     (folder/"cuts.json").write_text(json.dumps(dict(attempt=number,plan=plan,cuts=cuts)))
                 with patch.dict(os.environ, RUNNER_TEMP=tmp, GITHUB_RUN_ID="run", GITHUB_RUN_ATTEMPT="1",
+                                JORNADA_P3_TARGET_ORDER="none",
                                 JORNADA_RANK_DIAGNOSTIC="false", JORNADA_PAIRED_2011="true", JORNADA_PAIRED_PROCESSOR="false"):
                     if flip:
                         with self.assertRaisesRegex(ValueError,"PAIRED_SEMANTIC_DIVERGENCE"):

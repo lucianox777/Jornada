@@ -80,7 +80,10 @@ class IncrementalRankTests(unittest.TestCase):
         self.assertEqual(diff["tables"]["candidates"]["different"], 1)
 
     def test_acceptance_receipt_requires_all_eight_semantic_comparisons(self):
-        for change in ("exactTie", "publishedLink", "partition", "distinctScores", "missingClass", "roundFailure"):
+        for change in ("exactTie", "publishedLink", "partition", "distinctScores", "missingClass", "roundFailure",
+                       "cpfComplete", "cpfChangedCut", "cpfMissing"):
+            cpf_mode = change.startswith("cpf")
+            passed = change in ("exactTie", "cpfComplete")
             with self.subTest(change=change), TemporaryDirectory() as directory:
                 root = Path(directory)
                 from test_incremental_factual_apis import complete_factual_round
@@ -112,6 +115,12 @@ class IncrementalRankTests(unittest.TestCase):
                             json.dump(dict(run=run, delivery=delivery, ids=ids, rows=rows), stream)
                         cuts.append(dict(ordinal=ordinal, wave=1, manager="G", zipSha256="zip", sourcesSha256="set", state=number, publicationProof=dict(publicationDifferences=0,
                             confirmationDifferences=0, precedenceDifferences=0, originsWithConfirmation=1, propagatedObservations=0)))
+                        if cpf_mode and not (change == "cpfMissing" and number == 2 and ordinal == 3):
+                            # Shift a single reassessment between cuts: round totals still agree.
+                            source_cut = 4 if change == "cpfChangedCut" and number == 2 else 3
+                            count = int(ordinal == source_cut)
+                            cuts[-1]["cpfReview"] = dict(reanchorings=count, selected=count, thirdWinners=count,
+                                                         transfers=count, confirmations=0, abstentions=0)
                     result = dict(attempt=number, cuts=cuts, plan=functional["plan"])
                     if number == 2:
                         result.update(functional)
@@ -123,9 +132,18 @@ class IncrementalRankTests(unittest.TestCase):
                         (folder/"directed-fact.json").write_text(json.dumps(directed))
                     (folder / "cuts.json").write_text(json.dumps(result))
                 with patch.dict(os.environ, RUNNER_TEMP=directory, GITHUB_RUN_ID="run", GITHUB_RUN_ATTEMPT="1", GITHUB_SHA="sha",
+                                JORNADA_P3_TARGET_ORDER="cpf-vigente" if cpf_mode else "none",
                                 JORNADA_RANK_DIAGNOSTIC="false", JORNADA_PAIRED_2011="false",
                                 P3_SECOND_ROUND_OUTCOME="failure" if change == "roundFailure" else "success"):
-                    if change == "exactTie":
+                    if change == "cpfMissing":
+                        with self.assertRaisesRegex(KeyError, "cpfReview"):
+                            compare_receipt(root)
+                        continue
+                    if change == "cpfChangedCut":
+                        with self.assertRaisesRegex(ValueError, "CPF_REVIEW_REPRODUCIBILITY"):
+                            compare_receipt(root)
+                        continue
+                    if passed:
                         compare_receipt(root)
                     elif change in ("missingClass", "roundFailure"):
                         reason = ("DIRECTED_FUNCTIONAL_PROOF_REQUIRED" if change == "missingClass"
@@ -137,7 +155,11 @@ class IncrementalRankTests(unittest.TestCase):
                             compare_receipt(root)
                 receipt = json.loads((root / "v9-incremental-repeat.json").read_text())
                 self.assertTrue(receipt["diagnosticComplete"])
-                self.assertEqual(receipt["p3Passed"],change == "exactTie")
+                self.assertEqual(receipt["p3Passed"], passed)
+                if change == "cpfComplete":
+                    self.assertEqual(receipt["cpfReview"]["totals"]["thirdWinners"], 1)
+                else:
+                    self.assertNotIn("cpfReview", receipt)
                 if change in ("missingClass", "roundFailure"):
                     self.assertEqual(receipt["functionalStatus"], "FAIL")
                     self.assertFalse(receipt["acceptanceEvaluated"])
@@ -145,5 +167,5 @@ class IncrementalRankTests(unittest.TestCase):
                     self.assertEqual(len(receipt["diagnosticCuts"]),8)
                     continue
                 self.assertTrue(receipt["acceptanceEvaluated"])
-                self.assertEqual(receipt["reproducible"], change == "exactTie")
-                self.assertEqual(receipt["divergentCuts"], [] if change == "exactTie" else [2])
+                self.assertEqual(receipt["reproducible"], passed)
+                self.assertEqual(receipt["divergentCuts"], [] if passed else [2])
