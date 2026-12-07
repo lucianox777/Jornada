@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-test "$(git rev-parse HEAD:Solution/src)" = 2767e4ce2da2fd00c163ed7c2682ce79e67b1be2
+test "$(git rev-parse HEAD:Solution/src)" = cd15cda528ed329f150d79d92cc6aac750ebc265
 python3 -m unittest discover -s tests/scripts -p 'test_*incremental*.py'
 if [[ "$JORNADA_PAIRED_2011" == true ]]; then
   bash scripts/incremental-paired-build.sh 1

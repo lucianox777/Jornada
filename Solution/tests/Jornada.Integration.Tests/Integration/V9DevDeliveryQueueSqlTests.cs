@@ -29,7 +29,7 @@ public sealed partial class BronzeReplayInvariantTests
     [NonParallelizable]
     public Task Rejected_delivery_with_partial_index_effect_keeps_cursor() => ExerciseQueueAsync("REJEITADA", true);
 
-    private static async Task ExerciseQueueAsync(string? terminal, bool partialIndex = false)
+    private static async Task ExerciseQueueAsync(string? terminal, bool partialIndex = false, bool thirdDestination = false)
     {
         var attempt = Guid.NewGuid();
         var source = new SqlConnectionStringBuilder(RequireIntegrationConnection()) { InitialCatalog = "master", Pooling = false };
@@ -66,6 +66,12 @@ public sealed partial class BronzeReplayInvariantTests
             }
 
             await V9DevDeliveryQueue.InstallAsync(db, attempt, default);
+            if (thirdDestination)
+            {
+                await VerifyThirdDestinationAsync(db, source.ConnectionString, attempt, root.FullName);
+                return;
+            }
+
             Assert.That(await ScalarCountAsync(source.ConnectionString, """
                 SELECT COUNT(*) FROM sys.columns WHERE object_id=OBJECT_ID(N'ingestao.v9_fila_entrega')
                   AND name IN ('pacote_sha256','indice_sha256') AND collation_name='Latin1_General_100_BIN2'

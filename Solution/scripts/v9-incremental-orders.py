@@ -144,7 +144,7 @@ def measure(root, order, diagnostic=None):
         if diagnostic:
             diagnostic.mark(ordinal, "snapshot")
         rows=repeat["snapshot"](attempt,order_census=True,individual=True,p3_proof=True)
-        if os.environ.get("JORNADA_P3_TARGET_ORDER") == "vinculo-vigente":
+        if os.environ.get("JORNADA_P3_TARGET_ORDER") in ("vinculo-vigente", "cpf-vigente"):
             http.sql_rows("EXEC identidade.sp_conferir_vinculo_vigente;", attempt)
         proof = repeat["publication_proof"](rows)
         require(len(rows["versions"])==observed and len(rows["deliveries"])==ordinal and not rows["facts"], "CENSUS")
@@ -293,13 +293,17 @@ def measure(root, order, diagnostic=None):
                                       bound=bound, publicationProof=proof,
                                       falseNegativeCauses=causes,
                                       historicalPairParity=baseline.historical_pairs(order, ordinal, quality))
-        if os.environ.get("JORNADA_P3_TARGET_ORDER") == "vinculo-vigente":
+        if os.environ.get("JORNADA_P3_TARGET_ORDER") in ("vinculo-vigente", "cpf-vigente"):
             from incremental_p3_pair_state import candidate_reference
-            require(components == candidate_reference()["orders"][order][ordinal - 1], "CURRENT_LINK_REFERENCE_DIGEST")
+            if os.environ["JORNADA_P3_TARGET_ORDER"] == "vinculo-vigente":
+                require(components == candidate_reference()["orders"][order][ordinal - 1], "CURRENT_LINK_REFERENCE_DIGEST")
             phase_receipt = http.get_json(folder / f"runner-phase-{ordinal}.json")
             verify_publication_timing(phase_receipt, cuts[-1]["linkage"]["elapsedMs"])
             cuts[-1]["runnerTiming"] = phase_receipt
             cuts[-1]["currentLinkOracleVerified"] = True
+        if os.environ.get("JORNADA_P3_TARGET_ORDER") == "cpf-vigente":
+            import incremental_cpf_review as cpf_review
+            cuts[-1]["cpfReview"] = cpf_review.read_cut(item["deliveryId"], ordinal, lambda sql: http.sql_scalar(sql, attempt))
         cuts[-1]["p3Comparison"] = p3.compare_cut(reference[order, ordinal], cuts[-1])
         emit(folder/f"aggregate-cut-{ordinal}.json",cuts[-1])
         if diagnostic:
@@ -309,6 +313,11 @@ def measure(root, order, diagnostic=None):
     require(len(cuts)==8 and cuts[-1]["quality"]["people"]==10000 and cuts[-1]["quality"]["versions"]==23204,"FINAL_CENSUS")
     emit(folder/"affected-private.json",affected)
     result = dict(plan=plan, cuts=cuts, serving=final_projection)
+    if os.environ.get("JORNADA_P3_TARGET_ORDER") == "cpf-vigente":
+        from incremental_cpf_review import reference_coverage, summarize
+        from incremental_p3_pair_state import candidate_reference
+        result["cpfReview"] = summarize(cuts)
+        result["cpfReferenceDifferences"] = reference_coverage(cuts, candidate_reference()["orders"][order])
     emit(folder/"order.json", result)
     emit(Path(os.environ["RUNNER_TEMP"]) / f"v9-incremental-order-{order}.json",
          dict(schema="V9_DEV_INCREMENTAL_10K_ORDER_P3_V1", run=os.environ["GITHUB_RUN_ID"],
@@ -336,8 +345,14 @@ def validate_order(round_, changed, reference):
                 len(set(people["fused"]))==q["fusedBases"], "QUALITY_COUNTS")
         require(all(all(cut[stage][field]>0 for field in ("samples","elapsedMs","rssBytes","diskBytes"))
                     for stage in ("http","processor","linkage")), "MISSING_STAGE_METRICS")
+    if os.environ.get("JORNADA_P3_TARGET_ORDER") == "cpf-vigente":
+        from incremental_cpf_review import reference_coverage, summarize
+        from incremental_p3_pair_state import candidate_reference
+        expected = candidate_reference()["orders"][plan["order"]]
+        require(round_.get("cpfReview") == summarize(cuts) and
+                round_.get("cpfReferenceDifferences") == reference_coverage(cuts, expected), "CPF_REVIEW_ORDER")
     for cut in round_["cuts"]:
-        if os.environ.get("JORNADA_P3_TARGET_ORDER") == "vinculo-vigente":
+        if os.environ.get("JORNADA_P3_TARGET_ORDER") in ("vinculo-vigente", "cpf-vigente"):
             verify_publication_timing(cut.get("runnerTiming"), cut["linkage"]["elapsedMs"])
         if os.environ.get("JORNADA_PROCESSOR_PHASES") == "true":
             from incremental_processor_timing import verify_receipt

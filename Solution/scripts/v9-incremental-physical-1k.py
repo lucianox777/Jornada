@@ -1,4 +1,5 @@
 """Check the operational queue on the two HTTP waves in the disposable CI gate."""
+import incremental_cpf_review as cpf_review
 import json
 import os
 from pathlib import Path
@@ -27,6 +28,7 @@ def main():
     parity = admission_receipt(fixture, order, factual=True)
     http.require(len(order) == 8 and pre["baseIdentities"] == 1000, "PHYSICAL_GATE_CORPUS")
     cuts = []
+    reviews = []
     final_rows = None
 
     def publish(ordinal, wave, item, observed):
@@ -43,6 +45,8 @@ def main():
         repeat["publication_proof"](rows)
         http.require(observed == len(rows["versions"]) and rows["gold"] and
                      all(r["goldState"] == r["servingState"] for r in rows["gold"]), "PHYSICAL_GATE_CUT")
+        reviews.append(dict(ordinal=ordinal, cpfReview=cpf_review.read_cut(
+            item["deliveryId"], ordinal, lambda query: http.sql_scalar(query, attempt))))
         cuts.append(observed)
         final_rows = rows
 
@@ -59,7 +63,8 @@ def main():
     receipt = dict(schema="V9_DEV_INCREMENTAL_PHYSICAL_1K_V1", sha=os.environ["JORNADA_E2E_EXACT_SHA"],
                    run=os.environ["GITHUB_RUN_ID"], attempt=os.environ["GITHUB_RUN_ATTEMPT"],
                    publishedRuns=proof["publishedRuns"], currentLinkOracleCuts=len(cuts), versionsByCut=cuts, winner=WINNER,
-                   baseIdentities=1000, corpusParity=parity["receiptSha256"],
+                   baseIdentities=1000, cpfReviewByCut=reviews, cpfReview=cpf_review.summarize(reviews),
+                   corpusParity=parity["receiptSha256"],
                    identity=proof["identity"],
                    facts=facts["facts"], attributed=facts["attributed"], unattributed=facts["unattributed"])
     out = Path(os.environ["RUNNER_TEMP"]) / "v9-e2e-1k-aggregate"

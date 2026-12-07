@@ -206,7 +206,8 @@ internal sealed partial class SqlProcessorRepository
         SqlTransaction tx,
         long? pessoaOrigemId,
         Guid? canonicalUuid,
-        CancellationToken ct)
+        CancellationToken ct,
+        (Guid Batch, long Observation)? cpfAdmission = null)
     {
         var uuids = new HashSet<Guid>();
         if (canonicalUuid is Guid canonical)
@@ -217,10 +218,22 @@ internal sealed partial class SqlProcessorRepository
             await using var initial = connection.CreateCommand();
             initial.Transaction = tx;
             initial.CommandText = "SELECT initial_uuid FROM identidade.pessoa_origem_progressiva WHERE pessoa_origem_id=@origem;";
+            if (cpfAdmission is { } admission)
+            {
+                initial.CommandText += """
+                    SELECT uuid_anterior FROM identidade.reancoragem_cpf_origem
+                    WHERE lote_id=@lote AND observacao_recebida=@obs AND uuid_anterior<>uuid_destino;
+                    """;
+                initial.Parameters.Add("@lote", SqlDbType.UniqueIdentifier).Value = admission.Batch;
+                initial.Parameters.Add("@obs", SqlDbType.BigInt).Value = admission.Observation;
+            }
             initial.Parameters.AddWithValue("@origem", originId);
-            var value = await initial.ExecuteScalarAsync(ct);
-            if (value is Guid initialUuid)
-                uuids.Add(initialUuid);
+            await using var rows = await initial.ExecuteReaderAsync(ct);
+            do
+            {
+                if (await rows.ReadAsync(ct)) uuids.Add(rows.GetGuid(0));
+            }
+            while (await rows.NextResultAsync(ct));
         }
 
         foreach (var uuid in uuids)

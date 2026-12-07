@@ -635,60 +635,12 @@ public sealed class LinkageProgressivePublicationSqlServerTests
 
         var source = await ProcessProvisionalSourceAsync(connection, cs);
         var model = await ReadModelAsync(connection);
-        Guid target;
-        await using (var anchor = connection.CreateCommand())
-        {
-            anchor.CommandText = "SELECT TOP(1) pessoa_uuid FROM identidade.cpf_ancora ORDER BY cpf;";
-            target = (Guid)(await anchor.ExecuteScalarAsync() ?? throw new InvalidOperationException("Fixture sem âncora CPF."));
-        }
-
+        var target = await ReserveSeededAnchorAsync(connection);
         var runId = Guid.NewGuid();
         await using var tx = (SqlTransaction)await connection.BeginTransactionAsync(IsolationLevel.Serializable);
         try
         {
-            await InsertRunAsync(connection, tx, runId, model.ModelId, model.Version, source.ObservationId,
-                rawResolved: true, noCandidate: false);
-
-            await using (var result = connection.CreateCommand())
-            {
-                result.Transaction = tx;
-                result.CommandText = """
-                    INSERT identidade.linkage_resultado(
-                        linkage_run_id,modelo_id,modelo_versao,pessoa_observacao_id,
-                        pessoa_uuid_resolvido,melhor_candidato_uuid,score_melhor,segundo_candidato_uuid,score_segundo,margem,
-                        status,motivo,calculado_em,
-                        resultado_publicacao,pessoa_uuid_publicado,status_publicacao,motivo_publicacao,
-                        pessoa_origem_id_publicado,politica_publicacao_versao,universo_referencia,publicado_em)
-                    VALUES(
-                        @run,@model,@version,@obs,
-                        @target,@target,0.99000000,NULL,NULL,NULL,
-                        N'RESOLVIDO',NULL,SYSUTCDATETIME(),
-                        N'ASSOCIACAO_EXISTENTE',@target,N'RESOLVIDO',N'ASSOCIACAO_EXISTENTE_LINKAGE',
-                        @source,N'LINKAGE_PROGRESSIVE_PUBLICATION_V1',N'RUN_COMPLETO_TESTE',SYSUTCDATETIME());
-                    """;
-                result.Parameters.AddWithValue("@run", runId);
-                result.Parameters.AddWithValue("@model", model.ModelId);
-                result.Parameters.AddWithValue("@version", model.Version);
-                result.Parameters.AddWithValue("@obs", source.ObservationId);
-                result.Parameters.AddWithValue("@target", target);
-                result.Parameters.AddWithValue("@source", source.SourceId);
-                await result.ExecuteNonQueryAsync();
-            }
-
-            await using (var publish = connection.CreateCommand())
-            {
-                publish.Transaction = tx;
-                publish.CommandText = """
-                    DECLARE @v BIGINT;
-                    EXEC identidade.sp_publicar_resolucao_progressiva_linkage
-                         @linkage_run_id=@run,
-                         @pessoa_observacao_id=@obs,
-                         @versao_resultado=@v OUTPUT;
-                    """;
-                publish.Parameters.AddWithValue("@run", runId);
-                publish.Parameters.AddWithValue("@obs", source.ObservationId);
-                await publish.ExecuteNonQueryAsync();
-            }
+            await PublishAssociationAsync(connection, tx, runId, model, source, target);
 
             await using var verify = connection.CreateCommand();
             verify.Transaction = tx;
@@ -722,6 +674,164 @@ public sealed class LinkageProgressivePublicationSqlServerTests
         finally
         {
             await tx.RollbackAsync();
+        }
+    }
+
+    [Test]
+    public async Task New_cpf_separates_a_source_from_an_existing_probabilistic_association_and_preserves_the_raw_decision()
+    {
+        var cs = RequireIntegrationConnection();
+        await using var db = new SqlConnection(cs);
+        await db.OpenAsync();
+        var schema = Path.Combine(AppContext.BaseDirectory, "database");
+        await SqlBatchRunner.ExecuteCanonicalSchemaAsync(db, schema);
+        await SqlBatchRunner.ExecuteFileAsync(db, Path.Combine(schema, "Jornada_Seed_Dev.sql"));
+
+        var source = await ProcessProvisionalSourceAsync(db, cs);
+        var prefix = FormattableString.Invariant($"8{source.SourceId % 100000000:D8}");
+        var newCpf = Enumerable.Range(0, 100).Select(n => FormattableString.Invariant($"{prefix}{n:D2}"))
+            .Single(value => Jornada.Contracts.CpfRules.NormalizeAndValidate(value) is not null);
+        var model = await ReadModelAsync(db);
+        var oldTarget = await ReserveSeededAnchorAsync(db);
+        using var read = db.CreateCommand();
+        read.CommandText = """
+            SELECT po.codigo_pessoa_origem,l.entrega_id,po.source_as_of,
+                (SELECT COUNT(*) FROM identidade.cpf_ancora WHERE cpf=@newCpf)
+            FROM silver.pessoa_observacao po
+            JOIN ingestao.lote l ON l.lote_id=po.lote_id
+            WHERE po.pessoa_observacao_id=@obs;
+            """;
+        read.Parameters.AddWithValue("@newCpf", newCpf);
+        read.Parameters.AddWithValue("@obs", source.ObservationId);
+        Guid previous;
+        string code;
+        DateTimeOffset date;
+        await using (var row = await read.ExecuteReaderAsync())
+        {
+            Assert.That(await row.ReadAsync(), Is.True);
+            code = row.GetString(0);
+            previous = row.GetGuid(1);
+            date = row.GetDateTimeOffset(2).AddDays(1);
+            Assert.That(row.GetInt32(3), Is.Zero, "The correction introduces a new CPF");
+        }
+        var run = Guid.NewGuid();
+        await using (var tx = (SqlTransaction)await db.BeginTransactionAsync(IsolationLevel.Serializable))
+        {
+            await PublishAssociationAsync(db, tx, run, model, source, oldTarget);
+            using var published = db.CreateCommand();
+            published.Transaction = tx;
+            published.CommandText = """
+                UPDATE identidade.linkage_run SET status=N'PUBLICADO',publicado_em=SYSDATETIMEOFFSET(),
+                    finalizado_em=SYSDATETIMEOFFSET() WHERE linkage_run_id=@run;
+                SELECT pessoa_uuid FROM identidade.v_vinculo_corrente WHERE pessoa_observacao_id=@obs;
+                """;
+            published.Parameters.AddWithValue("@run", run);
+            published.Parameters.AddWithValue("@obs", source.ObservationId);
+            Assert.That(await published.ExecuteScalarAsync(), Is.EqualTo(oldTarget));
+            await tx.CommitAsync();
+        }
+
+        var repo = ProcessorRepositoryTests.CreateRepository(cs);
+        var delivery = await ProcessorRepositoryTests.CreatePendingFactualBatchCloneAsync(cs, code + "-CPF",
+            date, templateDelivery: previous);
+        var lot = await repo.ReserveNextAsync(code, TimeSpan.FromMinutes(2), delivery, default)
+            ?? throw new InvalidOperationException("CPF_ORIGEM_LOTE_INDISPONIVEL");
+        var person = new Jornada.Processor.Worker.ParsedPerson(date, code, code, new string('e',64), null,
+            newCpf, null, "Outro nome", new DateOnly(1972,3,1), "Outra mae", [], []);
+        var manifest = new Jornada.Contracts.IngestionPackageManifest(2,lot.PessoaSchemaVersao,lot.CodigoSistemaOrigem,
+            lot.Natureza,lot.CodigoTipo,lot.TipoVersao,date);
+        await repo.PersistValidatedAsync(lot,new Jornada.Processor.Worker.ParsedPackage(manifest,[person],[]),default);
+
+        using var verify = db.CreateCommand();
+        verify.CommandText = """
+            SELECT r.pessoa_uuid_resolvido,r.pessoa_uuid_publicado,r.score_melhor,a.pessoa_uuid,
+                (SELECT COUNT(*) FROM silver.pessoa_observacao po JOIN identidade.v_vinculo_corrente v
+                    ON v.pessoa_observacao_id=po.pessoa_observacao_id
+                 WHERE po.pessoa_origem_id=@origin AND v.pessoa_uuid=a.pessoa_uuid),
+                (SELECT COUNT(*) FROM identidade.reancoragem_cpf_origem e
+                 WHERE e.uuid_anterior=@old AND e.uuid_destino=a.pessoa_uuid AND e.lote_id=@lot),
+                (SELECT COUNT(*) FROM identidade.cpf_ancora WHERE pessoa_uuid=@old)
+            FROM identidade.linkage_resultado r CROSS JOIN identidade.cpf_ancora a
+            WHERE r.linkage_run_id=@run AND r.pessoa_observacao_id=@obs AND a.cpf=@cpf;
+            """;
+        verify.Parameters.AddWithValue("@origin", source.SourceId);
+        verify.Parameters.AddWithValue("@old", oldTarget);
+        verify.Parameters.AddWithValue("@lot", lot.LoteId);
+        verify.Parameters.AddWithValue("@obs", source.ObservationId);
+        verify.Parameters.AddWithValue("@run", run);
+        verify.Parameters.AddWithValue("@cpf", newCpf);
+        await using var result = await verify.ExecuteReaderAsync();
+        Assert.That(await result.ReadAsync(), Is.True);
+        Assert.That(result.GetGuid(0), Is.EqualTo(oldTarget));
+        Assert.That(result.GetGuid(1), Is.EqualTo(oldTarget));
+        Assert.That(result.GetDecimal(2), Is.EqualTo(.99m));
+        Assert.That(result.GetGuid(3), Is.Not.EqualTo(oldTarget));
+        Assert.That(result.GetInt32(4), Is.EqualTo(2), "Both versions move to the new CPF");
+        Assert.That(result.GetInt32(5), Is.EqualTo(1));
+        Assert.That(result.GetInt32(6), Is.EqualTo(1), "The original person's CPF anchor is preserved");
+    }
+
+    private static async Task<Guid> ReserveSeededAnchorAsync(SqlConnection db)
+    {
+        using var command = db.CreateCommand();
+        command.CommandText = """
+            DECLARE @cpf char(11)='11144477735',@uuid uniqueidentifier,@anchor uniqueidentifier;
+            SELECT @uuid=pessoa_uuid FROM identidade.identity_map
+                WHERE tipo='CPF' AND identificador=@cpf AND vigencia_fim IS NULL;
+            IF @uuid IS NULL THROW 51000,'CPF sintetico ausente na seed de integracao.',1;
+            BEGIN TRANSACTION;
+            EXEC identidade.sp_reservar_cpf_ancora @cpf=@cpf,@pessoa_uuid=@uuid,@uuid_resultado=@anchor OUTPUT;
+            COMMIT;
+            SELECT @anchor;
+            """;
+        return (Guid)(await command.ExecuteScalarAsync() ?? throw new InvalidOperationException("CPF sem ancora."));
+    }
+
+    private static async Task PublishAssociationAsync(SqlConnection connection, SqlTransaction tx, Guid runId,
+        ModelFixture model, SourceFixture source, Guid target)
+    {
+        await InsertRunAsync(connection, tx, runId, model.ModelId, model.Version, source.ObservationId,
+            rawResolved: true, noCandidate: false);
+
+        await using (var result = connection.CreateCommand())
+        {
+            result.Transaction = tx;
+            result.CommandText = """
+                INSERT identidade.linkage_resultado(
+                    linkage_run_id,modelo_id,modelo_versao,pessoa_observacao_id,
+                    pessoa_uuid_resolvido,melhor_candidato_uuid,score_melhor,segundo_candidato_uuid,score_segundo,margem,
+                    status,motivo,calculado_em,
+                    resultado_publicacao,pessoa_uuid_publicado,status_publicacao,motivo_publicacao,
+                    pessoa_origem_id_publicado,politica_publicacao_versao,universo_referencia,publicado_em)
+                VALUES(
+                    @run,@model,@version,@obs,
+                    @target,@target,0.99000000,NULL,NULL,NULL,
+                    N'RESOLVIDO',NULL,SYSUTCDATETIME(),
+                    N'ASSOCIACAO_EXISTENTE',@target,N'RESOLVIDO',N'ASSOCIACAO_EXISTENTE_LINKAGE',
+                    @source,N'LINKAGE_PROGRESSIVE_PUBLICATION_V1',N'RUN_COMPLETO_TESTE',SYSUTCDATETIME());
+                """;
+            result.Parameters.AddWithValue("@run", runId);
+            result.Parameters.AddWithValue("@model", model.ModelId);
+            result.Parameters.AddWithValue("@version", model.Version);
+            result.Parameters.AddWithValue("@obs", source.ObservationId);
+            result.Parameters.AddWithValue("@target", target);
+            result.Parameters.AddWithValue("@source", source.SourceId);
+            await result.ExecuteNonQueryAsync();
+        }
+
+        await using (var publish = connection.CreateCommand())
+        {
+            publish.Transaction = tx;
+            publish.CommandText = """
+                DECLARE @v BIGINT;
+                EXEC identidade.sp_publicar_resolucao_progressiva_linkage
+                     @linkage_run_id=@run,
+                     @pessoa_observacao_id=@obs,
+                     @versao_resultado=@v OUTPUT;
+                """;
+            publish.Parameters.AddWithValue("@run", runId);
+            publish.Parameters.AddWithValue("@obs", source.ObservationId);
+            await publish.ExecuteNonQueryAsync();
         }
     }
 

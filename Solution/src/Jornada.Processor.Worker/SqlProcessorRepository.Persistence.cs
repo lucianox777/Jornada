@@ -118,8 +118,11 @@ internal sealed partial class SqlProcessorRepository
             await RecordProcessedItemAsync(connection, tx, batch, "PESSOA", pessoaOrigemId, null,
                 person.IdPessoaEntrega,
                 "RETRANSMITIDO", matchingVersion.VersaoInterna, person.ConteudoHash, ct, person.DataReferenciaCadastral);
+            if (person.Cpf is not null)
+                await ApplyCurrentSourceCpfAsync(connection, tx, pessoaOrigemId.Value, matchingVersion.ObservationId, batch.LoteId, ct);
             var retransmitted = await LoadProcessedPersonAsync(connection, tx, matchingVersion.ObservationId, ct);
-            await RefreshGoldRepresentationsAsync(connection, tx, retransmitted.PessoaOrigemId, retransmitted.PessoaUuid, ct);
+            await RefreshGoldRepresentationsAsync(connection, tx, retransmitted.PessoaOrigemId, retransmitted.PessoaUuid, ct,
+                person.Cpf is null ? null : (batch.LoteId, matchingVersion.ObservationId));
             return retransmitted;
         }
 
@@ -200,6 +203,10 @@ internal sealed partial class SqlProcessorRepository
             resolutionMethod = ResolutionMethod.PENDENTE_PROBABILISTICO;
             resolutionReason = "AGUARDA_LINKAGE_SOB_DEMANDA";
         }
+
+        await RecordProcessedItemAsync(connection, tx, batch, "PESSOA", pessoaOrigemId, null,
+            person.IdPessoaEntrega,
+            lastAllocated == 0 ? "INCLUIDO" : "VERSIONADO", internalVersion, person.ConteudoHash, ct, person.DataReferenciaCadastral);
 
         await PersistPersonIdentifiersAsync(connection, tx, observationId, identifiers, origin, jornadaUuid, ct);
 
@@ -328,7 +335,7 @@ internal sealed partial class SqlProcessorRepository
         var selectedGeography = await SelectTerritorialReferenceAsync(connection, tx, observationId, ct);
         var assignedUuid = uuid;
         var assignment = ToAssignmentState(resolutionStatus);
-        if (resolutionStatus == ResolutionStatus.NAO_RESOLVIDO && pessoaOrigemId.HasValue)
+        if (pessoaOrigemId.HasValue)
         {
             using var propagated = connection.CreateCommand();
             propagated.Transaction = tx;
@@ -343,18 +350,16 @@ internal sealed partial class SqlProcessorRepository
                 assignment = "ATRIBUIDA";
             }
         }
-        await RefreshGoldRepresentationsAsync(connection, tx, pessoaOrigemId, assignedUuid, ct);
-        if (uuid.HasValue)
+        await RefreshGoldRepresentationsAsync(connection, tx, pessoaOrigemId, assignedUuid, ct,
+            cpf is null ? null : (batch.LoteId, observationId));
+        if (uuid.HasValue && assignedUuid.HasValue)
         {
             foreach (var attribute in attributes.Where(a => string.Equals(a.Value.StatusEvidencia, "COMPROVADO", StringComparison.OrdinalIgnoreCase)))
-                await PromoteAttributeAsync(connection, tx, batch.GestorId, uuid.Value, attribute, ct);
+                await PromoteAttributeAsync(connection, tx, batch.GestorId, assignedUuid.Value, attribute, ct);
         }
 
         if (pessoaOrigemId.HasValue)
             await TouchPersonOriginAsync(connection, tx, pessoaOrigemId.Value, person.DataReferenciaCadastral, ct);
-        await RecordProcessedItemAsync(connection, tx, batch, "PESSOA", pessoaOrigemId, null,
-            person.IdPessoaEntrega,
-            lastAllocated == 0 ? "INCLUIDO" : "VERSIONADO", internalVersion, person.ConteudoHash, ct, person.DataReferenciaCadastral);
 
         return new ProcessedPerson(observationId, pessoaOrigemId, batch.SistemaOrigemId, person.CodigoPessoaOrigem, person.Cpf, person.CpfAusenteMotivo, assignedUuid, assignment, selectedGeography.ReferenciaTerritorialObservacaoId, selectedGeography.NaturezaReferenciaTerritorial, selectedGeography.SubprefeituraId, selectedGeography.DistritoId);
     }
@@ -746,6 +751,19 @@ internal sealed partial class SqlProcessorRepository
         command.CommandText = "UPDATE silver.registro_origem SET ultima_recepcao_em=SYSDATETIMEOFFSET(),ultima_referencia_recebida=CASE WHEN ultima_referencia_recebida IS NULL OR @ref > ultima_referencia_recebida THEN @ref ELSE ultima_referencia_recebida END WHERE registro_origem_id=@id;";
         command.Parameters.AddWithValue("@ref", dataReferencia);
         command.Parameters.AddWithValue("@id", registroOrigemId);
+        await command.ExecuteNonQueryAsync(ct);
+    }
+
+    private static async Task ApplyCurrentSourceCpfAsync(
+        SqlConnection connection, SqlTransaction tx, long originId, long observationId, Guid batchId, CancellationToken ct)
+    {
+        await using var command = connection.CreateCommand();
+        command.Transaction = tx;
+        command.CommandType = CommandType.StoredProcedure;
+        command.CommandText = "identidade.sp_aplicar_cpf_vigente_origem";
+        command.Parameters.Add("@origem", SqlDbType.BigInt).Value = originId;
+        command.Parameters.Add("@observacao", SqlDbType.BigInt).Value = observationId;
+        command.Parameters.Add("@lote", SqlDbType.UniqueIdentifier).Value = batchId;
         await command.ExecuteNonQueryAsync(ct);
     }
 

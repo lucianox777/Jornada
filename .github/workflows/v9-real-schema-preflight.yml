@@ -43,7 +43,7 @@ jobs:
           docker exec -u 0 "$sql_name" sh -c 'mkdir -p /work/Solution && chmod 755 /work /work/Solution'
           docker cp Solution/database "$sql_name":/work/Solution/
           run_sql() {
-            docker exec "$sql_name" sh -c \
+            docker exec -i "$sql_name" sh -c \
               'cd /work/Solution && SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -I -S localhost -U sa -C -b -d "$1" -i "$2"' \
               sh "$1" "$2"
           }
@@ -93,6 +93,14 @@ jobs:
             echo "::error::Wrong-database guard failed for unexpected reason"
             exit 1
           fi
+          # The trial transaction is rolled back when sqlcmd exits.
+          if printf '%s\n' 'BEGIN TRANSACTION;' 'DISABLE TRIGGER identidade.tr_vigente_linkage_run ON identidade.linkage_run;' 'GO' \
+            ':r database/testing/20261114_V9_Operational_Schema_Readonly_Preflight.sql' | \
+            run_sql JornadaHarness /dev/stdin >"$workdir/missing-publication.log" 2>&1; then
+            echo "::error::Preflight accepted a disabled publication trigger"
+            exit 1
+          fi
+          grep -q '52625' "$workdir/missing-publication.log"
           # Only sanitized evidence is uploaded. Do not upload SQL credentials,
           # schemas, private data, model bytes or raw Docker logs.
           {
@@ -100,6 +108,7 @@ jobs:
             echo "schema=Jornada_Fase1_v3.70.sql + V9_TEST_ONLY_DDL"
             echo "missing_schema=REJECTED_52621"
             echo "wrong_database=REJECTED_52620"
+            echo "missing_publication_trigger=REJECTED_52625"
             echo "preflight=SCHEMA_PREFLIGHT_PASS_NOT_RUNTIME_PARITY"
             echo "runasync=NOT_EXECUTED"
             echo "gold_serving=NOT_MEASURED"
