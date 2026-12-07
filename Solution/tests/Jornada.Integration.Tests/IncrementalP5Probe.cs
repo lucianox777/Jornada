@@ -1,0 +1,67 @@
+#if INCREMENTAL_RANK_PROBE
+using System.Diagnostics;
+using System.Text.Json;
+using Jornada.Contracts;
+using Jornada.Linkage.Runner;
+using Jornada.Operational.Sql;
+using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
+
+namespace Jornada.Tests.Integration;
+
+internal static class IncrementalP5Probe
+{
+    internal static async Task RunAsync(string[] args)
+    {
+        var config = Host.CreateApplicationBuilder(Array.Empty<string>()).Configuration;
+        var attempt = Guid.ParseExact(Environment.GetEnvironmentVariable("JORNADA_V9_DEV_ATTEMPT")!, "D");
+        var mode = Environment.GetEnvironmentVariable("JORNADA_P5_MODE");
+        if (args.Length != 3 || !Guid.TryParseExact(args[1], "D", out var delivery)
+            || !int.TryParse(args[2], out var cut) || cut is < 1 or > 32
+            || mode is not ("hosted" or "rehearsal") || mode == "rehearsal" && cut != 1
+            || Environment.GetEnvironmentVariable("JORNADA_P5_SEED") != (mode == "hosted" ? "41709" : "31709")
+            || Environment.GetEnvironmentVariable("JORNADA_P5_ORDER") != "B"
+            || Directory.GetDirectories("/sys/class/net").Length != 1 || !Directory.Exists("/sys/class/net/lo")
+            || !V9DevQueueCommand.QueueEnabled(config, attempt, V9DevRunnerSetup.Campaign38Winner))
+            throw new InvalidDataException("P5_SCOPE");
+        var connection = new SqlConnectionStringBuilder(config.GetConnectionString("Jornada"));
+        if (connection.DataSource != "127.0.0.1,1433" || connection.InitialCatalog != $"JornadaV9Dev_{attempt:N}")
+            throw new InvalidDataException("P5_DATABASE");
+        var sql = new OperationalSqlAdapter(connection.ConnectionString);
+        var scorer = await V9ControlledDevCohortScorer.CreateAsync(config, sql, attempt, default, "Development");
+        await using var db = await sql.OpenAsync(default);
+        if (scorer.WinnerSha256 != V9DevRunnerSetup.Campaign38Winner
+            || await V9DevDeliveryQueue.HeadAsync(db, true, default) != delivery)
+            throw new InvalidDataException("P5_QUEUE");
+        await using var head = new SqlCommand("SELECT COUNT(*) FROM ingestao.v9_fila_entrega WHERE ordinal=@n AND entrega_id=@id AND run_id IS NULL", db);
+        head.Parameters.AddWithValue("@n", cut);
+        head.Parameters.AddWithValue("@id", delivery);
+        if ((int)(await head.ExecuteScalarAsync())! != 1)
+            throw new InvalidDataException("P5_ORDINAL");
+
+        var runner = V9DevRunnerSetup.CreateRunner(config, sql, scorer);
+        var clock = Stopwatch.StartNew();
+        var marks = new List<object>();
+        using var counters = new SqlCommand(File.ReadAllText("scripts/incremental-p5-reads.sql"), db);
+        void Mark(string phase)
+        {
+            using var row = counters.ExecuteReader();
+            if (!row.Read()) throw new InvalidDataException("P5_SQL_COUNTERS");
+            marks.Add(new { phase, ms = clock.Elapsed.TotalMilliseconds, reads = row.GetInt64(0),
+                bytesRead = row.GetInt64(1), pageLookups = row.GetInt64(2),
+                rssBytes = Environment.WorkingSet, freeBytes = new DriveInfo("/private").AvailableFreeSpace });
+        }
+        runner.DevPhaseObserver = Mark;
+        Mark("start");
+        var request = new ProbabilisticLinkageRunRequest(LinkageRunType.INCREMENTAL, 9, null, null, null,
+            100, 1, null, "V9_DEV_QUEUE", "PACKAGE_PROCESSED", delivery, true);
+        var result = await runner.RunV9ControlledDevAsync(request, attempt, default);
+        Mark("end");
+        if (await V9DevDeliveryQueue.HeadAsync(db, false, default) != null)
+            throw new InvalidDataException("P5_UNPUBLISHED");
+        using var receipt = new FileStream($"/private/round-2/p5-runner-{cut}.json", FileMode.CreateNew);
+        await JsonSerializer.SerializeAsync(receipt, new { delivery, run = result.RunId, cut, marks });
+    }
+}
+#endif

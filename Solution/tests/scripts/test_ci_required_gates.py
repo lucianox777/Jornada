@@ -386,7 +386,7 @@ class IntegralDevWorkflowTests(unittest.TestCase):
         self.assertEqual(self.workflow["permissions"], {"contents": "read"})
         job = self.workflow["jobs"]["dev-1k"]
         self.assertEqual(job["runs-on"], "ubuntu-latest")
-        self.assertEqual(job["timeout-minutes"], "${{ (inputs.p3_causal || inputs.incremental_10k_orders) && 330 || 120 }}")
+        self.assertEqual(job["timeout-minutes"], "${{ (inputs.p3_causal || inputs.incremental_10k_orders || inputs.causal_order == 'p5-b-40k') && 330 || 120 }}")
         self.assertEqual((inputs["incremental_10k_orders"]["type"], inputs["incremental_10k_orders"]["default"]), ("boolean", "false"))
         self.assertEqual(self.steps[0]["id"], "admission")
         self.assertEqual(self.steps[1]["with"]["ref"], "${{ github.sha }}")
@@ -539,7 +539,7 @@ class IntegralDevWorkflowTests(unittest.TestCase):
         # of preceding steps. Only the operators and contexts used here are accepted.
         import sqlite3
         from contextlib import closing
-        token = re.compile(r"inputs\.(\w+)|steps\.(\w+)\.outcome|success\(\)|always\(\)|'success'|'failure'|'skipped'|!=|==|&&|\|\||!|[()]")
+        token = re.compile(r"inputs\.(\w+)|steps\.(\w+)\.outcome|success\(\)|always\(\)|'success'|'failure'|'skipped'|'p5-b-40k'|!=|==|&&|\|\||!|[()]")
         operators = {"&&":"AND", "||":"OR", "!":"NOT", "==":"=", "!=":"<>", "(":"(", ")":")"}
         inputs = self.workflow["on"]["workflow_dispatch"]["inputs"]
         expected = [
@@ -547,10 +547,11 @@ class IntegralDevWorkflowTests(unittest.TestCase):
             "Preparar restore bloqueado", "target_prepare", "target_p3", "Selar a conclusão da candidata e separar os estados",
             "target_p1", "target_compare", "target_receipt", "Descartar a cópia privada da tentativa",
         ]
-        for order in ("A", "C", "B"):
+        for order in ("A", "C", "B", "p5-b-40k"):
             flags = {k: v.get("default") == "true" for k, v in inputs.items() if v["type"] == "boolean"}
-            flags.update(incremental_10k_orders=True, p3_causal=True, causal_order=order)
-            for failure in (None, "target_p3"):
+            pilot = order == "p5-b-40k"
+            flags.update(incremental_10k_orders=not pilot, p3_causal=not pilot, causal_order=order)
+            for failure in (None, "p5" if pilot else "target_p3"):
                 outcomes, selected = {}, []
                 with closing(sqlite3.connect(":memory:")) as db:
                     for step in self.steps:
@@ -581,6 +582,12 @@ class IntegralDevWorkflowTests(unittest.TestCase):
                         else:
                             outcomes[name] = "skipped"
                 planned = [name for name in expected if not failure or name not in ("Selar a conclusão da candidata e separar os estados","target_p1","target_compare")]
+                if pilot:
+                    planned = expected[:6] + [
+                        "Compilar o runtime admitido para a repetição incremental", "p5",
+                        "Publicar recibo diagnóstico e último corte conferido do P5",
+                        "Descartar a cópia privada da tentativa",
+                    ]
                 self.assertEqual(selected, planned, (order, failure))
         prepare = next(s for s in self.steps if s.get("id") == "target_prepare")
         self.assertLess(prepare["run"].index("bash scripts/incremental-admitted-build.sh"),
@@ -614,7 +621,10 @@ class IntegralDevWorkflowTests(unittest.TestCase):
             self.assertNotEqual(evaluate("false").returncode, 0)
 
     def test_artifact_is_exact_receipt_and_physical_failure_is_not_ignored(self):
-        repeat, paired, target, a, c, b, orders, upload = [s for s in self.steps if "upload-artifact@" in s.get("uses", "")]
+        repeat, paired, target, a, c, b, orders, pilot, upload = [s for s in self.steps if "upload-artifact@" in s.get("uses", "")]
+        self.assertEqual(pilot["with"]["path"], "${{ runner.temp }}/p5-b40-receipt.json")
+        self.assertEqual(pilot["with"]["if-no-files-found"], "error")
+        self.assertIn("steps.p5.outcome == 'failure'", pilot["if"])
         self.assertIn("always() && inputs.p3_causal", target["if"])
         self.assertEqual(target["with"]["path"].splitlines(), [
             "${{ runner.temp }}/p3-progress-${{ inputs.causal_order }}-P1.json",

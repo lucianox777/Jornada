@@ -20,6 +20,11 @@ internal static class IncrementalRankProbe
 
     public static async Task Main(string[] args)
     {
+        if (args.FirstOrDefault() == "p5-b40")
+        {
+            await IncrementalP5Probe.RunAsync(args);
+            return;
+        }
         string? Env(string key) => Environment.GetEnvironmentVariable(key);
         var config = Host.CreateApplicationBuilder(Array.Empty<string>()).Configuration;
         var attempt = Guid.ParseExact(Env("JORNADA_V9_DEV_ATTEMPT")!, "D");
