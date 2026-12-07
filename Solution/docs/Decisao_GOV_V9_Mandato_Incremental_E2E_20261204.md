@@ -536,6 +536,75 @@ Para reproduzir a prova funcional, verificar o pacote oficial com `scripts/v9-e2
 
 **Falha de preparo da primeira regressão 1k.** O job dedicado 47736768380/1 em `e03b7b361` consumiu 41 s. A etapa 14 parou nos testes Python antes de admitir o primeiro pacote. O ambiente `JORNADA_P3_TARGET_ORDER=cpf-vigente` alcançou duas fixtures que representam modos históricos. O comparador exigiu `cpfReview` nos seus recibos, reproduzindo oito erros locais. As fixtures do pareamento histórico e do ranking passam a fixar o modo que representam. No modo da classe D o campo segue obrigatório. Os controles novos exigem a rejeição de um corte sem recibo e de uma transferência deslocada entre cortes, mesmo com totais finais iguais. O controle positivo contabiliza a mesma transferência nas duas bases apenas uma vez. Os 76 testes passaram nos ambientes de 1k e 10k da classe D e no modo ordinário. O FAIL permanece no histórico. O preparo consumiu orçamento científico, com A em 19h41min33s, saldo de 28h18min27s e livre de 11h18min27s após reserva de 17h. [Pré-registro](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7469985287) · [Execução interrompida](https://github.com/lucianox777/Jornada/actions/runs/47736768380).
 
+**VALIDADO no 1k factual em 07/12.** O squash da #2040, `cc8e73851941b2fbd961b4b379dd40dbaf7d6868`, preservou o runtime `cd15cda528ed329f150d79d92cc6aac750ebc265`. Os testes SQL da master passaram em 201/201 casos. O Diagnostics vinculou a tentativa 1 ao SHA e à CI 47738104346. Na seed independente 31709, os ensaios 1k e 10k publicaram o primeiro corte (489 e 4.883 versões) com as flags de cada modo. [Correção instrumental](https://github.com/lucianox777/Jornada/pull/2040) · [TRX](https://github.com/lucianox777/Jornada/actions/runs/47738104346/artifacts/16025605874) · [Diagnostics](https://github.com/lucianox777/Jornada/actions/runs/47739508228).
+
+A execução dedicada 47741352584/1 levou 7min54s. O recibo 16025679102, SHA-256 `7b38e9a19cc4ae29fa90502281c550953dd588095b47f192d2800312ca93dea8`, confirmou os mesmos ZIPs e resultados individuais nos oito cortes das duas bases. O censo coincidiu com o recibo 15972257584 em todos os campos. Foram resolvidas 2.305 das 2.349 versões das 1.000 pessoas-base, com 2.211 pares verdadeiros aceitos, zero falsos aceites e 194 falsos negativos. O recall por pares foi 2.211/2.405 (91,93%) e o FDR observado foi 0/2.211. Houve 49 bases divididas e zero fusões. Os 16 fatos estavam atribuídos. As duas entregas complementares do Apoio e a prova dirigida de um fato atribuível e um sem atribuição passaram com histórico, replay e consultas por pessoa. A contagem da massa usa uma das duas bases equivalentes. Nos oito cortes houve zero reancoragens, origens selecionadas, terceiros vencedores, transferências, conservações e abstenções. Para o terceiro destino, **cenário não exercitado nessa massa**. [Pré-registro](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7470640750) · [Recibo 1k](https://github.com/lucianox777/Jornada/actions/runs/47741352584/artifacts/16025679102).
+
+#### Aceite da classe D em DEV em 07/12/2026
+
+**VALIDADO em DEV.** No runtime `cd15cda528ed329f150d79d92cc6aac750ebc265`, o 1k factual, as provas dirigidas da #2039 e o 10k A/C/B cumpriram os critérios da classe D. No cenário dirigido, o #38 escolheu um terceiro destino e a publicação transferiu uma origem com seus fatos. Os testes controlados cobriram conservação por margem, concorrência, idempotência e rollback. No 10k cadastral, as três ordens processaram, cada uma, as mesmas 10.000 bases completas e 23.204 versões da seed 355. Foram conferidos a procedência, o SHA-256 dos quatro pacotes de evidência, a igualdade entre os recibos das ordens e o agregado, 24 oráculos do vínculo vigente, 168 digests da referência de classe A, os controles de publicação, propagação, vínculos protegidos e as consultas de Serving. Os componentes e contadores individuais coincidiram nos 24 cortes com a referência. O confronto com P1 mantém o resíduo histórico sob a dispensa do P3. Esta validação não amplia a dispensa. [Pré-registro](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7470816141) · [Referência de classe A](https://github.com/lucianox777/Jornada/actions/runs/47696287705/artifacts/16010950101).
+
+Em A, C e B, **cenário não exercitado nessa massa** para terceiro destino. Em cada um dos oito cortes de cada ordem houve zero reancoragens, zero origens selecionadas e zero terceiros vencedores, transferências, conservações por decisão e abstenções. A ausência de denominador impede estimar o risco individual. O cenário dirigido tem denominador próprio de uma origem. A autorização de produção permanece reservada ao PO.
+
+| Ordem | Recall por pares no corte 8 | FDR por pares | FDR por fonte | Limite superior condicional por fonte | Fusões Gold / bases divididas |
+|---|---:|---:|---:|---:|---:|
+| A | 20.228/23.232 (87,07%) | 8/20.236 | 5/15.311 | 0,6465% | 1 / 458 |
+| C | 20.413/23.232 (87,87%) | 0/20.413 | 0/15.353 | 0,3959% | 0 / 430 |
+| B | 20.556/23.232 (88,48%) | 0/20.556 | 0/15.402 | 0,3945% | 0 / 425 |
+
+O contraste de fusões e as populações afetadas coincidiram com a classe A. O teto observado de FDR por fonte foi atendido em todos os cortes. Os limites condicionais mantêm cap 8, alfa 0,05 e multiplicidade 24. A hipótese de independência dos grupos permanece sem validação independente. O aceite se restringe a DEV.
+
+A run 47742618603/1 consumiu 1h16min07s, dos quais 87 s fora das três etapas de ordem. O agregado 16029997945 tem SHA-256 `b662d189e009f1097d3fe74cece0e4caa337af7463f9a881439a726765becf26`. [Agregado](https://github.com/lucianox777/Jornada/actions/runs/47742618603/artifacts/16029997945) · [A](https://github.com/lucianox777/Jornada/actions/runs/47742618603/artifacts/16027997325) · [C](https://github.com/lucianox777/Jornada/actions/runs/47742618603/artifacts/16029415077) · [B](https://github.com/lucianox777/Jornada/actions/runs/47742618603/artifacts/16030098989).
+
+| Ordem | Etapa medida, classe D / classe A / #2022 | Processor observado, D / A (s) | Linkage, D / A (s) | Publicação ao retorno, D / A (s) |
+|---|---|---:|---:|---:|
+| A | 24min53s / 24min11s / 24min11s | 488,458 / 579,010 | 829,592 / 722,320 | 416,520 / 408,309 |
+| C | 23min54s / 22min27s / 32min11s | 488,491 / 519,183 | 804,836 / 711,142 | 418,547 / 398,244 |
+| B | 25min53s / 23min32s / 31min59s | 488,495 / 489,433 | 923,652 / 805,049 | 413,753 / 394,478 |
+
+A publicação está incluída no linkage. A janela observada do Processor inclui a espera do cliente. O intervalo interno da #2036 vai da reserva à última escrita e termina antes da confirmação do commit. Os cortes tiveram um lote cada. O acréscimo no linkage e a redução da janela observada do Processor descrevem esta execução. A atribuição histórica dos 90,678 s de A2/A4/A8 continua inconclusiva.
+
+| Corte | Versões novas | TP / FP / FN por pares | Falsos / aceitos por fonte | Fusões / bases divididas | Pendências anteriores reavaliadas / saldo | Processor observado / reserva à última escrita (s) | Linkage / publicação ao retorno (s) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| A1 | 4915 | 0 / 0 / 0 | 0 / 4176 | 0 / 0 | 0 / 171 | 91,10 / 69,53 | 96,34 / 71,75 |
+| A2 | 4770 | 2015 / 0 / 207 | 0 / 7883 | 0 / 140 | 171 / 669 | 91,07 / 66,04 | 110,63 / 63,24 |
+| A3 | 4798 | 5935 / 0 / 773 | 0 / 11553 | 0 / 304 | 669 / 1226 | 91,06 / 62,12 | 141,89 / 64,95 |
+| A4 | 4888 | 11720 / 0 / 1761 | 0 / 15247 | 0 / 458 | 1226 / 1845 | 91,06 / 66,16 | 135,44 / 69,48 |
+| A5 | 936 | 13712 / 0 / 1942 | 0 / 15267 | 0 / 458 | 1845 / 1850 | 31,04 / 21,52 | 82,60 / 36,49 |
+| A6 | 944 | 15798 / 0 / 2223 | 0 / 15275 | 0 / 458 | 1850 / 1926 | 31,05 / 21,44 | 86,41 / 36,62 |
+| A7 | 949 | 18001 / 7 / 2558 | 5 / 15295 | 1 / 458 | 1926 / 2007 | 31,04 / 21,35 | 85,75 / 36,72 |
+| A8 | 1004 | 20228 / 8 / 3004 | 5 / 15311 | 1 / 458 | 2007 / 2142 | 31,05 / 22,76 | 90,52 / 37,26 |
+| C1 | 4770 | 0 / 0 / 0 | 0 / 4049 | 0 / 0 | 0 / 156 | 91,10 / 69,10 | 92,82 / 68,90 |
+| C2 | 4888 | 2001 / 0 / 208 | 0 / 7865 | 0 / 137 | 156 / 653 | 91,07 / 64,74 | 114,44 / 64,47 |
+| C3 | 4915 | 5974 / 0 / 739 | 0 / 11625 | 0 / 280 | 653 / 1240 | 91,06 / 66,18 | 137,69 / 68,18 |
+| C4 | 4798 | 11807 / 0 / 1674 | 0 / 15269 | 0 / 430 | 1240 / 1823 | 91,06 / 64,07 | 121,49 / 68,73 |
+| C5 | 949 | 13857 / 0 / 1964 | 0 / 15299 | 0 / 430 | 1823 / 1907 | 31,05 / 22,72 | 86,27 / 36,34 |
+| C6 | 936 | 15824 / 0 / 2263 | 0 / 15318 | 0 / 430 | 1907 / 1996 | 31,04 / 21,64 | 82,50 / 35,77 |
+| C7 | 1004 | 18071 / 0 / 2591 | 0 / 15340 | 0 / 430 | 1996 / 2072 | 31,04 / 22,69 | 85,06 / 38,01 |
+| C8 | 944 | 20413 / 0 / 2819 | 0 / 15353 | 0 / 430 | 2072 / 2090 | 31,07 / 21,78 | 84,56 / 38,15 |
+| B1 | 4888 | 0 / 0 / 0 | 0 / 4171 | 0 / 0 | 0 / 142 | 91,11 / 68,69 | 94,53 / 70,04 |
+| B2 | 4798 | 2063 / 0 / 219 | 0 / 7923 | 0 / 139 | 142 / 617 | 91,06 / 63,76 | 112,07 / 63,19 |
+| B3 | 4770 | 5943 / 0 / 738 | 0 / 11578 | 0 / 291 | 617 / 1167 | 91,08 / 61,99 | 131,96 / 64,66 |
+| B4 | 4915 | 11879 / 0 / 1602 | 0 / 15331 | 0 / 425 | 1167 / 1761 | 91,06 / 63,46 | 154,71 / 69,69 |
+| B5 | 1004 | 14137 / 0 / 1753 | 0 / 15363 | 0 / 425 | 1761 / 1756 | 31,06 / 23,27 | 103,49 / 36,15 |
+| B6 | 949 | 16253 / 0 / 2061 | 0 / 15380 | 0 / 425 | 1756 / 1828 | 31,05 / 21,99 | 104,95 / 35,59 |
+| B7 | 944 | 18449 / 0 / 2352 | 0 / 15392 | 0 / 425 | 1828 / 1917 | 31,05 / 21,97 | 107,92 / 37,49 |
+| B8 | 936 | 20556 / 0 / 2676 | 0 / 15402 | 0 / 425 | 1917 / 2013 | 31,03 / 22,47 | 114,02 / 36,95 |
+
+#### P5 diagnóstico — previsão e plano antes do 100k
+
+**PLANEJADO, despacho suspenso por capacidade.** A trajetória escolhida para a única sondagem P5 é B, fixada antes de qualquer resultado 100k no runtime acima. Entre as três ordens do 10k final, B teve a etapa mais longa (25min53s), maior linkage (923,652 s) e maior leitura do scorer (411,9 s, contra 313,6 s em A e 286,9 s em C). B8 reavaliou 1.917 pendências anteriores, consultou 5.130 linhas de evidência Gold para elas e encerrou com 2.013 pendências. C encerrou com um estoque maior, 2.090, e A com 2.142. O estoque isolado não explica a diferença de custo. A ordem permanece B inclusive se o perfil se revelar desfavorável.
+
+A estimativa de dimensionamento considera dez blocos sequenciais de porte equivalente à coorte 10k, preservando tamanho e composição dos pacotes por gestor e onda. O cenário de custo constante dá 258min50s para as etapas medidas. Para representar o trabalho adicional de reavaliar pendências, o cenário de estresse mantém o acréscimo líquido de 2.013 pendências por bloco e a densidade de B8 de 5.130/1.917 linhas Gold por pendência. Isso acrescentaria cerca de 1.939.285 leituras de linhas de evidência na trajetória (oito cortes por bloco, estoques anteriores de zero até nove blocos). É uma hipótese de carga, não uma medição de leituras físicas SQL.
+
+Nos oito cortes B, o ajuste descritivo da duração de leitura do scorer, em segundos, foi 15,953 + 6,327 × milhares de linhas Gold novas + 8,763 × milhares de linhas Gold de pendências. Ao retirar B8, o coeficiente do estoque foi 8,647 s/mil. O ajuste serve exclusivamente ao dimensionamento: a associação observada não identifica causalidade nem mede custo em 100k. Aplicando apenas o incremento de leitura (283,2 min) ao tempo base, acrescentando 20 min por job para preparo, selagem, conferência e encerramento e margem de 20%, a previsão de job único chega a **674,5 min**, acima de 330 min. O cálculo não soma outra vez leitura, publicação ou linkage já contidos no tempo base.
+
+A alternativa mantém uma única população sintética independente, o modelo, o gabarito e a ordem durável B. Formar estoque por admissões reais, em blocos contíguos até 40k, 70k e 100k, medindo separadamente formação e pacotes de prova comparáveis nos marcos 10k, 40k, 70k e 100k. Estimativas individuais de 193,6 / 230,5 / 298,5 min, com os mesmos 20 min por job e margem. Total estimado 722,5 min (12h02min). São hipóteses para validar antes de qualquer despacho. A passagem entre jobs exige transferência sob custódia com digest e autenticação de SQL e Bronze, identificação do último ordinal e SHA admitidos, paridade do cursor, recibos, vínculos, índice e fatos, guarda contra admissão duplicada e teste de retomada com estado íntegro, incompleto e adulterado. O drill SQL/Bronze fornece a base para esse teste. A passagem integral desse estado entre jobs de P5 ainda carece de prova. Nenhum registro individual deve sair em artefato público.
+
+No ensaio admitido, registrar por pacote e marco os tempos e marcos da #2036, leituras SQL, memória e disco, volumes e perfis de origens novas, versões, confirmações, propagações e pendências. Encerrar com recibo e limpeza diante de falta de custódia, divergência de estado, orçamento ou tempo insuficiente para completar o próximo bloco. O diagnóstico permanece limitado à trajetória sintética medida.
+
+**Orçamento no encerramento do 10k.** A = 21h05min34s de medições, B = 55h09min19s de engenharia, total = 76h14min53s. Saldo A = 26h54min26s. Com a reserva vigente de 17h, o saldo livre registrado é 9h54min26s. O plano em três jobs excede esse saldo em cerca de 2h08min. A próxima condição para admissão é demonstrar a retomada sob custódia e reconciliar uma previsão por bloco que caiba no saldo disponível com margem, ou obter decisão específica sobre a reserva. P5 permanece sem despacho. P6 permanece reservado. Nenhuma evidência deste aceite autoriza HML, produção ou ativação.
+
 ### Auditoria F1 da reconciliação dos recibos
 
 **DECIDIDO em 05/12/2026.** A segunda verificação dos recibos deve recalcular a cobertura dos sete componentes por corte, separando remoções e adições, conferir o balanço de cada lado e confrontar os totais com os três resumos. Contadores devem ser inteiros não negativos. O produtor emite uma representação compacta para componentes inalterados. Uma contradição no recibo deve ser detectada mesmo quando outro corte já comprova cobertura incompleta.

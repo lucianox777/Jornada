@@ -1,5 +1,7 @@
 # Decisões canônicas de identidade e linkage — 29/09/2026
 
+> **Validação DEV de 07/12/2026.** Na #2039, a seleção e publicação pelo #38 transferiram uma origem com seus fatos para terceiro destino. As regressões 1k e 10k A/C/B preservaram a referência, com zero origens selecionadas nessas massas. O risco populacional da reavaliação permanece sem estimativa. [Aceite da classe D](Decisao_GOV_V9_Mandato_Incremental_E2E_20261204.md#aceite-da-classe-d-em-dev-em-07122026).
+
 > **Precedência de 06/12/2026, classe D em DEV.** O evento de reancoragem por CPF identifica as origens sem CPF das duas pessoas afetadas. O procedimento vigente usa o universo integral de candidatos e transfere apenas a origem selecionada se o #38 indicar com confiança e margem uma terceira pessoa. Observações e fatos acompanham essa origem. O vínculo anterior e seu motivo permanecem auditáveis. As demais origens e âncoras ficam preservadas, sem revisão em cascata ou aprovação humana por registro. Abstenção conserva o vínculo anterior sem confirmá-lo de novo. A política tem provas funcionais e científicas próprias, inclusive a publicação real do vencedor. [Decisão e critérios de aceite](Decisao_GOV_V9_Mandato_Incremental_E2E_20261204.md#terceiro-destino-na-reavaliação-da-classe-d-2039).
 
 
