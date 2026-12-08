@@ -1,0 +1,44 @@
+using Jornada.Contracts;
+using Jornada.Linkage.Parameters.Worker;
+using Jornada.Linkage.Runner;
+
+using Jornada.Tests.Integration;
+
+namespace Jornada.Tests.ScientificControls;
+
+[TestFixture]
+public sealed class Lower38TrainSelectionTests
+{
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Largest_supported_threshold_is_selected_independently_of_knee(bool independent)
+    {
+        const string pin = V9DevRunnerSetup.Campaign38Winner;
+        var retrieval = new V9LowerNonMatchPreview.VerifiedRetrieval(pin, pin, 1, true, true, true);
+        var candidate = Guid.Parse("ffffffff-ffff-ffff-ffff-ffffffffffff");
+        var samples = Enumerable.Range(1, 2000).Select(i =>
+        {
+            var key = i.ToString("x64", System.Globalization.CultureInfo.InvariantCulture);
+            var represented = i > 1700;
+            var decision = new ProbabilisticLinkageDecision(ResolutionStatus.NAO_RESOLVIDO,
+                null, candidate, represented ? .8m : .02m, null, null, null, candidate, "ABAIXO_T_LINKAGE");
+            return new V9LowerNonMatchTrainCalibrator.TrainingSource(key,key,"TRAIN_SELECTION",
+                represented,true,decision,retrieval);
+        }).ToArray();
+        var design = new V9LowerNonMatchTrainCalibrator.Policy(pin,pin,.95m,[.01m,.1m,.7m,.9m],2,1,true,false);
+        var result = Lower38TrainSelection.Evaluate(design,samples,
+            samples.Select(x => x.IndependentBaseIdentityFingerprintSha256).ToArray(),independent,1);
+        Assert.That(result.Selected, Is.EqualTo(independent ? (decimal?).7m : null));
+        Assert.That(result.Points[0].For, Is.Null);
+        Assert.That(result.Points[0].UpperFor, Is.Null);
+        Assert.That(result.Points[^1].Fn, Is.EqualTo(300));
+        Assert.That(result.Points[^1].Fnr, Is.EqualTo(1));
+
+        var sparse = samples.Take(10).Append(samples[^1]).ToArray();
+        var imprecise = Lower38TrainSelection.Evaluate(design, sparse,
+            sparse.Select(x => x.IndependentBaseIdentityFingerprintSha256).ToArray(), true, 1);
+        Assert.That(imprecise.Points[1].For, Is.Zero);
+        Assert.That(imprecise.Points[1].UpperFor, Is.GreaterThan(.01));
+        Assert.That(imprecise.Selected, Is.Null);
+    }
+}

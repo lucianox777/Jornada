@@ -1,4 +1,4 @@
-> **PO, 08/12/2026.** [Estudo do limiar inferior do #38](Estudo_Limiar_Inferior_38_20261208.md). Exceção experimental à D7 para seleção em TRAIN e confronto independente em DEV. A precedência operacional de 29/11 continua vigente.
+> **PO, 08/12/2026.** [Estudo do limiar inferior do #38](Estudo_Limiar_Inferior_38_20261208.md). Exceção experimental à D7. Maior piso com limite superior de FOR ≤ 1% em TRAIN; joelho descritivo. Confronto independente em DEV apenas para o selecionado. A precedência operacional de 29/11 continua vigente.
 
 > **PO, 08/12/2026 · crescimento de INDEFINIDA no P5.** Prioridade às entradas de grupo, prova de composição, competição e reavaliação; ensaio prospectivo B medido até 20k em 16 cortes. Na entrada de G2, 1.251 das 1.292 novas INDEFINIDA encontraram candidatos de G1. A reavaliação dirigida continua condicionada à equivalência e ao benefício líquido. [Decisão e diagnóstico](Diagnostico_P5_Entrada_Grupos_20261208.md).
 
