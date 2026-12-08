@@ -6,7 +6,7 @@ using Jornada.Tests.Integration;
 
 namespace Jornada.Tests.ScientificControls;
 
-[TestFixture]
+[TestFixture, Category("Integration")]
 public sealed class Lower38TrainSelectionTests
 {
     [TestCase(true)]
