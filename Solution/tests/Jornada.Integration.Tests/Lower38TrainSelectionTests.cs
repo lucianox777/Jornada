@@ -26,17 +26,29 @@ public sealed class Lower38TrainSelectionTests
                 represented,true,decision,retrieval);
         }).ToArray();
         var design = new V9LowerNonMatchTrainCalibrator.Policy(pin,pin,.95m,[.01m,.1m,.7m,.9m],2,1,true,false);
+        var admissions = samples.Select(s => new Lower38TrainSelection.Admission(s.SourceFingerprintSha256,
+            s.IndependentBaseIdentityFingerprintSha256, s.GoldAlreadyContainsTrueIdentity)).ToArray();
         var result = Lower38TrainSelection.Evaluate(design,samples,
-            samples.Select(x => x.IndependentBaseIdentityFingerprintSha256).ToArray(),independent,1);
+            samples.Select(x => x.IndependentBaseIdentityFingerprintSha256).ToArray(), admissions,independent,1);
         Assert.That(result.Selected, Is.EqualTo(independent ? (decimal?).7m : null));
         Assert.That(result.Points[0].For, Is.Null);
         Assert.That(result.Points[0].UpperFor, Is.Null);
         Assert.That(result.Points[^1].Fn, Is.EqualTo(300));
         Assert.That(result.Points[^1].Fnr, Is.EqualTo(1));
 
+        var expanded = admissions.Append(new("unscored-new", admissions[0].Base, false))
+            .Append(new("unscored-represented", admissions[^1].Base, true)).ToArray();
+        var fullCensus = Lower38TrainSelection.Evaluate(design, samples,
+            admissions.Select(a => a.Base).ToArray(), expanded, independent, 1);
+        Assert.That(fullCensus.Points[^1].NewOrigins, Is.EqualTo(1701));
+        Assert.That(fullCensus.Points[^1].RepresentedOrigins, Is.EqualTo(301));
+        Assert.That(fullCensus.Points[^1].Coverage, Is.EqualTo(1700d / 1701));
+        Assert.That(fullCensus.Points[^1].Fnr, Is.EqualTo(300d / 301));
+        Assert.That(fullCensus.Points[^1].For, Is.EqualTo(result.Points[^1].For));
+        Assert.That(fullCensus.Selected, Is.EqualTo(result.Selected));
         var sparse = samples.Take(10).Append(samples[^1]).ToArray();
         var imprecise = Lower38TrainSelection.Evaluate(design, sparse,
-            sparse.Select(x => x.IndependentBaseIdentityFingerprintSha256).ToArray(), true, 1);
+            sparse.Select(x => x.IndependentBaseIdentityFingerprintSha256).ToArray(), admissions.Take(10).Append(admissions[^1]).ToArray(), true, 1);
         Assert.That(imprecise.Points[1].For, Is.Zero);
         Assert.That(imprecise.Points[1].UpperFor, Is.GreaterThan(.01));
         Assert.That(imprecise.Selected, Is.Null);

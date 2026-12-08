@@ -6,6 +6,7 @@ namespace Jornada.Tests.Integration;
 /// <summary>Study-only decision rule; labels and individual scores stay in the evaluator.</summary>
 internal static class Lower38TrainSelection
 {
+    internal sealed record Admission(string Origin, string Base, bool RepresentedBefore);
     internal sealed record Point(decimal Threshold, long Tn, long Fn, long NewOrigins,
         long RepresentedOrigins, double? Coverage, double? For, double? UpperFor, double Fnr);
     internal sealed record Curve(Point[] Points, decimal? Selected, decimal? Reference005,
@@ -13,7 +14,8 @@ internal static class Lower38TrainSelection
 
     internal static Curve Evaluate(V9LowerNonMatchTrainCalibrator.Policy policy,
         IReadOnlyList<V9LowerNonMatchTrainCalibrator.TrainingSource> sources,
-        IReadOnlyCollection<string> sampledBases, bool independentSamplingSupported, int cap)
+        IReadOnlyCollection<string> sampledBases, IReadOnlyCollection<Admission> admissions,
+        bool independentSamplingSupported, int cap)
     {
         if (policy.FrozenSnapshotSha256 != V9DevRunnerSetup.Campaign38Winner ||
             policy.FixedUpperThreshold != .95m || cap < 1 ||
@@ -21,9 +23,18 @@ internal static class Lower38TrainSelection
             throw new InvalidDataException("LOWER38_TRAIN_DESIGN");
         var study = V9LowerNonMatchTrainCalibrator.Search(policy, sources);
         var indices = sampledBases.Select((key, index) => (key, index)).ToDictionary(x => x.key, x => x.index);
-        if (sources.Any(s => !indices.ContainsKey(s.IndependentBaseIdentityFingerprintSha256)))
+        var frame = new Dictionary<string, Admission>(StringComparer.Ordinal);
+        foreach (var admission in admissions)
+        {
+            if (!indices.ContainsKey(admission.Base) || !frame.TryAdd(admission.Origin, admission))
+                throw new InvalidDataException("LOWER38_TRAIN_ADMISSIONS");
+        }
+        if (sources.Any(s => !frame.TryGetValue(s.SourceFingerprintSha256, out var admitted)
+                || admitted.Base != s.IndependentBaseIdentityFingerprintSha256
+                || admitted.RepresentedBefore != s.GoldAlreadyContainsTrueIdentity))
             throw new InvalidDataException("LOWER38_TRAIN_FRAME");
-        var newOrigins = sources.Count - study.AlreadyRepresentedSources;
+        var represented = admissions.Count(a => a.RepresentedBefore);
+        var newOrigins = admissions.Count - represented;
         var points = new List<Point>();
         foreach (var candidate in study.Candidates.OrderBy(c => c.LowerThreshold))
         {
@@ -44,11 +55,11 @@ internal static class Lower38TrainSelection
             if (bound.TotalAccepted != candidate.ProposedNewReferences || bound.FalseAccepted != candidate.FalseNewReferences)
                 throw new InvalidDataException("LOWER38_TRAIN_RECONCILIATION");
             points.Add(new(candidate.LowerThreshold, candidate.CorrectNewReferences,
-                candidate.FalseNewReferences, newOrigins, study.AlreadyRepresentedSources,
+                candidate.FalseNewReferences, newOrigins, represented,
                 newOrigins == 0 ? null : (double)candidate.CorrectNewReferences / newOrigins,
                 candidate.FalseNewAmongCreates, independentSamplingSupported && bound.DenominatorSupported
                     && candidate.ProposedNewReferences > 0 ? bound.UpperFdrConditional : null,
-                candidate.FalseNewAmongAlreadyRepresented));
+                (double)candidate.FalseNewReferences / represented));
         }
         decimal? Largest(double limit) => points.Where(p => p.UpperFor is double upper && upper <= limit)
             .Select(p => (decimal?)p.Threshold).Max();
