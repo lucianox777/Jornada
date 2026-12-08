@@ -23,6 +23,18 @@ SCOPE = """
             AND EXISTS(SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'Jornada.EnvironmentProfile'
                        AND CONVERT(nvarchar(80),value) COLLATE Latin1_General_100_BIN2=N'Development'))
        THROW 51940,'Lower38 disposable attempt or experimental authorization mismatch.',1;
+
+    IF EXISTS (
+       SELECT pessoa_origem_id,pessoa_observacao_id FROM identidade.linkage_run_vigencia_versao
+       WHERE linkage_run_id=@linkage_run_id
+       EXCEPT SELECT pessoa_origem_id,pessoa_observacao_id FROM #lower38_members WHERE linkage_run_id=@linkage_run_id)
+       OR EXISTS (
+       SELECT 1 FROM #lower38_members c
+       WHERE c.linkage_run_id<>@linkage_run_id OR NOT EXISTS (
+           SELECT 1 FROM identidade.linkage_run_item i JOIN silver.pessoa_observacao o ON o.pessoa_observacao_id=i.pessoa_observacao_id
+           WHERE i.linkage_run_id=c.linkage_run_id AND o.pessoa_observacao_id=c.pessoa_observacao_id
+             AND o.pessoa_origem_id=c.pessoa_origem_id))
+       THROW 51956,'Lower38 version coverage inconsistent with the run.',1;
 """
 
 # Authorize only a real observation whose rejected raw ranking and verified
@@ -53,16 +65,41 @@ AUTHORIZE = """
         THROW 51941,'Lower38 experimental witness inconsistent with ranked observation.',1;
 """
 
-# Apply the exception per current member after all common DT-10 guards. A
-# rejected sibling without a verified lower proposal still vetoes the origin.
+# Membership is the captured input to publication. The local multi-member
+# contract fixture supplies two confirmed observations to that boundary only.
+# One missing or inconsistent witness prevents the entire exception.
 EXCEPTION = """
             AND NOT EXISTS (
                 SELECT 1 FROM #dt10_leaders l
-                WHERE l.pessoa_origem_id=m.pessoa_origem_id
-                  AND l.leader_observacao_id=m.pessoa_observacao_id
+                WHERE l.pessoa_origem_id=v.pessoa_origem_id
+                  AND l.leader_observacao_id=v.representante_observacao_id
                   AND l.resultado_publicacao='NOVA_IDENTIDADE'
                   AND l.raw_motivo='LIMIAR_INFERIOR_V9_GOVERNADO'
-                  AND l.current_state<>'REFERENCIA' AND l.ultimo_destino_externo_uuid IS NULL)
+                  AND l.current_state<>'REFERENCIA' AND l.ultimo_destino_externo_uuid IS NULL
+                  AND EXISTS (SELECT 1 FROM #lower38_members c WHERE c.linkage_run_id=@linkage_run_id
+                        AND c.pessoa_origem_id=l.pessoa_origem_id AND c.pessoa_observacao_id=l.leader_observacao_id)
+                  AND NOT EXISTS (
+                    SELECT 1 FROM #lower38_members c
+                    WHERE c.linkage_run_id=@linkage_run_id AND c.pessoa_origem_id=l.pessoa_origem_id
+                      AND NOT EXISTS (
+                        SELECT 1 FROM #lower38_scope s
+                        JOIN #lower38_evidence w ON w.run_id=s.run_id AND w.input_hash=s.study_input_hash
+                        JOIN identidade.linkage_resultado b ON b.linkage_run_id=w.run_id AND b.pessoa_observacao_id=w.observation_id
+                        JOIN #dt10_rows x ON x.linkage_resultado_id=b.linkage_resultado_id
+                        WHERE s.run_id=c.linkage_run_id AND w.observation_id=c.pessoa_observacao_id
+                          AND x.pessoa_origem_id=c.pessoa_origem_id AND x.protegido=0
+                          AND w.original_status='NAO_RESOLVIDO' AND w.original_reason='ABAIXO_T_LINKAGE'
+                          AND w.snapshot_hash=s.snapshot_hash AND w.frame_hash IS NOT NULL
+                          AND w.complete_frame=1 AND w.eligible_pass=1 AND w.candidates>0
+                          AND b.melhor_candidato_uuid=w.candidate AND b.score_melhor=w.score
+                          AND w.score>=0 AND w.score<s.lower_threshold
+                          AND b.modelo_id=l.modelo_id AND b.modelo_versao=l.modelo_versao
+                          AND b.status='NAO_RESOLVIDO' AND b.pessoa_uuid_resolvido IS NULL
+                          AND b.motivo='LIMIAR_INFERIOR_V9_GOVERNADO'
+                          AND b.resultado_publicacao='NOVA_IDENTIDADE' AND b.status_publicacao='RESOLVIDO'
+                          AND b.pessoa_uuid_publicado=l.initial_uuid AND b.motivo_publicacao=l.motivo_publicacao
+                          AND b.politica_publicacao_versao=l.politica_publicacao_versao
+                          AND b.universo_referencia=l.universo_referencia)))
 """
 
 
@@ -98,6 +135,8 @@ def publication_batch(arm):
     veto = "            AND (r.melhor_candidato_uuid IS NOT NULL OR r.segundo_candidato_uuid IS NOT NULL));"
     if body.count(veto) != 1:
         raise ValueError("LOWER38_VETO_SHAPE")
+    # The same input relation drives the veto in both arms.
+    body = body.replace("FROM identidade.linkage_run_vigencia_versao m", "FROM #lower38_members m")
     if arm == "experimental":
         body = body.replace(veto, veto[:-2] + EXCEPTION + ");")
     return SCOPE + body

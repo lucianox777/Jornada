@@ -3,6 +3,7 @@ import os
 import re
 import runpy
 import secrets
+import shutil
 import subprocess
 import sys
 import uuid
@@ -25,9 +26,18 @@ def main():
         raise RuntimeError("LOWER38_LOCAL_ENGINE")
     attempt = uuid.uuid4()
     db = "JornadaV9Dev_" + attempt.hex
+    project = ROOT / "tests/Jornada.Integration.Tests/Jornada.Integration.Tests.csproj"
+    subprocess.run(["dotnet", "build", str(project), "-c", "Release", "--no-restore", "-m:1",
+                    "-p:Lower38PhysicalFixture=true", "--verbosity", "quiet"], check=True)
+    binaries = project.parent / "bin/Release/net10.0"
+    sdk = Path(shutil.which("dotnet")).resolve().parent
     container = output("docker", "run", "--pull", "never", "-d", "--network", "none",
                        "--memory", "3072m", "--cpus", "2", "--name", "lower38-" + attempt.hex,
                        "--mount", f"type=bind,src={ROOT / 'database'},dst=/work/database,readonly",
+                       "--mount", f"type=bind,src={binaries},dst=/probe,readonly",
+                       "--mount", f"type=bind,src={sdk / 'dotnet'},dst=/dotnet/dotnet,readonly",
+                       "--mount", f"type=bind,src={sdk / 'shared'},dst=/dotnet/shared,readonly",
+                       "--mount", f"type=bind,src={sdk / 'host'},dst=/dotnet/host,readonly",
                        "-e", "ACCEPT_EULA=Y", "-e", "MSSQL_PID=Developer", "-e", "MSSQL_MEMORY_LIMIT_MB=2304",
                        "-e", "MSSQL_SA_PASSWORD", local["IMAGE"],
                        env={**os.environ, "MSSQL_SA_PASSWORD": secrets.token_urlsafe(40) + "!2qQ"})
@@ -55,12 +65,18 @@ def main():
         sql(db, ":r database/Jornada_Fase1_v3.70.sql")
         sql(db, f"EXEC sys.sp_addextendedproperty N'Jornada.EnvironmentProfile',N'Development';\n"
                 f"EXEC sys.sp_addextendedproperty N'Jornada.V9.DevAttempt',N'{attempt}';")
+        sql(db, ":r database/migrations/20261124_V9_Blocking_Chave_Isolada.sql")
         sql(db, ":r database/Jornada_Seed_Dev.sql")
         fixture = (HERE / "fixture.sql").read_text()
         sql(db, fixture)
         probe = (HERE / "probe.sql").read_text()
         for case, score, status, reason in (
                 ("below", ".09999999", "NAO_RESOLVIDO", "ABAIXO_T_LINKAGE"),
+                ("mixed", ".05", "NAO_RESOLVIDO", "ABAIXO_T_LINKAGE"),
+                ("all-below", ".05", "NAO_RESOLVIDO", "ABAIXO_T_LINKAGE"),
+                ("member-conflict", ".05", "NAO_RESOLVIDO", "ABAIXO_T_LINKAGE"),
+                ("member-mismatch", ".05", "NAO_RESOLVIDO", "ABAIXO_T_LINKAGE"),
+                ("member-no-evidence", ".05", "NAO_RESOLVIDO", "ABAIXO_T_LINKAGE"),
                 ("boundary", ".10000000", "NAO_RESOLVIDO", "ABAIXO_T_LINKAGE"),
                 ("intermediate", ".50", "NAO_RESOLVIDO", "ABAIXO_T_LINKAGE"),
                 ("above", ".99", "RESOLVIDO", "ACEITO"),
@@ -76,7 +92,19 @@ def main():
                 batch = batch.replace("$(Case)", case).replace("$(Arm)", arm).replace("$(Score)", score)
                 batch = batch.replace("$(Status)", status).replace("$(Reason)", reason)
                 try:
-                    result = sql(db, batch).splitlines()[-1].strip()
+                    # In the index rehearsal the real writer owns the transaction and
+                    # checks both the materialized rows and their physical rollback.
+                    indexed = batch[:batch.index("ROLLBACK;")].replace("BEGIN TRANSACTION;", "")
+                    indexed += "\nSELECT CONVERT(varchar(64),@paired,2);"
+                    index = subprocess.run(["docker", "exec", "-i", "-e", f"LOWER38_FIXTURE={attempt}",
+                        container, "/dotnet/dotnet", "/probe/Jornada.Integration.Tests.dll",
+                        str(attempt),
+                        "promoted" if arm == "experimental" and case in ("below", "all-below") else "unchanged"],
+                        text=True, input=indexed, capture_output=True)
+                    if index.returncode:
+                        details = re.findall(r"LOWER38_[A-Z_]+|RUNNER_V9_[A-Z_]+|Error Number:\d+|FileNotFoundException|Permission denied|No such file or directory", index.stdout + index.stderr)
+                        raise RuntimeError("LOWER38_INDEX_PROCESS " + repr(details))
+                    result = index.stdout.strip().splitlines()[-1]
                     sealed = re.fullmatch(r"LOWER38_OK ([A-F0-9]{64})", result)
                     if not sealed:
                         raise ValueError("LOWER38_MISSING_RECEIPT")
@@ -93,6 +121,7 @@ def main():
                         ("witness-missing", "DELETE FROM #lower38_evidence;", 51941),
                         ("score-mismatch", "UPDATE #lower38_evidence SET score=.1;", 51941),
                         ("different-attempt", "UPDATE #lower38_scope SET attempt=NEWID();", 51940),
+                        ("missing-current-member", "DELETE FROM #lower38_members;", 51956),
                         ("incomplete-retrieval", "UPDATE #lower38_evidence SET complete_frame=0;", 51941),
                         ("divergent-snapshot", "UPDATE #lower38_policy SET snapshot_bytes=0x00;", 51830),
                     )
