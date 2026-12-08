@@ -149,3 +149,36 @@ Oito cortes B, uma base SQL descartável, 2.364 versões e 1.939 origens. Cada l
 **Limites de observação dos tempos.** Os marcos internos do Processor e do Runner seguem o contrato do piloto. Na oitava entrega a janela externa do drain também inclui o diagnóstico em lote posterior ao fim do Runner; separar essa janela dos marcos operacionais internos. A duração do job inclui selagem, medições, verificação e descarte. A materialização prospectiva pode produzir uma ordem intraentrega diferente de outra materialização da mesma seed.
 
 **Ensaio local.** Em SQL descartável, seed 31709, 160 bases, 360 versões, oito cortes completos. A primeira preparação revelou que as confirmações se vinculam à entrega por lote. O ensaio seguinte completou a reconciliação dessa ligação e o confronto das duas ordenações do lote, inclusive a conferência por aresta e por escore. Os resultados locais servem à validação do instrumento.
+## Resultado do contraste prospectivo P5 em DEV
+
+Master `7f4727127e815e20d2ffb24c67a3bb39202a2606`, run 47956344275/1, artefato 16122926248, digest do ZIP `sha256:801b42f0822369983f37eafb8a0c75a9cc269d7c70d1dfdf823014b6b74d3a7d`. O selo de conteúdo e ordem anterior à primeira admissão foi `4d4134c1744727681e2d70ba6f4b2d25d7bb44a51d5cca39b8febcd77caa4bcf`. Os oito cortes B passaram pelo oráculo de publicação. O confronto abrangeu 10.000 bases, 19.357 origens e 23.464 versões transportadas. A confirmação de cada versão foi reconciliada com seu destino incremental. [Run e recibo agregado](https://github.com/lucianox777/Jornada/actions/runs/47956344275).
+
+| Universo de pares de versões | Resolvidas / versões | TP | FP | FN | Recall | FDR observado | Destinos misturados | Bases divididas |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Publicado incremental | 21.369 / 23.464 | 20.975 | 7 | 2.998 | 87,494% | 0,033% | 2 | 471 |
+| Decisão em lote | 17.955 / 23.464 | 20.489 | 3 | 3.484 | 85,467% | 0,015% | 1 | 293 |
+| Incremental na interseção | 16.683 / 16.683 | 18.483 | 7 | 1.188 | 93,961% | 0,038% | 2 | 469 |
+| Lote na interseção | 16.683 / 16.683 | 19.232 | 3 | 439 | 97,768% | 0,016% | 1 | 261 |
+
+Na interseção de 16.683 versões com destino nos dois braços, houve 18.091 pares preditos em comum. Exclusivos do incremental: 395 pares verdadeiros e 4 falsos. Exclusivos do lote: 1.144 verdadeiros e 0 falsos. Só o incremental atribuiu destino a 4.686 versões, e só o lote a 1.272. O lote não recebe CPF nem referências Gold e observa de uma vez as versões das duas ondas. Os resultados entre braços combinam essas diferenças metodológicas.
+
+**Controle de ordem.** Das 35.432 arestas físicas, 35.432 receberam escore bilateral. Houve 31.477 arestas empatadas em força. Entre 19.456 arestas fortes, 15.593 empataram; 9.974 observações tinham arestas fortes empatadas incidentes. A inversão pré-especificada preservou o grafo lógico e os escores direcionais exatos. Mudaram os membros de grupo para 0 versões, o destino inferido para 0 e o estado da decisão para 0. Entraram em destinos atribuídos misturados 0 versões e saíram 0. Destinos inferidos no lote são grupos científicos. A publicação incremental foi executada na ordem selada.
+
+**Leitura por corte.** A coluna de reavaliações conta eventos sobre observações anteriores. As versões pendentes são observações persistidas, enquanto as versões transportadas também incluem confirmações.
+
+| Corte | Versões transportadas acumuladas | Origens INDEFINIDA / origens | Observações pendentes | Anteriores reavaliadas | Misturas formadas / eliminadas / atuais | Bases afetadas pelas misturas |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 4.864 | 159 / 4.864 | 159 | 0 | 0 / 0 / 0 | 0 |
+| 2 | 9.587 | 650 / 9.587 | 650 | 159 | 0 / 0 / 0 | 0 |
+| 3 | 14.432 | 1.220 / 14.432 | 1.220 | 650 | 0 / 0 / 0 | 0 |
+| 4 | 19.357 | 1.823 / 19.357 | 1.823 | 1.220 | 2 / 0 / 2 | 4 |
+| 5 | 20.398 | 1.790 / 19.357 | 1.818 | 1.823 | 0 / 0 / 2 | 4 |
+| 6 | 21.377 | 1.782 / 19.357 | 1.887 | 1.818 | 0 / 0 / 2 | 4 |
+| 7 | 22.394 | 1.769 / 19.357 | 1.976 | 1.887 | 0 / 0 / 2 | 4 |
+| 8 | 23.464 | 1.761 / 19.357 | 2.095 | 1.976 | 0 / 0 / 2 | 4 |
+
+**Custo.** O job consumiu 0h19min07s das 1h50min reservadas. Contador A atualizado para 23h21min28s de 48h. Saldo global 24h38min32s, parcela P5 remanescente 8h44min06s. O confronto mede a referência prospectiva da seed 41709. O piloto histórico conserva seu resultado e sua limitação de ordem. Os dados individuais foram descartados conforme o protocolo de custódia.
+
+**Origens e pendências.** Todas as versões tiveram destino concordante em 17.596 das 19.357 origens no incremental e em 14.677 no lote. No lote, 465 origens tiveram atribuição parcial e 59 apresentaram destinos divergentes entre versões. Das 2.095 observações pendentes no último corte incremental, 2.036 ainda não tinham contraparte verdadeira em destino de referência antes da decisão, 58 tinham candidato Gold puro e uma só tinha contraparte em destino impuro. Os dois destinos misturados do incremental surgiram no corte 4: um recebeu uma origem entrante, o outro recebeu várias no mesmo corte. Persistiram até o corte 8, abrangendo seis origens de quatro bases. O recibo localiza a formação na fronteira do corte; a precedência individual entre entradas simultâneas continua indeterminada.
+
+**Trabalho repetido.** No corte 8, observações anteriores responderam por 5.781 de 6.174 linhas Gold pontuadas e consultaram 1.056 destinos exclusivos entre 1.299 distintos. A leitura do scorer completo levou 26,653 s e o cálculo de escores, 0,226 s. Nos cortes 5–8, 14 observações saíram da pendência apesar de conservarem a vizinhança e os escores observados. Esse resultado mantém aberta a investigação das demais dependências antes de propor reavaliação dirigida. O controle da ordem testada preservou todos os grupos, destinos e estados de decisão; a conclusão se limita ao prefixo prospectivo e à inversão pré-especificada. A causa das 23 misturas do piloto histórico permanece indeterminada.
