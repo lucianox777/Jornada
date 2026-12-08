@@ -1,0 +1,55 @@
+"""Reconcile the private TRAIN observation, frame, and independent prepublication label."""
+from decimal import Decimal
+from incremental_p3_retrieval import reconcile
+from incremental_p5_corpus import WINNER, aggregate_digest
+
+
+def collect(cut, snapshot, rank, before, post, truth, system, namespace, admitted):
+    if snapshot["cut"] != cut or rank["cut"] != cut or not namespace or not system:
+        raise ValueError("LOWER38_FRAME_BINDING")
+    frames = reconcile(snapshot, rank)
+    passes = {s["id"]: bool(s["passes"]) for s in snapshot["sources"]}
+    versions = {(v["gestor"], v["origem"], v["versao"]): v for v in post["versions"]}
+    targets_before = {base for bases in before.values() for base in bases}
+    record_scores = {}
+    for r in rank["gold"]:
+        if r["posterior"] is not None:
+            key = (r["source"], r["person"].lower())
+            posterior = Decimal(r["posterior"])
+            record_scores[key] = max(record_scores.get(key, Decimal(0)), posterior)
+    rows = []
+    newcomers = {(v["gestor"],v["origem"]) for v in post["versions"] if v["ordinal"] == cut} - admitted
+    sampled = set()
+    for d in post["decisions"]:
+        if d["ordinal"] != cut:
+            continue
+        origin = d["gestor"], d["origem"]
+        v = versions[(*origin, d["versao"])]
+        if origin not in newcomers or v["ordinal"] != cut:
+            continue
+        if origin in sampled:
+            raise ValueError("LOWER38_MULTIPLE_FIRST_DECISIONS")
+        sampled.add(origin)
+        source = v["probeId"]
+        frame = frames[source]
+        best = d.get("firstUuid")
+        score = Decimal(str(d.get("score_melhor") or 0))
+        if d["motivo"] == "ABAIXO_T_LINKAGE":
+            if not best or best.lower() not in {u.lower() for u in frame} or not passes[source]:
+                raise ValueError("LOWER38_REJECTED_WITHOUT_VERIFIED_CANDIDATE")
+            exact = record_scores[source,best.lower()]
+            if abs(exact-score) > Decimal("0.000001") or not 0 <= exact < Decimal("0.95"):
+                raise ValueError("LOWER38_POSTERIOR")
+            score = exact
+        base = truth[origin]
+        rows.append(dict(origin=aggregate_digest([namespace,origin[0],system,origin[1]]),
+                         base=aggregate_digest([namespace,base]), representedBefore=base in targets_before,
+                         status=d["status"], reason=d["motivo"], best=best, score=str(score),
+                         second=d.get("secondUuid"), secondScore=d.get("score_segundo"),
+                         margin=d.get("margem"), resolved=d.get("resolvedUuid"),
+                         frameSha256=aggregate_digest([WINNER,rank["run"],source,sorted(frame.items())]),
+                         count=len(frame), passAvailable=passes[source]))
+    census = dict(newOrigins=len(newcomers), withDecision=len(rows),
+                  representedBefore=sum(truth[o] in targets_before for o in newcomers))
+    admitted.update(newcomers)
+    return rows, census
