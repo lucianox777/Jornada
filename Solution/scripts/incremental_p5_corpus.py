@@ -59,6 +59,10 @@ def prepare(fixture, packages, seed):
     return _packages(fixture, packages, seed, POPULATION, 10_000)
 
 
+def prepare_two_small_groups(fixture, packages):
+    return _packages(fixture, packages, REHEARSAL, 160, 80)
+
+
 def prepare_local_diagnostic(fixture, packages, population):
     require(population in (160, 1000), "P5_SMALL_LOCAL_POPULATION")
     return _packages(fixture, packages, REHEARSAL, population, population)

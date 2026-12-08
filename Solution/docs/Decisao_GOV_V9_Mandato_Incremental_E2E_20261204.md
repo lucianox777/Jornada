@@ -906,3 +906,5 @@ O fechamento abrange `827adc8279ddad04397c7fb1363f97ce84d17317`, run **476962877
 A classe D segue em branch e PR próprias, com regressões proporcionais à mudança de identidade e seus aceites 1k e 10k. P5 depende do runtime final validado, da previsão por corte, do pré-registro, da custódia e do saldo. Os marcos da #2036 medirão os gargalos desse runtime. A limitação histórica permanece registrada. [Resultado e artefatos](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7465363312). [Instrumentação #2036](https://github.com/lucianox777/Jornada/pull/2036). [Decisão e precedência #2037](https://github.com/lucianox777/Jornada/pull/2037).
 
 Em 07/12 o PO admitiu o prefixo prospectivo selado da seed 41709 para o contraste P5 e incluiu o diagnóstico causal de empates de ordem. Vigem a hipótese, a entrada, os limites de comparação e o custo do [pré-registro metodológico](Aditivo_P5_Diagnostico_Reavaliacao_Dirigida_20261207.md).
+
+Em 08/12 o PO priorizou o [diagnóstico da entrada de grupos](Diagnostico_P5_Entrada_Grupos_20261208.md) e condicionou o ensaio prospectivo B até 20k à comprovação da lacuna e validação da captura.

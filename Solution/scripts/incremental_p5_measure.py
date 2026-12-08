@@ -149,6 +149,11 @@ def measure(local, private, sid, credential, database, attempt, sql_on_server, p
     mode, cuts, receipt, destination, deadline = pilot
     small = mode in ("local-diagnostic", "local-reference")
     contrast = mode in ("contrast-local", "contrast-hosted")
+    group_study = mode in ("groups-local", "groups-hosted", "groups-reference")
+    if group_study:
+        hosted = mode == "groups-hosted"
+        require(len(cuts)==16 and receipt["seed"]==(41709 if hosted else 31709)
+                and cuts[-1]["completePeople"]==(20000 if hosted else 160), "GROUP_SCOPE")
     if contrast:
         hosted = mode == "contrast-hosted"
         require(hosted == (os.getenv("GITHUB_ACTIONS") == "true") and receipt["seed"] == (41709 if hosted else 31709)
@@ -239,7 +244,10 @@ def measure(local, private, sid, credential, database, attempt, sql_on_server, p
             internal=cut_measurements(times,events,*obs,interval)
             verify_receipt(internal)
             prelinks = {}
-            if mode == "local-diagnostic" or contrast:
+            if group_study and mode != "groups-reference":
+                from incremental_p5_group_diagnostic import read_before
+                group_before=read_before(sql)
+            if mode == "local-diagnostic" or contrast or (group_study and mode != "groups-reference"):
                 from incremental_p5_diagnostic import predecision_links
                 prelinks = predecision_links(sql, cuts[:ordinal])
             _,drain=observed(lambda:invoke("dotnet",probe,"p5-b40",str(delivery),str(ordinal),
@@ -248,13 +256,16 @@ def measure(local, private, sid, credential, database, attempt, sql_on_server, p
             require((record["delivery"],record["cut"])==(str(delivery),ordinal),"PHASE_BINDING")
             phases=phase_costs(record["marks"])
             census=reconcile(sql,cuts,record,ordinal,delivery,runner,resident,protected)
-            if small or contrast:
+            if small or contrast or group_study:
                 rows = runner["snapshot"](attempt, order_census=True, individual=True, causal=True, p3_proof=True,
                                           read_json=lambda q: sql_on_server(database, q, json_rows=True, timeout=remaining()))
                 # Private snapshots stay outside the mounted application directory.
                 import gzip
                 with gzip.open(private / f"post-{ordinal}.json.gz", "xt") as stream:
-                    json.dump(dict(rows=rows, prelinks=prelinks), stream, allow_nan=False)
+                    private_cut=dict(rows=rows, prelinks=prelinks)
+                    if group_study and mode != "groups-reference":
+                        private_cut["groupBefore"]=group_before
+                    json.dump(private_cut, stream, allow_nan=False)
             elapsed=time.monotonic()-began
             history.append(elapsed)
             result={k:package[k] for k in ("ordinal","block","wave","manager","role","versions","bytes","sha","profile")}
@@ -264,7 +275,7 @@ def measure(local, private, sid, credential, database, attempt, sql_on_server, p
             receipt.pop("inFlightOrdinal")
             receipt["observedPeople"]=census["people"]
             receipt["verifiedPeople"]=census["completePeople"]
-            if not (small or contrast):
+            if not (small or contrast or group_study):
                 verify_progress(receipt)
             save(receipt,destination)
             print("P5_VERIFIED_CUT "+json.dumps(result,separators=(",",":")),flush=True)
@@ -285,5 +296,5 @@ def measure(local, private, sid, credential, database, attempt, sql_on_server, p
                     require(key not in publications, "DUPLICATE_CONFIRMATION")
                     publications[key] = None if target == "-" else target
                 receipt["comparison"] = compare(folder, cuts, keys, publications)
-            receipt["stop"] = {"contrast-hosted": "CONTRAST", "contrast-local": "CONTRAST", "rehearsal": "REHEARSAL", "local-diagnostic": "LOCAL_CAPTURE", "local-reference": "LOCAL_REFERENCE", "hosted": "COMPLETE"}[mode]
+            receipt["stop"] = {"groups-local":"GROUPS", "groups-reference":"GROUPS", "groups-hosted":"GROUPS", "contrast-hosted": "CONTRAST", "contrast-local": "CONTRAST", "rehearsal": "REHEARSAL", "local-diagnostic": "LOCAL_CAPTURE", "local-reference": "LOCAL_REFERENCE", "hosted": "COMPLETE"}[mode]
         save(receipt,destination)

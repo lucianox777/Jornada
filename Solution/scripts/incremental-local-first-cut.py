@@ -227,7 +227,7 @@ def rehearse(private, *, reference=False, trace=False, paired=False, queue=False
         exec /opt/mssql/bin/sqlservr
     """
     # On the hosted pilot use the runner's standard SQL allocation, as in the 10k.
-    hosted_pilot = pilot is not None and pilot[0] in ("hosted", "contrast-hosted")
+    hosted_pilot = pilot is not None and pilot[0] in ("hosted", "contrast-hosted", "groups-hosted")
     limits = [] if hosted_pilot else ["--memory", "3072m", "--cpus", "2", "-e", "MSSQL_MEMORY_LIMIT_MB=2304"]
     with ExitStack() as stack:
         sid = output("docker", "run", "-d", "--network", "none", "--name", name, *limits,
