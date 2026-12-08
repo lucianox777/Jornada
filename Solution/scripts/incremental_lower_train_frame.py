@@ -21,6 +21,10 @@ def collect(cut, snapshot, rank, before, post, truth, system, namespace, admitte
             record_scores[key] = max(record_scores.get(key, Decimal(0)), posterior)
     rows = []
     newcomers = {(v["gestor"],v["origem"]) for v in post["versions"] if v["ordinal"] == cut} - admitted
+    admissions = {origin: dict(origin=aggregate_digest([namespace, origin[0], system, origin[1]]),
+                               base=aggregate_digest([namespace, truth[origin]]),
+                               representedBefore=truth[origin] in targets_before)
+                  for origin in sorted(newcomers)}
     sampled = set()
     for d in post["decisions"]:
         if d["ordinal"] != cut:
@@ -48,9 +52,7 @@ def collect(cut, snapshot, rank, before, post, truth, system, namespace, admitte
             if exact != score or exact < max(record_scores[source, uid] for uid in candidates) or exact >= Decimal("0.95"):
                 raise ValueError("LOWER38_POSTERIOR")
             score = exact
-        base = truth[origin]
-        rows.append(dict(origin=aggregate_digest([namespace,origin[0],system,origin[1]]),
-                         base=aggregate_digest([namespace,base]), representedBefore=base in targets_before,
+        rows.append(dict(**admissions[origin],
                          status=d["status"], reason=d["motivo"], best=best, score=str(score),
                          second=d.get("secondUuid"), secondScore=d.get("score_segundo"),
                          margin=d.get("margem"), resolved=d.get("resolvedUuid"),
@@ -59,4 +61,4 @@ def collect(cut, snapshot, rank, before, post, truth, system, namespace, admitte
     census = dict(newOrigins=len(newcomers), withDecision=len(rows),
                   representedBefore=sum(truth[o] in targets_before for o in newcomers))
     admitted.update(newcomers)
-    return rows, census
+    return rows, census, list(admissions.values())

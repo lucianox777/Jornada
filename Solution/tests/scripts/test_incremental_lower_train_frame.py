@@ -20,11 +20,13 @@ class LowerTrainFrameTests(unittest.TestCase):
 
     def test_exact_posterior_and_all_new_origins(self):
         admitted=set()
-        rows,census=collect(1,*self.fixture(),"S","TRAIN",admitted)
+        rows,census,admissions=collect(1,*self.fixture(),"S","TRAIN",admitted)
+        self.assertEqual(2, len(admissions))
+        self.assertEqual(1, sum(a["representedBefore"] for a in admissions))
         self.assertEqual("0.0999998",rows[0]["score"])
         self.assertFalse(rows[0]["representedBefore"])
         self.assertEqual({"newOrigins":2,"withDecision":1,"representedBefore":1},census)
-        self.assertEqual(([],dict(newOrigins=0,withDecision=0,representedBefore=0)),
+        self.assertEqual(([],dict(newOrigins=0,withDecision=0,representedBefore=0), []),
                          collect(1,*self.fixture(),"S","TRAIN",admitted))
 
     def test_wrong_persisted_score_rejects_cut_without_advancing_admissions(self):
