@@ -22,10 +22,11 @@ internal static class IncrementalP5Probe
             && Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == null
             && (Environment.GetEnvironmentVariable("JORNADA_DIAGNOSTIC_BASES") is "160" or "1000");
         var contrast = mode is "contrast-local" or "contrast-hosted";
-        var hosted = mode is "hosted" or "contrast-hosted";
+        var groupStudy = mode is "groups-hosted" or "groups-local" or "groups-reference";
+        var hosted = mode is "hosted" or "contrast-hosted" or "groups-hosted";
         if (args.Length != 3 || !Guid.TryParseExact(args[1], "D", out var delivery)
             || !int.TryParse(args[2], out var cut) || cut is < 1 or > 32
-            || (!small && !contrast && mode is not ("hosted" or "rehearsal")) || (small || contrast) && cut > 8 || mode == "rehearsal" && cut != 1
+            || (!small && !contrast && !groupStudy && mode is not ("hosted" or "rehearsal")) || groupStudy && cut > 16 || (small || contrast) && cut > 8 || mode == "rehearsal" && cut != 1
             || Environment.GetEnvironmentVariable("JORNADA_P5_SEED") != (hosted ? "41709" : "31709")
             || Environment.GetEnvironmentVariable("JORNADA_P5_ORDER") != "B"
             || Directory.GetDirectories("/sys/class/net").Length != 1 || !Directory.Exists("/sys/class/net/lo")
@@ -49,7 +50,7 @@ internal static class IncrementalP5Probe
         var runner = V9DevRunnerSetup.CreateRunner(config, sql, scorer);
         var root = new DirectoryInfo("/private/round-2");
         Func<Guid>? observedRun = null;
-        if (mode == "local-diagnostic" || contrast)
+        if (mode == "local-diagnostic" || contrast || (groupStudy && mode != "groups-reference"))
         {
             var selection = await V9ControlledDevSelection.VerifyAsync(config, sql, attempt, default);
             var planner = V9FittedSnapshotExecutionRuntime.Load(selection.Runtime.FrozenWinner.SerializeUtf8(),

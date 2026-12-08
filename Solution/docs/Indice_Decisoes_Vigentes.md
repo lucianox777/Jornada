@@ -1,3 +1,5 @@
+> **PO, 08/12/2026 · crescimento de INDEFINIDA no P5.** Prioridade às entradas de grupo, prova de composição, competição e reavaliação; ensaio B até 20k condicionado. [Decisão e diagnóstico](Diagnostico_P5_Entrada_Grupos_20261208.md).
+
 > **PO, 07/12/2026 · contraste prospectivo P5.** Prefixo de 10.000 bases da população 41709 selado uma vez, confronto incremental/lote e controle causal de empates. [Decisão e pré-registro](Aditivo_P5_Diagnostico_Reavaliacao_Dirigida_20261207.md).
 
 > **PO, 07/12/2026 · diagnóstico posterior ao P5 40k.** Vigem as condições de captura, contraste em lote, equivalência e custo líquido. Nova campanha requer pré-registro e saldo. 70k, 100k, transferência de estado e P6 continuam reservados. [Aditivo](Aditivo_P5_Diagnostico_Reavaliacao_Dirigida_20261207.md).

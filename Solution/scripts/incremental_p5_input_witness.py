@@ -8,12 +8,12 @@ from incremental_p5_corpus import ORDER, aggregate_digest
 from v9_corpus_parity import file_digest, require
 
 
-def witness(fixture: Path, prefix: int):
+def witness(fixture: Path, prefix: int, *, offset=0):
     corpus = fixture / "corpus"
     with (corpus / "pessoas_verdade.csv").open() as stream:
         people = [r["base_person_id"] for r in csv.DictReader(stream)]
-    require(len(set(people)) == len(people) and 0 < prefix <= len(people), "P5_PREFIX")
-    selected = set(sorted(people)[:prefix])
+    require(len(set(people)) == len(people) and 0 < prefix and 0 <= offset <= len(people)-prefix, "P5_PREFIX")
+    selected = set(sorted(people)[offset:offset+prefix])
     with (corpus / "observacoes.csv").open() as stream:
         observations = {}
         all_people = set(people)

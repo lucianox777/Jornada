@@ -87,7 +87,7 @@ def anchored_errors(previous, current, bases, previous_anchors, anchors):
                 chronologyIndeterminate=len(wrong-retained-entering))
 
 
-def analyze(private, cuts, *, fixture=None):
+def analyze(private, cuts, *, fixture=None, group_study=None):
     before = set()
     previous = {}
     earlier_origins = {}
@@ -217,6 +217,8 @@ def analyze(private, cuts, *, fixture=None):
                            sameNeighborhoodStillPending=len(old_scores & after),
                            unchangedGoldCandidateSets=sum(previous[k]==candidates[k] for k in comparable),
                            scorer=load(private/"round-2"/f"timing-{i}.json")))
+        if group_study is not None:
+            group_study.observe(i,raw,rank,pre,ids,decisions,scores,old_scores,after,candidates,by_key)
         previous = candidates
         before = after
     return result

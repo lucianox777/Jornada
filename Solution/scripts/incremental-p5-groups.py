@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Prospective group diagnostics inside the existing protected custody job."""
+import json
+import os
+from pathlib import Path
+import runpy
+import shutil
+import subprocess
+import time
+
+from incremental_p5_corpus import aggregate_digest, prepare, prepare_two_small_groups, RUNTIME, WINNER
+from incremental_p5_diagnostic import analyze, publication_digests
+from incremental_p5_group_diagnostic import GroupDiagnostic
+from incremental_p5_input_witness import witness
+from incremental_p5_measure import require, save
+
+
+def materialize(root, small):
+    population, size, seed = (160,80,31709) if small else (40000,10000,41709)
+    source=runpy.run_path("scripts/e2e-http-cohort-driver.py")["generate_waves"](root,seed,people=population)
+    fixture=root/"fixture"
+    runpy.run_path("scripts/v9_prepare_cadastral_corpus.py")["materialize"](source,fixture)
+    all_packages=root/"all-packages"
+    plan=prepare_two_small_groups(fixture,all_packages) if small else prepare(fixture,all_packages,seed)
+    cuts=plan[:16]
+    proofs=[witness(fixture,size,offset=offset) for offset in (0,size)]
+    packages=root/"packages"
+    packages.mkdir(mode=0o700)
+    for c,p in zip(cuts,[d for proof in proofs for d in proof["deliveries"]],strict=True):
+        require((c["manager"],c["wave"],c["versions"])==(p["manager"],p["wave"],p["versions"]), "GROUP_PLAN")
+        (all_packages/c["file"]).rename(packages/c["file"])
+    fields=("ordinal","manager","wave","versions","profile","stock","completePeople")
+    profile=aggregate_digest([{k:c[k] for k in fields} for c in cuts])
+    if not small:
+        require(profile=="fc05ad3239f424a289f796d3169f02a4b11bbabf0334abb2311825153234cc03"
+                and proofs[0]["truth"]=="2b195ea48dc06f080d604b6f28814e80b2ea4f66ac0d2e8deabc3dc1bea9582e"
+                and proofs[0]["sourceFiles"]=={"observacoes.csv":"8af1227454dcec9c95954bceb85b90fbdeb0a975096c96efe7d0bc9c8dcdf2f9",
+                    "pessoas_verdade.csv":"b2972295c41dc7733eec151188ed34c2a59d4daf4f4d07686bc307464d659b6d"}
+                and aggregate_digest([d["content"] for d in proofs[0]["deliveries"]])=="1b5ca42db4ed0f92a51b94f59c03cae3cae1727accdc9269055b1f7a7a0d4e8c","HISTORICAL_PROFILE")
+    return cuts,dict(proofs=proofs,planProfile=profile,orderedPackages=[c["sha"] for c in cuts])
+
+
+def run(root, destination, small, sha, started):
+    require(subprocess.check_output(["git","rev-parse","HEAD:Solution/src"],text=True).strip()==RUNTIME
+            and json.loads((root/"selection/winner-pin-receipt.json").read_bytes())["winnerSha256"]==WINNER,"PINS")
+    cuts,seal=materialize(root,small)
+    require(len(cuts)==16 and cuts[-1]["completePeople"]==(160 if small else 20000),"GROUP_POPULATION")
+    modes=("groups-reference","groups-local") if small else ("groups-hosted",)
+    prior=None
+    os.environ["JORNADA_LOCAL_ORDER"]="B"
+    for mode in modes:
+        side=root/mode
+        side.mkdir(mode=0o700)
+        for name in ("packages","selection"):
+            shutil.copytree(root/name,side/name)
+        receipt=dict(schema="P5_GROUPS_V1",sha=sha,runtime=RUNTIME,winner=WINNER,seed=31709 if small else 41709,
+                     run=os.environ["GITHUB_RUN_ID"],attempt=os.environ["GITHUB_RUN_ATTEMPT"],mode=mode,
+                     cuts=[],observedPeople=0,verifiedPeople=0,input=seal,sealSha256=aggregate_digest(seal),
+                     acceptanceEvaluated=False,stateDisposition="discard",stop="SEALED",_start=started)
+        save(receipt,destination)
+        try:
+            runpy.run_path("scripts/incremental-local-first-cut.py")["rehearse"](side,pilot=(mode,cuts,receipt,destination,started+(60 if small else 145)*60))
+            require(receipt["stop"]=="GROUPS" and len(receipt["cuts"])==16 and receipt["verifiedPeople"]==cuts[-1]["completePeople"],"GROUP_INCOMPLETE")
+            if small:
+                values=publication_digests(side,cuts)
+                if prior is not None:
+                    require(values==prior,"GROUP_CAPTURE_INTERFERENCE")
+                    receipt["pairedPublicationDigests"]=aggregate_digest(values)
+                prior=values
+            if mode!="groups-reference":
+                study=GroupDiagnostic(cuts)
+                receipt["diagnostic"]=analyze(side,cuts,fixture=root/"fixture",group_study=study)
+                receipt["groupDiagnostics"]=study.records
+                for c,d,g in zip(receipt["cuts"],receipt["diagnostic"],study.records,strict=True):
+                    flows=[row["flow"] for row in g["groups"]]
+                    require(sum(f["undefined"] for f in flows)==c["census"]["pendingOrigins"]==d["pendingOrigins"]
+                            and sum(f["origins"] for f in flows)==d["origins"]
+                            and sum(x["count"] for x in g["stableExits"])==d["sameScoredNeighborhood"]-d["sameNeighborhoodStillPending"],"GROUP_RECEIPT_BALANCE")
+        except Exception:
+            receipt["stop"]="FAILED"
+            raise
+        finally:
+            receipt.pop("_start",None)
+            receipt["elapsedSeconds"]=round(time.monotonic()-started,3)
+            save(receipt,destination)
+
+
+if __name__=="__main__":
+    os.umask(0o077)
+    os.chdir(Path(__file__).resolve().parents[1])
+    e=os.environ
+    root=Path(e["JORNADA_V9_E2E_PRIVATE_ROOT"])
+    sha=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+    order=e["JORNADA_P3_TARGET_ORDER"]
+    require(e["GITHUB_ACTIONS"]=="true" and e["GITHUB_REPOSITORY"]=="lucianox777/Jornada" and
+            e["GITHUB_REF"]=="refs/heads/master" and e["GITHUB_REF_PROTECTED"]=="true" and
+            e["GITHUB_EVENT_NAME"]=="workflow_dispatch" and e["RUNNER_ENVIRONMENT"]=="github-hosted" and
+            sha==e["GITHUB_SHA"]==e["GITHUB_WORKFLOW_SHA"] and order in ("p5-grupos-ensaio","p5-grupos-20k") and
+            root.resolve()==root and root.parent==Path(e["RUNNER_TEMP"]) and root.name.startswith("winner38."),"GROUP_CUSTODY")
+    started=float(e["JORNADA_P5_START"])
+    require(0<=time.monotonic()-started<30*60,"PREPARATION_TIME")
+    try:
+        run(root,root.parent/"p5-groups.json",order=="p5-grupos-ensaio",sha,started)
+    except Exception as exc:
+        code=str(exc)
+        raise SystemExit(code if code.startswith("P5_") and code.replace("_","").isalnum() else "P5_GROUP_DIAGNOSTIC_FAILED") from None
