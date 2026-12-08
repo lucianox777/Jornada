@@ -35,6 +35,8 @@ def collect(cut, snapshot, rank, before, post, truth, system, namespace, admitte
         best = d.get("firstUuid")
         score = Decimal(str(d.get("score_melhor") or 0))
         if d["motivo"] == "ABAIXO_T_LINKAGE":
+            if d.get("score_melhor") is None or d.get("resolvedUuid") or d["status"] != "NAO_RESOLVIDO":
+                raise ValueError("LOWER38_RAW_DECISION")
             if not best or best.lower() not in {u.lower() for u in frame} or not passes[source]:
                 raise ValueError("LOWER38_REJECTED_WITHOUT_VERIFIED_CANDIDATE")
             exact = record_scores[source,best.lower()]
