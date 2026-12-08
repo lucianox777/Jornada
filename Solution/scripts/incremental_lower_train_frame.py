@@ -16,6 +16,8 @@ def collect(cut, snapshot, rank, before, post, truth, system, namespace, admitte
         if r["posterior"] is not None:
             key = (r["source"], r["person"].lower())
             posterior = Decimal(r["posterior"])
+            if not posterior.is_finite() or not 0 <= posterior <= 1:
+                raise ValueError("LOWER38_POSTERIOR")
             record_scores[key] = max(record_scores.get(key, Decimal(0)), posterior)
     rows = []
     newcomers = {(v["gestor"],v["origem"]) for v in post["versions"] if v["ordinal"] == cut} - admitted
@@ -39,8 +41,11 @@ def collect(cut, snapshot, rank, before, post, truth, system, namespace, admitte
                 raise ValueError("LOWER38_RAW_DECISION")
             if not best or best.lower() not in {u.lower() for u in frame} or not passes[source]:
                 raise ValueError("LOWER38_REJECTED_WITHOUT_VERIFIED_CANDIDATE")
-            exact = record_scores[source,best.lower()]
-            if abs(exact-score) > Decimal("0.000001") or not 0 <= exact < Decimal("0.95"):
+            candidates = {uid.lower() for uid in frame}
+            if any((source, uid) not in record_scores for uid in candidates):
+                raise ValueError("LOWER38_INCOMPLETE_SCORED_FRAME")
+            exact = record_scores[source, best.lower()]
+            if exact != score or exact < max(record_scores[source, uid] for uid in candidates) or exact >= Decimal("0.95"):
                 raise ValueError("LOWER38_POSTERIOR")
             score = exact
         base = truth[origin]

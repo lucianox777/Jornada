@@ -15,7 +15,7 @@ class LowerTrainFrameTests(unittest.TestCase):
                     gold=[dict(source=1,person="U",record=7,posterior="0.0999998")])
         post = dict(versions=[dict(gestor="G",origem=o,versao=1,ordinal=1,probeId=i) for i,o in enumerate(["b","a"])],
                     decisions=[dict(gestor="G",origem="a",versao=1,ordinal=1,status="NAO_RESOLVIDO",
-                                    motivo="ABAIXO_T_LINKAGE",firstUuid="U",score_melhor="0.100000")])
+                                    motivo="ABAIXO_T_LINKAGE",firstUuid="U",score_melhor="0.09999980")])
         return snapshot,rank,{"u":["other"]},post,{("G","a"):"new",("G","b"):"other"}
 
     def test_exact_posterior_and_all_new_origins(self):
@@ -29,8 +29,16 @@ class LowerTrainFrameTests(unittest.TestCase):
 
     def test_wrong_persisted_score_rejects_cut_without_advancing_admissions(self):
         fixture=self.fixture()
-        fixture[3]["decisions"][0]["score_melhor"]="0.21"
+        fixture[3]["decisions"][0]["score_melhor"]="0.10000000"
         admitted=set()
         with self.assertRaisesRegex(ValueError,"POSTERIOR"):
             collect(1,*fixture,"S","TRAIN",admitted)
         self.assertFalse(admitted)
+
+    def test_ranked_candidate_without_scored_observation_rejects_lower(self):
+        snapshot, rank, *rest = self.fixture()
+        snapshot["keys"].append(dict(feature="F", value="V", person="V2"))
+        snapshot["origins"]["V2"] = [{"Observations": [{"ObservationId": 8}]}]
+        rank["sources"][0]["candidates"].append("V2")
+        with self.assertRaisesRegex(ValueError, "INCOMPLETE_SCORED_FRAME"):
+            collect(1, snapshot, rank, *rest, "S", "TRAIN", set())
