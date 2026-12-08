@@ -29,6 +29,17 @@ class LowerTrainFrameTests(unittest.TestCase):
         self.assertEqual(([],dict(newOrigins=0,withDecision=0,representedBefore=0), []),
                          collect(1,*self.fixture(),"S","TRAIN",admitted))
 
+    def test_resolved_decision_preserves_null_reason(self):
+        fixture = self.fixture()
+        decision = fixture[3]["decisions"][0]
+        del decision["motivo"]
+        with self.assertRaisesRegex(ValueError, "MISSING_REASON"):
+            collect(1, *fixture, "S", "TRAIN", set())
+        decision.update(status="RESOLVIDO", resolvedUuid="U")
+        rows, _, _ = collect(1, *fixture, "S", "TRAIN", set())
+        self.assertIsNone(rows[0]["reason"])
+        self.assertEqual("U", rows[0]["resolved"])
+
     def test_wrong_persisted_score_rejects_cut_without_advancing_admissions(self):
         fixture=self.fixture()
         fixture[3]["decisions"][0]["score_melhor"]="0.10000000"

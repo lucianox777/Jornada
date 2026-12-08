@@ -40,7 +40,10 @@ def collect(cut, snapshot, rank, before, post, truth, system, namespace, admitte
         frame = frames[source]
         best = d.get("firstUuid")
         score = Decimal(str(d.get("score_melhor") or 0))
-        if d["motivo"] == "ABAIXO_T_LINKAGE":
+        reason = d.get("motivo")
+        if reason is None and d["status"] != "RESOLVIDO":
+            raise ValueError("LOWER38_MISSING_REASON")
+        if reason == "ABAIXO_T_LINKAGE":
             if d.get("score_melhor") is None or d.get("resolvedUuid") or d["status"] != "NAO_RESOLVIDO":
                 raise ValueError("LOWER38_RAW_DECISION")
             if not best or best.lower() not in {u.lower() for u in frame} or not passes[source]:
@@ -53,7 +56,7 @@ def collect(cut, snapshot, rank, before, post, truth, system, namespace, admitte
                 raise ValueError("LOWER38_POSTERIOR")
             score = exact
         rows.append(dict(**admissions[origin],
-                         status=d["status"], reason=d["motivo"], best=best, score=str(score),
+                         status=d["status"], reason=reason, best=best, score=str(score),
                          second=d.get("secondUuid"), secondScore=d.get("score_segundo"),
                          margin=d.get("margem"), resolved=d.get("resolvedUuid"),
                          frameSha256=aggregate_digest([WINNER,rank["run"],source,sorted(frame.items())]),
