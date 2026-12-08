@@ -9,6 +9,10 @@
     <DefineConstants>$(DefineConstants);INCREMENTAL_RANK_PROBE</DefineConstants>
     <StartupObject>Jornada.Tests.Integration.IncrementalRankProbe</StartupObject>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Lower38PhysicalFixture)' == 'true'">
+    <DefineConstants>$(DefineConstants);LOWER38_PHYSICAL_FIXTURE</DefineConstants>
+    <StartupObject>Jornada.Tests.Integration.Lower38PhysicalIndex</StartupObject>
+  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Jornada.Operational.Sql\Jornada.Operational.Sql.csproj" />
     <PackageReference Include="Testcontainers.MsSql" Version="4.15.0" />
