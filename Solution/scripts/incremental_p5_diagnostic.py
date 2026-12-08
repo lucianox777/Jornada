@@ -87,13 +87,13 @@ def anchored_errors(previous, current, bases, previous_anchors, anchors):
                 chronologyIndeterminate=len(wrong-retained-entering))
 
 
-def analyze(private, cuts):
+def analyze(private, cuts, *, fixture=None):
     before = set()
     previous = {}
     earlier_origins = {}
     prior_scores = {}
     prior_anchors = {}
-    with (private.parent/"fixture/corpus/pessoas_verdade.csv").open() as stream:
+    with ((fixture or private.parent/"fixture")/"corpus/pessoas_verdade.csv").open() as stream:
         true_cpf = defaultdict(set)
         for person in csv.DictReader(stream):
             if person["cpf"]:

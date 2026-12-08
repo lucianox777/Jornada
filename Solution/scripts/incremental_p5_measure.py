@@ -148,10 +148,19 @@ def save(receipt, destination):
 def measure(local, private, sid, credential, database, attempt, sql_on_server, pilot):
     mode, cuts, receipt, destination, deadline = pilot
     small = mode in ("local-diagnostic", "local-reference")
+    contrast = mode in ("contrast-local", "contrast-hosted")
+    if contrast:
+        hosted = mode == "contrast-hosted"
+        require(hosted == (os.getenv("GITHUB_ACTIONS") == "true") and receipt["seed"] == (41709 if hosted else 31709)
+                and len(cuts) == 8 and cuts[-1]["completePeople"] == (10000 if hosted else 160), "CONTRAST_SCOPE")
     if small:
         require(not os.getenv("GITHUB_ACTIONS") and receipt["seed"] == 31709
                 and len(cuts) == 8 and cuts[-1]["completePeople"] in (160, 1000), "LOCAL_DIAGNOSTIC")
     folder = private / "round-2"
+    if contrast:
+        from incremental_p5_contrast import sealed_projection
+        projection, keys = sealed_projection(private / "packages", cuts)
+        (folder / "batch-input.json").write_text(json.dumps(projection))
     client = "scripts/incremental_p5_client.py"
     probe = "tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll"
     sdk = Path(shutil.which("dotnet")).resolve().parent
@@ -230,7 +239,7 @@ def measure(local, private, sid, credential, database, attempt, sql_on_server, p
             internal=cut_measurements(times,events,*obs,interval)
             verify_receipt(internal)
             prelinks = {}
-            if mode == "local-diagnostic":
+            if mode == "local-diagnostic" or contrast:
                 from incremental_p5_diagnostic import predecision_links
                 prelinks = predecision_links(sql, cuts[:ordinal])
             _,drain=observed(lambda:invoke("dotnet",probe,"p5-b40",str(delivery),str(ordinal),
@@ -239,7 +248,7 @@ def measure(local, private, sid, credential, database, attempt, sql_on_server, p
             require((record["delivery"],record["cut"])==(str(delivery),ordinal),"PHASE_BINDING")
             phases=phase_costs(record["marks"])
             census=reconcile(sql,cuts,record,ordinal,delivery,runner,resident,protected)
-            if small:
+            if small or contrast:
                 rows = runner["snapshot"](attempt, order_census=True, individual=True, causal=True, p3_proof=True,
                                           read_json=lambda q: sql_on_server(database, q, json_rows=True, timeout=remaining()))
                 # Private snapshots stay outside the mounted application directory.
@@ -255,10 +264,26 @@ def measure(local, private, sid, credential, database, attempt, sql_on_server, p
             receipt.pop("inFlightOrdinal")
             receipt["observedPeople"]=census["people"]
             receipt["verifiedPeople"]=census["completePeople"]
-            if not small:
+            if not (small or contrast):
                 verify_progress(receipt)
             save(receipt,destination)
             print("P5_VERIFIED_CUT "+json.dumps(result,separators=(",",":")),flush=True)
         else:
-            receipt["stop"] = {"rehearsal": "REHEARSAL", "local-diagnostic": "LOCAL_CAPTURE", "local-reference": "LOCAL_REFERENCE", "hosted": "COMPLETE"}[mode]
+            if contrast:
+                from incremental_p5_contrast import compare
+                # A confirmation can point to an older Silver observation; count every transported version exactly once.
+                mapping = sql("""SELECT CONCAT(q.ordinal,'|',g.codigo,'|',p.codigo_pessoa_origem,'|',
+                    CASE WHEN v.status='RESOLVIDO' AND gold.estado_identidade='REFERENCIA' THEN CONVERT(char(36),v.pessoa_uuid) ELSE '-' END)
+                    FROM silver.pessoa_confirmacao_cadastral c JOIN silver.pessoa_observacao p ON p.pessoa_observacao_id=c.pessoa_observacao_id
+                    JOIN ref.gestor g ON g.gestor_id=p.gestor_id JOIN ingestao.lote l ON l.lote_id=c.lote_id JOIN ingestao.v9_fila_entrega q ON q.entrega_id=l.entrega_id
+                    LEFT JOIN identidade.v_vinculo_corrente v ON v.pessoa_observacao_id=p.pessoa_observacao_id
+                    LEFT JOIN gold.pessoa gold ON gold.pessoa_uuid=v.pessoa_uuid""")
+                publications = {}
+                for line in mapping.splitlines():
+                    ordinal, manager, code, target = line.split("|")
+                    key = (int(ordinal), manager, code)
+                    require(key not in publications, "DUPLICATE_CONFIRMATION")
+                    publications[key] = None if target == "-" else target
+                receipt["comparison"] = compare(folder, cuts, keys, publications)
+            receipt["stop"] = {"contrast-hosted": "CONTRAST", "contrast-local": "CONTRAST", "rehearsal": "REHEARSAL", "local-diagnostic": "LOCAL_CAPTURE", "local-reference": "LOCAL_REFERENCE", "hosted": "COMPLETE"}[mode]
         save(receipt,destination)

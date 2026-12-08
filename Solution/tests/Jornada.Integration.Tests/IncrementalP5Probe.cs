@@ -21,10 +21,12 @@ internal static class IncrementalP5Probe
         var small = (mode is "local-reference" or "local-diagnostic")
             && Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == null
             && (Environment.GetEnvironmentVariable("JORNADA_DIAGNOSTIC_BASES") is "160" or "1000");
+        var contrast = mode is "contrast-local" or "contrast-hosted";
+        var hosted = mode is "hosted" or "contrast-hosted";
         if (args.Length != 3 || !Guid.TryParseExact(args[1], "D", out var delivery)
             || !int.TryParse(args[2], out var cut) || cut is < 1 or > 32
-            || (!small && mode is not ("hosted" or "rehearsal")) || small && cut > 8 || mode == "rehearsal" && cut != 1
-            || Environment.GetEnvironmentVariable("JORNADA_P5_SEED") != (mode == "hosted" ? "41709" : "31709")
+            || (!small && !contrast && mode is not ("hosted" or "rehearsal")) || (small || contrast) && cut > 8 || mode == "rehearsal" && cut != 1
+            || Environment.GetEnvironmentVariable("JORNADA_P5_SEED") != (hosted ? "41709" : "31709")
             || Environment.GetEnvironmentVariable("JORNADA_P5_ORDER") != "B"
             || Directory.GetDirectories("/sys/class/net").Length != 1 || !Directory.Exists("/sys/class/net/lo")
             || !V9DevQueueCommand.QueueEnabled(config, attempt, V9DevRunnerSetup.Campaign38Winner))
@@ -47,7 +49,7 @@ internal static class IncrementalP5Probe
         var runner = V9DevRunnerSetup.CreateRunner(config, sql, scorer);
         var root = new DirectoryInfo("/private/round-2");
         Func<Guid>? observedRun = null;
-        if (small && mode == "local-diagnostic")
+        if (mode == "local-diagnostic" || contrast)
         {
             var selection = await V9ControlledDevSelection.VerifyAsync(config, sql, attempt, default);
             var planner = V9FittedSnapshotExecutionRuntime.Load(selection.Runtime.FrozenWinner.SerializeUtf8(),
@@ -81,6 +83,11 @@ internal static class IncrementalP5Probe
         {
             if (result.RunId == Guid.Empty || observedRun() != result.RunId) throw new InvalidDataException("P5_DIAGNOSTIC_RUN");
             await IncrementalCausalProjection.CaptureAsync(db, root, cut);
+        }
+        if (contrast && cut == 8)
+        {
+            var selected = await V9ControlledDevSelection.VerifyAsync(config, sql, attempt, default);
+            await IncrementalP5BatchContrast.RunAsync(db, selected.Runtime, root);
         }
         using var receipt = new FileStream($"/private/round-2/p5-runner-{cut}.json", FileMode.CreateNew);
         await JsonSerializer.SerializeAsync(receipt, new { delivery, run = result.RunId, cut, marks });

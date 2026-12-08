@@ -1,3 +1,5 @@
+> **PO, 07/12/2026 · contraste prospectivo P5.** Prefixo de 10.000 bases da população 41709 selado uma vez, confronto incremental/lote e controle causal de empates. [Decisão e pré-registro](Aditivo_P5_Diagnostico_Reavaliacao_Dirigida_20261207.md).
+
 > **PO, 07/12/2026 · diagnóstico posterior ao P5 40k.** Vigem as condições de captura, contraste em lote, equivalência e custo líquido. Nova campanha requer pré-registro e saldo. 70k, 100k, transferência de estado e P6 continuam reservados. [Aditivo](Aditivo_P5_Diagnostico_Reavaliacao_Dirigida_20261207.md).
 
 > **07/12/2026 · P5 MEDIDO em DEV até 40k.** Trajetória B, 32 cortes, 40.000 bases completas e 93.402 versões. O piloto encerrou com descarte do estado. A continuidade em 70k/100k exige decisão do PO sobre o plano revisado. [Resultado e previsão](Relatorio_P5_DEV_Trajetoria_B_40k_20261207.md).
