@@ -36,6 +36,22 @@ public sealed class V9ControlledDevGroupGoldR1Tests
             noEligiblePass ?? new HashSet<long>());
 
     [Test]
+    public void Fixed_gold_and_identical_rank_do_not_remove_the_r1_peer_effect_on_lower_eligibility()
+    {
+        var rejected = new ProbabilisticLinkageDecision(ResolutionStatus.NAO_RESOLVIDO,
+            null, X, .04m, null, null, null, Model, "ABAIXO_T_LINKAGE");
+        var singleton = Run(new Dictionary<long, Guid> { [1] = Group }, new Dictionary<long, ProbabilisticLinkageDecision> { [1] = rejected }, new Dictionary<long, Guid[]> { [1] = [X] });
+        var together = Run(new Dictionary<long, Guid> { [1] = Group, [2] = Group },
+            new Dictionary<long, ProbabilisticLinkageDecision> { [1] = rejected, [2] = Resolved(X) }, new Dictionary<long, Guid[]> { [1] = [X], [2] = [X] });
+        Assert.That(singleton[1], Is.EqualTo(rejected));
+        Assert.That(together[1], Is.EqualTo(rejected with { Motivo = "V9_R1_INDEFINIDO_COM_INDICIO" }));
+        var disjoint = Run(new Dictionary<long, Guid> { [1] = Group, [2] = Group2 },
+            new Dictionary<long, ProbabilisticLinkageDecision> { [1] = rejected, [2] = Resolved(X) },
+            new Dictionary<long, Guid[]> { [1] = [X], [2] = [X] });
+        Assert.That(disjoint[1], Is.EqualTo(singleton[1]));
+    }
+
+    [Test]
     public void Directed_cpf_review_retains_individual_score_margin_and_outside_references()
     {
         var groups = new Dictionary<long, Guid> { [1] = Group, [2] = Group2 };

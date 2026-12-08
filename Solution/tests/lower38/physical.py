@@ -12,12 +12,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / "scripts"
 sys.path.insert(0, str(SCRIPTS))
-from publication import publication_batch
+from publication import publication_batch, native_publication_batch
 
 HERE = Path(__file__).resolve().parent
 
 
 def main():
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--reject-fixture-native", action="store_true")
+    native_control = parser.parse_args().reject_fixture_native
     os.chdir(ROOT)
     local = runpy.run_path(str(SCRIPTS / "incremental-local-first-cut.py"))
     output = local["output"]
@@ -79,6 +83,8 @@ def main():
                 f"EXEC sys.sp_addextendedproperty N'Jornada.V9.DevAttempt',N'{attempt}';")
         sql(db, ":r database/migrations/20261124_V9_Blocking_Chave_Isolada.sql")
         sql(db, ":r database/Jornada_Seed_Dev.sql")
+        if native_control:
+            sql(db, ":r database/migrations/20261113_V9_Operational_Frozen_Model_Conversion.sql")
         fixture = (HERE / "fixture.sql").read_text()
         sql(db, fixture)
         probe = (HERE / "probe.sql").read_text()
@@ -94,15 +100,29 @@ def main():
                 ("above", ".99", "RESOLVIDO", "ACEITO"),
                 ("conflict", ".99", "CONFLITO", "MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE"),
                 ("protected", ".04", "NAO_RESOLVIDO", "ABAIXO_T_LINKAGE")):
+            if native_control and case != "below":
+                continue
             reference_input = None
             for arm in ("reference", "experimental"):
-                invocation = publication_batch(arm)
+                invocation = native_publication_batch(arm) if native_control else publication_batch(arm)
                 # A nested sp_executesql scopes DT-10's local temp tables just like a procedure.
                 command = ("EXEC sys.sp_executesql N'" + invocation.replace("'", "''")
                            + "', N'@linkage_run_id uniqueidentifier,@observacao_escalar bigint',@run,NULL;")
                 batch = probe.replace("/*PUBLICATION*/", command).replace("$(Attempt)", str(attempt))
                 batch = batch.replace("$(Case)", case).replace("$(Arm)", arm).replace("$(Score)", score)
                 batch = batch.replace("$(Status)", status).replace("$(Reason)", reason)
+                if native_control:
+                    try:
+                        sql(db, batch)
+                    except ValueError as exc:
+                        if "('51957'," not in str(exc):
+                            raise
+                    else:
+                        raise RuntimeError("LOWER38_FIXTURE_ACCEPTED_AS_WINNER")
+                    if sql(db, "SELECT COUNT(*) FROM identidade.linkage_run WHERE solicitado_por='LOWER38';") != "0":
+                        raise RuntimeError("LOWER38_NEGATIVE_ROLLBACK")
+                    print(f"{arm} fixture rejected by native binding 51957; rollback verified", flush=True)
+                    continue
                 try:
                     # In the index rehearsal the real writer owns the transaction and
                     # checks both the materialized rows and their physical rollback.

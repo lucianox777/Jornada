@@ -140,3 +140,46 @@ def publication_batch(arm):
     if arm == "experimental":
         body = body.replace(veto, veto[:-2] + EXCEPTION + ");")
     return SCOPE + body
+
+
+def native_publication_batch(arm):
+    """Render the pinned publication contract for the native #38 in either custody arm."""
+    from uuid import UUID
+
+    winner = "6655a82cdda7f46f95896ce0a9abe26cc17ff290665a8347adb1a13683ec68ee"
+    model = UUID(bytes_le=bytes.fromhex(winner)[:16])
+    batch = publication_batch(arm)
+    parent = batch.index("                   OR LEN(COALESCE(JSON_VALUE(", batch.index("'$.Threshold'))<>p.limiar_superior"))
+    end = batch.index("\n            THROW 51830", parent)
+    if batch[parent:end].count("'$.GoldParentSnapshotSha256'") != 2:
+        raise ValueError("LOWER38_NATIVE_PARENT_SHAPE")
+    batch = batch[:parent] + """                   OR EXISTS (SELECT 1 FROM OPENJSON(CONVERT(varchar(max),p.snapshot_bytes)
+                         COLLATE Latin1_General_100_CI_AS_SC_UTF8) WHERE [key]='GoldParentSnapshotSha256' AND type<>0)))""" + batch[end:]
+    for old, new in (("m.status<>N'ATIVO'", "m.status<>N'RASCUNHO'"),
+                     ("m.status='ATIVO'", "m.status='RASCUNHO'"),
+                     ("N'')<>N'GOLD'", "N'')<>N'BLIND_FS_COMPLETE_LINK_CANDIDATES'")):
+        if batch.count(old) != 1:
+            raise ValueError("LOWER38_NATIVE_CONTRACT_SHAPE")
+        batch = batch.replace(old, new)
+    # Validate both the marker and the byte-exact native store before any publication.
+    guard = f"""
+    IF NOT EXISTS (
+        SELECT 1 FROM #lower38_scope s
+        JOIN identidade.modelo_linkage m WITH(HOLDLOCK) ON m.modelo_id=s.model_id
+        JOIN identidade.modelo_linkage_v9_operacional o WITH(HOLDLOCK) ON o.modelo_id=m.modelo_id
+        JOIN #lower38_policy p ON p.modelo_id=m.modelo_id AND p.modelo_versao=m.versao
+        WHERE s.run_id=@linkage_run_id AND s.model_id='{model}'
+          AND s.snapshot_hash=0x{winner} AND p.snapshot_sha256=s.snapshot_hash
+          AND m.versao=9 AND m.status=N'RASCUNHO' AND m.deduplicacao_metodo=N'V9_DEV_E2E_DISPOSABLE'
+          AND m.snapshot_referencia='{winner}' AND o.winner_snapshot_sha256='{winner}'
+          AND o.status=N'TEST_ONLY' AND o.contrato=N'JORNADA_V9_OPERATIONAL_SQL_MODEL_V1'
+          AND o.snapshot_schema=N'V9_FITTED_SNAPSHOT_V3' AND o.joint_cell_count=81
+          AND o.tf_slot_count=4 AND o.blocking_pass_count>0
+          AND HASHBYTES('SHA2_256',o.payload_fitted)=s.snapshot_hash
+          AND HASHBYTES('SHA2_256',p.snapshot_bytes)=s.snapshot_hash
+          AND TRY_CONVERT(binary(32),o.fit_fingerprint_sha256,2)=p.fit_fingerprint
+          AND o.projection_fingerprint_sha256=JSON_VALUE(CONVERT(varchar(max),o.payload_fitted)
+              COLLATE Latin1_General_100_CI_AS_SC_UTF8,'$.ProjectionFingerprintSha256'))
+        THROW 51957,'Lower38 native winner binding failed.',1;
+"""
+    return SCOPE + guard + batch.removeprefix(SCOPE)
