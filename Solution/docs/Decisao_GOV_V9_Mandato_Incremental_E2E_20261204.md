@@ -908,3 +908,5 @@ A classe D segue em branch e PR próprias, com regressões proporcionais à muda
 Em 07/12 o PO admitiu o prefixo prospectivo selado da seed 41709 para o contraste P5 e incluiu o diagnóstico causal de empates de ordem. Vigem a hipótese, a entrada, os limites de comparação e o custo do [pré-registro metodológico](Aditivo_P5_Diagnostico_Reavaliacao_Dirigida_20261207.md).
 
 Em 08/12 o PO priorizou o [diagnóstico da entrada de grupos](Diagnostico_P5_Entrada_Grupos_20261208.md) e condicionou o ensaio prospectivo B até 20k à comprovação da lacuna e validação da captura.
+
+A prova pequena 48075551647/1 confirmou a não interferência nos 16 cortes. O diagnóstico 48077805253/1 concluiu os dois grupos autorizados. Em B9 a oferta de candidatos de G1 e a indisponibilidade de referência verdadeira coexistiram em 1.251 das 1.292 novas INDEFINIDA. O [relatório do P5](Diagnostico_P5_Entrada_Grupos_20261208.md) reconcilia as duas réguas, os mecanismos, as limitações e o saldo. O mandato conserva a reavaliação integral.
