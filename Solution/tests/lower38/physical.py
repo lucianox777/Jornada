@@ -31,6 +31,18 @@ def main():
                     "-p:Lower38PhysicalFixture=true", "--verbosity", "quiet"], check=True)
     binaries = project.parent / "bin/Release/net10.0"
     sdk = Path(shutil.which("dotnet")).resolve().parent
+    # Only the ephemeral public certificate is used by the fixture client.
+    start_sql = """
+        set -eu
+        umask 077
+        openssl req -newkey rsa:2048 -nodes -x509 -sha256 -days 1 -subj /CN=lower38-fixture \
+            -addext 'subjectAltName=IP:127.0.0.1' -addext 'extendedKeyUsage=serverAuth' \
+            -addext 'keyUsage=digitalSignature,keyEncipherment' \
+            -keyout /tmp/lower38.key -out /tmp/lower38.pem >/dev/null 2>&1
+        printf '%s\\n' '[network]' 'tlscert = /tmp/lower38.pem' 'tlskey = /tmp/lower38.key' \
+            'tlsprotocols = 1.2' 'forceencryption = 1' > /var/opt/mssql/mssql.conf
+        exec /opt/mssql/bin/sqlservr
+    """
     container = output("docker", "run", "--pull", "never", "-d", "--network", "none",
                        "--memory", "3072m", "--cpus", "2", "--name", "lower38-" + attempt.hex,
                        "--mount", f"type=bind,src={ROOT / 'database'},dst=/work/database,readonly",
@@ -39,7 +51,7 @@ def main():
                        "--mount", f"type=bind,src={sdk / 'shared'},dst=/dotnet/shared,readonly",
                        "--mount", f"type=bind,src={sdk / 'host'},dst=/dotnet/host,readonly",
                        "-e", "ACCEPT_EULA=Y", "-e", "MSSQL_PID=Developer", "-e", "MSSQL_MEMORY_LIMIT_MB=2304",
-                       "-e", "MSSQL_SA_PASSWORD", local["IMAGE"],
+                       "-e", "MSSQL_SA_PASSWORD", "--entrypoint", "/bin/bash", local["IMAGE"], "-c", start_sql,
                        env={**os.environ, "MSSQL_SA_PASSWORD": secrets.token_urlsafe(40) + "!2qQ"})
 
     def sql(database, batch):

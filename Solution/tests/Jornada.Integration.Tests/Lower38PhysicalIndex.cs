@@ -23,7 +23,8 @@ internal static class Lower38PhysicalIndex
         var options = new SqlConnectionStringBuilder
         {
             DataSource = "tcp:127.0.0.1,1433", InitialCatalog = $"JornadaV9Dev_{attempt:N}",
-            Encrypt = true, TrustServerCertificate = true, Pooling = false, UserID = "sa",
+            Encrypt = SqlConnectionEncryptOption.Mandatory, ServerCertificate = "/tmp/lower38.pem",
+            Pooling = false, UserID = "sa",
             Password = Environment.GetEnvironmentVariable("MSSQL_SA_PASSWORD")
         };
         using var db = new SqlConnection(options.ConnectionString);
