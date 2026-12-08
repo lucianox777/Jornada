@@ -65,3 +65,52 @@ def collect(cut, snapshot, rank, before, post, truth, system, namespace, admitte
                   representedBefore=sum(truth[o] in targets_before for o in newcomers))
     admitted.update(newcomers)
     return rows, census, list(admissions.values())
+
+
+def collect_trajectory(private, cuts, partition_by_base, namespace):
+    """Read an already sealed, TRAIN-only trajectory inside custody."""
+    import json
+    import zipfile
+
+    from incremental_p5_diagnostic import load
+    from v9_corpus_parity import file_digest
+
+    sampled_bases = {base for base, partition in partition_by_base.items() if partition == "TRAIN"}
+    if not sampled_bases or not cuts or [c["ordinal"] for c in cuts] != list(range(1, len(cuts) + 1)):
+        raise ValueError("LOWER38_TRAIN_PLAN")
+    seen = {}
+    admitted = set()
+    systems = {}
+    rows, admissions, census = [], [], []
+    for cut in cuts:
+        ordinal, manager = cut["ordinal"], cut["manager"]
+        package = private / "packages" / cut["file"]
+        if package.parent != private / "packages" or file_digest(package) != cut["sha"]:
+            raise ValueError("LOWER38_TRAIN_PACKAGE")
+        with zipfile.ZipFile(package) as archive:
+            system = json.loads(archive.read("manifest.json"))["codigoSistemaOrigem"]
+        if not system or systems.setdefault(manager, system) != system:
+            raise ValueError("LOWER38_TRAIN_SYSTEM")
+        for origin, base in cut["origins"].items():
+            if base not in sampled_bases or seen.setdefault((manager, origin), base) != base:
+                raise ValueError("LOWER38_TRAIN_POPULATION")
+
+        folder = private / "round-2"
+        rank = load(folder / f"rank-{ordinal}.json")
+        pre = load(folder / f"pre-decision-{ordinal}.json.gz")
+        runner = load(folder / f"p5-runner-{ordinal}.json")
+        post = load(private / f"post-{ordinal}.json.gz")
+        if (runner["cut"] != ordinal or rank["run"] != runner["run"]
+                or rank["delivery"] != runner["delivery"]):
+            raise ValueError("LOWER38_TRAIN_RUN")
+        sources, counts, arrivals = collect(ordinal, pre, rank, post["prelinks"], post["rows"],
+                                            seen, system, namespace, admitted)
+        if counts["newOrigins"] != len(arrivals) or counts["withDecision"] != len(sources):
+            raise ValueError("LOWER38_TRAIN_CENSUS")
+        rows.extend(sources)
+        admissions.extend(arrivals)
+        census.append(counts)
+    if admitted != set(seen) or set(seen.values()) != sampled_bases:
+        raise ValueError("LOWER38_TRAIN_COVERAGE")
+    return dict(rows=rows, admissions=admissions, census=census,
+                bases=sorted(aggregate_digest([namespace, base]) for base in sampled_bases))

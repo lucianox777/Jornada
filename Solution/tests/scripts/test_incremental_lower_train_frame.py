@@ -1,9 +1,14 @@
+import gzip
+import json
 import sys
+import tempfile
+import zipfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
-from incremental_lower_train_frame import collect
+from incremental_lower_train_frame import collect, collect_trajectory
+from v9_corpus_parity import file_digest
 
 
 class LowerTrainFrameTests(unittest.TestCase):
@@ -39,6 +44,37 @@ class LowerTrainFrameTests(unittest.TestCase):
         rows, _, _ = collect(1, *fixture, "S", "TRAIN", set())
         self.assertIsNone(rows[0]["reason"])
         self.assertEqual("U", rows[0]["resolved"])
+
+    def test_private_trajectory_binds_packages_truth_and_runner(self):
+        pre, rank, before, post, truth = self.fixture()
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            folder = root / "round-2"
+            folder.mkdir()
+            (root / "packages").mkdir()
+            package = root / "packages" / "sample.zip"
+            with zipfile.ZipFile(package, "w") as archive:
+                archive.writestr("manifest.json", '{"codigoSistemaOrigem":"S"}')
+            cut = dict(ordinal=1, manager="G", file=package.name, sha=file_digest(package),
+                       origins={code: base for (_, code), base in truth.items()})
+            with gzip.open(folder / "pre-decision-1.json.gz", "wt") as stream:
+                json.dump(pre, stream)
+            with gzip.open(root / "post-1.json.gz", "wt") as stream:
+                json.dump(dict(rows=post, prelinks=before), stream)
+            rank["delivery"] = "D"
+            (folder / "rank-1.json").write_text(json.dumps(rank))
+            binding = folder / "p5-runner-1.json"
+            binding.write_text(json.dumps(dict(cut=1, run="R", delivery="D")))
+            bases = dict.fromkeys(truth.values(), "TRAIN")
+            frame = collect_trajectory(root, [cut], bases, "TRAIN")
+            self.assertEqual((2, 1, 2), tuple(len(frame[k]) for k in ("bases", "rows", "admissions")))
+            with self.assertRaisesRegex(ValueError, "POPULATION"):
+                collect_trajectory(root, [cut], {"new": "TRAIN", "other": "TEST"}, "TRAIN")
+            binding.write_text(json.dumps(dict(cut=1, run="R", delivery="other")))
+            with self.assertRaisesRegex(ValueError, "RUN"):
+                collect_trajectory(root, [cut], bases, "TRAIN")
+            with self.assertRaisesRegex(ValueError, "PACKAGE"):
+                collect_trajectory(root, [dict(cut, sha="0"*64)], bases, "TRAIN")
 
     def test_wrong_persisted_score_rejects_cut_without_advancing_admissions(self):
         fixture=self.fixture()

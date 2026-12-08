@@ -9,6 +9,30 @@ namespace Jornada.Tests.ScientificControls;
 [TestFixture, Category("Integration")]
 public sealed class Lower38TrainSelectionTests
 {
+    [Test]
+    public void Private_frame_reconciles_census_and_uses_only_the_declared_grid()
+    {
+        const string winner = V9DevRunnerSetup.Campaign38Winner;
+        var other = new string('a', 64);
+        var candidate = Guid.Parse("aaaaaaaa-0000-0000-0000-000000000001");
+        var first = new Lower38TrainFrame.Row(winner, winner, false, "NAO_RESOLVIDO", "ABAIXO_T_LINKAGE",
+            candidate, .02m, null, null, null, null, winner, 1, true);
+        var second = first with { Origin = other, Base = other, RepresentedBefore = true, Score = .8m };
+        var frame = new Lower38TrainFrame.Frame([first, second],
+            [new(winner, winner, false), new(other, other, true)], [new(2, 2, 1)], [winner, other]);
+        static byte[] Encode(Lower38TrainFrame.Frame value) =>
+            System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(value, System.Text.Json.JsonSerializerOptions.Web);
+        var curve = Lower38TrainFrame.Evaluate(Encode(frame), 1, false);
+        Assert.That(curve.Points, Has.Length.EqualTo(94));
+        Assert.That(curve.Points[1].Tn, Is.Zero);
+        Assert.That(curve.Points[2].Tn, Is.EqualTo(1));
+        Assert.That(curve.Points[79].Fn, Is.Zero);
+        Assert.That(curve.Points[80].Fn, Is.EqualTo(1));
+        Assert.That(curve.Points.All(p => p.UpperFor is null));
+        Assert.Throws<InvalidDataException>((Action)(() => Lower38TrainFrame.Evaluate(
+            Encode(frame with { Census = [new(2, 2, 0)] }), 1, true)));
+    }
+
     [TestCase(true)]
     [TestCase(false)]
     public void Largest_supported_threshold_is_selected_independently_of_knee(bool independent)
