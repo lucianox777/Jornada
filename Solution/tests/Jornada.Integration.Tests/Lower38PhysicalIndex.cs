@@ -32,18 +32,47 @@ internal static class Lower38PhysicalIndex
         await V9DisposableAttemptDatabase.VerifyAsync(db, attempt, default);
         if (args[1] == "receipt-reader")
         {
+            using var metadata = new SqlCommand("""
+                SELECT COUNT(*) FROM (VALUES
+                    ('linkage_resultado','pessoa_observacao_id',0),('pessoa_origem_progressiva','pessoa_origem_id',0),
+                    ('pessoa_origem_progressiva','initial_uuid',0),('linkage_resultado','resultado_publicacao',1),
+                    ('linkage_resultado','pessoa_uuid_publicado',1),('linkage_resultado','motivo',1),
+                    ('linkage_resultado','status',0),('linkage_resultado','melhor_candidato_uuid',1),
+                    ('linkage_resultado','score_melhor',0),('linkage_resultado','segundo_candidato_uuid',1),
+                    ('linkage_resultado','score_segundo',1),('linkage_resultado','margem',1)
+                ) e(tab,col,nullable) JOIN sys.columns c ON c.object_id=OBJECT_ID('identidade.'+e.tab)
+                    AND c.name=e.col AND c.is_nullable=e.nullable
+                """, db);
+            if ((int)(await metadata.ExecuteScalarAsync())! != 12)
+                throw new InvalidDataException("LOWER38_RECEIPT_SCHEMA");
             using var select = new SqlCommand("""
-                SELECT CAST(1 AS bigint),CAST(1 AS bigint),NEWID(),N'ASSOCIACAO_EXISTENTE',
-                       NEWID(),reason,N'RESOLVIDO',NEWID(),CAST(0.99 AS decimal(9,8)),
-                       CAST(NULL AS uniqueidentifier),CAST(NULL AS decimal(9,8)),CAST(NULL AS decimal(18,8)),0
-                FROM (VALUES (1,CAST(NULL AS nvarchar(120))), (2,N'CONTROLE')) t(ordinal,reason)
-                ORDER BY ordinal
+                SELECT CAST(id AS bigint),CAST(1 AS bigint),NEWID(),state,
+                       CAST(NULL AS uniqueidentifier),reason,status,CAST(NULL AS uniqueidentifier),CAST(0 AS decimal(9,8)),
+                       CAST(NULL AS uniqueidentifier),CAST(NULL AS decimal(9,8)),CAST(NULL AS decimal(18,8)),
+                       IIF(EXISTS(SELECT 1 WHERE id=2),1,0)
+                FROM (VALUES (1,N'INDEFINIDA',CAST(NULL AS nvarchar(120)),N'NAO_RESOLVIDO'),
+                             (2,N'INDEFINIDA',N'CONTROLE',N'CONFLITO'),
+                             (3,NULL,NULL,N'RESOLVIDO'),(4,N'NOVA_IDENTIDADE',NULL,NULL)) t(id,state,reason,status)
+                ORDER BY id
                 """, db);
             using var rows = await select.ExecuteReaderAsync();
             foreach (var expected in new string?[] { null, "CONTROLE" })
             {
-                if (!await rows.ReadAsync() || Lower38NativeProof.ReadOutcome(rows).Reason != expected)
+                if (!await rows.ReadAsync()) throw new InvalidDataException("LOWER38_READER_CENSUS");
+                var value = Lower38NativeProof.ReadOutcome(rows);
+                if (value.Reason != expected || value.Target != null || value.Best != null || value.Second != null
+                    || value.SecondScore != null || value.Margin != null || value.Protected != (expected != null))
                     throw new InvalidDataException("LOWER38_READER_REGRESSION");
+            }
+            foreach (var code in new[] { "LOWER38_PUBLICATION_STATE_MISSING", "LOWER38_RAW_STATUS_MISSING" })
+            {
+                if (!await rows.ReadAsync()) throw new InvalidDataException("LOWER38_READER_CENSUS");
+                try
+                {
+                    Lower38NativeProof.ReadOutcome(rows);
+                    throw new InvalidDataException("LOWER38_INCOMPLETE_PUBLICATION_ACCEPTED");
+                }
+                catch (InvalidDataException ex) when (ex.Message == code) { }
             }
             if (await rows.ReadAsync()) throw new InvalidDataException("LOWER38_READER_CENSUS");
             Console.WriteLine("LOWER38_RECEIPT_READER_VERIFIED");

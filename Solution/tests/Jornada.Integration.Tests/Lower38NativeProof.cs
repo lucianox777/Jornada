@@ -18,17 +18,22 @@ internal static class Lower38NativeProof
     internal sealed record Outcome(long Origin, Guid Initial, string State, Guid? Target, string? Reason,
         string Status, Guid? Best, decimal? Score, Guid? Second, decimal? SecondScore, decimal? Margin, bool Protected);
 
-    internal static Outcome ReadOutcome(SqlDataReader row) => new(
-        row.GetInt64(1), row.GetGuid(2), row.GetString(3),
-        row.IsDBNull(4) ? null : row.GetGuid(4),
-        row.IsDBNull(5) ? null : row.GetString(5),
-        row.GetString(6),
-        row.IsDBNull(7) ? null : row.GetGuid(7),
-        row.IsDBNull(8) ? null : row.GetDecimal(8),
-        row.IsDBNull(9) ? null : row.GetGuid(9),
-        row.IsDBNull(10) ? null : row.GetDecimal(10),
-        row.IsDBNull(11) ? null : row.GetDecimal(11),
-        row.GetInt32(12) == 1);
+    internal static Outcome ReadOutcome(SqlDataReader row)
+    {
+        if (row.IsDBNull(3)) throw new InvalidDataException("LOWER38_PUBLICATION_STATE_MISSING");
+        if (row.IsDBNull(6)) throw new InvalidDataException("LOWER38_RAW_STATUS_MISSING");
+        return new(
+            row.GetInt64(1), row.GetGuid(2), row.GetString(3),
+            row.IsDBNull(4) ? null : row.GetGuid(4),
+            row.IsDBNull(5) ? null : row.GetString(5),
+            row.GetString(6),
+            row.IsDBNull(7) ? null : row.GetGuid(7),
+            row.IsDBNull(8) ? null : row.GetDecimal(8),
+            row.IsDBNull(9) ? null : row.GetGuid(9),
+            row.IsDBNull(10) ? null : row.GetDecimal(10),
+            row.IsDBNull(11) ? null : row.GetDecimal(11),
+            row.GetInt32(12) == 1);
+    }
 
     internal static Counts Compare(SqlConnection db, V9ControlledDevBlockingMaintenance index, Guid attempt,
         Guid delivery, Guid run, int cut, DirectoryInfo root)
