@@ -386,7 +386,7 @@ class IntegralDevWorkflowTests(unittest.TestCase):
         self.assertEqual(self.workflow["permissions"], {"contents": "read"})
         job = self.workflow["jobs"]["dev-1k"]
         self.assertEqual(job["runs-on"], "ubuntu-latest")
-        self.assertEqual(job["timeout-minutes"], "${{ inputs.causal_order == 'lower38-small' && 50 || inputs.causal_order == 'p5-grupos-ensaio' && 65 || inputs.causal_order == 'p5-grupos-20k' && 150 || inputs.causal_order == 'p5-b-contraste' && 110 || (inputs.p3_causal || inputs.incremental_10k_orders || inputs.causal_order == 'p5-b-40k') && 330 || 120 }}")
+        self.assertEqual(job["timeout-minutes"], "${{ inputs.causal_order == 'lower38-train' && 122 || inputs.causal_order == 'lower38-small' && 50 || inputs.causal_order == 'p5-grupos-ensaio' && 65 || inputs.causal_order == 'p5-grupos-20k' && 150 || inputs.causal_order == 'p5-b-contraste' && 110 || (inputs.p3_causal || inputs.incremental_10k_orders || inputs.causal_order == 'p5-b-40k') && 330 || 120 }}")
         self.assertEqual((inputs["incremental_10k_orders"]["type"], inputs["incremental_10k_orders"]["default"]), ("boolean", "false"))
         self.assertEqual(self.steps[0]["id"], "admission")
         self.assertEqual(self.steps[1]["with"]["ref"], "${{ github.sha }}")
@@ -539,7 +539,7 @@ class IntegralDevWorkflowTests(unittest.TestCase):
         # of preceding steps. Only the operators and contexts used here are accepted.
         import sqlite3
         from contextlib import closing
-        token = re.compile(r"inputs\.(\w+)|steps\.(\w+)\.outcome|success\(\)|always\(\)|'success'|'failure'|'skipped'|'p5-b-40k'|'p5-b-contraste'|'p5-grupos-ensaio'|'p5-grupos-20k'|'lower38-small'|!=|==|&&|\|\||!|[()]")
+        token = re.compile(r"inputs\.(\w+)|steps\.(\w+)\.outcome|success\(\)|always\(\)|'success'|'failure'|'skipped'|'p5-b-40k'|'p5-b-contraste'|'p5-grupos-ensaio'|'p5-grupos-20k'|'lower38-small'|'lower38-train'|!=|==|&&|\|\||!|[()]")
         operators = {"&&":"AND", "||":"OR", "!":"NOT", "==":"=", "!=":"<>", "(":"(", ")":")"}
         inputs = self.workflow["on"]["workflow_dispatch"]["inputs"]
         expected = [
@@ -547,11 +547,11 @@ class IntegralDevWorkflowTests(unittest.TestCase):
             "Preparar restore bloqueado", "target_prepare", "target_p3", "Selar a conclusão da candidata e separar os estados",
             "target_p1", "target_compare", "target_receipt", "Descartar a cópia privada da tentativa",
         ]
-        for order in ("A", "C", "B", "p5-b-40k", "p5-b-contraste", "p5-grupos-ensaio", "p5-grupos-20k", "lower38-small"):
+        for order in ("A", "C", "B", "p5-b-40k", "p5-b-contraste", "p5-grupos-ensaio", "p5-grupos-20k", "lower38-small","lower38-train"):
             flags = {k: v.get("default") == "true" for k, v in inputs.items() if v["type"] == "boolean"}
             contrast = order == "p5-b-contraste"
             groups = order.startswith("p5-grupos-")
-            panel = order == "lower38-small"
+            panel = order in ("lower38-small","lower38-train")
             pilot = order.startswith("p5-") or panel
             stage = "lower_panel" if panel else "group_study" if groups else "contrast" if contrast else "p5"
             flags.update(incremental_10k_orders=not pilot, p3_causal=not pilot, causal_order=order)

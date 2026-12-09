@@ -17,7 +17,11 @@ internal sealed class Lower38PanelSilver
     private readonly List<int>[] contextNeighbors;
     private readonly Dictionary<int, List<(int A, int B)>> overlayEdges;
     private readonly int contextSize;
-    private readonly Dictionary<int, int[]> componentsByUnit;
+    private readonly ILookup<DateOnly?, int> contextByBirth;
+    // A missing date prevents any merge, but a shared physical peer with a
+    // missing date can still change the reverse-direction rank for both queries.
+    private readonly record struct RankScope(DateOnly? Birth, int NullPeer);
+    private readonly Dictionary<int, RankScope[]> affectedScopes;
     private readonly Dictionary<int, HashSet<int>> otherQueries;
 
     internal Lower38PanelSilver(IReadOnlyList<V9PhysicalCalibrationObservation> sealedRows,
@@ -56,60 +60,47 @@ internal sealed class Lower38PanelSilver
                 otherQueries[units[b - 1]].Add(units[a - 1]);
             }
         }
-        var component = new int[contextSize + 1];
-        for (var id = 1; id <= contextSize; id++)
-        {
-            if (component[id] != 0) continue;
-            var pending = new Queue<int>();
-            component[id] = id;
-            pending.Enqueue(id);
-            while (pending.TryDequeue(out var current))
-                foreach (var peer in contextNeighbors[current])
-                    if (component[peer] == 0)
-                    {
-                        component[peer] = id;
-                        pending.Enqueue(peer);
-                    }
-        }
-        componentsByUnit = overlayEdges.ToDictionary(kv => kv.Key, kv => kv.Value
-            .Where(e => e.A <= contextSize).Select(e => component[e.A]).Distinct().ToArray());
+        contextByBirth = Enumerable.Range(1, contextSize).ToLookup(id => rows[id - 1].BirthDate);
+        affectedScopes = queries.ToDictionary(kv => kv.Key, kv => kv.Value.Concat(
+            overlayEdges[kv.Key].Where(e => e.A <= contextSize).Select(e => e.A))
+            .Select(id => new RankScope(rows[id - 1].BirthDate, rows[id - 1].BirthDate.HasValue ? 0 : id)).Distinct().ToArray());
     }
 
     internal Graph Project(int unit)
     {
         var query = queries[unit];
         var attached = overlayEdges[unit];
-        // Include complete context components, even if they are reached by
-        // different query rows. An isolated query still participates in r1.
-        var reached = attached.Where(edge => edge.A <= contextSize).Select(edge => edge.A).ToHashSet();
-        var queue = new Queue<int>(reached);
-        while (queue.TryDequeue(out var current))
-            foreach (var peer in contextNeighbors[current])
-                if (reached.Add(peer))
-                    queue.Enqueue(peer);
-
-        return MakeGraph(reached.Order().ToArray(), query, attached);
+        // Every native complete-link merge requires the same non-null birth
+        // date. Keep that entire stratum, plus the complete physical ranking
+        // frame (also weak edges) of every stratum member and every focal row.
+        // Another date may affect its neighbors' ranks but can never vote as
+        // a member of the focal group. A null-birth query cannot merge.
+        var candidates = query.Select(id => rows[id - 1].BirthDate).OfType<DateOnly>()
+            .Distinct().SelectMany(birth => contextByBirth[birth]).ToArray();
+        var ranked = candidates.Concat(attached.Where(e => e.A <= contextSize).Select(e => e.A)).Distinct().ToArray();
+        var context = ranked.Concat(ranked.SelectMany(id => contextNeighbors[id])).Distinct().Order().ToArray();
+        return MakeGraph(context, query, attached);
     }
 
-    // A full native replay can check multiple overlays at once only if their
-    // complete context components are disjoint AND they share no direct SQL edge.
-    // Partition from unscored physical edges, before inspecting any decision.
+    // Separate all potentially affected birth strata, including dates of weak
+    // direct context neighbors whose degree changes. Direct cross-query edges
+    // are always disallowed. The full oracle reruns the native SQL join and
+    // grouping over every exogenous row with only the admitted overlays.
     internal int[][] IndependentBatches()
     {
-        var occupied = new Dictionary<int, HashSet<int>>();
+        var occupied = new Dictionary<RankScope, HashSet<int>>();
         var assigned = new Dictionary<int, int>();
         foreach (var unit in queries.Keys.Order())
         {
-            var touched = componentsByUnit[unit];
             var unavailable = otherQueries[unit].Where(assigned.ContainsKey).Select(u => assigned[u]).ToHashSet();
-            foreach (var c in touched)
-                if (occupied.TryGetValue(c, out var colors)) unavailable.UnionWith(colors);
+            foreach (var birth in affectedScopes[unit])
+                if (occupied.TryGetValue(birth, out var colors)) unavailable.UnionWith(colors);
             var chosen = 0;
             while (unavailable.Contains(chosen)) chosen++;
             assigned.Add(unit, chosen);
-            foreach (var c in touched)
+            foreach (var birth in affectedScopes[unit])
             {
-                if (!occupied.TryGetValue(c, out var colors)) occupied.Add(c, colors = []);
+                if (!occupied.TryGetValue(birth, out var colors)) occupied.Add(birth, colors = []);
                 colors.Add(chosen);
             }
         }
@@ -120,9 +111,9 @@ internal sealed class Lower38PanelSilver
     internal Graph FullBatch(IReadOnlyList<int> batch)
     {
         var included = batch.ToHashSet();
-        var touched = new HashSet<int>();
+        var touched = new HashSet<RankScope>();
         if (batch.Count == 0 || included.Count != batch.Count || included.Any(u => otherQueries[u].Overlaps(included)
-            || componentsByUnit[u].Any(c => !touched.Add(c))))
+            || affectedScopes[u].Any(birth => !touched.Add(birth))))
             throw new InvalidDataException("LOWER38_PANEL_BATCH_EDGE");
         var query = batch.SelectMany(u => queries[u]).Order().ToArray();
         return MakeGraph(Enumerable.Range(1, contextSize).ToArray(), query, batch.SelectMany(u => overlayEdges[u]));
@@ -138,7 +129,8 @@ internal sealed class Lower38PanelSilver
         {
             ObservationId = Position(id), BasePersonId = "UNLABELED"
         }).ToArray();
-        var edges = context.SelectMany(a => contextNeighbors[a].Where(b => a < b).Select(b => (a, b)))
+        var present = context.ToHashSet();
+        var edges = context.SelectMany(a => contextNeighbors[a].Where(b => a < b && present.Contains(b)).Select(b => (a, b)))
             .Concat(attached.Select(edge => (Position(edge.A), Position(edge.B)))).Order().ToArray();
         return new(selected, edges, query.Select(Position).ToArray(), originalPositions);
     }

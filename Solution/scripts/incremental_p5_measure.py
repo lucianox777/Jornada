@@ -149,10 +149,10 @@ def measure(local, private, sid, credential, database, attempt, sql_on_server, p
     mode, cuts, receipt, destination, deadline = pilot
     small = mode in ("local-diagnostic", "local-reference")
     contrast = mode in ("contrast-local", "contrast-hosted")
-    panel = mode == "lower38-small"
+    panel = mode in ("lower38-small", "lower38-train", "lower38-validation")
     if panel:
         require(os.getenv("GITHUB_ACTIONS") == "true" and len(cuts) == 10
-                and receipt["seed"] == 31709, "LOWER38_PANEL_SCOPE")
+                and receipt["seed"] == {"lower38-small":31709,"lower38-train":61709,"lower38-validation":71709}[mode], "LOWER38_PANEL_SCOPE")
     group_study = mode in ("groups-local", "groups-hosted", "groups-reference")
     if group_study:
         hosted = mode == "groups-hosted"
@@ -196,6 +196,8 @@ def measure(local, private, sid, credential, database, attempt, sql_on_server, p
                   Logging__Console__FormatterOptions__TimestampFormat="O", HOME="/tmp", DOTNET_ROOT="/dotnet",
                   PATH="/dotnet:/usr/local/bin:/usr/bin:/bin",
                   ConnectionStrings__Jornada=f"Server=127.0.0.1,1433;Database={database};User Id=sa;Password={credential};Encrypt=Mandatory;ServerCertificate=/private/round-2/sql-server.pem;Pooling=False")
+    if panel:
+        config["JORNADA_LOWER38_WORK_UNTIL"] = str(int(time.time() + remaining() - 30))
     if small:
         config["JORNADA_DIAGNOSTIC_BASES"] = str(cuts[-1]["completePeople"])
     def invoke(*argv, timeout=120):
@@ -253,7 +255,7 @@ def measure(local, private, sid, credential, database, attempt, sql_on_server, p
             if group_study and mode != "groups-reference":
                 from incremental_p5_group_diagnostic import read_before
                 group_before=read_before(sql)
-            if (panel and ordinal == 10) or mode == "local-diagnostic" or contrast or (group_study and mode != "groups-reference"):
+            if panel or mode == "local-diagnostic" or contrast or (group_study and mode != "groups-reference"):
                 from incremental_p5_diagnostic import predecision_links
                 prelinks = predecision_links(sql, cuts[:ordinal])
             _,drain=observed(lambda:invoke("dotnet",probe,"p5-b40",str(delivery),str(ordinal),
@@ -272,6 +274,12 @@ def measure(local, private, sid, credential, database, attempt, sql_on_server, p
                     if group_study and mode != "groups-reference":
                         private_cut["groupBefore"]=group_before
                     json.dump(private_cut, stream, allow_nan=False)
+            if panel:
+                from incremental_lower_fixed_panel import first_admission_profile
+                earlier = {(c["manager"], code) for c in cuts[:ordinal-1] for code in c["origins"]}
+                published = {base for members in prelinks.values() for base in members}
+                receipt.setdefault("firstAdmissions", []).append(first_admission_profile(
+                    private/"packages", package, earlier, published))
             if panel and ordinal == 10:
                 # Evaluator-only truth at the frozen, prepublication epoch.
                 (private/"panel-evaluator"/"prelinks.json").write_text(json.dumps(prelinks))
@@ -305,5 +313,5 @@ def measure(local, private, sid, credential, database, attempt, sql_on_server, p
                     require(key not in publications, "DUPLICATE_CONFIRMATION")
                     publications[key] = None if target == "-" else target
                 receipt["comparison"] = compare(folder, cuts, keys, publications)
-            receipt["stop"] = {"lower38-small":"LOWER38_PANEL", "groups-local":"GROUPS", "groups-reference":"GROUPS", "groups-hosted":"GROUPS", "contrast-hosted": "CONTRAST", "contrast-local": "CONTRAST", "rehearsal": "REHEARSAL", "local-diagnostic": "LOCAL_CAPTURE", "local-reference": "LOCAL_REFERENCE", "hosted": "COMPLETE"}[mode]
+            receipt["stop"] = {"lower38-small":"LOWER38_PANEL", "lower38-train":"LOWER38_PANEL", "lower38-validation":"LOWER38_PANEL", "groups-local":"GROUPS", "groups-reference":"GROUPS", "groups-hosted":"GROUPS", "contrast-hosted": "CONTRAST", "contrast-local": "CONTRAST", "rehearsal": "REHEARSAL", "local-diagnostic": "LOCAL_CAPTURE", "local-reference": "LOCAL_REFERENCE", "hosted": "COMPLETE"}[mode]
         save(receipt,destination)

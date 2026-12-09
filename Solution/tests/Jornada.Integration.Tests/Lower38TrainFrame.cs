@@ -60,6 +60,19 @@ internal static class Lower38TrainFrame
             new(Winner, row.FrameSha256, row.Count, true, true, row.PassAvailable));
     }
 
+    internal static bool HasTrainingSupport(byte[] evidence)
+    {
+        var frame = Read(evidence);
+        var supported = frame.Rows.Where(row => !AlwaysPending(row)).Select(row =>
+        {
+            _ = Inputs(row);
+            return row;
+        }).ToArray();
+        return frame.Admissions.Any(a => !a.RepresentedBefore)
+            && supported.Any(row => row.RepresentedBefore)
+            && supported.Select(row => row.Base).Distinct().Take(2).Count() == 2;
+    }
+
     internal static Lower38TrainSelection.Curve Evaluate(byte[] evidence, int cap, bool independent)
     {
         var frame = Read(evidence);

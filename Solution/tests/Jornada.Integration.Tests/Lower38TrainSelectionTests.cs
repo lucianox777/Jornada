@@ -52,6 +52,11 @@ public sealed class Lower38TrainSelectionTests
             [new(pin,pin,false),new(other,other,true),new(zero,zero,true)], [new(3,3,2)], [pin,other,zero]);
         static byte[] Encode(Lower38TrainFrame.Frame x) =>
             System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(x, System.Text.Json.JsonSerializerOptions.Web);
+        Assert.That(Lower38TrainFrame.HasTrainingSupport(Encode(frame)), Is.True);
+        var insufficient = frame with { Rows = [first, veto], Census = [new(3, 2, 2)] };
+        Assert.That(Lower38TrainFrame.HasTrainingSupport(Encode(insufficient)), Is.False);
+        Assert.Throws<InvalidDataException>((Action)(() => Lower38TrainFrame.HasTrainingSupport(
+            Encode(insufficient with { Rows = [first, veto with { Score = .01m }] }))));
         var points = Lower38TrainFrame.Evaluate(Encode(frame),4,false).Points;
         Assert.That(points[^1].RepresentedOrigins, Is.EqualTo(2));
         Assert.That(points[^1].Tn, Is.EqualTo(1));
