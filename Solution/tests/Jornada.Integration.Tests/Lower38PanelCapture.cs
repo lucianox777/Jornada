@@ -93,7 +93,9 @@ internal sealed class Lower38PanelCapture : IAsyncDisposable
         var file = new FileInfo(Path.Combine(root.FullName, "lower38-inputs.json"));
         if (!file.Exists || file.LinkTarget != null || file.Length is <= 0 or > 32 * 1024 * 1024)
             throw new InvalidDataException("LOWER38_PANEL_INPUT");
-        var queries = JsonSerializer.Deserialize<Query[]>(await File.ReadAllBytesAsync(file.FullName), Json)
+        var sealedBytes = await File.ReadAllBytesAsync(file.FullName);
+        var inputSha256 = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(sealedBytes));
+        var queries = JsonSerializer.Deserialize<Query[]>(sealedBytes, Json)
             ?? throw new InvalidDataException("LOWER38_PANEL_INPUT");
         if (queries.Length == 0 || queries.Select(q => q.Token).Distinct().Count() != queries.Length ||
             queries.Any(q => q.Token == Guid.Empty || q.Cut != 10 || q.Manager is not ("SMS" or "SMDET" or "SMADS" or "SEHAB")))
@@ -101,7 +103,20 @@ internal sealed class Lower38PanelCapture : IAsyncDisposable
         var eligible = queries.Where(q => !q.HasCpf).ToArray();
         var inputs = context.Concat(eligible.Select((q, i) => new Lower38FrozenPanelRead.Input(i + 1, q.Manager,
             new(null, "NAO_INFORMADO_ORIGEM", q.Name, q.Birth, q.Mother), null, false))).ToArray();
-        var outputs = await Lower38FrozenPanelRead.ReadAsync(db, tx, runtime, attempt, inputs, default);
+        if (!long.TryParse(Environment.GetEnvironmentVariable("JORNADA_LOWER38_WORK_UNTIL"), out var end))
+            throw new InvalidDataException("LOWER38_PANEL_COST_WINDOW");
+        var deadline = DateTimeOffset.FromUnixTimeSeconds(end);
+        var remaining = deadline - DateTimeOffset.UtcNow;
+        if (remaining <= TimeSpan.Zero || remaining > TimeSpan.FromMinutes(330))
+            throw new InvalidDataException("LOWER38_PANEL_COST_WINDOW");
+        using var cancel = new CancellationTokenSource(remaining);
+        var checkpoint = Path.Combine(root.FullName, "lower38-work.json");
+        void Report(Lower38FrozenPanelRead.WorkEstimate estimate)
+        {
+            File.WriteAllBytes(checkpoint + ".tmp", JsonSerializer.SerializeToUtf8Bytes(estimate, Json));
+            File.Move(checkpoint + ".tmp", checkpoint, overwrite: true);
+        }
+        var outputs = await Lower38FrozenPanelRead.ReadAsync(db, tx, runtime, attempt, inputs, deadline, Report, cancel.Token);
         if (outputs.Rows.Length != eligible.Length) throw new InvalidDataException("LOWER38_PANEL_INCOMPLETE");
         var records = outputs.Rows.Select(row => new { token = eligible[row.Position - context.Length - 1].Token,
             status = row.Decision.Status.ToString(), reason = row.Decision.Motivo,
@@ -111,7 +126,7 @@ internal sealed class Lower38PanelCapture : IAsyncDisposable
             frameSha256 = row.Candidates.CanonicalUuidsSha256, count = row.Candidates.CandidateCount,
             row.PassAvailable, row.EvidenceSha256 });
         await using var output = new FileStream(Path.Combine(root.FullName, "lower38-results.json"), FileMode.CreateNew);
-        await JsonSerializer.SerializeAsync(output, new { run, winner = runtime.WinnerSha256,
+        await JsonSerializer.SerializeAsync(output, new { run, inputSha256, winner = runtime.WinnerSha256,
             context = context.Length, outputs.Cost, decisions = records }, Json);
     }
 

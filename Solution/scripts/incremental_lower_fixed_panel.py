@@ -16,7 +16,7 @@ from v9_corpus_parity import require
 def prepare(fixture, private, *, seed, partition, small, probe):
     require(partition in {"TRAIN", "VALIDATION"} and private.stat().st_mode & 0o077 == 0,
             "LOWER38_PANEL_SCOPE")
-    population, stock_group, half = (160, 32, 8) if small else (40_000, 10_000, 3_000)
+    population, stock_group, half = (160, 32, 8) if small else (80_000, 10_000, 6_000)
     corpus = fixture / "corpus"
     with (corpus / "pessoas_verdade.csv").open() as stream:
         # The scorer has no mount of the roster or truth. TEST contributes no donors or stock.
@@ -33,13 +33,18 @@ def prepare(fixture, private, *, seed, partition, small, probe):
     first = set(background[:stock_group])
     resident_panel = set(focal[:half])
     second = resident_panel | set(background[stock_group:2 * stock_group - half])
+    # In the scientific panel the background receives the *complete* two
+    # natural second-group packages. The small engineering recipe remains
+    # comparable to its receipt. Exclude origins already in that fixed stock.
+    admitted_managers = {ORDER[0]} if small else set(ORDER[:2])
     draws = defaultdict(list)
+    prior_slots = Counter()
     cuts = []
     transport = private / "packages"
     transport.mkdir(mode=0o700)
     with TemporaryDirectory(dir=private) as tmp:
         verified = Path(tmp) / "verified"
-        plan = _packages(fixture, verified, seed, population, population // 4)
+        plan = _packages(fixture, verified, seed, population, 40 if small else stock_group)
         for ordinal in range(1, 11):
             manager = ORDER[(ordinal - 1) % 4]
             wave = 2 if 5 <= ordinal <= 8 else 1
@@ -55,9 +60,12 @@ def prepare(fixture, private, *, seed, partition, small, probe):
                             r = json.loads(line)
                             code = r["codigoPessoaOrigem"]
                             base = part["origins"][code]
-                            if ordinal <= 4 and base in focal_set and (base not in resident_panel or manager != ORDER[0]):
-                                draws[base].append(dict(token=str(uuid.uuid4()), manager=manager, cut=10))
-                            if base not in (first if ordinal <= 8 else second) or ordinal == 10 and base in resident_panel:
+                            if ordinal <= 4 and base in focal_set:
+                                if base in resident_panel and manager in admitted_managers:
+                                    prior_slots[manager] += 1
+                                else:
+                                    draws[base].append(dict(token=str(uuid.uuid4()), manager=manager, cut=10))
+                            if base not in (first if ordinal <= 8 else second) or small and ordinal == 10 and base in resident_panel:
                                 continue
                             require(code not in origins, "LOWER38_PANEL_DUPLICATE_ORIGIN")
                             origins[code] = base
@@ -98,7 +106,8 @@ def prepare(fixture, private, *, seed, partition, small, probe):
             "LOWER38_PANEL_QUERY_BINDING")
     profile = dict(bases=len(focal), origins=len(labels), anchoredInputs=sum(q["hasCpf"] for q in queries),
                    originsPerBase=dict(Counter(len(draws[b]) for b in focal)),
-                   originsPerManager=dict(Counter(q["manager"] for q in queries)))
+                   originsPerManager=dict(Counter(q["manager"] for q in queries)),
+                   alreadyAdmittedPerManager=dict(prior_slots), potentialOrigins=len(labels)+sum(prior_slots.values()))
     seal = aggregate_digest(dict(inputs=queries, bases=focal, labels=labels,
                                  stock=[c["sha"] for c in cuts], seeds=json.loads((evaluator/"streams.json").read_bytes())))
     return cuts, focal, labels, profile, seal
@@ -113,7 +122,10 @@ def reconcile(private, cuts, bases, labels, profile):
     from incremental_p5_corpus import WINNER
     require(result["winner"] == WINNER and result["run"] == run["run"] and run["cut"] == 10,
             "LOWER38_PANEL_RESULT_BINDING")
-    queries = json.loads((evaluator / "queries.json").read_bytes())
+    sealed = (evaluator / "queries.json").read_bytes()
+    require(result["inputSha256"] == hashlib.sha256(sealed).hexdigest()
+            and sealed == (folder / "lower38-inputs.json").read_bytes(), "LOWER38_PANEL_INPUT_DRIFT")
+    queries = json.loads(sealed)
     anchored = {q["token"] for q in queries if q["hasCpf"]}
     decisions = {r["token"]: r for r in result["decisions"]}
     require(len(decisions) == len(result["decisions"]) and decisions.keys() == labels.keys() - anchored,
@@ -145,4 +157,42 @@ def reconcile(private, cuts, bases, labels, profile):
     costs = {k: float(result["cost"][k]) for k in ("graphSeconds","goldSeconds","isolatedSeconds","fullSeconds")}
     costs.update({k: int(result["cost"][k]) for k in ("contextRows","queries","fullBatches","physicalEdges",
                                                       "isolatedRows","isolatedEdges")})
-    return dict(census=census, cost=costs, profile=profile)
+    by_manager = {}
+    for manager in sorted({q["manager"] for q in queries}):
+        members = [q for q in queries if q["manager"] == manager]
+        by_manager[manager] = dict(origins=len(members), anchoredInput=sum(q["hasCpf"] for q in members),
+            representedBefore=sum(labels[q["token"]] in represented for q in members),
+            representedWithoutCpf=sum(not q["hasCpf"] and labels[q["token"]] in represented for q in members),
+            withMother=sum(bool(q["mother"]) for q in members), withBirth=sum(bool(q["birth"]) for q in members))
+    require(sum(m["representedBefore"] for m in by_manager.values()) == census["representedBefore"],
+            "LOWER38_STRATUM_TOTAL")
+    return dict(census=census, cost=costs, profile=profile, byManager=by_manager)
+
+
+def first_admission_profile(directory, cut, prior_origins, published):
+    """Census at the native prepublication epoch, restricted to first admissions."""
+    from v9_corpus_parity import file_digest
+    package = directory / cut["file"]
+    require(package.parent == directory and file_digest(package) == cut["sha"], "LOWER38_CENSUS_PACKAGE")
+    manager = cut["manager"]
+    counts = Counter()
+    observed = set()
+    with zipfile.ZipFile(package) as archive, archive.open("pessoas.jsonl") as stream:
+        for line in stream:
+            row = json.loads(line)
+            origin = row["codigoPessoaOrigem"]
+            require(origin not in observed and origin in cut["origins"], "LOWER38_CENSUS_ORIGIN")
+            observed.add(origin)
+            if (manager, origin) in prior_origins:
+                continue
+            cpf = bool(row.get("cpf"))
+            represented = cut["origins"][origin] in published
+            counts["origins"] += 1
+            counts["anchoredInput"] += cpf
+            counts["representedBefore"] += represented
+            counts["representedWithoutCpf"] += represented and not cpf
+            counts["withMother"] += bool(row.get("nomeMae"))
+            counts["withBirth"] += bool(row.get("dataNascimento"))
+    require(observed == cut["origins"].keys(), "LOWER38_CENSUS_INCOMPLETE")
+    return dict(ordinal=cut["ordinal"], manager=manager, **{k: counts[k] for k in (
+        "origins","anchoredInput","representedBefore","representedWithoutCpf","withMother","withBirth")})

@@ -23,10 +23,15 @@ internal static class Lower38FrozenPanelRead
         long IsolatedRows, long IsolatedEdges, double GraphSeconds, double GoldSeconds, double IsolatedSeconds, double FullSeconds);
     internal sealed record Result(Output[] Rows, Cost Cost);
 
-    private sealed record Checked(Output Row, int[] Members, (int Peer, decimal? Odds, decimal? Posterior)[] Silver);
+    internal sealed record WorkEstimate(int Batches, int Finished, int Queries, double WorstSeconds,
+        double ProjectedRemainingSeconds, double AvailableSeconds);
+
+    private sealed record EdgeScore(int Peer, decimal? Odds, decimal? Posterior, decimal? ReverseOdds, decimal? ReversePosterior);
+    private sealed record Checked(Output Row, int[] Members, EdgeScore[] Silver);
 
     internal static async Task<Result> ReadAsync(SqlConnection db, SqlTransaction snapshot,
-        V9OperationalPinnedCohortRuntime runtime, Guid attempt, IReadOnlyList<Input> inputs, CancellationToken ct)
+        V9OperationalPinnedCohortRuntime runtime, Guid attempt, IReadOnlyList<Input> inputs, DateTimeOffset workUntil,
+        Action<WorkEstimate> reportWork, CancellationToken ct)
     {
         if (runtime.WinnerSha256 != V9DevRunnerSetup.Campaign38Winner
             || snapshot.Connection != db || snapshot.IsolationLevel != IsolationLevel.Snapshot
@@ -135,7 +140,8 @@ internal static class Lower38FrozenPanelRead
                 established, neighbors, noPass, reviewed);
             var membership = groups.GroupBy(kv => kv.Value).ToDictionary(g => g.Key,
                 g => g.Select(kv => original[kv.Key] + 1).Order().ToArray());
-            var outgoing = directions!.ToLookup(d => d.Source);
+            var directional = directions!.ToDictionary(d => (d.Source, d.Target));
+            var outgoing = directional.Values.ToLookup(d => d.Source);
             var results = new List<Checked>();
             foreach (var position in sub.QueryPositions)
             {
@@ -143,7 +149,10 @@ internal static class Lower38FrozenPanelRead
                 var row = new Output(i + 1, translated[position], frames[i],
                     raw[i].EvidenceReceipt.EvidenceMembershipSha256, pass[i]);
                 results.Add(new(row, membership[groups[position]], outgoing[position]
-                    .Select(d => (Peer: original[d.Target] + 1, d.LogOdds, d.Posterior)).OrderBy(d => d.Peer).ToArray()));
+                    .Select(d => {
+                        var reverse = directional[(d.Target, d.Source)];
+                        return new EdgeScore(original[d.Target] + 1, d.LogOdds, d.Posterior, reverse.LogOdds, reverse.Posterior);
+                    }).OrderBy(d => d.Peer).ToArray()));
             }
             return results.ToArray();
         }
@@ -161,8 +170,11 @@ internal static class Lower38FrozenPanelRead
         watch.Restart();
         var batches = panel.IndependentBatches();
         var output = new List<Output>(isolated.Count);
+        var finished = 0;
+        var worst = 0d;
         foreach (var batch in batches)
         {
+            var batchWatch = Stopwatch.StartNew();
             var sub = panel.FullBatch(batch);
             // Re-run the genuine physical blocking join on the full stock and only
             // these queries. The table is connection-local and contains no Gold state.
@@ -181,6 +193,13 @@ internal static class Lower38FrozenPanelRead
                     throw new InvalidDataException("LOWER38_PANEL_NATIVE_PARITY");
                 output.Add(native.Row);
             }
+            finished++;
+            worst = Math.Max(worst, batchWatch.Elapsed.TotalSeconds);
+            var estimate = new WorkEstimate(batches.Length, finished, queryUnits.Length, worst,
+                (batches.Length - finished) * worst * 1.25, (workUntil - DateTimeOffset.UtcNow).TotalSeconds);
+            reportWork(estimate);
+            if (estimate.AvailableSeconds <= estimate.ProjectedRemainingSeconds)
+                throw new InvalidDataException("LOWER38_PANEL_COST_WINDOW");
         }
         if (isolated.Count != 0 || output.Count != queryUnits.Length)
             throw new InvalidDataException("LOWER38_PANEL_INCOMPLETE");

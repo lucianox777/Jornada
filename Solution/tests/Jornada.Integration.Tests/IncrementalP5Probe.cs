@@ -23,12 +23,16 @@ internal static class IncrementalP5Probe
             && (Environment.GetEnvironmentVariable("JORNADA_DIAGNOSTIC_BASES") is "160" or "1000");
         var contrast = mode is "contrast-local" or "contrast-hosted";
         var groupStudy = mode is "groups-hosted" or "groups-local" or "groups-reference";
-        var panel = mode == "lower38-small";
+        var panel = mode is "lower38-small" or "lower38-train" or "lower38-validation";
         var hosted = mode is "hosted" or "contrast-hosted" or "groups-hosted";
+        var seed = mode switch {
+            "lower38-train" => "61709", "lower38-validation" => "71709",
+            _ => hosted ? "41709" : "31709"
+        };
         if (args.Length != 3 || !Guid.TryParseExact(args[1], "D", out var delivery)
             || !int.TryParse(args[2], out var cut) || cut is < 1 or > 32
             || (!small && !contrast && !groupStudy && !panel && mode is not ("hosted" or "rehearsal")) || panel && cut > 10 || groupStudy && cut > 16 || (small || contrast) && cut > 8 || mode == "rehearsal" && cut != 1
-            || Environment.GetEnvironmentVariable("JORNADA_P5_SEED") != (hosted ? "41709" : "31709")
+            || Environment.GetEnvironmentVariable("JORNADA_P5_SEED") != seed
             || Environment.GetEnvironmentVariable("JORNADA_P5_ORDER") != "B"
             || Directory.GetDirectories("/sys/class/net").Length != 1 || !Directory.Exists("/sys/class/net/lo")
             || !V9DevQueueCommand.QueueEnabled(config, attempt, V9DevRunnerSetup.Campaign38Winner))

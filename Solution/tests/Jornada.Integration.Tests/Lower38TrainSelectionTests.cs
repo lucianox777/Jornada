@@ -24,6 +24,9 @@ public sealed class Lower38TrainSelectionTests
             System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(value, System.Text.Json.JsonSerializerOptions.Web);
         var curve = Lower38TrainFrame.Evaluate(Encode(frame), 1, false);
         Assert.That(curve.Points, Has.Length.EqualTo(94));
+        var fixedFloor = Lower38TrainFrame.ValidateFrozen(Encode(frame), .8m, 1);
+        Assert.That(fixedFloor, Is.EqualTo(Lower38TrainFrame.Evaluate(Encode(frame), 1, true).Points[79]));
+        Assert.Throws<InvalidDataException>((Action)(() => Lower38TrainFrame.ValidateFrozen(Encode(frame), .801m, 1)));
         Assert.That(curve.Points[1].Tn, Is.Zero);
         Assert.That(curve.Points[2].Tn, Is.EqualTo(1));
         Assert.That(curve.Points[79].Fn, Is.Zero);
@@ -49,6 +52,11 @@ public sealed class Lower38TrainSelectionTests
             [new(pin,pin,false),new(other,other,true),new(zero,zero,true)], [new(3,3,2)], [pin,other,zero]);
         static byte[] Encode(Lower38TrainFrame.Frame x) =>
             System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(x, System.Text.Json.JsonSerializerOptions.Web);
+        Assert.That(Lower38TrainFrame.HasTrainingSupport(Encode(frame)), Is.True);
+        var insufficient = frame with { Rows = [first, veto], Census = [new(3, 2, 2)] };
+        Assert.That(Lower38TrainFrame.HasTrainingSupport(Encode(insufficient)), Is.False);
+        Assert.Throws<InvalidDataException>((Action)(() => Lower38TrainFrame.HasTrainingSupport(
+            Encode(insufficient with { Rows = [first, veto with { Score = .01m }] }))));
         var points = Lower38TrainFrame.Evaluate(Encode(frame),4,false).Points;
         Assert.That(points[^1].RepresentedOrigins, Is.EqualTo(2));
         Assert.That(points[^1].Tn, Is.EqualTo(1));
