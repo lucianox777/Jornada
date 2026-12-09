@@ -149,6 +149,10 @@ def measure(local, private, sid, credential, database, attempt, sql_on_server, p
     mode, cuts, receipt, destination, deadline = pilot
     small = mode in ("local-diagnostic", "local-reference")
     contrast = mode in ("contrast-local", "contrast-hosted")
+    panel = mode == "lower38-small"
+    if panel:
+        require(os.getenv("GITHUB_ACTIONS") == "true" and len(cuts) == 10
+                and receipt["seed"] == 31709, "LOWER38_PANEL_SCOPE")
     group_study = mode in ("groups-local", "groups-hosted", "groups-reference")
     if group_study:
         hosted = mode == "groups-hosted"
@@ -162,6 +166,8 @@ def measure(local, private, sid, credential, database, attempt, sql_on_server, p
         require(not os.getenv("GITHUB_ACTIONS") and receipt["seed"] == 31709
                 and len(cuts) == 8 and cuts[-1]["completePeople"] in (160, 1000), "LOCAL_DIAGNOSTIC")
     folder = private / "round-2"
+    if panel:
+        shutil.copyfile(private/"panel-evaluator"/"queries.json", folder/"lower38-inputs.json")
     if contrast:
         from incremental_p5_contrast import sealed_projection
         projection, keys = sealed_projection(private / "packages", cuts)
@@ -247,7 +253,7 @@ def measure(local, private, sid, credential, database, attempt, sql_on_server, p
             if group_study and mode != "groups-reference":
                 from incremental_p5_group_diagnostic import read_before
                 group_before=read_before(sql)
-            if mode == "local-diagnostic" or contrast or (group_study and mode != "groups-reference"):
+            if (panel and ordinal == 10) or mode == "local-diagnostic" or contrast or (group_study and mode != "groups-reference"):
                 from incremental_p5_diagnostic import predecision_links
                 prelinks = predecision_links(sql, cuts[:ordinal])
             _,drain=observed(lambda:invoke("dotnet",probe,"p5-b40",str(delivery),str(ordinal),
@@ -266,6 +272,9 @@ def measure(local, private, sid, credential, database, attempt, sql_on_server, p
                     if group_study and mode != "groups-reference":
                         private_cut["groupBefore"]=group_before
                     json.dump(private_cut, stream, allow_nan=False)
+            if panel and ordinal == 10:
+                # Evaluator-only truth at the frozen, prepublication epoch.
+                (private/"panel-evaluator"/"prelinks.json").write_text(json.dumps(prelinks))
             elapsed=time.monotonic()-began
             history.append(elapsed)
             result={k:package[k] for k in ("ordinal","block","wave","manager","role","versions","bytes","sha","profile")}
@@ -275,7 +284,7 @@ def measure(local, private, sid, credential, database, attempt, sql_on_server, p
             receipt.pop("inFlightOrdinal")
             receipt["observedPeople"]=census["people"]
             receipt["verifiedPeople"]=census["completePeople"]
-            if not (small or contrast or group_study):
+            if not (small or contrast or group_study or panel):
                 verify_progress(receipt)
             save(receipt,destination)
             print("P5_VERIFIED_CUT "+json.dumps(result,separators=(",",":")),flush=True)
@@ -296,5 +305,5 @@ def measure(local, private, sid, credential, database, attempt, sql_on_server, p
                     require(key not in publications, "DUPLICATE_CONFIRMATION")
                     publications[key] = None if target == "-" else target
                 receipt["comparison"] = compare(folder, cuts, keys, publications)
-            receipt["stop"] = {"groups-local":"GROUPS", "groups-reference":"GROUPS", "groups-hosted":"GROUPS", "contrast-hosted": "CONTRAST", "contrast-local": "CONTRAST", "rehearsal": "REHEARSAL", "local-diagnostic": "LOCAL_CAPTURE", "local-reference": "LOCAL_REFERENCE", "hosted": "COMPLETE"}[mode]
+            receipt["stop"] = {"lower38-small":"LOWER38_PANEL", "groups-local":"GROUPS", "groups-reference":"GROUPS", "groups-hosted":"GROUPS", "contrast-hosted": "CONTRAST", "contrast-local": "CONTRAST", "rehearsal": "REHEARSAL", "local-diagnostic": "LOCAL_CAPTURE", "local-reference": "LOCAL_REFERENCE", "hosted": "COMPLETE"}[mode]
         save(receipt,destination)

@@ -3,6 +3,10 @@
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Lower38DrawProbe)' == 'true'">
+    <DefineConstants>$(DefineConstants);LOWER38_DRAW_PROBE</DefineConstants>
+    <StartupObject>Jornada.Tests.Unit.Lower38PanelDraw</StartupObject>
+  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Jornada.Operational.Sql\Jornada.Operational.Sql.csproj" />
     <ProjectReference Include="..\..\src\Jornada.Bronze.Storage\Jornada.Bronze.Storage.csproj" />
