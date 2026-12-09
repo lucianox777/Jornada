@@ -21,6 +21,7 @@ HERE = Path(__file__).resolve().parent
 def main():
     import argparse
     parser = argparse.ArgumentParser()
+    parser.add_argument("--receipt-reader", action="store_true")
     parser.add_argument("--reject-fixture-native", action="store_true")
     parser.add_argument("--floor", choices=("0.10", "0.01"), default="0.10")
     args = parser.parse_args()
@@ -86,6 +87,15 @@ def main():
         sql(db, ":r database/Jornada_Fase1_v3.70.sql")
         sql(db, f"EXEC sys.sp_addextendedproperty N'Jornada.EnvironmentProfile',N'Development';\n"
                 f"EXEC sys.sp_addextendedproperty N'Jornada.V9.DevAttempt',N'{attempt}';")
+        if args.receipt_reader:
+            result = subprocess.run(["docker", "exec", "-e", f"LOWER38_FIXTURE={attempt}", container,
+                "/dotnet/dotnet", "/probe/Jornada.Integration.Tests.dll", str(attempt), "receipt-reader"],
+                text=True, capture_output=True)
+            if result.returncode or result.stdout.strip() != "LOWER38_RECEIPT_READER_VERIFIED":
+                raise ValueError("LOWER38_READER_SQL_NULL" if "SqlNullValueException" in result.stderr
+                                 else "LOWER38_READER_FAILED")
+            print(result.stdout.strip())
+            return
         sql(db, ":r database/migrations/20261124_V9_Blocking_Chave_Isolada.sql")
         sql(db, ":r database/Jornada_Seed_Dev.sql")
         if native_control:

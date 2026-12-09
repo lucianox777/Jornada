@@ -1,4 +1,4 @@
-#if INCREMENTAL_RANK_PROBE
+#if INCREMENTAL_RANK_PROBE || LOWER38_PHYSICAL_FIXTURE
 using System.Data;
 using System.Diagnostics;
 using System.Globalization;
@@ -15,8 +15,25 @@ internal static class Lower38NativeProof
 {
     internal sealed record Counts(int Cut, int Compared, int Creations, int Propagated, int Preserved,
         int Intermediate, int Above, int Conflicts, int Protected, long ProtectedLinks, long Anchors);
-    private sealed record Outcome(long Origin, Guid Initial, string State, Guid? Target, string Reason,
+    internal sealed record Outcome(long Origin, Guid Initial, string State, Guid? Target, string? Reason,
         string Status, Guid? Best, decimal? Score, Guid? Second, decimal? SecondScore, decimal? Margin, bool Protected);
+
+    internal static Outcome ReadOutcome(SqlDataReader row)
+    {
+        if (row.IsDBNull(3)) throw new InvalidDataException("LOWER38_PUBLICATION_STATE_MISSING");
+        if (row.IsDBNull(6)) throw new InvalidDataException("LOWER38_RAW_STATUS_MISSING");
+        return new(
+            row.GetInt64(1), row.GetGuid(2), row.GetString(3),
+            row.IsDBNull(4) ? null : row.GetGuid(4),
+            row.IsDBNull(5) ? null : row.GetString(5),
+            row.GetString(6),
+            row.IsDBNull(7) ? null : row.GetGuid(7),
+            row.IsDBNull(8) ? null : row.GetDecimal(8),
+            row.IsDBNull(9) ? null : row.GetGuid(9),
+            row.IsDBNull(10) ? null : row.GetDecimal(10),
+            row.IsDBNull(11) ? null : row.GetDecimal(11),
+            row.GetInt32(12) == 1);
+    }
 
     internal static Counts Compare(SqlConnection db, V9ControlledDevBlockingMaintenance index, Guid attempt,
         Guid delivery, Guid run, int cut, DirectoryInfo root)
@@ -185,10 +202,7 @@ internal static class Lower38NativeProof
                 var rows = new Dictionary<long, Outcome>();
                 using (var r = cmd.ExecuteReader())
                     while (r.Read())
-                        rows.Add(r.GetInt64(0), new(r.GetInt64(1),r.GetGuid(2),r.GetString(3),r.IsDBNull(4)?null:r.GetGuid(4),
-                            r.GetString(5),r.GetString(6),r.IsDBNull(7)?null:r.GetGuid(7),r.IsDBNull(8)?null:r.GetDecimal(8),
-                            r.IsDBNull(9)?null:r.GetGuid(9),r.IsDBNull(10)?null:r.GetDecimal(10),r.IsDBNull(11)?null:r.GetDecimal(11),
-                            r.GetInt32(12)==1));
+                        rows.Add(r.GetInt64(0), ReadOutcome(r));
                 tx.Rollback();
                 using var verify = new SqlCommand("""
                     SELECT COUNT_BIG(*) FROM identidade.linkage_run WHERE linkage_run_id=@id AND status='EXECUTANDO'

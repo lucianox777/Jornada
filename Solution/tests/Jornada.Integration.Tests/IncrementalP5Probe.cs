@@ -116,6 +116,7 @@ internal static class IncrementalP5Probe
                     or "LOWER38_WITNESS_FAILED" or "LOWER38_EPOCH" or "LOWER38_PROTECTION_INVENTORY"
                     or "LOWER38_RAW_OR_REFERENCE_CHANGED" or "LOWER38_PROTECTED_OR_UNEXPLAINED"
                     or "LOWER38_UNEXPLAINED_CREATION" or "LOWER38_PROPAGATION" or "LOWER38_PUBLICATION_CONTRACT"
+                    or "LOWER38_PUBLICATION_STATE_MISSING" or "LOWER38_RAW_STATUS_MISSING"
                     or "LOWER38_PUBLICATION_DIGEST" or "LOWER38_ROLLBACK_OR_CENSUS" => e.Message,
                 SqlException => "SQL",
                 InvalidCastException => "RESULT_TYPE",

@@ -1,3 +1,5 @@
+> **PO, 09/12/2026 · prova corretiva #2062.** Uma materialização prospectiva após os gates e a regressão de nulabilidade. Novo defeito instrumental volta ao PO antes de outra tentativa. [Autorização e contrato das colunas](Estudo_Limiar_Inferior_38_20261208.md#repetição-prospectiva-483733277671-e-diagnóstico-do-leitor).
+
 > **PO, 09/12/2026 · custódia da prova prospectiva #38.** Reter apenas a massa de engenharia e sua chave na área privada temporária do mesmo job, até validação e descarte comprovado. A ordem selada é comum aos três caminhos. Aplica-se o limite de avanço da #2060. [Escopo e limitações](Estudo_Limiar_Inferior_38_20261208.md#custódia-da-repetição-prospectiva-de-engenharia).
 
 > **PO, 09/12/2026 · repetição exclusiva da prova #38.** Materialização prospectiva com verificação de conteúdo lógico e ordem selada comum aos braços. O 20k continua reservado ao PO. [Decisão e alcance da reprodução](Estudo_Limiar_Inferior_38_20261208.md#prova-física-e-autorização-de-avanço).
