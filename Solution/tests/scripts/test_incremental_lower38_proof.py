@@ -48,6 +48,32 @@ class LowerProof(unittest.TestCase):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 witness(self.snapshot, {**self.ranking,key:value})
 
+    def test_private_stack_emits_only_registered_file_and_possible_line(self):
+        from incremental_lower38_failure import diagnostic_site
+        self.assertIsNone(diagnostic_site(b'File "/private/unknown.py", line 33, in fail'))
+        self.assertIsNone(diagnostic_site(b'File "/private/native_evidence.py", line 99999, in fail'))
+        self.assertEqual(diagnostic_site(b'sensitive text\nFile "/private/native_evidence.py", line 22, in fail'),
+                         {"file": "native_evidence.py", "line": 22})
+
+    def test_interruption_reports_only_bound_phase_cut_and_known_guard(self):
+        locate = runpy.run_path(str(SOLUTION / "scripts/incremental-lower38-proof.py"))["failure_location"]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "round-2").mkdir()
+            marker = root / "round-2/lower38-guard-2.txt"
+            state = dict(inFlightOrdinal=2, proofPhase="DRAIN")
+            for message, code in (("LOWER38_RAW_OR_REFERENCE_CHANGED", "LOWER38_RAW_OR_REFERENCE_CHANGED"),
+                                  ("private fixture text", "UNCLASSIFIED")):
+                marker.write_text(message)
+                self.assertEqual(locate(state, root), dict(cut=2, phase="DRAIN", guard=code))
+            stage = root / "round-2/lower38-stage-2.txt"
+            stage.write_text("EXPERIMENTAL")
+            self.assertEqual(locate(state, root)["phase"], "EXPERIMENTAL")
+            stage.write_text("private fixture")
+            self.assertEqual(locate(state, root)["phase"], "DRAIN")
+            self.assertEqual(locate(dict(state, inFlightOrdinal=True), root), {})
+            self.assertEqual(locate(dict(state, proofPhase="private fixture text"), root), {})
+
     def test_public_counts_reject_private_fields_and_false_balance(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

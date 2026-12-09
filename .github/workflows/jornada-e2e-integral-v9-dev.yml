@@ -586,6 +586,7 @@ jobs:
           if [[ -n "${JORNADA_V9_E2E_PRIVATE_ROOT:-}" ]]; then
             [[ "$JORNADA_V9_E2E_PRIVATE_ROOT" == "$RUNNER_TEMP"/winner38.???????? ]]
             rm -rf -- "$JORNADA_V9_E2E_PRIVATE_ROOT"
+            test ! -e "$JORNADA_V9_E2E_PRIVATE_ROOT" && test ! -L "$JORNADA_V9_E2E_PRIVATE_ROOT" || exit 1
           fi
           # The sanitized aggregate has already been uploaded and the private directory removed.
           if [[ "${{ inputs.incremental_10k_orders && !inputs.incremental_order_a_diagnostic && steps.order_summary.outcome == 'success' }}" == "true" ]]; then

@@ -58,9 +58,14 @@ internal static class Lower38NativeProof
             protectedCount = r.GetInt64(0);
             anchorCount = r.GetInt64(1);
         }
+        void Mark(string step) => File.WriteAllText(Path.Combine(root.FullName, $"lower38-stage-{cut}.txt"), step);
+        Mark("OPERATIONAL");
         var operational = Replay("operational");
+        Mark("REFERENCE");
         var reference = Replay("reference");
+        Mark("EXPERIMENTAL");
         var experimental = Replay("experimental");
+        Mark("COMPARE");
         var origins = new HashSet<long>();
         var propagated = new List<long>();
         foreach (var (id, baseline) in operational)

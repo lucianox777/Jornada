@@ -108,6 +108,23 @@ internal static class IncrementalP5Probe
             if (panel && cut == 10)
                 await (frozenPanel ?? throw new InvalidDataException("LOWER38_MISSING_FREEZE")).FinishAsync(root, result.RunId);
         }
+        catch (Exception error) when (mode == "lower38-proof")
+        {
+            var code = error switch
+            {
+                InvalidDataException e when e.Message is "LOWER38_CUSTODY" or "LOWER38_WITNESS_PROCESS"
+                    or "LOWER38_WITNESS_FAILED" or "LOWER38_EPOCH" or "LOWER38_PROTECTION_INVENTORY"
+                    or "LOWER38_RAW_OR_REFERENCE_CHANGED" or "LOWER38_PROTECTED_OR_UNEXPLAINED"
+                    or "LOWER38_UNEXPLAINED_CREATION" or "LOWER38_PROPAGATION" or "LOWER38_PUBLICATION_CONTRACT"
+                    or "LOWER38_PUBLICATION_DIGEST" or "LOWER38_ROLLBACK_OR_CENSUS" => e.Message,
+                SqlException => "SQL",
+                InvalidCastException => "RESULT_TYPE",
+                KeyNotFoundException => "MISSING_MEMBER",
+                _ => "UNCLASSIFIED"
+            };
+            File.WriteAllText(Path.Combine(root.FullName, $"lower38-guard-{cut}.txt"), code);
+            throw;
+        }
         finally
         {
             if (frozenPanel != null) await frozenPanel.DisposeAsync();

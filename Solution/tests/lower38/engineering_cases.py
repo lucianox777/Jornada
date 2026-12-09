@@ -83,3 +83,32 @@ def engineering_plan(root, cuts, source_seal):
     return plan, dict(schema="LOWER38_ENGINEERING_INPUT_V1", seed=31709, source=aggregate_digest(source_seal),
                       layout=aggregate_digest([TWIN,SINGLE,QUERIES]), changedBases=len(assignments),
                       orderedPackages=[c["sha"] for c in plan])
+
+
+def logical_digest(root, cuts):
+    """Bind all functional package fields before scoring, independently of the transport HMAC."""
+    logical = []
+    for cut in cuts:
+        package = root / "packages" / cut["file"]
+        if hashlib.sha256(package.read_bytes()).hexdigest() != cut["sha"]:
+            raise ValueError("LOWER38_TRANSPORT_DIGEST")
+        with ZipFile(package) as archive:
+            if archive.read("registros.jsonl"):
+                raise ValueError("LOWER38_ENGINEERING_CONTRACT")
+            rows = []
+            sources = set()
+            deliveries = set()
+            for raw in archive.open("pessoas.jsonl"):
+                row = json.loads(raw)
+                source = row.pop("codigoPessoaOrigem")
+                delivery = row.pop("idPessoaEntrega")
+                if source in sources or delivery in deliveries or not delivery:
+                    raise ValueError("LOWER38_ENGINEERING_IDENTIFIERS")
+                sources.add(source)
+                deliveries.add(delivery)
+                rows.append([cut["origins"][source], row])
+            if sources != set(cut["origins"]):
+                raise ValueError("LOWER38_ENGINEERING_IDENTIFIERS")
+            logical.append([cut["ordinal"], cut["manager"], cut["wave"], json.loads(archive.read("manifest.json")),
+                            sorted(rows, key=lambda item: json.dumps(item, sort_keys=True))])
+    return aggregate_digest(logical)
