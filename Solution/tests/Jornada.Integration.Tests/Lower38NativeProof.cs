@@ -89,15 +89,14 @@ internal static class Lower38NativeProof
         {
             var r = reference[id];
             var e = experimental[id];
-            if ((baseline with { Reason = r.Reason }) != r ||
-                (baseline.Reason != r.Reason && (baseline.Reason != "ABAIXO_T_LINKAGE" || r.Reason != "LIMIAR_INFERIOR_V9_GOVERNADO")) ||
+            if (baseline != r ||
                 (e with { State = r.State, Target = r.Target }) != r)
                 throw new InvalidDataException("LOWER38_RAW_OR_REFERENCE_CHANGED");
             if (r.State == e.State && r.Target == e.Target) continue;
             if (r.Protected || r.State != "INDEFINIDA" || r.Target != null || e.Target != r.Initial)
                 throw new InvalidDataException("LOWER38_PROTECTED_OR_UNEXPLAINED");
             if (e.State == "ASSOCIACAO_EXISTENTE") propagated.Add(e.Origin);
-            else if (e.Reason != "LIMIAR_INFERIOR_V9_GOVERNADO" || e.State != "NOVA_IDENTIDADE"
+            else if (e.Reason != "ABAIXO_T_LINKAGE" || e.State != "NOVA_IDENTIDADE"
                 || e.Best == null || e.Score is not (>= 0 and < 0.01m) || !origins.Add(e.Origin))
                 throw new InvalidDataException("LOWER38_UNEXPLAINED_CREATION");
         }
@@ -133,13 +132,14 @@ internal static class Lower38NativeProof
                         throw new InvalidDataException("LOWER38_PUBLICATION_CONTRACT");
                     var batch = File.ReadAllText(Path.Combine(root.FullName, $"lower38-{arm}.sql"));
                     var expected = arm == "reference"
-                        ? "b852005195090a0292577ac00e4245b4ff1c68a760bf1aa08e166b46e4e034dd"
-                        : "e4b5b97a21bb825fea18589865b905c95b73ba3bce76139dfbd74540020c62c8";
+                        ? "b3a9088285d1018888edcb142a75dc8ce4b5938481c135c1510a62db185c0a68"
+                        : "801189919ccb9e9a244760459bf13fe7c1b847e86aaa89941b21adcfc920976a";
                     if (Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(batch))) != expected)
                         throw new InvalidDataException("LOWER38_PUBLICATION_DIGEST");
                     var invoke = "EXEC sys.sp_executesql N'" + batch.Replace("'", "''", StringComparison.Ordinal)
                         + "',N'@linkage_run_id uniqueidentifier,@observacao_escalar bigint',@run_id,NULL;";
-                    sql = sql[..pos] + File.ReadAllText("tests/lower38/prepare_native.sql") + "\n" + invoke
+                    sql = sql[..pos] + File.ReadAllText("tests/lower38/prepare_native.sql")
+                        + File.ReadAllText("tests/lower38/derive_proposal.sql") + "\n" + invoke
                         + "\n" + invoke + sql[(sql.IndexOf(';', pos) + 1)..];
                 }
                 cmd.CommandText = ProbabilisticLinkageBatchRunner.PublicationIntegrityGuardSql()
@@ -184,8 +184,9 @@ internal static class Lower38NativeProof
                 cmd.CommandText = """
                     EXEC identidade.sp_conferir_vinculo_vigente;
                     IF EXISTS(SELECT 1 FROM identidade.linkage_resultado r WHERE r.linkage_run_id=@run_id
-                      AND r.motivo='LIMIAR_INFERIOR_V9_GOVERNADO' AND r.resultado_publicacao='NOVA_IDENTIDADE'
-                      AND ((SELECT COUNT_BIG(*) FROM identidade.pessoa_origem_progressiva_evento e
+                      AND r.motivo='ABAIXO_T_LINKAGE' AND r.resultado_publicacao='NOVA_IDENTIDADE'
+                      AND (COALESCE(r.motivo_publicacao,N'')<>N'NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO'
+                      OR (SELECT COUNT_BIG(*) FROM identidade.pessoa_origem_progressiva_evento e
                         WHERE e.linkage_run_id=@run_id AND e.pessoa_origem_id=r.pessoa_origem_id_publicado
                         AND e.resultado='NOVA_IDENTIDADE' AND e.canonical_uuid=r.pessoa_uuid_publicado AND e.completo=1)<>1
                       OR NOT EXISTS(SELECT 1 FROM serving.v_pessoa s JOIN gold.pessoa g ON g.pessoa_uuid=s.pessoa_uuid

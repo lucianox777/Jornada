@@ -55,7 +55,7 @@ AUTHORIZE = """
               AND w.original_reason='ABAIXO_T_LINKAGE' AND w.original_status='NAO_RESOLVIDO'
               AND w.frame_hash IS NOT NULL AND w.snapshot_hash=s.snapshot_hash
               AND w.complete_frame=1 AND w.eligible_pass=1 AND w.candidates>0
-              AND w.candidate=r.melhor_candidato_uuid AND w.score=r.score_melhor
+              AND r.motivo=w.original_reason AND w.candidate=r.melhor_candidato_uuid AND w.score=r.score_melhor
               AND w.score>=0 AND w.score<s.lower_threshold
               AND r.status='NAO_RESOLVIDO' AND r.pessoa_uuid_resolvido IS NULL
               AND r.modelo_id=s.model_id AND m.status='ATIVO'
@@ -95,7 +95,7 @@ EXCEPTION = """
                           AND w.score>=0 AND w.score<s.lower_threshold
                           AND b.modelo_id=l.modelo_id AND b.modelo_versao=l.modelo_versao
                           AND b.status='NAO_RESOLVIDO' AND b.pessoa_uuid_resolvido IS NULL
-                          AND b.motivo='LIMIAR_INFERIOR_V9_GOVERNADO'
+                          AND b.motivo=w.original_reason AND x.proposal_reason='LIMIAR_INFERIOR_V9_GOVERNADO'
                           AND b.resultado_publicacao='NOVA_IDENTIDADE' AND b.status_publicacao='RESOLVIDO'
                           AND b.pessoa_uuid_publicado=l.initial_uuid AND b.motivo_publicacao=l.motivo_publicacao
                           AND b.politica_publicacao_versao=l.politica_publicacao_versao
@@ -139,6 +139,26 @@ def publication_batch(arm):
     body = body.replace("FROM identidade.linkage_run_vigencia_versao m", "FROM #lower38_members m")
     if arm == "experimental":
         body = body.replace(veto, veto[:-2] + EXCEPTION + ");")
+    body = body.replace("r.motivo AS raw_motivo,", "r.motivo AS raw_motivo, proposal.motivo AS proposal_reason,")
+    body = body.replace("INTO #dt10_rows\n    FROM identidade.linkage_resultado r WITH(UPDLOCK,HOLDLOCK)",
+                        "INTO #dt10_rows\n    FROM identidade.linkage_resultado r WITH(UPDLOCK,HOLDLOCK)"
+                        "\n    LEFT JOIN #lower38_proposal proposal ON proposal.linkage_resultado_id=r.linkage_resultado_id")
+    body = body.replace("x.raw_status, x.raw_motivo, x.modelo_id", "x.raw_status, x.raw_motivo, x.proposal_reason, x.modelo_id")
+    body = body.replace("l.raw_motivo=N'LIMIAR_INFERIOR_V9_GOVERNADO'", "l.proposal_reason=N'LIMIAR_INFERIOR_V9_GOVERNADO'")
+    body = body.replace("l.raw_motivo='LIMIAR_INFERIOR_V9_GOVERNADO'", "l.proposal_reason='LIMIAR_INFERIOR_V9_GOVERNADO'")
+    body = body.replace("l.raw_motivo<>N'LIMIAR_INFERIOR_V9_GOVERNADO'", "COALESCE(l.proposal_reason,N'')<>N'LIMIAR_INFERIOR_V9_GOVERNADO'")
+    # Validate the proposed envelope only for fresh rows. DT-10 already removed
+    # ledger-backed replay rows; their final published envelope can differ.
+    start = body.index("    -- A7 já fixou")
+    body = body[:start] + """
+    IF EXISTS (SELECT 1 FROM #dt10_rows x WHERE
+        (x.proposal_reason IS NOT NULL AND
+         (COALESCE(x.raw_motivo,N'')<>N'ABAIXO_T_LINKAGE'
+          OR x.proposal_reason<>N'LIMIAR_INFERIOR_V9_GOVERNADO'
+          OR COALESCE(x.motivo_publicacao,N'')<>N'NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO'))
+        OR (x.motivo_publicacao=N'NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO' AND x.proposal_reason IS NULL))
+        THROW 51965,'Disposable proposal or raw reason mismatch.',1;
+""" + body[start:]
     return SCOPE + body
 
 

@@ -1,3 +1,5 @@
+> **PO, 09/12/2026 · correção instrumental da #2063.** Autorizadas implementação e regressão em engenharia B da proposta derivada em sessão descartável. A quarta prova e o 20k dependem de nova decisão. [Escopo e limites da evidência](Estudo_Limiar_Inferior_38_20261208.md#correção-instrumental-da-proposta-derivada-em-engenharia-b).
+
 > **PO, 09/12/2026 · terceira prova do #38.** Etapa restrita a diagnóstico e registro. B2 interrompido na referência, SQL 51822; proposta corretiva apresentada para decisão. [Recibo, diagnóstico e saldo P5](Estudo_Limiar_Inferior_38_20261208.md#terceira-prova-física--interrupção-sql-51822-na-referência).
 
 > **PO, 09/12/2026 · prova corretiva #2062.** Uma materialização prospectiva após os gates e a regressão de nulabilidade. Novo defeito instrumental volta ao PO antes de outra tentativa. [Autorização e contrato das colunas](Estudo_Limiar_Inferior_38_20261208.md#repetição-prospectiva-483733277671-e-diagnóstico-do-leitor).

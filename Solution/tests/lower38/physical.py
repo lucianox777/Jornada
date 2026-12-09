@@ -126,6 +126,16 @@ def main():
                 batch = probe.replace("/*PUBLICATION*/", command).replace("$(Attempt)", str(attempt))
                 batch = batch.replace("$(Lower)", str(floor)).replace("$(Case)", case).replace("$(Arm)", arm).replace("$(Score)", score)
                 batch = batch.replace("$(Status)", status).replace("$(Reason)", reason)
+                if case == "below":
+                    proposals = """DECLARE @run_id uniqueidentifier=@run, @pin binary(32)=@snapshot;
+                        UPDATE identidade.linkage_resultado SET resultado_publicacao='INDEFINIDA',
+                          pessoa_uuid_publicado=NULL,status_publicacao='NAO_RESOLVIDO',motivo_publicacao=@reason
+                        WHERE linkage_run_id=@run;
+                        """ + (HERE / "derive_proposal.sql").read_text()
+                else:
+                    proposals = """SELECT linkage_resultado_id,N'LIMIAR_INFERIOR_V9_GOVERNADO' AS motivo INTO #lower38_proposal
+FROM identidade.linkage_resultado WHERE linkage_run_id=@run AND motivo_publicacao='NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO';"""
+                batch = batch.replace("/*PROPOSALS*/", proposals)
                 if native_control:
                     try:
                         sql(db, batch)
@@ -165,6 +175,8 @@ def main():
                 if case == "below" and arm == "experimental":
                     controls = (
                         ("absence-with-candidate", None, 51835),
+                        ("raw-immutable", "UPDATE identidade.linkage_resultado SET motivo=N'ALTERADO' WHERE linkage_run_id=@run;", 51822),
+                        ("proposal-missing", "DELETE FROM #lower38_proposal;", 51965),
                         ("witness-missing", "DELETE FROM #lower38_evidence;", 51941),
                         ("score-mismatch", "UPDATE #lower38_evidence SET score=.1;", 51941),
                         ("different-attempt", "UPDATE #lower38_scope SET attempt=NEWID();", 51940),
@@ -174,8 +186,8 @@ def main():
                     )
                     for name, change, expected_error in controls:
                         try:
-                            invalid = (batch.replace("IIF(@promote=1,N'LIMIAR_INFERIOR_V9_GOVERNADO',@reason)",
-                                                     "N'SEM_CANDIDATO_NO_RULESET_BLOCKING'")
+                            invalid = (batch.replace("@reason,SYSDATETIMEOFFSET()",
+                                                     "N'SEM_CANDIDATO_NO_RULESET_BLOCKING',SYSDATETIMEOFFSET()")
                                        if change is None else batch.replace("/*NEGATIVE_CONTROL*/", change))
                             sql(db, invalid)
                         except ValueError as exc:
