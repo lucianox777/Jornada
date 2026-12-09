@@ -20,6 +20,15 @@ class LowerProof(unittest.TestCase):
             gold=[dict(source=7, record=i, person=p, posterior="0.009999999999", odds="-4.6")
                   for i,p in enumerate(("a","b"))])
 
+    def test_engineering_cases_are_bounded_and_fixed_before_scoring(self):
+        module = runpy.run_path(str(SOLUTION / "tests/lower38/engineering_cases.py"))
+        from incremental_p5_corpus import aggregate_digest
+        self.assertEqual(aggregate_digest([module["TWIN"], module["SINGLE"], module["QUERIES"]]),
+                         "4f529263fd59d75e614ae8ae873f78975201d91595158ae56778f58fe937bea8")
+        for population in (0, 20000):
+            with self.assertRaisesRegex(ValueError, "ENGINEERING_SCOPE"):
+                module["engineering_plan"](Path("."), [dict(completePeople=population)] * 16, {})
+
     def test_native_leaders_are_ranked_at_full_precision(self):
         first = witness(self.snapshot, self.ranking)["rows"][0]
         self.assertTrue(first["complete"])

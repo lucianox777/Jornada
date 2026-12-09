@@ -52,6 +52,7 @@ def main():
         require(0 <= time.monotonic() - start < 15*60, "LOWER38_PREPARATION")
         cuts, seal = runpy.run_path("scripts/incremental-p5-groups.py")["materialize"](root, True)
         require(len(cuts) == 16 and cuts[-1]["completePeople"] == 160, "LOWER38_PLAN")
+        cuts, seal = runpy.run_path("tests/lower38/engineering_cases.py")["engineering_plan"](root, cuts, seal)
         result.update(stop="SEALED", sealSha256=aggregate_digest(seal))
         save(result, dest)
         progress = dict(seed=31709, cuts=[], observedPeople=0, verifiedPeople=0, _start=start, stop="SEALED")
