@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import runpy
+import secrets
 import subprocess
 import time
 
@@ -74,12 +75,26 @@ def main():
     progress = {}
     try:
         require(0 <= time.monotonic() - start < 15*60, "LOWER38_PREPARATION")
-        cuts, seal = runpy.run_path("scripts/incremental-p5-groups.py")["materialize"](root, True)
+        # Outside every application mount. One creation for the entire job.
+        key_path = root / "engineering-pseudonymization.key"
+        with key_path.open("x") as stream:
+            stream.write(secrets.token_hex(32))
+        require(key_path.stat().st_mode & 0o077 == 0, "LOWER38_KEY_PERMISSIONS")
+        cuts, seal = runpy.run_path("scripts/incremental-p5-groups.py")["materialize"](
+            root, True, engineering_key=key_path.read_text())
+        historical = [{**p, "deliveries": [
+            {k: v for k, v in delivery.items() if k != "rowOrder"} for delivery in p["deliveries"]
+        ]} for p in seal["proofs"]]
+        require(aggregate_digest(historical) == "79372de57725c2e444c85ff33ffa581b4776447402c9488a691e750ba4d818ee"
+                and seal["planProfile"] == "c1d64e0ad3ce009abab32f9a3307ca4cd19c1616c33ffa602dbf4c627a5fb89c",
+                "LOWER38_SOURCE_TRUTH")
+        save(seal, root / "engineering-source-seal.json")
         require(len(cuts) == 16 and cuts[-1]["completePeople"] == 160, "LOWER38_PLAN")
         engineering = runpy.run_path("tests/lower38/engineering_cases.py")
         cuts, seal = engineering["engineering_plan"](root, cuts, seal)
         logical = engineering["logical_digest"](root, cuts)
         require(logical == "159618091bfdd535852c47fc826926587a7ae13727df5149930653c48a72cb77", "LOWER38_LOGICAL_INPUT")
+        save(seal, root / "engineering-directed-seal.json")
         result["logicalInputSha256"] = logical
         result.update(stop="SEALED", sealSha256=aggregate_digest(seal))
         save(result, dest)
@@ -97,6 +112,8 @@ def main():
     except Exception as exc:
         result["stop"] = "INCOMPLETE"
         result["failureLocation"] = failure_location(progress, root)
+        if progress.get("proofSite"):
+            result["failureLocation"]["site"] = progress["proofSite"]
         if str(exc) in ("P5_LOWER38_NO_DISCRIMINANT", "P5_LOWER38_INCOMPLETE_CONTROLS"):
             result["stop"] = str(exc)
         for cut in range(1, 17):

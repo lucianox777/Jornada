@@ -48,6 +48,13 @@ class LowerProof(unittest.TestCase):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 witness(self.snapshot, {**self.ranking,key:value})
 
+    def test_private_stack_emits_only_registered_file_and_possible_line(self):
+        from incremental_lower38_failure import diagnostic_site
+        self.assertIsNone(diagnostic_site(b'File "/private/unknown.py", line 33, in fail'))
+        self.assertIsNone(diagnostic_site(b'File "/private/native_evidence.py", line 99999, in fail'))
+        self.assertEqual(diagnostic_site(b'sensitive text\nFile "/private/native_evidence.py", line 22, in fail'),
+                         {"file": "native_evidence.py", "line": 22})
+
     def test_interruption_reports_only_bound_phase_cut_and_known_guard(self):
         locate = runpy.run_path(str(SOLUTION / "scripts/incremental-lower38-proof.py"))["failure_location"]
         with tempfile.TemporaryDirectory() as directory:

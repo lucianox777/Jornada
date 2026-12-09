@@ -1,3 +1,5 @@
+> **PO, 09/12/2026 · custódia da prova prospectiva #38.** Reter apenas a massa de engenharia e sua chave na área privada temporária do mesmo job, até validação e descarte comprovado. A ordem selada é comum aos três caminhos. Aplica-se o limite de avanço da #2060. [Escopo e limitações](Estudo_Limiar_Inferior_38_20261208.md#custódia-da-repetição-prospectiva-de-engenharia).
+
 > **PO, 09/12/2026 · repetição exclusiva da prova #38.** Materialização prospectiva com verificação de conteúdo lógico e ordem selada comum aos braços. O 20k continua reservado ao PO. [Decisão e alcance da reprodução](Estudo_Limiar_Inferior_38_20261208.md#prova-física-e-autorização-de-avanço).
 
 > **PO, 09/12/2026 · limite de avanço do estudo #38.** Concluir exclusivamente a prova física ao piso 0,01 e reportar ao PO. O 20k depende de nova autorização expressa, inclusive após eventual sucesso da prova. TEST lacrado. [Precedência, recibo parcial e custos](Estudo_Limiar_Inferior_38_20261208.md#prova-física-e-autorização-de-avanço).

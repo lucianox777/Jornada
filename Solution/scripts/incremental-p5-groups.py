@@ -15,9 +15,9 @@ from incremental_p5_input_witness import witness
 from incremental_p5_measure import require, save
 
 
-def materialize(root, small):
+def materialize(root, small, *, engineering_key=None):
     population, size, seed = (160,80,31709) if small else (40000,10000,41709)
-    source=runpy.run_path("scripts/e2e-http-cohort-driver.py")["generate_waves"](root,seed,people=population)
+    source=runpy.run_path("scripts/e2e-http-cohort-driver.py")["generate_waves"](root,seed,people=population,engineering_key=engineering_key)
     fixture=root/"fixture"
     runpy.run_path("scripts/v9_prepare_cadastral_corpus.py")["materialize"](source,fixture)
     all_packages=root/"all-packages"

@@ -206,6 +206,16 @@ def measure(local, private, sid, credential, database, attempt, sql_on_server, p
     if small:
         config["JORNADA_DIAGNOSTIC_BASES"] = str(cuts[-1]["completePeople"])
     def invoke(*argv, timeout=120):
+        if mode == "lower38-proof":
+            # Keep process exceptions and arguments private. Retain only a registered source site.
+            from incremental_lower38_failure import diagnostic_site
+            completed = subprocess.run(["docker", "exec", app, *argv], capture_output=True, timeout=timeout)
+            if completed.returncode:
+                site = diagnostic_site(completed.stderr)
+                if site:
+                    receipt["proofSite"] = site
+                raise ValueError("P5_LOWER38_CHILD_FAILED")
+            return completed.stdout.decode().strip()
         return subprocess.check_output(["docker","exec",app,*argv], text=True, stderr=subprocess.DEVNULL, timeout=timeout).strip()
     def counters():
         raw = sql((HERE/"scripts/incremental-p5-reads.sql").read_text())

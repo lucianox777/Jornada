@@ -28,7 +28,11 @@ def script(name, *args):
     subprocess.run([sys.executable, Path(__file__).with_name(name), *args], check=True)
 
 
-def generate_waves(root, seed, *, people=10000):
+def generate_waves(root, seed, *, people=10000, engineering_key=None):
+    if engineering_key is not None and not (seed == 31709 and people == 160
+            and os.environ.get("JORNADA_P3_TARGET_ORDER") == "lower38-proof"
+            and root == Path(os.environ["JORNADA_V9_E2E_PRIVATE_ROOT"])):
+        raise ValueError("LOWER38_ENGINEERING_KEY_SCOPE")
     original = root / "fixture-v1"
     original.mkdir(mode=0o700)
     binary = "src/Jornada.Linkage.SyntheticCorpus/bin/Release/net10.0/Jornada.Linkage.SyntheticCorpus.dll"
@@ -41,7 +45,7 @@ def generate_waves(root, seed, *, people=10000):
                "--data-referencia", "2026-11-22T00:00:00+00:00"]
     with (root / "generator.log").open("x") as log:
         subprocess.run(command, check=True, stdout=log, stderr=log,
-                       env={**os.environ, "JORNADA_SYNTH_PSEUDONYMIZATION_KEY": secrets.token_hex(32)})
+                       env={**os.environ, "JORNADA_SYNTH_PSEUDONYMIZATION_KEY": engineering_key or secrets.token_hex(32)})
     return original
 
 
