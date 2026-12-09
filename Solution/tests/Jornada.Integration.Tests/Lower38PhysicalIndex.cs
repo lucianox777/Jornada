@@ -12,7 +12,7 @@ internal static class Lower38PhysicalIndex
     // publication batch on stdin. Do not accept a connection string or a server name.
     public static async Task Main(string[] args)
     {
-        if (args is not [var attemptText, "promoted" or "unchanged"] ||
+        if (args is not [var attemptText, "promoted" or "unchanged" or "receipt-reader"] ||
             !Guid.TryParseExact(attemptText, "D", out var attempt))
             throw new ArgumentException("LOWER38_FIXTURE_ARGUMENTS");
         var expectNew = args[1] == "promoted";
@@ -30,6 +30,25 @@ internal static class Lower38PhysicalIndex
         using var db = new SqlConnection(options.ConnectionString);
         await db.OpenAsync();
         await V9DisposableAttemptDatabase.VerifyAsync(db, attempt, default);
+        if (args[1] == "receipt-reader")
+        {
+            using var select = new SqlCommand("""
+                SELECT CAST(1 AS bigint),CAST(1 AS bigint),NEWID(),N'ASSOCIACAO_EXISTENTE',
+                       NEWID(),reason,N'RESOLVIDO',NEWID(),CAST(0.99 AS decimal(9,8)),
+                       CAST(NULL AS uniqueidentifier),CAST(NULL AS decimal(9,8)),CAST(NULL AS decimal(18,8)),0
+                FROM (VALUES (1,CAST(NULL AS nvarchar(120))), (2,N'CONTROLE')) t(ordinal,reason)
+                ORDER BY ordinal
+                """, db);
+            using var rows = await select.ExecuteReaderAsync();
+            foreach (var expected in new string?[] { null, "CONTROLE" })
+            {
+                if (!await rows.ReadAsync() || Lower38NativeProof.ReadOutcome(rows).Reason != expected)
+                    throw new InvalidDataException("LOWER38_READER_REGRESSION");
+            }
+            if (await rows.ReadAsync()) throw new InvalidDataException("LOWER38_READER_CENSUS");
+            Console.WriteLine("LOWER38_RECEIPT_READER_VERIFIED");
+            return;
+        }
         const int prefix = V9CalibrationBlockingProjection.DefaultMaximumPrefixLength;
         var fingerprint = V9CalibrationBlockingProjection.ComputeSchemaFingerprint(prefix);
         using var tx = (SqlTransaction)await db.BeginTransactionAsync(IsolationLevel.Serializable);
