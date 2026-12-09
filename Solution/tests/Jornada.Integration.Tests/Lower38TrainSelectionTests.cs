@@ -33,6 +33,31 @@ public sealed class Lower38TrainSelectionTests
             Encode(frame with { Census = [new(2, 2, 0)] }), 1, true)));
     }
 
+    [Test]
+    public void Native_silver_abstention_with_verified_empty_gold_contributes_zero_and_keeps_its_denominators()
+    {
+        const string pin = V9DevRunnerSetup.Campaign38Winner;
+        var candidate = Guid.Parse("aaaaaaaa-0000-0000-0000-000000000001");
+        var first = new Lower38TrainFrame.Row(pin,pin,false,"NAO_RESOLVIDO","ABAIXO_T_LINKAGE",
+            candidate,.02m,null,null,null,null,pin,1,true);
+        var other = new string('b',64);
+        var zero = new string('c',64);
+        var second = first with {Origin=other, Base=other, RepresentedBefore=true, Score=.8m};
+        var veto = first with {Origin=zero, Base=zero, RepresentedBefore=true, Count=0, Best=null, Score=0m,
+            Reason="V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO"};
+        var frame = new Lower38TrainFrame.Frame([first,second,veto],
+            [new(pin,pin,false),new(other,other,true),new(zero,zero,true)], [new(3,3,2)], [pin,other,zero]);
+        static byte[] Encode(Lower38TrainFrame.Frame x) =>
+            System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(x, System.Text.Json.JsonSerializerOptions.Web);
+        var points = Lower38TrainFrame.Evaluate(Encode(frame),4,false).Points;
+        Assert.That(points[^1].RepresentedOrigins, Is.EqualTo(2));
+        Assert.That(points[^1].Tn, Is.EqualTo(1));
+        Assert.That(points[^1].Fn, Is.EqualTo(1));
+        Assert.That(points[^1].Fnr, Is.EqualTo(.5));
+        Assert.Throws<InvalidDataException>((Action)(() => Lower38TrainFrame.Evaluate(
+            Encode(frame with {Rows=[first,second,veto with {Best=candidate}]}),4,false)));
+    }
+
     [TestCase(true)]
     [TestCase(false)]
     public void Largest_supported_threshold_is_selected_independently_of_knee(bool independent)

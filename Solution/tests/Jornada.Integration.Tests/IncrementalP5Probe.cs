@@ -23,10 +23,11 @@ internal static class IncrementalP5Probe
             && (Environment.GetEnvironmentVariable("JORNADA_DIAGNOSTIC_BASES") is "160" or "1000");
         var contrast = mode is "contrast-local" or "contrast-hosted";
         var groupStudy = mode is "groups-hosted" or "groups-local" or "groups-reference";
+        var panel = mode == "lower38-small";
         var hosted = mode is "hosted" or "contrast-hosted" or "groups-hosted";
         if (args.Length != 3 || !Guid.TryParseExact(args[1], "D", out var delivery)
             || !int.TryParse(args[2], out var cut) || cut is < 1 or > 32
-            || (!small && !contrast && !groupStudy && mode is not ("hosted" or "rehearsal")) || groupStudy && cut > 16 || (small || contrast) && cut > 8 || mode == "rehearsal" && cut != 1
+            || (!small && !contrast && !groupStudy && !panel && mode is not ("hosted" or "rehearsal")) || panel && cut > 10 || groupStudy && cut > 16 || (small || contrast) && cut > 8 || mode == "rehearsal" && cut != 1
             || Environment.GetEnvironmentVariable("JORNADA_P5_SEED") != (hosted ? "41709" : "31709")
             || Environment.GetEnvironmentVariable("JORNADA_P5_ORDER") != "B"
             || Directory.GetDirectories("/sys/class/net").Length != 1 || !Directory.Exists("/sys/class/net/lo")
@@ -61,6 +62,17 @@ internal static class IncrementalP5Probe
             };
             observedRun = IncrementalRankProbe.AttachWitness(scorer, sql, root, delivery, cut, true);
         }
+        Lower38PanelCapture? frozenPanel = null;
+        if (panel && cut == 10)
+        {
+            var selection = await V9ControlledDevSelection.VerifyAsync(config, sql, attempt, default);
+            scorer.DiagnosticPhaseObserver = phase =>
+            {
+                if (phase != "full-grouping") return;
+                if (frozenPanel != null) throw new InvalidDataException("LOWER38_DUPLICATE_FREEZE");
+                frozenPanel = Lower38PanelCapture.OpenAsync(sql, selection.Runtime, attempt).GetAwaiter().GetResult();
+            };
+        }
         var clock = Stopwatch.StartNew();
         var marks = new List<object>();
         using var counters = new SqlCommand(File.ReadAllText("scripts/incremental-p5-reads.sql"), db);
@@ -76,8 +88,18 @@ internal static class IncrementalP5Probe
         Mark("start");
         var request = new ProbabilisticLinkageRunRequest(LinkageRunType.INCREMENTAL, 9, null, null, null,
             100, 1, null, "V9_DEV_QUEUE", "PACKAGE_PROCESSED", delivery, true);
-        var result = await runner.RunV9ControlledDevAsync(request, attempt, default);
-        Mark("end");
+        ProbabilisticLinkageRunSummary result;
+        try
+        {
+            result = await runner.RunV9ControlledDevAsync(request, attempt, default);
+            Mark("end");
+            if (panel && cut == 10)
+                await (frozenPanel ?? throw new InvalidDataException("LOWER38_MISSING_FREEZE")).FinishAsync(root, result.RunId);
+        }
+        finally
+        {
+            if (frozenPanel != null) await frozenPanel.DisposeAsync();
+        }
         if (await V9DevDeliveryQueue.HeadAsync(db, false, default) != null)
             throw new InvalidDataException("P5_UNPUBLISHED");
         if (observedRun != null)

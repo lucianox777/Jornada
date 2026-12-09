@@ -386,7 +386,7 @@ class IntegralDevWorkflowTests(unittest.TestCase):
         self.assertEqual(self.workflow["permissions"], {"contents": "read"})
         job = self.workflow["jobs"]["dev-1k"]
         self.assertEqual(job["runs-on"], "ubuntu-latest")
-        self.assertEqual(job["timeout-minutes"], "${{ inputs.causal_order == 'p5-grupos-ensaio' && 65 || inputs.causal_order == 'p5-grupos-20k' && 150 || inputs.causal_order == 'p5-b-contraste' && 110 || (inputs.p3_causal || inputs.incremental_10k_orders || inputs.causal_order == 'p5-b-40k') && 330 || 120 }}")
+        self.assertEqual(job["timeout-minutes"], "${{ inputs.causal_order == 'lower38-small' && 50 || inputs.causal_order == 'p5-grupos-ensaio' && 65 || inputs.causal_order == 'p5-grupos-20k' && 150 || inputs.causal_order == 'p5-b-contraste' && 110 || (inputs.p3_causal || inputs.incremental_10k_orders || inputs.causal_order == 'p5-b-40k') && 330 || 120 }}")
         self.assertEqual((inputs["incremental_10k_orders"]["type"], inputs["incremental_10k_orders"]["default"]), ("boolean", "false"))
         self.assertEqual(self.steps[0]["id"], "admission")
         self.assertEqual(self.steps[1]["with"]["ref"], "${{ github.sha }}")
@@ -539,7 +539,7 @@ class IntegralDevWorkflowTests(unittest.TestCase):
         # of preceding steps. Only the operators and contexts used here are accepted.
         import sqlite3
         from contextlib import closing
-        token = re.compile(r"inputs\.(\w+)|steps\.(\w+)\.outcome|success\(\)|always\(\)|'success'|'failure'|'skipped'|'p5-b-40k'|'p5-b-contraste'|'p5-grupos-ensaio'|'p5-grupos-20k'|!=|==|&&|\|\||!|[()]")
+        token = re.compile(r"inputs\.(\w+)|steps\.(\w+)\.outcome|success\(\)|always\(\)|'success'|'failure'|'skipped'|'p5-b-40k'|'p5-b-contraste'|'p5-grupos-ensaio'|'p5-grupos-20k'|'lower38-small'|!=|==|&&|\|\||!|[()]")
         operators = {"&&":"AND", "||":"OR", "!":"NOT", "==":"=", "!=":"<>", "(":"(", ")":")"}
         inputs = self.workflow["on"]["workflow_dispatch"]["inputs"]
         expected = [
@@ -547,12 +547,13 @@ class IntegralDevWorkflowTests(unittest.TestCase):
             "Preparar restore bloqueado", "target_prepare", "target_p3", "Selar a conclusão da candidata e separar os estados",
             "target_p1", "target_compare", "target_receipt", "Descartar a cópia privada da tentativa",
         ]
-        for order in ("A", "C", "B", "p5-b-40k", "p5-b-contraste", "p5-grupos-ensaio", "p5-grupos-20k"):
+        for order in ("A", "C", "B", "p5-b-40k", "p5-b-contraste", "p5-grupos-ensaio", "p5-grupos-20k", "lower38-small"):
             flags = {k: v.get("default") == "true" for k, v in inputs.items() if v["type"] == "boolean"}
             contrast = order == "p5-b-contraste"
             groups = order.startswith("p5-grupos-")
-            pilot = order.startswith("p5-")
-            stage = "group_study" if groups else "contrast" if contrast else "p5"
+            panel = order == "lower38-small"
+            pilot = order.startswith("p5-") or panel
+            stage = "lower_panel" if panel else "group_study" if groups else "contrast" if contrast else "p5"
             flags.update(incremental_10k_orders=not pilot, p3_causal=not pilot, causal_order=order)
             for failure in (None, stage if pilot else "target_p3"):
                 outcomes, selected = {}, []
@@ -588,7 +589,7 @@ class IntegralDevWorkflowTests(unittest.TestCase):
                 if pilot:
                     planned = expected[:6] + [
                         "Compilar o runtime admitido para a repetição incremental", stage,
-                        "Publicar recibo agregado da entrada de grupos" if groups else "Publicar somente o recibo agregado do contraste" if contrast else "Publicar recibo diagnóstico e último corte conferido do P5",
+                        "Publicar o censo agregado do painel" if panel else "Publicar recibo agregado da entrada de grupos" if groups else "Publicar somente o recibo agregado do contraste" if contrast else "Publicar recibo diagnóstico e último corte conferido do P5",
                         "Descartar a cópia privada da tentativa",
                     ]
                 self.assertEqual(selected, planned, (order, failure))
@@ -624,7 +625,10 @@ class IntegralDevWorkflowTests(unittest.TestCase):
             self.assertNotEqual(evaluate("false").returncode, 0)
 
     def test_artifact_is_exact_receipt_and_physical_failure_is_not_ignored(self):
-        repeat, paired, target, a, c, b, orders, pilot, contrast, groups, upload = [s for s in self.steps if "upload-artifact@" in s.get("uses", "")]
+        repeat, paired, target, a, c, b, orders, pilot, contrast, groups, panel, upload = [s for s in self.steps if "upload-artifact@" in s.get("uses", "")]
+        self.assertEqual(panel["with"]["path"], "${{ runner.temp }}/lower38-panel.json")
+        self.assertEqual(panel["with"]["if-no-files-found"], "error")
+        self.assertIn("steps.lower_panel.outcome == 'failure'", panel["if"])
         self.assertEqual(groups["with"]["path"], "${{ runner.temp }}/p5-groups.json")
         self.assertIn("steps.group_study.outcome == 'failure'", groups["if"])
         self.assertEqual(contrast["with"]["path"], "${{ runner.temp }}/p5-contrast.json")
