@@ -14,7 +14,7 @@ namespace Jornada.Tests.Integration;
 internal static class Lower38NativeProof
 {
     internal sealed record Counts(int Cut, int Compared, int Creations, int Propagated, int Preserved,
-        int Intermediate, int Above, int Conflicts, int Protected);
+        int Intermediate, int Above, int Conflicts, int Protected, long ProtectedLinks, long Anchors);
     private sealed record Outcome(long Origin, Guid Initial, string State, Guid? Target, string Reason,
         string Status, Guid? Best, decimal? Score, Guid? Second, decimal? SecondScore, decimal? Margin, bool Protected);
 
@@ -40,6 +40,24 @@ internal static class Lower38NativeProof
             || frame.GetProperty("cut").GetInt32() != cut || frame.GetProperty("winner").GetString() != V9DevRunnerSetup.Campaign38Winner)
             throw new InvalidDataException("LOWER38_EPOCH");
         var size = frame.GetProperty("rows").GetArrayLength();
+        // This connection lives for a single package. Keep the full protected inventory private,
+        // including CPF holders outside the probabilistic universe at this cut.
+        const string protectedLinks = """
+            SELECT pessoa_observacao_id,pessoa_uuid,metodo_resolucao,status FROM identidade.vinculo_fonte
+            WHERE ativo=1 AND metodo_resolucao IN('CPF_DETERMINISTICO','UUID_JORNADA_RETROALIMENTACAO',
+                'CORRECAO_GOVERNADA','CONFLITO_GOVERNADO')
+            """;
+        const string anchors = "SELECT cpf,pessoa_uuid FROM identidade.cpf_ancora";
+        using var inventory = new SqlCommand("SELECT * INTO #protected_before FROM (" + protectedLinks
+            + ") p; SELECT * INTO #anchors_before FROM (" + anchors + ") a;"
+            + " SELECT (SELECT COUNT_BIG(*) FROM #protected_before),(SELECT COUNT_BIG(*) FROM #anchors_before);", db);
+        long protectedCount, anchorCount;
+        using (var r = inventory.ExecuteReader())
+        {
+            if (!r.Read()) throw new InvalidDataException("LOWER38_PROTECTION_INVENTORY");
+            protectedCount = r.GetInt64(0);
+            anchorCount = r.GetInt64(1);
+        }
         var operational = Replay("operational");
         var reference = Replay("reference");
         var experimental = Replay("experimental");
@@ -65,7 +83,7 @@ internal static class Lower38NativeProof
         return new(cut, size, origins.Count, propagated.Count, size - origins.Count - propagated.Count,
             reference.Values.Count(x => x.Status == "NAO_RESOLVIDO" && x.Score is >= 0.01m and < 0.95m),
             reference.Values.Count(x => x.Status == "RESOLVIDO" && x.Score is >= 0.95m),
-            reference.Values.Count(x => x.Status == "CONFLITO"), reference.Values.Count(x => x.Protected));
+            reference.Values.Count(x => x.Status == "CONFLITO"), reference.Values.Count(x => x.Protected), protectedCount, anchorCount);
 
         Dictionary<long, Outcome> Replay(string arm)
         {
@@ -116,8 +134,31 @@ internal static class Lower38NativeProof
                 cmd.ExecuteNonQuery();
                 cmd.CommandText = LinkagePublicationBatchSql.RefreshServingAssignmentsSql;
                 cmd.ExecuteNonQuery();
+                cmd.CommandText = """
+                    SELECT pessoa_uuid_publicado FROM identidade.linkage_resultado
+                    WHERE linkage_run_id=@run_id AND resultado_publicacao='NOVA_IDENTIDADE' AND pessoa_uuid_publicado IS NOT NULL
+                    UNION
+                    SELECT u.uuid FROM identidade.reavaliacao_cpf_run t
+                    JOIN identidade.reavaliacao_origem_apos_cpf a ON a.evento_id=t.evento_id AND a.pessoa_origem_id=t.pessoa_origem_id
+                    JOIN identidade.pessoa_origem_progressiva_evento e ON e.linkage_run_id=t.linkage_run_id
+                        AND e.pessoa_origem_id=t.pessoa_origem_id AND e.politica_versao=N'REAVALIACAO_APOS_CPF_D'
+                    CROSS APPLY (VALUES(a.uuid_antes),(e.canonical_uuid)) u(uuid)
+                    WHERE t.linkage_run_id=@run_id ORDER BY 1;
+                    """;
+                var projected = new List<Guid>();
+                using (var r = cmd.ExecuteReader())
+                    while (r.Read()) projected.Add(r.GetGuid(0));
+                BlockingProjectionPersistence.RefreshSqlServerBatchAsync(db, tx, projected, default).GetAwaiter().GetResult();
                 index.RefreshAsync(db, tx, default).GetAwaiter().GetResult();
                 index.VerifyCoverageAsync(db, tx, default).GetAwaiter().GetResult();
+                V9DevDeliveryQueue.ReceiptAsync(db, tx, delivery, run, index.ProjectionFingerprintSha256, default)
+                    .GetAwaiter().GetResult();
+                cmd.CommandText = "IF EXISTS(SELECT * FROM #protected_before EXCEPT " + protectedLinks
+                    + ") OR EXISTS(" + protectedLinks + " EXCEPT SELECT * FROM #protected_before)"
+                    + " OR EXISTS(SELECT * FROM #anchors_before EXCEPT " + anchors
+                    + ") OR EXISTS(" + anchors + " EXCEPT SELECT * FROM #anchors_before)"
+                    + " THROW 51964,'Protected links or anchors changed.',1;";
+                cmd.ExecuteNonQuery();
                 cmd.CommandText = """
                     EXEC identidade.sp_conferir_vinculo_vigente;
                     IF EXISTS(SELECT 1 FROM identidade.linkage_resultado r WHERE r.linkage_run_id=@run_id
@@ -147,7 +188,8 @@ internal static class Lower38NativeProof
                 using var verify = new SqlCommand("""
                     SELECT COUNT_BIG(*) FROM identidade.linkage_run WHERE linkage_run_id=@id AND status='EXECUTANDO'
                       AND NOT EXISTS(SELECT 1 FROM identidade.pessoa_origem_progressiva_evento WHERE linkage_run_id=@id)
-                      AND NOT EXISTS(SELECT 1 FROM identidade.linkage_resultado WHERE linkage_run_id=@id AND publicado_em IS NOT NULL);
+                      AND NOT EXISTS(SELECT 1 FROM identidade.linkage_resultado WHERE linkage_run_id=@id AND publicado_em IS NOT NULL)
+                      AND NOT EXISTS(SELECT 1 FROM ingestao.v9_fila_entrega WHERE run_id=@id);
                     """,db);
                 verify.Parameters.AddWithValue("@id", run);
                 if ((long)verify.ExecuteScalar()! != 1 || rows.Count != size)

@@ -45,7 +45,7 @@ class LowerProof(unittest.TestCase):
             (root/"round-2").mkdir()
             path = root/"round-2/lower38-counts-1.json"
             row = dict(cut=1, compared=8, creations=1, propagated=1, preserved=6,
-                       intermediate=2, above=1, conflicts=1, protected=1)
+                       intermediate=2, above=1, conflicts=1, protected=1, protectedLinks=2, anchors=1)
             path.write_text(json.dumps(row))
             self.assertEqual(counts(root), [row])
             for change in (dict(creations=True), dict(propagated=-1), dict(protected=7), dict(compared=7), dict(extra=1)):

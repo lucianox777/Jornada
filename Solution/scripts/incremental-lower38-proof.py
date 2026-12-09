@@ -18,7 +18,7 @@ def public_counts(root):
             break
         row = json.loads(path.read_bytes())
         require(set(row) == {"cut", "compared", "creations", "propagated", "preserved", "intermediate",
-                             "above", "conflicts", "protected"} and all(type(v) is int and v >= 0 for v in row.values())
+                             "above", "conflicts", "protected", "protectedLinks", "anchors"} and all(type(v) is int and v >= 0 for v in row.values())
                 and row["cut"] == cut and row["protected"] <= row["preserved"]
                 and row["compared"] == row["creations"] + row["propagated"] + row["preserved"]
                 and row["intermediate"] + row["above"] + row["conflicts"] <= row["compared"], "LOWER38_COUNTERS")
@@ -62,7 +62,7 @@ def main():
         require(progress["stop"] == "LOWER38_PROOF" and progress["verifiedPeople"] == 160
                 and len(rows) == 16, "LOWER38_INCOMPLETE")
         require(sum(r["creations"] for r in rows)>0, "LOWER38_NO_DISCRIMINANT")
-        require(all(sum(r[k] for r in rows)>0 for k in ("above", "intermediate", "conflicts")),
+        require(all(sum(r[k] for r in rows)>0 for k in ("above", "intermediate", "conflicts", "protectedLinks", "anchors")),
                 "LOWER38_INCOMPLETE_CONTROLS")
         result["stop"] = "NATIVE_DISCRIMINANT_VERIFIED"
     except Exception as exc:
