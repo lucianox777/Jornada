@@ -81,7 +81,7 @@ INSERT identidade.linkage_resultado(linkage_run_id,modelo_id,modelo_versao,pesso
     melhor_candidato_uuid,score_melhor,segundo_candidato_uuid,score_segundo,margem,status,motivo,calculado_em,resultado_publicacao,pessoa_uuid_publicado,
     status_publicacao,motivo_publicacao,pessoa_origem_id_publicado,politica_publicacao_versao,universo_referencia,publicado_em)
 VALUES(@run,@model,@version,@obs,IIF(@status='RESOLVIDO',@candidate,NULL),@candidate,@score,IIF(@status='CONFLITO',@second,NULL),IIF(@status='CONFLITO',@score,NULL),IIF(@status='CONFLITO',0,NULL),@status,
-    IIF(@promote=1,N'LIMIAR_INFERIOR_V9_GOVERNADO',@reason),SYSDATETIMEOFFSET(),
+    @reason,SYSDATETIMEOFFSET(),
     CASE WHEN @promote=1 THEN 'NOVA_IDENTIDADE' WHEN @status='RESOLVIDO' THEN 'ASSOCIACAO_EXISTENTE' ELSE 'INDEFINIDA' END,
     CASE WHEN @promote=1 THEN @initial WHEN @status='RESOLVIDO' THEN @candidate END,
     IIF(@promote=1,'RESOLVIDO',@status),IIF(@promote=1,'NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO',@reason),
@@ -99,12 +99,13 @@ BEGIN
         pessoa_origem_id_publicado,politica_publicacao_versao,universo_referencia,publicado_em)
     SELECT @run,@model,@version,@sibling,@candidate,@otherScore,IIF(@otherStatus='CONFLITO',@second,NULL),
         IIF(@otherStatus='CONFLITO',@otherScore,NULL),IIF(@otherStatus='CONFLITO',0,NULL),@otherStatus,
-        IIF(@otherLower=1,'LIMIAR_INFERIOR_V9_GOVERNADO',@otherReason),calculado_em,
+        @otherReason,calculado_em,
         IIF(@otherLower=1,'NOVA_IDENTIDADE','INDEFINIDA'),IIF(@otherLower=1,@initial,NULL),
         IIF(@otherLower=1,'RESOLVIDO',@otherStatus),IIF(@otherLower=1,'NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO',@otherReason),
         @source,politica_publicacao_versao,universo_referencia,publicado_em
     FROM identidade.linkage_resultado WHERE linkage_run_id=@run AND pessoa_observacao_id=@obs;
 END;
+/*PROPOSALS*/
 -- Compare actual raw inputs, proposals and membership across the arms; omit technical
 -- row IDs and clocks assigned by SQL during the two independent transactions.
 DECLARE @paired binary(32)=HASHBYTES('SHA2_256',(SELECT c.pessoa_origem_id,c.pessoa_observacao_id,
@@ -124,8 +125,8 @@ DECLARE @expected nvarchar(30)=CASE WHEN @scenario IN ('below','all-below') AND 
 IF (SELECT COUNT_BIG(*) FROM identidade.pessoa_origem_progressiva_evento WHERE linkage_run_id=@run)<>IIF(@scenario='protected',0,1)
     THROW 51943,'Event cardinality or replay mismatch',1;
 IF NOT EXISTS(SELECT 1 FROM identidade.linkage_resultado WHERE linkage_run_id=@run AND pessoa_observacao_id=@obs AND melhor_candidato_uuid=@candidate
-    AND score_melhor=@score AND resultado_publicacao=@expected AND ( @expected='INDEFINIDA' AND pessoa_uuid_publicado IS NULL
-    OR @expected='NOVA_IDENTIDADE' AND pessoa_uuid_publicado=@initial AND motivo='LIMIAR_INFERIOR_V9_GOVERNADO'
+    AND motivo=@reason AND score_melhor=@score AND resultado_publicacao=@expected AND ( @expected='INDEFINIDA' AND pessoa_uuid_publicado IS NULL
+    OR @expected='NOVA_IDENTIDADE' AND pessoa_uuid_publicado=@initial AND motivo_publicacao='NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO'
     OR @expected='ASSOCIACAO_EXISTENTE' AND pessoa_uuid_publicado=@candidate))
     THROW 51944,'Physical publication mismatch',1;
 IF @items=2 AND NOT EXISTS(SELECT 1 FROM identidade.linkage_resultado WHERE linkage_run_id=@run
