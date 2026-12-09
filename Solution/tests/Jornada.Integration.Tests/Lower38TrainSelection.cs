@@ -8,7 +8,7 @@ internal static class Lower38TrainSelection
 {
     internal sealed record Admission(string Origin, string Base, bool RepresentedBefore);
     internal sealed record Point(decimal Threshold, long Tn, long Fn, long NewOrigins,
-        long RepresentedOrigins, double? Coverage, double? For, double? UpperFor, double Fnr);
+        long RepresentedOrigins, double? Coverage, double? For, double? UpperFor, double? Fnr);
     internal sealed record Curve(Point[] Points, decimal? Selected, decimal? Reference005,
         decimal? Reference02, decimal? ParetoKnee, string TrainingEvidenceSha256);
 

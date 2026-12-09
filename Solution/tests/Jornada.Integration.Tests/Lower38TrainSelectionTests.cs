@@ -24,6 +24,9 @@ public sealed class Lower38TrainSelectionTests
             System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(value, System.Text.Json.JsonSerializerOptions.Web);
         var curve = Lower38TrainFrame.Evaluate(Encode(frame), 1, false);
         Assert.That(curve.Points, Has.Length.EqualTo(94));
+        var fixedFloor = Lower38TrainFrame.ValidateFrozen(Encode(frame), .8m, 1);
+        Assert.That(fixedFloor, Is.EqualTo(Lower38TrainFrame.Evaluate(Encode(frame), 1, true).Points[79]));
+        Assert.Throws<InvalidDataException>((Action)(() => Lower38TrainFrame.ValidateFrozen(Encode(frame), .801m, 1)));
         Assert.That(curve.Points[1].Tn, Is.Zero);
         Assert.That(curve.Points[2].Tn, Is.EqualTo(1));
         Assert.That(curve.Points[79].Fn, Is.Zero);
