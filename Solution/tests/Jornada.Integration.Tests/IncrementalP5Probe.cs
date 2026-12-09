@@ -22,7 +22,7 @@ internal static class IncrementalP5Probe
             && Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == null
             && (Environment.GetEnvironmentVariable("JORNADA_DIAGNOSTIC_BASES") is "160" or "1000");
         var contrast = mode is "contrast-local" or "contrast-hosted";
-        var groupStudy = mode is "groups-hosted" or "groups-local" or "groups-reference";
+        var groupStudy = mode is "groups-hosted" or "groups-local" or "groups-reference" or "lower38-proof";
         var panel = mode is "lower38-small" or "lower38-train" or "lower38-validation";
         var hosted = mode is "hosted" or "contrast-hosted" or "groups-hosted";
         var seed = mode switch {
@@ -88,7 +88,15 @@ internal static class IncrementalP5Probe
                 bytesRead = row.GetInt64(1), pageLookups = row.GetInt64(2),
                 rssBytes = Environment.WorkingSet, freeBytes = new DriveInfo("/private").AvailableFreeSpace });
         }
-        runner.DevPhaseObserver = Mark;
+        Lower38NativeProof.Counts? proof = null;
+        runner.DevPhaseObserver = phase =>
+        {
+            Mark(phase);
+            if (mode != "lower38-proof" || phase != "full-publication") return;
+            if (proof != null || observedRun == null || scorer.Maintenance == null)
+                throw new InvalidDataException("LOWER38_PUBLICATION_EPOCH");
+            proof = Lower38NativeProof.Compare(db, scorer.Maintenance, attempt, delivery, observedRun(), cut, root);
+        };
         Mark("start");
         var request = new ProbabilisticLinkageRunRequest(LinkageRunType.INCREMENTAL, 9, null, null, null,
             100, 1, null, "V9_DEV_QUEUE", "PACKAGE_PROCESSED", delivery, true);
@@ -115,6 +123,11 @@ internal static class IncrementalP5Probe
         {
             var selected = await V9ControlledDevSelection.VerifyAsync(config, sql, attempt, default);
             await IncrementalP5BatchContrast.RunAsync(db, selected.Runtime, root);
+        }
+        if (mode == "lower38-proof")
+        {
+            using var aggregate = new FileStream(Path.Combine(root.FullName, $"lower38-counts-{cut}.json"), FileMode.CreateNew);
+            await JsonSerializer.SerializeAsync(aggregate, proof ?? throw new InvalidDataException("LOWER38_PROOF_MISSING"), JsonSerializerOptions.Web);
         }
         using var receipt = new FileStream($"/private/round-2/p5-runner-{cut}.json", FileMode.CreateNew);
         await JsonSerializer.SerializeAsync(receipt, new { delivery, run = result.RunId, cut, marks });

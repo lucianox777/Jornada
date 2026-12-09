@@ -4,7 +4,7 @@ BEGIN TRANSACTION;
 DECLARE @run uniqueidentifier='38990000-0000-4000-8000-000000000001', @attempt uniqueidentifier='$(Attempt)',
         @arm varchar(20)='$(Arm)', @scenario varchar(20)='$(Case)', @score decimal(9,8)=$(Score),
         @status nvarchar(30)=N'$(Status)', @reason nvarchar(120)=N'$(Reason)',
-        @lower decimal(18,8)=0.1, @upper decimal(18,8)=0.95,
+        @lower decimal(18,8)=$(Lower), @upper decimal(18,8)=0.95,
         @source bigint, @obs bigint, @initial uniqueidentifier, @candidate uniqueidentifier, @model uniqueidentifier,
         @version int, @fingerprint binary(32), @fit binary(32)=HASHBYTES('SHA2_256',N'LOWER38_FIXTURE_FIT'),
         @parent binary(32)=HASHBYTES('SHA2_256',N'LOWER38_FIXTURE_PARENT'),
@@ -26,7 +26,7 @@ IF @scenario IN ('mixed','all-below','member-conflict','member-no-evidence','mem
 BEGIN
     SELECT @sibling=pessoa_observacao_id FROM silver.pessoa_observacao
     WHERE pessoa_origem_id=@source AND versao_interna=1;
-    SET @otherScore=CASE @scenario WHEN 'mixed' THEN .55 WHEN 'member-conflict' THEN .99 ELSE .04 END;
+    SET @otherScore=CASE @scenario WHEN 'mixed' THEN .55 WHEN 'member-conflict' THEN .99 ELSE @lower * .4 END;
     SET @items=2;
     SET @input=HASHBYTES('SHA2_256',CONCAT(CONVERT(varchar(64),@input,2),'|',@sibling,'|',@otherScore));
 END;

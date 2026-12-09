@@ -1,4 +1,5 @@
 """Exercise the publication contract on a fresh networkless SQL Server with synthetic scores."""
+from decimal import Decimal
 import os
 import re
 import runpy
@@ -21,7 +22,11 @@ def main():
     import argparse
     parser = argparse.ArgumentParser()
     parser.add_argument("--reject-fixture-native", action="store_true")
-    native_control = parser.parse_args().reject_fixture_native
+    parser.add_argument("--floor", choices=("0.10", "0.01"), default="0.10")
+    args = parser.parse_args()
+    native_control = args.reject_fixture_native
+    floor = Decimal(args.floor)
+    below = str(floor / 2)
     os.chdir(ROOT)
     local = runpy.run_path(str(SCRIPTS / "incremental-local-first-cut.py"))
     output = local["output"]
@@ -89,17 +94,17 @@ def main():
         sql(db, fixture)
         probe = (HERE / "probe.sql").read_text()
         for case, score, status, reason in (
-                ("below", ".09999999", "NAO_RESOLVIDO", "ABAIXO_T_LINKAGE"),
-                ("mixed", ".05", "NAO_RESOLVIDO", "ABAIXO_T_LINKAGE"),
-                ("all-below", ".05", "NAO_RESOLVIDO", "ABAIXO_T_LINKAGE"),
-                ("member-conflict", ".05", "NAO_RESOLVIDO", "ABAIXO_T_LINKAGE"),
-                ("member-mismatch", ".05", "NAO_RESOLVIDO", "ABAIXO_T_LINKAGE"),
-                ("member-no-evidence", ".05", "NAO_RESOLVIDO", "ABAIXO_T_LINKAGE"),
-                ("boundary", ".10000000", "NAO_RESOLVIDO", "ABAIXO_T_LINKAGE"),
+                ("below", str(floor - Decimal("0.00000001")), "NAO_RESOLVIDO", "ABAIXO_T_LINKAGE"),
+                ("mixed", below, "NAO_RESOLVIDO", "ABAIXO_T_LINKAGE"),
+                ("all-below", below, "NAO_RESOLVIDO", "ABAIXO_T_LINKAGE"),
+                ("member-conflict", below, "NAO_RESOLVIDO", "ABAIXO_T_LINKAGE"),
+                ("member-mismatch", below, "NAO_RESOLVIDO", "ABAIXO_T_LINKAGE"),
+                ("member-no-evidence", below, "NAO_RESOLVIDO", "ABAIXO_T_LINKAGE"),
+                ("boundary", str(floor), "NAO_RESOLVIDO", "ABAIXO_T_LINKAGE"),
                 ("intermediate", ".50", "NAO_RESOLVIDO", "ABAIXO_T_LINKAGE"),
                 ("above", ".99", "RESOLVIDO", "ACEITO"),
                 ("conflict", ".99", "CONFLITO", "MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE"),
-                ("protected", ".04", "NAO_RESOLVIDO", "ABAIXO_T_LINKAGE")):
+                ("protected", below, "NAO_RESOLVIDO", "ABAIXO_T_LINKAGE")):
             if native_control and case != "below":
                 continue
             reference_input = None
@@ -109,7 +114,7 @@ def main():
                 command = ("EXEC sys.sp_executesql N'" + invocation.replace("'", "''")
                            + "', N'@linkage_run_id uniqueidentifier,@observacao_escalar bigint',@run,NULL;")
                 batch = probe.replace("/*PUBLICATION*/", command).replace("$(Attempt)", str(attempt))
-                batch = batch.replace("$(Case)", case).replace("$(Arm)", arm).replace("$(Score)", score)
+                batch = batch.replace("$(Lower)", str(floor)).replace("$(Case)", case).replace("$(Arm)", arm).replace("$(Score)", score)
                 batch = batch.replace("$(Status)", status).replace("$(Reason)", reason)
                 if native_control:
                     try:

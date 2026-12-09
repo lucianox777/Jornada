@@ -153,7 +153,7 @@ def measure(local, private, sid, credential, database, attempt, sql_on_server, p
     if panel:
         require(os.getenv("GITHUB_ACTIONS") == "true" and len(cuts) == 10
                 and receipt["seed"] == {"lower38-small":31709,"lower38-train":61709,"lower38-validation":71709}[mode], "LOWER38_PANEL_SCOPE")
-    group_study = mode in ("groups-local", "groups-hosted", "groups-reference")
+    group_study = mode in ("groups-local", "groups-hosted", "groups-reference", "lower38-proof")
     if group_study:
         hosted = mode == "groups-hosted"
         require(len(cuts)==16 and receipt["seed"]==(41709 if hosted else 31709)
@@ -166,6 +166,11 @@ def measure(local, private, sid, credential, database, attempt, sql_on_server, p
         require(not os.getenv("GITHUB_ACTIONS") and receipt["seed"] == 31709
                 and len(cuts) == 8 and cuts[-1]["completePeople"] in (160, 1000), "LOCAL_DIAGNOSTIC")
     folder = private / "round-2"
+    if mode == "lower38-proof":
+        from runpy import run_path
+        render = run_path(str(HERE / "tests/lower38/publication.py"))["native_publication_batch"]
+        for arm in ("reference", "experimental"):
+            (folder / f"lower38-{arm}.sql").write_text(render(arm))
     if panel:
         shutil.copyfile(private/"panel-evaluator"/"queries.json", folder/"lower38-inputs.json")
     if contrast:
@@ -313,5 +318,5 @@ def measure(local, private, sid, credential, database, attempt, sql_on_server, p
                     require(key not in publications, "DUPLICATE_CONFIRMATION")
                     publications[key] = None if target == "-" else target
                 receipt["comparison"] = compare(folder, cuts, keys, publications)
-            receipt["stop"] = {"lower38-small":"LOWER38_PANEL", "lower38-train":"LOWER38_PANEL", "lower38-validation":"LOWER38_PANEL", "groups-local":"GROUPS", "groups-reference":"GROUPS", "groups-hosted":"GROUPS", "contrast-hosted": "CONTRAST", "contrast-local": "CONTRAST", "rehearsal": "REHEARSAL", "local-diagnostic": "LOCAL_CAPTURE", "local-reference": "LOCAL_REFERENCE", "hosted": "COMPLETE"}[mode]
+            receipt["stop"] = {"lower38-proof":"LOWER38_PROOF", "lower38-small":"LOWER38_PANEL", "lower38-train":"LOWER38_PANEL", "lower38-validation":"LOWER38_PANEL", "groups-local":"GROUPS", "groups-reference":"GROUPS", "groups-hosted":"GROUPS", "contrast-hosted": "CONTRAST", "contrast-local": "CONTRAST", "rehearsal": "REHEARSAL", "local-diagnostic": "LOCAL_CAPTURE", "local-reference": "LOCAL_REFERENCE", "hosted": "COMPLETE"}[mode]
         save(receipt,destination)
