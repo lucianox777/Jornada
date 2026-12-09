@@ -1,3 +1,5 @@
+> **PO, 09/12/2026 · repetição exclusiva da prova #38.** Materialização prospectiva com verificação de conteúdo lógico e ordem selada comum aos braços. O 20k continua reservado ao PO. [Decisão e alcance da reprodução](Estudo_Limiar_Inferior_38_20261208.md#prova-física-e-autorização-de-avanço).
+
 > **PO, 09/12/2026 · limite de avanço do estudo #38.** Concluir exclusivamente a prova física ao piso 0,01 e reportar ao PO. O 20k depende de nova autorização expressa, inclusive após eventual sucesso da prova. TEST lacrado. [Precedência, recibo parcial e custos](Estudo_Limiar_Inferior_38_20261208.md#prova-física-e-autorização-de-avanço).
 
 > **PO, 09/12/2026 · confronto diagnóstico 20k do #38.** As referências de cinco pontos percentuais em INDEFINIDA e 20% em tempo de linkage ou reavaliações são descritivas. O PO decide a relevância global após avaliação conjunta de qualidade, custos e segurança. Este esclarecimento substitui o encaminhamento automático da #2057. [Decisão e método de comparação](Estudo_Limiar_Inferior_38_20261208.md#avaliação-conjunta-do-benefício-no-confronto-de-20k).

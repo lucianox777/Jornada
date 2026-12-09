@@ -249,13 +249,21 @@ def measure(local, private, sid, credential, database, attempt, sql_on_server, p
             receipt["inFlightOrdinal"]=ordinal
             save(receipt,destination)
             began=time.monotonic()
+            if mode == "lower38-proof":
+                receipt["proofPhase"] = "SUBMIT"
             delivery,submit=observed(lambda:uuid.UUID(invoke("python3",client,"submit",str(ordinal),package["manager"],package["file"],package["sha"],timeout=min(120,remaining()))),package["versions"])
+            if mode == "lower38-proof":
+                receipt["proofPhase"] = "OBSERVE"
             obs,processor=observed(lambda:json.loads(invoke("python3",client,"observe",package["manager"],str(delivery),str(int(began*1e9)),timeout=remaining())),package["versions"])
+            if mode == "lower38-proof":
+                receipt["proofPhase"] = "PROCESSOR"
             with (folder/"processor.log").open() as stream:
                 events=post_commit_events(stream,str(delivery))
             times,interval=read_lot_times(lambda q:sql(q).splitlines(),str(delivery))
             internal=cut_measurements(times,events,*obs,interval)
             verify_receipt(internal)
+            if mode == "lower38-proof":
+                receipt["proofPhase"] = "PREDECISION"
             prelinks = {}
             if group_study and mode != "groups-reference":
                 from incremental_p5_group_diagnostic import read_before
@@ -263,12 +271,18 @@ def measure(local, private, sid, credential, database, attempt, sql_on_server, p
             if panel or mode == "local-diagnostic" or contrast or (group_study and mode != "groups-reference"):
                 from incremental_p5_diagnostic import predecision_links
                 prelinks = predecision_links(sql, cuts[:ordinal])
+            if mode == "lower38-proof":
+                receipt["proofPhase"] = "DRAIN"
             _,drain=observed(lambda:invoke("dotnet",probe,"p5-b40",str(delivery),str(ordinal),
                                           timeout=remaining()),package["versions"])
+            if mode == "lower38-proof":
+                receipt["proofPhase"] = "RECONCILE"
             record=json.loads((folder/f"p5-runner-{ordinal}.json").read_bytes())
             require((record["delivery"],record["cut"])==(str(delivery),ordinal),"PHASE_BINDING")
             phases=phase_costs(record["marks"])
             census=reconcile(sql,cuts,record,ordinal,delivery,runner,resident,protected)
+            if mode == "lower38-proof":
+                receipt["proofPhase"] = "SNAPSHOT"
             if small or contrast or group_study:
                 rows = runner["snapshot"](attempt, order_census=True, individual=True, causal=True, p3_proof=True,
                                           read_json=lambda q: sql_on_server(database, q, json_rows=True, timeout=remaining()))
