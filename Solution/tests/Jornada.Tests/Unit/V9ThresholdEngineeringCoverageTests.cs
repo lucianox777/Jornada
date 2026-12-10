@@ -11,6 +11,18 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
     [Test, Explicit("Inventário local dos quatro recortes IBGE nas 360 versões seladas")]
     public void CheckEngineeringMarginalCoverage()
     {
+        BuildEngineeringMarginals(false);
+    }
+
+    [Test, Explicit("Paridade local com a política nominal do vencedor, sem publicação")]
+    public void VerifyEngineeringAbstentionCoverage()
+    {
+        BuildEngineeringMarginals(true);
+    }
+
+    private static void BuildEngineeringMarginals(bool abstain)
+    {
+        var observations = new List<IdentityObservation>();
         var root = Path.GetFullPath(Environment.GetEnvironmentVariable("JORNADA_THRESHOLD_CONTROL_OUTPUT")!);
         var input = Path.Combine(root, "input");
         var reference = Path.GetFullPath(Environment.GetEnvironmentVariable("JORNADA_IBGE_REFERENCE")!);
@@ -36,6 +48,10 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
             while (rows.ReadLine() is string line)
             {
                 using var json = JsonDocument.Parse(line);
+                string? Value(string key) => json.RootElement.TryGetProperty(key, out var field) ? field.GetString() : null;
+                var birth = Value("dataNascimento");
+                observations.Add(new(null, "SEM_CPF", Value("nomeCompleto"),
+                    birth == null ? null : DateOnly.ParseExact(birth, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), Value("nomeMae")));
                 for (int slot = 0; slot < 4; slot++)
                 {
                     var field = slot < 2 ? "nomeCompleto" : "nomeMae";
@@ -105,6 +121,54 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
         }).ToArray();
         var candidate = V9FittedSnapshot.Create(original.Payload with { UnitTfCalibrations = units });
         TestContext.Out.WriteLine($"fixtureCandidata={candidate.ContentSha256}");
+        if (abstain)
+        {
+            Assert.That(candidate.ContentSha256, Is.EqualTo("a51c0d318fa2f31a49ae34333f81a7837a044d335714719cd7ba302e6fbc3dd2"));
+            var aligned = V9FittedSnapshot.Create(candidate.Payload with { UnpublishedTermPolicy = V9TfUnpublishedTermPolicyV9.AbstainCandidate });
+            Assert.That(aligned.ContentSha256, Is.EqualTo("eb07231bad9e5fe065b83541e0d526ba235d3deb5e562ed35e66fd1e5492aa09"));
+            var model = V9OperationalSqlModelConverter.ModelIdFromWinnerSha(aligned.ContentSha256);
+            var targets = observations.Select((o, i) => new V9SnapshotCandidate(
+                new Guid(i + 1, 0, 0, new byte[8]), o.NomeCompleto, o.DataNascimento, o.NomeMae)).ToArray();
+            long scored = 0, withheld = 0;
+            foreach (var source in observations)
+            {
+                var ranked = aligned.RankPreview(source, targets).Select(r => r.PessoaUuid).ToHashSet();
+                foreach (var target in targets)
+                {
+                    var missing = units.Any(unit =>
+                    {
+                        bool person = unit.Side == CompositeNominalTfSideV9.Person;
+                        return V9NominalTfTermCoverage.MissingPublishedFrequency(unit.Unit,
+                            person ? source.NomeCompleto : source.NomeMae,
+                            person ? target.FullName : target.MotherName, unit.Calibration!.Frequencies);
+                    });
+                    Assert.That(ranked.Contains(target.PersonUuid), Is.EqualTo(!missing));
+                    if (!missing)
+                    {
+                        scored++;
+                        continue;
+                    }
+                    var result = V9ControlledDevSecureEvidenceScore.Score(aligned, model, source,
+                        [target.PersonUuid], [new(1, 1, target)]);
+                    Assert.That(result.EvidenceReceipt.CandidatePeople, Is.EqualTo(1));
+                    Assert.That(result.EvidenceReceipt.ComparedRecords, Is.EqualTo(1));
+                    Assert.That(result.EvidenceReceipt.ScoreableRecords, Is.Zero);
+                    Assert.That(result.EvidenceReceipt.PeopleWithoutScoreableEvidence, Is.EqualTo(1));
+                    Assert.That(result.Decision.Motivo, Is.EqualTo(V9ControlledDevSecureEvidenceScore.NoSecureEvidence));
+                    Assert.That(result.Decision.PessoaUuidResolvido, Is.Null);
+                    withheld++;
+                }
+            }
+            Assert.That(scored + withheld, Is.EqualTo(360L * 360));
+            Assert.That(withheld, Is.Positive);
+            var output = Path.Combine(root, "abstain-control");
+            var path = Path.Combine(output, V9ValidatedOperationalModelFile.FileName(aligned.ContentSha256));
+            if (!File.Exists(path))
+                V9ValidatedOperationalModelFile.ExportAsync(aligned, output).GetAwaiter().GetResult();
+            Assert.That(V9ValidatedOperationalModelFile.ReadPinnedAsync(path).GetAwaiter().GetResult().ContentSha256, Is.EqualTo(aligned.ContentSha256));
+            TestContext.Out.WriteLine($"controleAbstencao={aligned.ContentSha256} paresDirigidos={scored + withheld} pontuados={scored} abstidos={withheld}");
+            return;
+        }
         Assert.That(totals.All(n => n > 0) && counts.All(c => c.Count > 0 && c.Values.All(n => n > 0)), Is.True,
             "Cobertura insuficiente nas marginais compatíveis da referência congelada.");
     }
