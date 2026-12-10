@@ -25,6 +25,12 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
     private IReadOnlyDictionary<long, (IdentityObservation Observation,
         ProbabilisticLinkageDecision Decision)>? prepared;
     private Guid preparedRunId;
+
+    // Internal, read-only diagnostic tap. It cannot create a publication witness.
+    internal sealed record ThresholdDiagnostic(Jornada.Linkage.Core.V9CalibratorThresholds Parameters,
+        Action<Guid, long, ProbabilisticLinkageDecision, string> Observe);
+    internal ThresholdDiagnostic? ThresholdObserver { get; set; }
+
     internal RunnerThresholdGrant? Grant { get; private init; }
     internal List<RunnerThresholdGrant.Witness> LowerWitnesses { get; } = [];
 
@@ -267,14 +273,23 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
                 || !ready.TryAdd(row.PessoaObservacaoId, (row.Observation, decision)))
                 throw new InvalidDataException("RUNNER_V9_DEV_RAW_DECISIONS_INCOMPLETE");
         }
-        if (Grant is not null)
+        var diagnostic = ThresholdObserver;
+        if (diagnostic is not null && Grant is not null)
+            throw new InvalidDataException("RUNNER_V9_THRESHOLD_DIAGNOSTIC_WITH_GRANT");
+        var parameters = Grant?.Parameters ?? diagnostic?.Parameters;
+        if (parameters is not null)
         {
             foreach (var (id, item) in ready)
             {
                 var receipt = receipts[id];
                 var complete = receipt.CandidatePeople > 0 && receipt.SecureRecords == receipt.ScoreableRecords
                     && receipt.ComparedRecords == receipt.SecureRecords && receipt.PeopleWithoutScoreableEvidence == 0;
-                var region = Grant.Parameters.Region(item.Decision, complete, verified.NoEligibleBlockingPassObservationIds!.Contains(id));
+                var region = parameters.Region(item.Decision, complete, verified.NoEligibleBlockingPassObservationIds!.Contains(id));
+                if (diagnostic is not null)
+                {
+                    diagnostic.Observe(runId, id, item.Decision, region);
+                    continue;
+                }
                 if (region == "ELEGIVEL_NOVA_IDENTIDADE" && item.Decision == raw[id] && !reviewed.Contains(id))
                     LowerWitnesses.Add(new(id, item.Decision.MelhorCandidatoUuid!.Value, item.Decision.MelhorScore,
                         receipt.EvidenceMembershipSha256, receipt.CandidatePeople));
