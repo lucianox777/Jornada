@@ -7,6 +7,7 @@ namespace Jornada.Linkage.Runner;
 /// </summary>
 public sealed class V9OperationalRunBoundary
 {
+    internal RunnerThresholdGrant? Grant { get; init; }
     public V9OperationalPinnedCohortRuntime Runtime { get; }
 
     public V9OperationalRunBoundary(V9OperationalPinnedCohortRuntime runtime)

@@ -25,6 +25,9 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
     private IReadOnlyDictionary<long, (IdentityObservation Observation,
         ProbabilisticLinkageDecision Decision)>? prepared;
     private Guid preparedRunId;
+    internal RunnerThresholdGrant? Grant { get; private init; }
+    internal List<RunnerThresholdGrant.Witness> LowerWitnesses { get; } = [];
+
 
     // Explicitly installed only by the disposable 1k command, after C07 verification.
     internal sealed record GoldScore(long Source, long Record, Guid Person, decimal? Posterior, decimal? LogOdds);
@@ -80,6 +83,7 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
             payload.ProjectionSchemaVersion, payload.ProjectionFingerprintSha256);
         return new(sql, verified.Runtime, disposableAttemptId)
         {
+            Grant = verified.Grant,
             Maintenance = new(effectiveEnvironment!, attempt, prefix, payload.ProjectionFingerprintSha256)
         };
     }
@@ -262,6 +266,22 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
                 || decision.ModeloId != winner.ModelId
                 || !ready.TryAdd(row.PessoaObservacaoId, (row.Observation, decision)))
                 throw new InvalidDataException("RUNNER_V9_DEV_RAW_DECISIONS_INCOMPLETE");
+        }
+        if (Grant is not null)
+        {
+            foreach (var (id, item) in ready)
+            {
+                var receipt = receipts[id];
+                var complete = receipt.CandidatePeople > 0 && receipt.SecureRecords == receipt.ScoreableRecords
+                    && receipt.ComparedRecords == receipt.SecureRecords && receipt.PeopleWithoutScoreableEvidence == 0;
+                var region = Grant.Parameters.Region(item.Decision, complete, verified.NoEligibleBlockingPassObservationIds!.Contains(id));
+                if (region == "ELEGIVEL_NOVA_IDENTIDADE" && item.Decision == raw[id] && !reviewed.Contains(id))
+                    LowerWitnesses.Add(new(id, item.Decision.MelhorCandidatoUuid!.Value, item.Decision.MelhorScore,
+                        receipt.EvidenceMembershipSha256, receipt.CandidatePeople));
+                if (item.Decision.Status == ResolutionStatus.RESOLVIDO && region != "ELEGIVEL_VINCULO"
+                    && !reviewed.Contains(id))
+                    throw new InvalidDataException("RUNNER_V9_THRESHOLD_INCOMPATIBLE_RESOLUTION");
+            }
         }
         if (ready.Count != frozenRows.Count)
             throw new InvalidDataException("RUNNER_V9_DEV_RAW_DECISIONS_INCOMPLETE");

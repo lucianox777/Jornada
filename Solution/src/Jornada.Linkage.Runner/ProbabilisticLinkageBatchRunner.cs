@@ -212,6 +212,10 @@ public sealed class ProbabilisticLinkageBatchRunner(
                 StringComparison.Ordinal))
             throw new InvalidOperationException("RUNNER_V9_DEV_SCORER_WINNER_MISMATCH");
 
+        if (boundary.Grant != (devScorer as V9ControlledDevCohortScorer)?.Grant ||
+            (boundary.Grant is not null && !incremental))
+            throw new InvalidOperationException("RUNNER_V9_THRESHOLD_RUN_BINDING");
+
         // Explicit operational maintenance or explicit historical fixture,
         // never a silent legacy fallback when isolated coverage is missing.
         var enabled = configuration.GetValue<bool>(V9BlockingMaintenanceGate.EnabledSetting);
@@ -1096,6 +1100,10 @@ public sealed class ProbabilisticLinkageBatchRunner(
                 "Publicação linkage {RunId}: fase 1/4 - aplicando decisão progressiva e ledger semântico.",
                 runId);
 
+            var progressivePublication = ProgressivePublicationSql();
+            var thresholdScorer = linkage as V9ControlledDevCohortScorer;
+            if (thresholdScorer?.Grant is not null)
+                progressivePublication = RunnerThresholdGrant.PublicationSql(progressivePublication);
             var prepare = new SqlCommand(
                 $"""
                 DECLARE @lock_result INT;
@@ -1125,7 +1133,7 @@ public sealed class ProbabilisticLinkageBatchRunner(
 
                 IF @reavaliar_cpf=1 EXEC identidade.sp_publicar_reavaliacao_cpf @run_id,@modelo_cpf,@limiar_cpf,@margem_cpf;
 
-                {ProgressivePublicationSql()}
+                {progressivePublication}
 
                 {ProbabilisticConflictReviewQueueSql()}
 
@@ -1153,6 +1161,7 @@ public sealed class ProbabilisticLinkageBatchRunner(
             prepare.Parameters.Add("@avaliados", SqlDbType.BigInt).Value = evaluated;
             prepare.Parameters.Add("@elegiveis", SqlDbType.BigInt).Value = eligible;
             prepare.Parameters.Add("@fim", SqlDbType.DateTimeOffset).Value = finished;
+            thresholdScorer?.Grant?.Bind(prepare, thresholdScorer.LowerWitnesses);
             publicationStage = "progressive-ledger";
             if (maintenance is not null) DevPhaseObserver?.Invoke("publish-progressive-ledger");
             await prepare.ExecuteNonQueryAsync(ct);

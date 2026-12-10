@@ -17,15 +17,16 @@ public sealed class V9CalibratorThresholdTests
         var dir = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Jornada.sln"))) dir = dir.Parent;
         var bytes = File.ReadAllBytes(Path.Combine(dir!.FullName, "docs/evidence/V9_Limiar_Inferior_38/calibrator-thresholds-v1.json"));
+        var digest = System.Security.Cryptography.SHA256.HashData(bytes);
         const string model = V9CalibratorThresholdReport.Winner;
-        var thresholds = Jornada.Linkage.Runner.V9ConfiguredArtifactLoader.VerifyThresholdReport(bytes, model, .95m);
+        var thresholds = Jornada.Linkage.Runner.V9ConfiguredArtifactLoader.VerifyThresholdReport(bytes, model, .95m, digest);
         Assert.That(thresholds, Is.EqualTo(new V9CalibratorThresholds()));
-        Assert.That((Action)(() => Jornada.Linkage.Runner.V9ConfiguredArtifactLoader.VerifyThresholdReport(bytes, model, .94m)),
+        Assert.That((Action)(() => Jornada.Linkage.Runner.V9ConfiguredArtifactLoader.VerifyThresholdReport(bytes, model, .94m, digest)),
             Throws.TypeOf<InvalidDataException>());
-        Assert.That((Action)(() => Jornada.Linkage.Runner.V9ConfiguredArtifactLoader.VerifyThresholdReport(bytes, new string('0',64), .95m)),
+        Assert.That((Action)(() => Jornada.Linkage.Runner.V9ConfiguredArtifactLoader.VerifyThresholdReport(bytes, new string('0',64), .95m, digest)),
             Throws.TypeOf<InvalidDataException>());
         bytes[0] ^= 1;
-        Assert.That((Action)(() => Jornada.Linkage.Runner.V9ConfiguredArtifactLoader.VerifyThresholdReport(bytes, model, .95m)),
+        Assert.That((Action)(() => Jornada.Linkage.Runner.V9ConfiguredArtifactLoader.VerifyThresholdReport(bytes, model, .95m, digest)),
             Throws.TypeOf<InvalidDataException>());
     }
 

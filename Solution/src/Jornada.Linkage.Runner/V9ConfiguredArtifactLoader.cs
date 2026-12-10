@@ -16,18 +16,21 @@ public static class V9ConfiguredArtifactLoader
         UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow
     };
 
-    public sealed record Selection(string ArtifactPath, string WinnerSha256, string? CalibratorThresholdsPath = null);
+    public sealed record Selection(string ArtifactPath, string WinnerSha256, string? CalibratorThresholdsPath = null, Guid? RunnerThresholdGrant = null);
 
-    // The approved version binds the parameters, both source receipts and the winner.
-    internal const string ThresholdReportSha256 = "091f48097072fd396a9c66f1acce08a5554cfb3e53ab2fb8e9d9706ee7358cb0";
-
-    internal static V9CalibratorThresholds VerifyThresholdReport(byte[] bytes, string winner, decimal upper)
+    internal static V9CalibratorThresholds VerifyThresholdReport(byte[] bytes, string winner, decimal upper, byte[] approvedDigest)
     {
-        if (Convert.ToHexStringLower(SHA256.HashData(bytes)) != ThresholdReportSha256)
+        if (!CryptographicOperations.FixedTimeEquals(SHA256.HashData(bytes), approvedDigest))
             throw new InvalidDataException("RUNNER_V9_THRESHOLD_DIGEST_MISMATCH");
         using var document = JsonDocument.Parse(bytes);
         var report = document.RootElement;
         var p = report.GetProperty("parameters");
+        if (bytes.Length is 0 or > 65536 ||
+            report.GetProperty("fdr").GetProperty("receiptSha256").GetString() != "66ac2f359b811b946f52b94adadff1b98507a03a929fa31a799c4eef0bf336c7" ||
+            report.GetProperty("for").GetProperty("receiptSha256").GetString() != "25cf2d47810a238a5c2e84637aa771ef92a2972dabde5957d18430e3f11ef60e" ||
+            report.GetProperty("fdr").GetProperty("check").GetProperty("status").GetString() != "APROVADO" ||
+            report.GetProperty("for").GetProperty("check").GetProperty("status").GetString() != "APROVADO")
+            throw new InvalidDataException("RUNNER_V9_THRESHOLD_RECEIPTS_INVALID");
         var parameters = new V9CalibratorThresholds(p.GetProperty("upper").GetDecimal(), p.GetProperty("lower").GetDecimal(),
             p.GetProperty("fdrTolerance").GetDecimal(), p.GetProperty("forTolerance").GetDecimal());
         parameters.Validate();
@@ -38,7 +41,10 @@ public static class V9ConfiguredArtifactLoader
         return parameters;
     }
 
-    public sealed record Loaded(string ArtifactPath, string WinnerSha256, V9FittedSnapshot Snapshot);
+    public sealed record Loaded(string ArtifactPath, string WinnerSha256, V9FittedSnapshot Snapshot)
+    {
+        internal RunnerThresholdGrant? Grant { get; init; }
+    }
 
     /// <summary>Nonpublishing in-memory V9 cohort runtime; no SQL model persistence.</summary>
     public static async Task<V9OperationalPinnedCohortRuntime> LoadCohortRuntimeAsync(
@@ -48,7 +54,11 @@ public static class V9ConfiguredArtifactLoader
         return V9OperationalPinnedCohortRuntime.FromVerifiedFileSnapshot(loaded.Snapshot);
     }
 
-    public static async Task<Loaded> LoadAsync(string selectionFile, CancellationToken ct = default)
+    public static async Task<Loaded> LoadAsync(string selectionFile, CancellationToken ct = default) =>
+        await LoadControlledAsync(selectionFile, null, Guid.Empty, ct);
+
+    internal static async Task<Loaded> LoadControlledAsync(string selectionFile, Func<Guid,CancellationToken,Task<byte[]>>? authorization,
+        Guid attempt, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(selectionFile))
             throw new InvalidDataException("RUNNER_V9_SELECTION_MISSING");
@@ -88,10 +98,16 @@ public static class V9ConfiguredArtifactLoader
             var report = new FileInfo(Path.GetFullPath(selection.CalibratorThresholdsPath, Path.GetDirectoryName(selectionPath)!));
             if (!report.Exists || report.LinkTarget is not null || report.Length is 0 or > 65536)
                 throw new InvalidDataException("RUNNER_V9_THRESHOLD_REPORT_INVALID");
-            VerifyThresholdReport(await File.ReadAllBytesAsync(report.FullName, ct), snapshot.ContentSha256, snapshot.Payload.Threshold);
-            // Only a Runner-specific Master grant can authorize consumption for publication.
-            throw new InvalidOperationException("RUNNER_V9_THRESHOLD_MASTER_GRANT_REQUIRED");
+            if (authorization is null || selection.RunnerThresholdGrant is not Guid id || snapshot.ContentSha256 != V9DevRunnerSetup.Campaign38Winner)
+                throw new InvalidOperationException("RUNNER_V9_THRESHOLD_MASTER_GRANT_REQUIRED");
+            var approved = await authorization(id,ct);
+            var bytesReport = await File.ReadAllBytesAsync(report.FullName, ct);
+            var parameters = VerifyThresholdReport(bytesReport, snapshot.ContentSha256,
+                snapshot.Payload.Threshold, approved);
+            return new Loaded(artifact, selection.WinnerSha256, snapshot)
+                { Grant = new(id, attempt, Convert.ToHexStringLower(approved), Convert.ToBase64String(bytesReport), parameters) };
         }
+        if (selection.RunnerThresholdGrant.HasValue) throw new InvalidDataException("RUNNER_V9_THRESHOLD_REPORT_INVALID");
         return new Loaded(artifact, selection.WinnerSha256, snapshot);
     }
 }
