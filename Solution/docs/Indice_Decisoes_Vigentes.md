@@ -1,3 +1,5 @@
+> **PO, 10/12/2026 · classificação por censo autenticado.** Ausência real e ranking vazio por abstenção têm resultados distintos. [Contrato, regressões e alcance](Estudo_Limiar_Inferior_38_20261208.md#censo-autenticado-na-classificação-por-limiares).
+
 > **Engenharia B, 10/12/2026.** Contraprova de abstenção integral reprovou a classificação derivada. A condição de passagem à etapa 4 continua vigente. [Evidências e proposta](Estudo_Limiar_Inferior_38_20261208.md#engenharia-b--contraprova-de-classificação-com-abstenção-integral).
 
 > **PO, 10/12/2026 · política nominal do controle B.** Recibos autenticados confirmam a abstenção do #38. Nova fixture isolada com todos os pares contabilizados. [Procedência e pré-voo](Estudo_Limiar_Inferior_38_20261208.md#política-nominal-comprovada-e-controle-de-engenharia-com-abstenção).

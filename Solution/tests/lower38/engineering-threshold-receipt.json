@@ -1,0 +1,19 @@
+{
+  "schema": "JORNADA_ENGINEERING_THRESHOLD_CONTROL_V1",
+  "scope": "DISPOSABLE_ENGINEERING_B",
+  "winnerSha256": "eb07231bad9e5fe065b83541e0d526ba235d3deb5e562ed35e66fd1e5492aa09",
+  "parameters": {
+    "upper": 0.95,
+    "lower": 0.05,
+    "fdrTolerance": 0.01,
+    "forTolerance": 0.05
+  },
+  "scientificValidation": false,
+  "nominalPreflight": {
+    "commit": "bc6e023b0c0a1c67398229c7b7bb33e3fa17dfc3",
+    "versions": 360,
+    "directedComparisons": 129600,
+    "scored": 129594,
+    "abstained": 6
+  }
+}

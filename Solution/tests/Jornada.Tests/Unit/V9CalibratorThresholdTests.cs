@@ -47,7 +47,7 @@ public sealed class V9CalibratorThresholdTests
                 if (score >= config.Upper)
                     decision = decision with { Status = ResolutionStatus.RESOLVIDO,
                         PessoaUuidResolvido = decision.MelhorCandidatoUuid, Motivo = null };
-                Assert.That(config.Region(decision, true, false), Is.EqualTo(region));
+                Assert.That(config.Region(decision, 1, true, false), Is.EqualTo(region));
             }
         }
     }
@@ -57,13 +57,17 @@ public sealed class V9CalibratorThresholdTests
     {
         var config = new V9CalibratorThresholds();
         var zero = Evaluated(0m);
-        Assert.That(config.Region(zero with { MelhorCandidatoUuid = null, Motivo = "SEM_CANDIDATO_NO_RULESET_BLOCKING" }, true, false), Is.EqualTo("SEM_CANDIDATO"));
-        Assert.That(config.Region(Evaluated(1m), true, false), Is.EqualTo("INDEFINIDA"));
+        var empty = zero with { MelhorCandidatoUuid = null, Motivo = "SEM_CANDIDATO_NO_RULESET_BLOCKING" };
+        Assert.That(config.Region(empty, 0, false, false), Is.EqualTo("SEM_CANDIDATO"));
+        Assert.That(config.Region(empty, 0, false, true), Is.EqualTo("INDEFINIDA"));
+        Assert.That(config.Region(empty with { Status = ResolutionStatus.CONFLITO }, 0, false, false), Is.EqualTo("INDEFINIDA"));
+        Assert.That(config.Region(zero, 0, true, false), Is.EqualTo("INDEFINIDA"));
+        Assert.That(config.Region(Evaluated(1m), 1, true, false), Is.EqualTo("INDEFINIDA"));
         Assert.That(config.Region(zero with { Status = ResolutionStatus.RESOLVIDO,
-            Motivo = null, PessoaUuidResolvido = zero.MelhorCandidatoUuid }, true, false), Is.EqualTo("INDEFINIDA"));
-        Assert.That(config.Region(zero, true, true), Is.EqualTo("INDEFINIDA"));
-        Assert.That(config.Region(zero, false, false), Is.EqualTo("INDEFINIDA"));
-        Assert.That(config.Region(zero with { Status = ResolutionStatus.CONFLITO }, true, false), Is.EqualTo("INDEFINIDA"));
+            Motivo = null, PessoaUuidResolvido = zero.MelhorCandidatoUuid }, 1, true, false), Is.EqualTo("INDEFINIDA"));
+        Assert.That(config.Region(zero, 1, true, true), Is.EqualTo("INDEFINIDA"));
+        Assert.That(config.Region(zero, 1, false, false), Is.EqualTo("INDEFINIDA"));
+        Assert.That(config.Region(zero with { Status = ResolutionStatus.CONFLITO }, 1, true, false), Is.EqualTo("INDEFINIDA"));
     }
 
     [Test]

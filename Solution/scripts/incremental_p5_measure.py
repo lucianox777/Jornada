@@ -235,6 +235,10 @@ def measure(local, private, sid, credential, database, attempt, sql_on_server, p
         mounts=[(HERE,str(HERE),True),(HERE.parent/"Produtos/ApoioSecretarias/apoio",str(HERE.parent/"Produtos/ApoioSecretarias/apoio"),True),(sdk,"/dotnet",True),(private/"packages","/transport",True),
                 (private/"selection","/private/selection",True),(folder,"/private/round-2",False)]
         mount_flags=[flag for src,dst,ro in mounts for flag in ("--mount",f"type=bind,src={src},dst={dst}"+(",readonly" if ro else ""))]
+        # Local engineering inputs, including the external oracle, may live beneath
+        # the read-only Solution mount. Hide that subtree from the application.
+        if (HERE / ".local").is_dir():
+            mount_flags.extend(["--tmpfs", f"{HERE / '.local'}:ro,noexec,nosuid,nodev,size=4k"])
         local["output"]("docker","run","-d","--name",app,"--network","container:"+sid,"--cap-drop","ALL",
                         "--security-opt","no-new-privileges","--user",f"{os.getuid()}:{os.getgid()}",
                         *mount_flags,*[a for key in config for a in ("-e",key)],"-w",str(HERE),

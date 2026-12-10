@@ -21,7 +21,7 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
         var model = V9OperationalSqlModelConverter.ModelIdFromWinnerSha(pin);
         var thresholds = new V9CalibratorThresholds();
         var baseline = V9ControlledDevSecureEvidenceScore.Score(winner, model, source, [person], [new(1, 1, scored)]);
-        Assert.That(thresholds.Region(baseline.Decision, true, false), Is.EqualTo("ELEGIVEL_NOVA_IDENTIDADE"));
+        Assert.That(thresholds.Region(baseline.Decision, baseline.EvidenceReceipt.CandidatePeople, baseline.EvidenceReceipt.CompleteForThreshold, false), Is.EqualTo("ELEGIVEL_NOVA_IDENTIDADE"));
         foreach (var abstainingPerson in new[] { person, other })
         {
             Guid[] people = abstainingPerson == person ? [person] : [person, other];
@@ -37,7 +37,7 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
             Assert.That(result.Decision.MelhorCandidatoUuid, Is.EqualTo(person));
             Assert.That(result.Decision.PessoaUuidResolvido, Is.Null);
             Assert.That(receipt.CompleteForThreshold, Is.False);
-            Assert.That(thresholds.Region(result.Decision, receipt.CompleteForThreshold, false), Is.EqualTo("INDEFINIDA"));
+            Assert.That(thresholds.Region(result.Decision, receipt.CandidatePeople, receipt.CompleteForThreshold, false), Is.EqualTo("INDEFINIDA"));
         }
     }
 
@@ -57,7 +57,7 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
         Assert.That(observed.EvidenceReceipt.ComparedRecords, Is.EqualTo(1));
         Assert.That(observed.EvidenceReceipt.ScoreableRecords, Is.Zero);
         Assert.That(observed.Decision.Motivo, Is.EqualTo(V9ControlledDevSecureEvidenceScore.NoSecureEvidence));
-        Assert.That(new V9CalibratorThresholds().Region(observed.Decision,
+        Assert.That(new V9CalibratorThresholds().Region(observed.Decision, observed.EvidenceReceipt.CandidatePeople,
             observed.EvidenceReceipt.CompleteForThreshold, false), Is.EqualTo("INDEFINIDA"));
     }
 }
