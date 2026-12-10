@@ -20,6 +20,16 @@ internal static class IncrementalRankProbe
 
     public static async Task Main(string[] args)
     {
+        if (args.FirstOrDefault() is "threshold-receipts" or "threshold-custody-receipts")
+        {
+            ThresholdEngineeringCut.Reconcile(args);
+            return;
+        }
+        if (args.FirstOrDefault() is "threshold-engineering" or "threshold-custody")
+        {
+            await ThresholdEngineeringCut.Execute(args);
+            return;
+        }
         if (args.FirstOrDefault() == "lower38-evaluate")
         {
             await Lower38FrameEvaluation.RunAsync(args);

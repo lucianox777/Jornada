@@ -1,0 +1,513 @@
+{
+  "scope": "Engenharia B local, fixture de controle",
+  "seed": 31709,
+  "people": 160,
+  "versions": 360,
+  "stage4LowerPublications": 21,
+  "stage4ConsumedGrants": 16,
+  "permissionChecks": 27,
+  "permissionMismatches": 0,
+  "controlsB1": [
+    "rollback-before-commit",
+    "revoked-grant-refused",
+    "spent-grant-refused",
+    "identical-zip-idempotency"
+  ],
+  "hostedEngineeringB": {
+    "run": 48626877366,
+    "attempt": 1,
+    "job": "cluster-smoke",
+    "seconds": 372,
+    "conclusion": "success"
+  },
+  "cuts": [
+    {
+      "stage": 3,
+      "cut": 1,
+      "receiptSha256": "53c5810e42ba79eecbc33001dc628e8bf49c4329d3596d91fd8b6dc3856bd6bb",
+      "evaluated": 29,
+      "resolved": 0,
+      "unresolved": 29,
+      "runnerSeconds": 0.881,
+      "regions": {
+        "SEM_CANDIDATO": 29
+      },
+      "census": {
+        "CandidatePeople": 0,
+        "SecureRecords": 0,
+        "ComparedRecords": 0,
+        "ScoreableRecords": 0,
+        "PeopleWithoutScoreableEvidence": 0
+      }
+    },
+    {
+      "stage": 3,
+      "cut": 2,
+      "receiptSha256": "012efa7fcb9e31a549c53a97944e80940eba8f7a93eb4f767f968ede1d9fe5e9",
+      "evaluated": 36,
+      "resolved": 12,
+      "unresolved": 23,
+      "runnerSeconds": 0.943,
+      "regions": {
+        "ELEGIVEL_NOVA_IDENTIDADE": 10,
+        "ELEGIVEL_VINCULO": 12,
+        "SEM_CANDIDATO": 11,
+        "INDEFINIDA": 3
+      },
+      "census": {
+        "CandidatePeople": 27,
+        "SecureRecords": 35,
+        "ComparedRecords": 35,
+        "ScoreableRecords": 35,
+        "PeopleWithoutScoreableEvidence": 0
+      }
+    },
+    {
+      "stage": 3,
+      "cut": 3,
+      "receiptSha256": "44df1a68d82806642a8f87ac630b85b6c12b0dcb96012955fcbc8d3ff1e207f2",
+      "evaluated": 55,
+      "resolved": 15,
+      "unresolved": 37,
+      "runnerSeconds": 0.675,
+      "regions": {
+        "ELEGIVEL_NOVA_IDENTIDADE": 17,
+        "INDEFINIDA": 10,
+        "ELEGIVEL_VINCULO": 15,
+        "SEM_CANDIDATO": 13
+      },
+      "census": {
+        "CandidatePeople": 48,
+        "SecureRecords": 76,
+        "ComparedRecords": 76,
+        "ScoreableRecords": 76,
+        "PeopleWithoutScoreableEvidence": 0
+      }
+    },
+    {
+      "stage": 3,
+      "cut": 4,
+      "receiptSha256": "8b4c88a0a46035bbeb7f7c10371b7c03d386bbffb06e7e1545f8bba5d7ea863f",
+      "evaluated": 63,
+      "resolved": 17,
+      "unresolved": 42,
+      "runnerSeconds": 0.738,
+      "regions": {
+        "ELEGIVEL_NOVA_IDENTIDADE": 23,
+        "INDEFINIDA": 16,
+        "ELEGIVEL_VINCULO": 17,
+        "SEM_CANDIDATO": 7
+      },
+      "census": {
+        "CandidatePeople": 60,
+        "SecureRecords": 104,
+        "ComparedRecords": 104,
+        "ScoreableRecords": 104,
+        "PeopleWithoutScoreableEvidence": 0
+      }
+    },
+    {
+      "stage": 3,
+      "cut": 5,
+      "receiptSha256": "24a887d31dd471bcc1f1b8ab23d6ed29d23ce548d9eca2a3b2f8c8aae4ef4280",
+      "evaluated": 39,
+      "resolved": 7,
+      "unresolved": 28,
+      "runnerSeconds": 0.803,
+      "regions": {
+        "ELEGIVEL_NOVA_IDENTIDADE": 16,
+        "INDEFINIDA": 16,
+        "ELEGIVEL_VINCULO": 7
+      },
+      "census": {
+        "CandidatePeople": 39,
+        "SecureRecords": 88,
+        "ComparedRecords": 88,
+        "ScoreableRecords": 88,
+        "PeopleWithoutScoreableEvidence": 0
+      }
+    },
+    {
+      "stage": 3,
+      "cut": 6,
+      "receiptSha256": "7e10b5277324950cd2fb1963a46eed3239e4eb51febac5e99ba6c35fc907c33a",
+      "evaluated": 35,
+      "resolved": 1,
+      "unresolved": 30,
+      "runnerSeconds": 0.708,
+      "regions": {
+        "ELEGIVEL_NOVA_IDENTIDADE": 17,
+        "INDEFINIDA": 16,
+        "SEM_CANDIDATO": 1,
+        "ELEGIVEL_VINCULO": 1
+      },
+      "census": {
+        "CandidatePeople": 34,
+        "SecureRecords": 79,
+        "ComparedRecords": 79,
+        "ScoreableRecords": 79,
+        "PeopleWithoutScoreableEvidence": 0
+      }
+    },
+    {
+      "stage": 3,
+      "cut": 7,
+      "receiptSha256": "253111521a96bae030837d26bc03dfd69a607774c01f1af50cb0b33d45a9b409",
+      "evaluated": 38,
+      "resolved": 3,
+      "unresolved": 30,
+      "runnerSeconds": 0.806,
+      "regions": {
+        "ELEGIVEL_NOVA_IDENTIDADE": 17,
+        "INDEFINIDA": 17,
+        "ELEGIVEL_VINCULO": 3,
+        "SEM_CANDIDATO": 1
+      },
+      "census": {
+        "CandidatePeople": 39,
+        "SecureRecords": 108,
+        "ComparedRecords": 108,
+        "ScoreableRecords": 108,
+        "PeopleWithoutScoreableEvidence": 0
+      }
+    },
+    {
+      "stage": 3,
+      "cut": 8,
+      "receiptSha256": "d45a6b7cace545174560f905fb2e32824c8f9e5d4716bfccbe4e235445e6f274",
+      "evaluated": 35,
+      "resolved": 4,
+      "unresolved": 26,
+      "runnerSeconds": 0.89,
+      "regions": {
+        "ELEGIVEL_NOVA_IDENTIDADE": 17,
+        "INDEFINIDA": 13,
+        "SEM_CANDIDATO": 1,
+        "ELEGIVEL_VINCULO": 4
+      },
+      "census": {
+        "CandidatePeople": 39,
+        "SecureRecords": 106,
+        "ComparedRecords": 106,
+        "ScoreableRecords": 106,
+        "PeopleWithoutScoreableEvidence": 0
+      }
+    },
+    {
+      "stage": 3,
+      "cut": 9,
+      "receiptSha256": "3bfd9a5275a7cf0f159d93d57641d4c4d3b6e5152092191c1070710300b7b004",
+      "evaluated": 69,
+      "resolved": 0,
+      "unresolved": 64,
+      "runnerSeconds": 0.858,
+      "regions": {
+        "ELEGIVEL_NOVA_IDENTIDADE": 18,
+        "INDEFINIDA": 11,
+        "SEM_CANDIDATO": 40
+      },
+      "census": {
+        "CandidatePeople": 36,
+        "SecureRecords": 104,
+        "ComparedRecords": 104,
+        "ScoreableRecords": 104,
+        "PeopleWithoutScoreableEvidence": 0
+      }
+    },
+    {
+      "stage": 3,
+      "cut": 10,
+      "receiptSha256": "844cf8fbd0c6a51dbf441736cc097dc6b2af9cb1b1b3dc746db9565c046446eb",
+      "evaluated": 53,
+      "resolved": 8,
+      "unresolved": 40,
+      "runnerSeconds": 1.079,
+      "regions": {
+        "ELEGIVEL_NOVA_IDENTIDADE": 18,
+        "INDEFINIDA": 12,
+        "ELEGIVEL_VINCULO": 8,
+        "SEM_CANDIDATO": 15
+      },
+      "census": {
+        "CandidatePeople": 45,
+        "SecureRecords": 113,
+        "ComparedRecords": 113,
+        "ScoreableRecords": 113,
+        "PeopleWithoutScoreableEvidence": 0
+      }
+    },
+    {
+      "stage": 3,
+      "cut": 11,
+      "receiptSha256": "f5b8678392572245a9fed101b800f4d57f70b58060d23ffdb89481aee34281f6",
+      "evaluated": 57,
+      "resolved": 14,
+      "unresolved": 38,
+      "runnerSeconds": 1.334,
+      "regions": {
+        "ELEGIVEL_NOVA_IDENTIDADE": 23,
+        "INDEFINIDA": 16,
+        "ELEGIVEL_VINCULO": 14,
+        "SEM_CANDIDATO": 4
+      },
+      "census": {
+        "CandidatePeople": 58,
+        "SecureRecords": 126,
+        "ComparedRecords": 126,
+        "ScoreableRecords": 126,
+        "PeopleWithoutScoreableEvidence": 0
+      }
+    },
+    {
+      "stage": 3,
+      "cut": 12,
+      "receiptSha256": "a425e8b7ac68db58b5920f286408f8e347bf94082860758e6a0a10f65cd7dbc3",
+      "evaluated": 72,
+      "resolved": 19,
+      "unresolved": 48,
+      "runnerSeconds": 1.036,
+      "regions": {
+        "ELEGIVEL_NOVA_IDENTIDADE": 25,
+        "INDEFINIDA": 18,
+        "ELEGIVEL_VINCULO": 19,
+        "SEM_CANDIDATO": 10
+      },
+      "census": {
+        "CandidatePeople": 64,
+        "SecureRecords": 131,
+        "ComparedRecords": 131,
+        "ScoreableRecords": 131,
+        "PeopleWithoutScoreableEvidence": 0
+      }
+    },
+    {
+      "stage": 3,
+      "cut": 13,
+      "receiptSha256": "3847a3fb1b5b6a2fecb26133fd06e2915e151af45d95e85149e566ca15ffd7f2",
+      "evaluated": 45,
+      "resolved": 4,
+      "unresolved": 36,
+      "runnerSeconds": 1.084,
+      "regions": {
+        "ELEGIVEL_NOVA_IDENTIDADE": 23,
+        "INDEFINIDA": 18,
+        "ELEGIVEL_VINCULO": 4
+      },
+      "census": {
+        "CandidatePeople": 47,
+        "SecureRecords": 116,
+        "ComparedRecords": 116,
+        "ScoreableRecords": 116,
+        "PeopleWithoutScoreableEvidence": 0
+      }
+    },
+    {
+      "stage": 3,
+      "cut": 14,
+      "receiptSha256": "fee0b4b49dadb0cc731cd7481e4c65499e2f2b06eed21487042c619ebddfb157",
+      "evaluated": 41,
+      "resolved": 1,
+      "unresolved": 35,
+      "runnerSeconds": 0.986,
+      "regions": {
+        "ELEGIVEL_NOVA_IDENTIDADE": 23,
+        "INDEFINIDA": 16,
+        "SEM_CANDIDATO": 1,
+        "ELEGIVEL_VINCULO": 1
+      },
+      "census": {
+        "CandidatePeople": 44,
+        "SecureRecords": 111,
+        "ComparedRecords": 111,
+        "ScoreableRecords": 111,
+        "PeopleWithoutScoreableEvidence": 0
+      }
+    },
+    {
+      "stage": 3,
+      "cut": 15,
+      "receiptSha256": "7ef6e5cf5a746ef004c67694a20a231731a77466edbd4122366011e5315f7ca4",
+      "evaluated": 46,
+      "resolved": 8,
+      "unresolved": 33,
+      "runnerSeconds": 0.962,
+      "regions": {
+        "ELEGIVEL_NOVA_IDENTIDADE": 23,
+        "INDEFINIDA": 15,
+        "ELEGIVEL_VINCULO": 8
+      },
+      "census": {
+        "CandidatePeople": 51,
+        "SecureRecords": 118,
+        "ComparedRecords": 118,
+        "ScoreableRecords": 118,
+        "PeopleWithoutScoreableEvidence": 0
+      }
+    },
+    {
+      "stage": 3,
+      "cut": 16,
+      "receiptSha256": "030d7f2922117caf3fffafdccefab96cb2141e818f48d7084012317179d4a6ff",
+      "evaluated": 33,
+      "resolved": 3,
+      "unresolved": 25,
+      "runnerSeconds": 1.174,
+      "regions": {
+        "ELEGIVEL_NOVA_IDENTIDADE": 19,
+        "INDEFINIDA": 11,
+        "ELEGIVEL_VINCULO": 3
+      },
+      "census": {
+        "CandidatePeople": 40,
+        "SecureRecords": 107,
+        "ComparedRecords": 107,
+        "ScoreableRecords": 107,
+        "PeopleWithoutScoreableEvidence": 0
+      }
+    },
+    {
+      "stage": 4,
+      "cut": 1,
+      "receiptSha256": "35389d907a40299e37273c2751a4a7c365a9b7f1f483f0fa3866b7677084b495",
+      "evaluated": 29,
+      "resolved": 0,
+      "unresolved": 29,
+      "runnerSeconds": 0.909
+    },
+    {
+      "stage": 4,
+      "cut": 2,
+      "receiptSha256": "adb2cad14601a30bfe60a34d137fcb909f5c5d032e213bb488898a153000f667",
+      "evaluated": 36,
+      "resolved": 12,
+      "unresolved": 23,
+      "runnerSeconds": 0.685
+    },
+    {
+      "stage": 4,
+      "cut": 3,
+      "receiptSha256": "f921b564f4d86676111a94ff622d034100dd16ea2b70111df5e7043abf9e4289",
+      "evaluated": 45,
+      "resolved": 14,
+      "unresolved": 28,
+      "runnerSeconds": 0.668
+    },
+    {
+      "stage": 4,
+      "cut": 4,
+      "receiptSha256": "84287184120f8497d2e862b34daef129ebb5d1f7eb8d6698d79675ea50f1fe2f",
+      "evaluated": 53,
+      "resolved": 16,
+      "unresolved": 33,
+      "runnerSeconds": 0.764
+    },
+    {
+      "stage": 4,
+      "cut": 5,
+      "receiptSha256": "ddbebec3f906425d33aea918c57064cc052c76427f49d0c2afcfb7021e92d776",
+      "evaluated": 29,
+      "resolved": 0,
+      "unresolved": 25,
+      "runnerSeconds": 0.703
+    },
+    {
+      "stage": 4,
+      "cut": 6,
+      "receiptSha256": "44bd8ce1704a67d417d21eb090a9eab398bb4f9fff606c7d406c71d09e42461e",
+      "evaluated": 30,
+      "resolved": 0,
+      "unresolved": 26,
+      "runnerSeconds": 0.748
+    },
+    {
+      "stage": 4,
+      "cut": 7,
+      "receiptSha256": "af80d579769fd1125122c5598cbdd272a1375460bec8449acbc884ae2b855dd6",
+      "evaluated": 35,
+      "resolved": 3,
+      "unresolved": 27,
+      "runnerSeconds": 0.701
+    },
+    {
+      "stage": 4,
+      "cut": 8,
+      "receiptSha256": "a6d42b7fbf1adcb42d4e0b259956554bf6507490cd342d804f3cc13e0146669a",
+      "evaluated": 31,
+      "resolved": 3,
+      "unresolved": 23,
+      "runnerSeconds": 0.701
+    },
+    {
+      "stage": 4,
+      "cut": 9,
+      "receiptSha256": "912b0008640cac85abbfd498991f061213a1c96358a0625c9cd785409213eae6",
+      "evaluated": 67,
+      "resolved": 0,
+      "unresolved": 62,
+      "runnerSeconds": 0.898
+    },
+    {
+      "stage": 4,
+      "cut": 10,
+      "receiptSha256": "65e4b93398e8780c1fb419b161b7b4a5259c266f37abf066d7630ba423a6f61d",
+      "evaluated": 49,
+      "resolved": 7,
+      "unresolved": 37,
+      "runnerSeconds": 1.059
+    },
+    {
+      "stage": 4,
+      "cut": 11,
+      "receiptSha256": "22fcac5e124f6e086394070e4dbb21f6e137d09c56ca35f317e97e15ffac565f",
+      "evaluated": 53,
+      "resolved": 13,
+      "unresolved": 35,
+      "runnerSeconds": 1.065
+    },
+    {
+      "stage": 4,
+      "cut": 12,
+      "receiptSha256": "a37904bfa6c29fdf50a7a67c57757b9f21293a9fb41e6b17bfc5e37aa0bfc367",
+      "evaluated": 63,
+      "resolved": 19,
+      "unresolved": 39,
+      "runnerSeconds": 0.997
+    },
+    {
+      "stage": 4,
+      "cut": 13,
+      "receiptSha256": "54e860924026ce5106c19605b34de1fab53d7e5db472a2623d0ca9f05f49fff7",
+      "evaluated": 36,
+      "resolved": 2,
+      "unresolved": 29,
+      "runnerSeconds": 1.095
+    },
+    {
+      "stage": 4,
+      "cut": 14,
+      "receiptSha256": "f3e07fd54c4b828efb5e62b559a03a2dc31912a90b7acc1097d38373aeecbc90",
+      "evaluated": 33,
+      "resolved": 0,
+      "unresolved": 28,
+      "runnerSeconds": 0.952
+    },
+    {
+      "stage": 4,
+      "cut": 15,
+      "receiptSha256": "6552495d692810f7e0185c9fdb737959ac1413fb3683a54fbe8ebb8b8fafddb0",
+      "evaluated": 35,
+      "resolved": 4,
+      "unresolved": 26,
+      "runnerSeconds": 1.044
+    },
+    {
+      "stage": 4,
+      "cut": 16,
+      "receiptSha256": "f2373b5d2b89c186a32f9429ce9057a261ad3ac9811fb8e167cebd82b4dc083c",
+      "evaluated": 30,
+      "resolved": 2,
+      "unresolved": 23,
+      "runnerSeconds": 0.859
+    }
+  ]
+}

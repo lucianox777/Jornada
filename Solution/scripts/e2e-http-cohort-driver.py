@@ -30,7 +30,7 @@ def script(name, *args):
 
 def generate_waves(root, seed, *, people=10000, engineering_key=None):
     if engineering_key is not None and not (seed == 31709 and people == 160
-            and os.environ.get("JORNADA_P3_TARGET_ORDER") == "lower38-proof"
+            and os.environ.get("JORNADA_P3_TARGET_ORDER") in ("lower38-proof", "lower38-parity")
             and root == Path(os.environ["JORNADA_V9_E2E_PRIVATE_ROOT"])):
         raise ValueError("LOWER38_ENGINEERING_KEY_SCOPE")
     original = root / "fixture-v1"

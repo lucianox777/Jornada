@@ -7,7 +7,7 @@ verified selection, generated 31709 fixture and private probe outputs.
 Only the verified, aggregate first-cut receipt is printed.
 """
 import argparse
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 import hashlib
 import gzip
 import json
@@ -201,53 +201,9 @@ def rehearse(private, *, reference=False, trace=False, paired=False, queue=False
         require(output("git", "rev-parse", "HEAD") == "a3f2e8eca9578483bcf699ac943846e4881c6e44", "REFERENCE_SHA")
     require(output("git", "rev-parse", "HEAD:Solution/src") == tree, "RUNTIME_TREE")
     subprocess.run(["git", "diff", "--quiet", "HEAD", "--", "src"], check=True)
-    require(output("docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}") == "unix:///var/run/docker.sock"
-            and not os.environ.get("DOCKER_HOST"), "LOCAL_ENGINE")
-    attempt = uuid.uuid4()
-    database = "JornadaV9Dev_" + attempt.hex
-    name = "jornada-rehearsal-" + attempt.hex
-    credential = secrets.token_urlsafe(40) + "0!qQ"
-    (private / ROUND).mkdir(mode=0o700)
-    catalog = private / "catalog-first-cut.sql"
-    subprocess.run([sys.executable, "scripts/v9-e2e-1k-catalog-seed.py", "--seed", "database/Jornada_Seed_Dev.sql",
-                    "--output", catalog], check=True, stdout=subprocess.DEVNULL)
-    catalog_pin = "a976dfda5ef42e15120d1318f80fd3274f54c85310567e5081fab6f73126f728" if reference else CATALOG
-    require(hashlib.sha256(catalog.read_bytes()).hexdigest() == catalog_pin, "CATALOG_DIGEST")
-    # Create a unique server key inside the offline SQL container. Only its public
-    # certificate is copied to the client, which pins the presented certificate.
-    start_sql = """
-        set -eu
-        umask 077
-        openssl req -newkey rsa:2048 -nodes -x509 -sha256 -days 1 -subj /CN=jornada-local-sql \
-          -addext 'subjectAltName=IP:127.0.0.1' -addext 'extendedKeyUsage=serverAuth' \
-          -addext 'keyUsage=digitalSignature,keyEncipherment' \
-          -keyout /tmp/jornada.key -out /tmp/jornada.pem >/dev/null 2>&1
-        printf '%s\\n' '[network]' 'tlscert = /tmp/jornada.pem' 'tlskey = /tmp/jornada.key' \
-          'tlsprotocols = 1.2' 'forceencryption = 1' > /var/opt/mssql/mssql.conf
-        exec /opt/mssql/bin/sqlservr
-    """
-    # On the hosted pilot use the runner's standard SQL allocation, as in the 10k.
-    hosted_pilot = pilot is not None and pilot[0] in ("hosted", "contrast-hosted", "groups-hosted", "lower38-proof", "lower38-small", "lower38-train", "lower38-validation")
-    limits = [] if hosted_pilot else ["--memory", "3072m", "--cpus", "2", "-e", "MSSQL_MEMORY_LIMIT_MB=2304"]
-    with ExitStack() as stack:
-        sid = output("docker", "run", "-d", "--network", "none", "--name", name, *limits,
-                     "--mount", f"type=bind,src={SOLUTION}/database,dst=/work/Solution/database,readonly",
-                     "-e", "ACCEPT_EULA=Y", "-e", "MSSQL_PID=Developer", "-e", "MSSQL_SA_PASSWORD", "--entrypoint", "/bin/bash", IMAGE, "-c", start_sql,
-                     env={**os.environ, "MSSQL_SA_PASSWORD": credential})
-        stack.callback(output, "docker", "rm", "-fv", sid)
-        require(output("docker", "inspect", "--format", "{{.HostConfig.NetworkMode}}", sid) == "none"
-                and not output("docker", "port", sid), "SQL_ISOLATION")
-        def sql(db, statement, *, json_rows=False, timeout=None):
-            return output("docker", "exec", "-i", "-w", "/work/Solution", sid, "sh", "-c",
-                          'db="$1"; shift; SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" exec /opt/mssql-tools18/bin/sqlcmd -C -b -I -l 5 -S tcp:127.0.0.1,1433 -U sa -d "$db" -i /dev/stdin "$@"',
-                          "sql", db, *(("-t", str(timeout)) if timeout is not None else ()), *(("-y", "0", "-w", "65535") if json_rows else ("-h", "-1", "-W")), input="SET NOCOUNT ON;\n" + statement + "\n")
-        wait(lambda: sql("master", "SELECT 1") == "1", 120)
-        (private / ROUND / "sql-server.pem").write_text(output("docker", "exec", sid, "cat", "/tmp/jornada.pem") + "\n")
-        sql("master", f"CREATE DATABASE [{database}];")
-        sql("master", f"ALTER DATABASE [{database}] SET ALLOW_SNAPSHOT_ISOLATION ON;")
-        sql(database, ":r database/Jornada_Fase1_v3.70.sql\n:r database/migrations/20261113_V9_Operational_Frozen_Model_Conversion.sql\n:r database/migrations/20261124_V9_Blocking_Chave_Isolada.sql")
-        sql(database, f"EXEC sys.sp_addextendedproperty @name=N'Jornada.EnvironmentProfile',@value=N'Development';\nEXEC sys.sp_addextendedproperty @name=N'Jornada.V9.DevAttempt',@value=N'{attempt}';\nGO\n:r database/Jornada_Dev_Incremental_Publicacao.sql")
-        sql(database, f"DECLARE @attempt uniqueidentifier='{attempt}';\n" + catalog.read_text())
+    hosted = pilot is not None and pilot[0] in ("hosted", "contrast-hosted", "groups-hosted", "lower38-proof", "lower38-small", "lower38-train", "lower38-validation")
+    with disposable_sql(private, reference=reference, hosted_pilot=hosted) as state:
+        stack, name, sid, credential, database, attempt, sql = state
         if pilot is not None:
             from incremental_p5_measure import measure
             require(ORDER == "B" and not (reference or trace or paired or queue or repeat_1k), "P5_MODE")
@@ -331,6 +287,61 @@ def rehearse(private, *, reference=False, trace=False, paired=False, queue=False
             local_trace(private, repeat, rows, reference)
     print(json.dumps(dict(schema="P3_LOCAL_FIRST_CUT_V1", sha=output("git", "rev-parse", "HEAD"), runtime=tree,
                           seed=31709, order=ORDER, cut=1, pairedProcessor=paired, versions=versions, published=True, rankWitness=not queue, operationalQueue=queue, acceptanceEvaluated=False)))
+
+
+
+
+
+@contextmanager
+def disposable_sql(private, *, reference=False, hosted_pilot=False):
+    require(private.stat().st_uid == os.getuid() and private.stat().st_mode & 0o077 == 0, "PRIVATE_DIRECTORY")
+    require(output("docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}") == "unix:///var/run/docker.sock"
+            and not os.environ.get("DOCKER_HOST"), "LOCAL_ENGINE")
+    attempt = uuid.uuid4()
+    database = "JornadaV9Dev_" + attempt.hex
+    name = "jornada-rehearsal-" + attempt.hex
+    credential = secrets.token_urlsafe(40) + "0!qQ"
+    (private / ROUND).mkdir(mode=0o700)
+    catalog = private / "catalog-first-cut.sql"
+    subprocess.run([sys.executable, "scripts/v9-e2e-1k-catalog-seed.py", "--seed", "database/Jornada_Seed_Dev.sql",
+                    "--output", catalog], check=True, stdout=subprocess.DEVNULL)
+    catalog_pin = "a976dfda5ef42e15120d1318f80fd3274f54c85310567e5081fab6f73126f728" if reference else CATALOG
+    require(hashlib.sha256(catalog.read_bytes()).hexdigest() == catalog_pin, "CATALOG_DIGEST")
+    # Create a unique server key inside the offline SQL container. Only its public
+    # certificate is copied to the client, which pins the presented certificate.
+    start_sql = """
+        set -eu
+        umask 077
+        openssl req -newkey rsa:2048 -nodes -x509 -sha256 -days 1 -subj /CN=jornada-local-sql \
+          -addext 'subjectAltName=IP:127.0.0.1' -addext 'extendedKeyUsage=serverAuth' \
+          -addext 'keyUsage=digitalSignature,keyEncipherment' \
+          -keyout /tmp/jornada.key -out /tmp/jornada.pem >/dev/null 2>&1
+        printf '%s\\n' '[network]' 'tlscert = /tmp/jornada.pem' 'tlskey = /tmp/jornada.key' \
+          'tlsprotocols = 1.2' 'forceencryption = 1' > /var/opt/mssql/mssql.conf
+        exec /opt/mssql/bin/sqlservr
+    """
+    # On the hosted pilot use the runner's standard SQL allocation, as in the 10k.
+    limits = [] if hosted_pilot else ["--memory", "3072m", "--cpus", "2", "-e", "MSSQL_MEMORY_LIMIT_MB=2304"]
+    with ExitStack() as stack:
+        sid = output("docker", "run", "-d", "--network", "none", "--name", name, *limits,
+                     "--mount", f"type=bind,src={SOLUTION}/database,dst=/work/Solution/database,readonly",
+                     "-e", "ACCEPT_EULA=Y", "-e", "MSSQL_PID=Developer", "-e", "MSSQL_SA_PASSWORD", "--entrypoint", "/bin/bash", IMAGE, "-c", start_sql,
+                     env={**os.environ, "MSSQL_SA_PASSWORD": credential})
+        stack.callback(output, "docker", "rm", "-fv", sid)
+        require(output("docker", "inspect", "--format", "{{.HostConfig.NetworkMode}}", sid) == "none"
+                and not output("docker", "port", sid), "SQL_ISOLATION")
+        def sql(db, statement, *, json_rows=False, timeout=None):
+            return output("docker", "exec", "-i", "-w", "/work/Solution", sid, "sh", "-c",
+                          'db="$1"; shift; SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" exec /opt/mssql-tools18/bin/sqlcmd -C -b -I -l 5 -S tcp:127.0.0.1,1433 -U sa -d "$db" -i /dev/stdin "$@"',
+                          "sql", db, *(("-t", str(timeout)) if timeout is not None else ()), *(("-y", "0", "-w", "65535") if json_rows else ("-h", "-1", "-W")), input="SET NOCOUNT ON;\n" + statement + "\n")
+        wait(lambda: sql("master", "SELECT 1") == "1", 120)
+        (private / ROUND / "sql-server.pem").write_text(output("docker", "exec", sid, "cat", "/tmp/jornada.pem") + "\n")
+        sql("master", f"CREATE DATABASE [{database}];")
+        sql("master", f"ALTER DATABASE [{database}] SET ALLOW_SNAPSHOT_ISOLATION ON;")
+        sql(database, ":r database/Jornada_Fase1_v3.70.sql\n:r database/migrations/20261113_V9_Operational_Frozen_Model_Conversion.sql\n:r database/migrations/20261124_V9_Blocking_Chave_Isolada.sql")
+        sql(database, f"EXEC sys.sp_addextendedproperty @name=N'Jornada.EnvironmentProfile',@value=N'Development';\nEXEC sys.sp_addextendedproperty @name=N'Jornada.V9.DevAttempt',@value=N'{attempt}';\nGO\n:r database/Jornada_Dev_Incremental_Publicacao.sql")
+        sql(database, f"DECLARE @attempt uniqueidentifier='{attempt}';\n" + catalog.read_text())
+        yield stack, name, sid, credential, database, attempt, sql
 
 
 if __name__ == "__main__":

@@ -1,0 +1,343 @@
+"""Offline engineering trajectory. Only aggregate progress is printed."""
+import hashlib
+import json
+import os
+import runpy
+import secrets
+import shutil
+import subprocess
+import sys
+import time
+import uuid
+from pathlib import Path
+
+from stage_control import REPORT, WINNER
+
+SOLUTION = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(SOLUTION / "scripts"))
+
+
+def require(value, code):
+    if not value:
+        raise RuntimeError(code)
+
+
+def trajectory(build, root, stage, prior=None, controls=False, positive_rollback=False, custody=None, combined_check=False):
+    require(stage in (3,4), "ENGINEERING_STAGE")
+    hosted = custody is not None
+    if hosted:
+        require(not controls and not positive_rollback and build is None and os.environ.get("GITHUB_ACTIONS") == "true"
+                and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted" and os.environ.get("GITHUB_REF_PROTECTED") == "true"
+                and os.environ.get("JORNADA_P3_TARGET_ORDER") == "lower38-parity" and custody.resolve() == custody
+                and custody == Path(os.environ["JORNADA_V9_E2E_PRIVATE_ROOT"]) and root.parent == custody,
+                "THRESHOLD_CUSTODY")
+        winner_sha = "6655a82cdda7f46f95896ce0a9abe26cc17ff290665a8347adb1a13683ec68ee"
+        report = SOLUTION/"docs/evidence/V9_Limiar_Inferior_38/calibrator-thresholds-v1.json"
+        report_sha = "091f48097072fd396a9c66f1acce08a5554cfb3e53ab2fb8e9d9706ee7358cb0"
+        winner = custody/"selection"/(winner_sha+".operational.json")
+        input_dir = custody
+        command = "threshold-custody"
+    else:
+        input_dir = SOLUTION/".local/threshold-control-b/input"
+        winner_sha, report_sha = WINNER, REPORT
+        winner = input_dir.parent/"abstain-control"/(winner_sha+".operational.json")
+        report = SOLUTION/"tests/lower38/engineering-threshold-receipt.json"
+        command = "threshold-engineering"
+    if stage == 4:
+        require(prior is not None, "ETAPA_3_PASS_REQUIRED")
+        probe = SOLUTION/"tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll"
+        print(subprocess.check_output(["dotnet",probe,"threshold-custody-receipts" if hosted else "threshold-receipts",
+            prior/"round-2",report],text=True).strip(),flush=True)
+    os.chdir(SOLUTION)
+    os.environ["JORNADA_LOCAL_ORDER"] = "B"
+    local = runpy.run_path("scripts/incremental-local-first-cut.py")
+    sealed = json.loads((input_dir/"sealed.json").read_bytes())
+    cuts = sealed["cuts"]
+    require([r["ordinal"] for r in cuts] == list(range(1,17)) and sum(r["versions"] for r in cuts)==360
+            and cuts[-1]["completePeople"]==160, "SEALED_CUTS")
+    packages = root / "packages"
+    packages.mkdir(mode=0o700)
+    selection = root / "selection"
+    selection.mkdir(mode=0o700)
+    require(hashlib.sha256(winner.read_bytes()).hexdigest()==winner_sha, "FIXTURE")
+    shutil.copyfile(winner, selection / winner.name)
+    require(hashlib.sha256(report.read_bytes()).hexdigest()==report_sha, "REPORT")
+    shutil.copyfile(report,selection/report.name)
+    selected = dict(ArtifactPath="/private/selection/"+winner.name,WinnerSha256=winner_sha)
+    (selection/"selection.json").write_text(json.dumps(selected))
+    for cut, digest in zip(cuts,sealed["proof"]["orderedPackages"],strict=True):
+        name=cut["file"]
+        require(Path(name).name==name,"PATH")
+        shutil.copyfile(input_dir/"packages"/name,packages/name)
+        require(hashlib.sha256((packages/name).read_bytes()).hexdigest()==digest==cut["sha"],"PACKAGE")
+    with local["disposable_sql"](root, hosted_pilot=hosted) as state:
+        stack,name,sid,password,db,attempt,sql = state
+        folder=root/"round-2"
+        sdk=Path(shutil.which("dotnet")).resolve().parent
+        binary="src/Jornada.Linkage.Runner/bin/Release/net10.0"
+        probe="tests/Jornada.Integration.Tests/bin/Release/net10.0"
+        config=dict(JORNADA_RUNTIME_MODE="DEV",DOTNET_ENVIRONMENT="Development",ASPNETCORE_ENVIRONMENT="Development",
+                    Linkage__SelectedModelVersion="9",Linkage__V9SelectionFile="/private/selection/selection.json",
+                    Linkage__V9BlockingMaintenance__Enabled="true",Linkage__V9BlockingMaintenance__DiagnosticLegacyFixture="false",
+                    Linkage__V9BlockingMaintenance__DevAttempt=str(attempt),JORNADA_V9_DEV_ATTEMPT=str(attempt),
+                    Linkage__V9DevDeliveryQueue="true",LinkageReplay__CaptureBronzeSources="false",
+                    BronzeStorage__Provider="FileSystem",BronzeStorage__RootPath="/private/round-2/bronze",
+                    IngestionStaging__RootPath="/private/round-2/staging",Processor__PollingMilliseconds="100",
+                    SemiblindIdentitySearch__Enabled="false",ASPNETCORE_URLS="http://127.0.0.1:5090",
+                    HOME="/tmp",DOTNET_ROOT="/dotnet",PATH="/dotnet:/usr/local/bin:/usr/bin:/bin")
+        def connection(user,secret):
+            return f"Server=127.0.0.1,1433;Database={db};User Id={user};Password={secret};Encrypt=Mandatory;ServerCertificate=/private/round-2/sql-server.pem;Pooling=False"
+        key="ConnectionStrings__Jornada"
+        def invoke(*argv, identity=None, timeout=300):
+            args=["docker","exec"]
+            env=os.environ.copy()
+            if identity:
+                env[key]=connection(*identity)
+                args+=["-e",key]
+            r=subprocess.run([*args,app,*argv],capture_output=True,env=env,timeout=timeout)
+            if r.returncode:
+                (folder/"error.private").write_bytes(r.stderr)
+                raise RuntimeError("ENGINEERING_CHILD_FAILED")
+            return r.stdout.decode().strip()
+        app=name+"-application"
+        mounts=[(SOLUTION,SOLUTION,True),(SOLUTION.parent/"Produtos/ApoioSecretarias/apoio",SOLUTION.parent/"Produtos/ApoioSecretarias/apoio",True),
+                (sdk,"/dotnet",True),(packages,"/transport",True),(selection,"/private/selection",True),(folder,"/private/round-2",False)]
+        if combined_check or hosted:
+            config["JORNADA_THRESHOLD_PARITY_AUDIT"]="1"
+        if not hosted:
+            stagebin = build/"Solution"/binary
+            mounts.extend([(stagebin,SOLUTION/binary,True),(stagebin/"Jornada.Linkage.Runner.dll",SOLUTION/probe/"Jornada.Linkage.Runner.dll",True)])
+        flags=[v for src,dst,ro in mounts for v in ("--mount",f"type=bind,src={src},dst={dst}"+(",readonly" if ro else ""))]
+        local["output"]("docker","run","-d","--name",app,"--network","container:"+sid,"--cap-drop","ALL",
+                        "--security-opt","no-new-privileges","--user",f"{os.getuid()}:{os.getgid()}",
+                        *flags,"--tmpfs",f"{SOLUTION/'.local'}:ro,noexec,nosuid,nodev,size=4k",
+                        *[v for k in config for v in ("-e",k)],"-w",str(SOLUTION),"--entrypoint","sleep",local["IMAGE"],"infinity",
+                        env={**os.environ,**config})
+        stack.callback(local["output"],"docker","rm","-fv",app)
+        invoke("dotnet",binary+"/Jornada.Linkage.Runner.dll","--v9-dev-incremental-queue","install",identity=("sa",password))
+        principals={}
+        for user in ("eng_services","eng_runner","eng_operator"):
+            secret=secrets.token_hex(32)+"!2q"
+            sql("master",f"CREATE LOGIN [{user}] WITH PASSWORD='{secret}'")
+            sql(db,f"CREATE USER [{user}] FOR LOGIN [{user}]")
+            principals[user]=(user,secret)
+        sql(db,((SOLUTION/"database/dev/RunnerThresholdGrant.sql") if hosted else (build/"Solution/EngineeringGrant.sql")).read_text())
+        sql(db,"ALTER ROLE runner_threshold_operator ADD MEMBER eng_operator; ALTER ROLE runner_threshold_consumer ADD MEMBER eng_runner;")
+        for schema in ("ingestao","identidade","silver","gold","auditoria","serving","bronze","staging","catalogo","monitor"):
+            for user in ("eng_services","eng_runner"):
+                sql(db,f"IF SCHEMA_ID('{schema}') IS NOT NULL GRANT SELECT,INSERT,UPDATE,DELETE ON SCHEMA::[{schema}] TO [{user}]")
+        provisioned = ("auditoria.sp_calcular_fingerprint_modelo_linkage","identidade.sp_assegurar_origem_progressiva",
+                     "identidade.sp_capturar_reavaliacao_cpf","identidade.sp_capturar_vigencia_cadastral_linkage",
+                     "identidade.sp_incluir_referencias_anteriores_cpf","identidade.sp_publicar_reavaliacao_cpf",
+                     "identidade.sp_publicar_resolucao_progressiva_linkage_lote","identidade.sp_recompor_gold_linkage_lote",
+                     "identidade.sp_recompor_gold_pessoa","identidade.sp_registrar_plano_composicao",
+                     "identidade.sp_registrar_transicoes_linkage_run","identidade.sp_reservar_cpf_ancora",
+                     "identidade.sp_reservar_uuid_composicao","identidade.sp_verificar_reancoragem_cpf","ingestao.sp_recalcular_entrega")
+        for proc in provisioned:
+            sql(db,f"GRANT EXECUTE ON OBJECT::{proc} TO eng_runner,eng_services")
+        sql(db,"GRANT SELECT ON OBJECT::controle.credencial_api TO eng_services; GRANT SELECT,INSERT ON OBJECT::controle.api_evento TO eng_services; GRANT VIEW DEFINITION TO eng_services; GRANT SELECT ON SCHEMA::ref TO eng_services,eng_runner; GRANT SELECT,INSERT,UPDATE ON SCHEMA::qualidade TO eng_services;")
+        conflict_queue = "qualidade.sp_registrar_conflitos_linkage_publicados"
+        sql(db, "GRANT EXECUTE ON OBJECT::qualidade.sp_registrar_conflitos_linkage_publicados TO eng_runner")
+        # Audit the effective principal before any delivery. Procedures called
+        # inside a module under ownership chaining need no direct consumer grant.
+        procedures = (*provisioned, conflict_queue, "runner_dev.check_threshold_grant",
+                      "runner_dev.publish_thresholds", "sys.sp_getapplock", "sys.sp_releaseapplock")
+        checks = [(p,"OBJECT","EXECUTE",1) for p in procedures]
+        checks += [(p,"OBJECT","EXECUTE",0) for p in ("runner_dev.issue_threshold_grant",
+                   "runner_dev.revoke_threshold_grant","runner_dev.consume_threshold_grant")]
+        checks += [("qualidade","SCHEMA","EXECUTE",0),("qualidade","SCHEMA","ALTER",0),
+                   ("identidade.linkage_resultado","OBJECT","ALTER",0),("runner_dev.threshold_grant","OBJECT","UPDATE",0)]
+        values = ",".join(f"('{obj}','{kind}','{perm}',{expected})" for obj,kind,perm,expected in checks)
+        audit = sql(db,f"""EXECUTE AS USER='eng_runner';
+            SELECT CONCAT(obj,'/',perm) FROM (VALUES {values}) AS c(obj,kind,perm,expected)
+            WHERE COALESCE(HAS_PERMS_BY_NAME(obj,kind,perm),-1)<>expected;
+            IF IS_ROLEMEMBER('db_owner')<>0 OR HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','CONTROL')<>0
+                SELECT 'ADMIN_ROLE'; REVERT;""")
+        require(not audit, "ENGINEERING_PERMISSION_INVENTORY " + audit)
+        print(f"stage={stage} permissionChecks={len(checks)} missing=0",flush=True)
+        # Start ordinary receiver and Processor only, after administrative installation.
+        services=principals["eng_services"]
+        script="from incremental_p5_client import services; services(install=False)"
+        env={**os.environ,key:connection(*services),"PYTHONPATH":str(SOLUTION/"scripts")}
+        subprocess.run(["docker","exec","-d","-e",key,"-e","PYTHONPATH",app,"python3","-c",script],env=env,check=True)
+        def ready():
+            if (folder/"ready").exists():
+                return True
+            if (folder/"api.log").exists() and not invoke("sh","-c","ps -eo comm | grep -m1 dotnet || true"):
+                raise RuntimeError("ENGINEERING_SERVICES_EXIT")
+            return False
+        local["wait"](ready,90)
+        if positive_rollback:
+            require(stage == 4 and not controls, "POSITIVE_ROLLBACK_SCOPE")
+            # The last queue write occurs inside the canonical publication transaction.
+            # Only an actual persisted lower creation can trip this test-only fault.
+            sql(db,"""GO
+                CREATE TRIGGER ingestao.eng_positive_rollback ON ingestao.v9_fila_entrega AFTER UPDATE AS
+                BEGIN
+                    IF EXISTS(SELECT 1 FROM inserted q JOIN identidade.linkage_resultado r ON r.linkage_run_id=q.run_id
+                       JOIN gold.pessoa g ON g.pessoa_uuid=r.pessoa_uuid_publicado
+                       JOIN serving.v_pessoa s ON s.pessoa_uuid=g.pessoa_uuid
+                       WHERE r.motivo_publicacao='NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO'
+                       AND r.resultado_publicacao='NOVA_IDENTIDADE' AND r.motivo='ABAIXO_T_LINKAGE'
+                       AND EXISTS(SELECT 1 FROM identidade.linkage_transicao_semantica t
+                           WHERE t.linkage_run_id=q.run_id AND t.pessoa_observacao_id=r.pessoa_observacao_id AND t.linkage_run_id=r.linkage_run_id))
+                       THROW 53005,'ENGINEERING_POSITIVE_BEFORE_COMMIT',1;
+                END""")
+        creations = 0
+        clocks, names = {}, {}
+        repeat = runpy.run_path("scripts/v9-incremental-repeat.py")
+        for cut in cuts:
+            if hosted:
+                require(time.monotonic()-float(os.environ["JORNADA_P5_START"]) < 65*60,"THRESHOLD_CLOSURE_WINDOW")
+            i=cut["ordinal"]
+            delivery=uuid.UUID(invoke("python3","scripts/incremental_p5_client.py","submit",str(i),cut["manager"],cut["file"],cut["sha"]))
+            invoke("python3","scripts/incremental_p5_client.py","observe",cut["manager"],str(delivery),str(time.monotonic_ns()))
+            if stage == 4:
+                require(hashlib.sha256((prior/"packages"/cut["file"]).read_bytes()).hexdigest()==cut["sha"], "INPUT_PARITY")
+                op,secret=principals["eng_operator"]
+                issue=f"SET NOCOUNT ON; DECLARE @g uniqueidentifier,@e datetime2=DATEADD(minute,10,SYSUTCDATETIME()); EXEC runner_dev.issue_threshold_grant '{attempt}',0x{report_sha},@e,@g OUTPUT; SELECT @g;"
+                out=subprocess.run(["docker","exec","-i","-e","SQLCMDPASSWORD",sid,"/opt/mssql-tools18/bin/sqlcmd","-S","tcp:127.0.0.1,1433","-C","-b","-U",op,"-d",db,"-h","-1","-W"],input=issue,text=True,capture_output=True,env={**os.environ,"SQLCMDPASSWORD":secret},check=True)
+                grant=str(uuid.UUID(out.stdout.strip()))
+                (selection/"selection.json").write_text(json.dumps(dict(selected,CalibratorThresholdsPath=report.name,RunnerThresholdGrant=grant)))
+            if controls:
+                require(stage == 4 and i == 1, "CONTROL_SCOPE")
+                def must_fail(mode, expected):
+                    try:
+                        invoke("dotnet",probe+"/Jornada.Integration.Tests.dll",command,mode,
+                               str(delivery),str(i),identity=principals["eng_runner"])
+                    except RuntimeError:
+                        require(expected in (folder/"error.private").read_text(errors="replace"),"CONTROL_REASON")
+                        return
+                    raise ValueError("CONTROL_ACCEPTED")
+                must_fail("rollback","ENGINEERING_INJECT_BEFORE_COMMIT")
+                require(sql(db,f"""SELECT COUNT(*) FROM runner_dev.threshold_grant WHERE grant_id='{grant}'
+                    AND consumed_at IS NULL AND run_id IS NULL AND NOT EXISTS(SELECT 1 FROM identidade.linkage_transicao_semantica)
+                    AND NOT EXISTS(SELECT 1 FROM identidade.linkage_resultado WHERE publicado_em IS NOT NULL)
+                    AND EXISTS(SELECT 1 FROM ingestao.v9_fila_cursor WHERE concluido=0 AND admitido=1)""")=="1","ROLLBACK")
+                sql(db,"EXEC identidade.sp_conferir_vinculo_vigente;")
+                def operator_command(statement):
+                    return subprocess.run(["docker","exec","-i","-e","SQLCMDPASSWORD",sid,"/opt/mssql-tools18/bin/sqlcmd",
+                        "-S","tcp:127.0.0.1,1433","-C","-b","-U",op,"-d",db,"-h","-1","-W"],
+                        input=statement,text=True,capture_output=True,env={**os.environ,"SQLCMDPASSWORD":secret},check=True).stdout.strip()
+                operator_command(f"EXEC runner_dev.revoke_threshold_grant '{grant}';")
+                must_fail("4","RUNNER_V9_THRESHOLD_GRANT_UNAVAILABLE")
+                require(sql(db,f"SELECT COUNT(*) FROM runner_dev.threshold_grant WHERE grant_id='{grant}' AND revoked_at IS NOT NULL AND revoked_by='eng_operator' AND consumed_at IS NULL")=="1","REVOCATION")
+                grant=str(uuid.UUID(operator_command(issue)))
+                (selection/"selection.json").write_text(json.dumps(dict(selected,CalibratorThresholdsPath=report.name,RunnerThresholdGrant=grant)))
+            try:
+                invoke("dotnet",probe+"/Jornada.Integration.Tests.dll",command,str(stage),str(delivery),str(i),identity=principals["eng_runner"])
+            except RuntimeError:
+                # Separate the committed scoring batch from the rolled-back publication.
+                error = (folder/"error.private").read_text(errors="replace")
+                if positive_rollback and "ENGINEERING_POSITIVE_BEFORE_COMMIT" in error:
+                    require(sql(db,f"""SELECT COUNT(*) FROM runner_dev.threshold_grant WHERE grant_id='{grant}'
+                        AND consumed_at IS NULL AND run_id IS NULL
+                        AND EXISTS(SELECT 1 FROM ingestao.v9_fila_entrega WHERE entrega_id='{delivery}' AND run_id IS NULL)
+                        AND EXISTS(SELECT 1 FROM ingestao.v9_fila_cursor WHERE concluido={i-1})
+                        AND NOT EXISTS(SELECT 1 FROM identidade.linkage_run h
+                            JOIN identidade.linkage_resultado r ON h.linkage_run_id=r.linkage_run_id
+                            WHERE h.correlation_id='{delivery}' AND r.publicado_em IS NOT NULL)
+                        AND NOT EXISTS(SELECT 1 FROM identidade.linkage_run h
+                            JOIN identidade.linkage_transicao_semantica t ON h.linkage_run_id=t.linkage_run_id
+                            WHERE h.correlation_id='{delivery}')""")=="1","POSITIVE_ROLLBACK")
+                    sql(db,"EXEC identidade.sp_conferir_vinculo_vigente;")
+                    print(f"POSITIVE_ROLLBACK_PASS cut={i}",flush=True)
+                    return
+                if stage == 3 and i == 1 and "sp_registrar_conflitos_linkage_publicados" in error and "Error Number:229" in error:
+                    query = f"""
+                    DECLARE @run uniqueidentifier=(SELECT linkage_run_id FROM identidade.linkage_run WHERE correlation_id='{delivery}');
+                    IF @run IS NULL OR NOT EXISTS(SELECT 1 FROM identidade.linkage_run WHERE linkage_run_id=@run
+                         AND status='FALHOU' AND publicado_em IS NULL AND avaliados>0 AND avaliados=registros_elegiveis)
+                       OR EXISTS(SELECT 1 FROM identidade.linkage_resultado WHERE linkage_run_id=@run AND
+                            (resultado_publicacao IS NOT NULL OR publicado_em IS NOT NULL OR pessoa_uuid_publicado IS NOT NULL))
+                       OR EXISTS(SELECT 1 FROM identidade.linkage_transicao_semantica WHERE linkage_run_id=@run)
+                       OR NOT EXISTS(SELECT 1 FROM ingestao.v9_fila_entrega WHERE entrega_id='{delivery}' AND run_id IS NULL AND publicado_em IS NULL)
+                       OR NOT EXISTS(SELECT 1 FROM ingestao.v9_fila_cursor WHERE admitido=1 AND concluido=0)
+                       OR EXISTS(SELECT 1 FROM runner_dev.threshold_grant)
+                       THROW 53001,'Unexpected state after publication failure',1;
+                    DECLARE @count bigint=(SELECT COUNT_BIG(*) FROM identidade.linkage_resultado WHERE linkage_run_id=@run);
+                    IF @count<>(SELECT avaliados FROM identidade.linkage_run WHERE linkage_run_id=@run)
+                        THROW 53002,'Incomplete scoring batch',1;
+                    EXEC identidade.sp_conferir_vinculo_vigente;
+                    SELECT @count;
+                    """
+                    count = int(sql(db,query))
+                    print(f"stage=3 cut=1 rawPersisted={count} published=0 ledger=0 cursor=0 grants=0 currentLinksVerified=true publicationRollbackVerified=true sqlError=229",flush=True)
+                raise
+            receipt = json.loads((folder/f"threshold-{i}.json").read_bytes())
+            run = uuid.UUID(receipt["result"]["RunId"])
+            require(sql(db,repeat["receipt_query"](i,str(delivery),cut["sha"].upper(),winner_sha))=="1","QUEUE_INDEX_RECEIPT")
+            sql(db,"EXEC identidade.sp_conferir_vinculo_vigente;")
+            require(sql(db,"SELECT COUNT(*) FROM gold.pessoa g FULL JOIN serving.v_pessoa s ON s.pessoa_uuid=g.pessoa_uuid WHERE g.pessoa_uuid IS NULL OR s.pessoa_uuid IS NULL OR g.estado_identidade<>s.estado_identidade")=="0","SERVING")
+            if stage == 4:
+                require(str(uuid.UUID(receipt["grant"]))==grant, "GRANT_RECEIPT")
+                require(sql(db,f"SELECT COUNT(*) FROM runner_dev.threshold_grant WHERE grant_id='{grant}' AND attempt='{attempt}' AND run_id='{run}' AND configuration=0x{report_sha} AND winner=0x{winner_sha} AND issued_by='eng_operator' AND consumed_at IS NOT NULL AND revoked_at IS NULL")=="1","GRANT_CONSUMPTION")
+                lower = int(sql(db,f"SELECT COUNT(*) FROM identidade.linkage_resultado WHERE linkage_run_id='{run}' AND motivo_publicacao='NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO'"))
+                matched = int(sql(db,f"""SELECT COUNT(*) FROM identidade.linkage_resultado r
+                    JOIN gold.pessoa g ON g.pessoa_uuid=r.pessoa_uuid_publicado JOIN serving.v_pessoa s ON s.pessoa_uuid=g.pessoa_uuid
+                    WHERE r.linkage_run_id='{run}' AND r.motivo_publicacao='NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO'
+                    AND r.motivo='ABAIXO_T_LINKAGE' AND r.resultado_publicacao='NOVA_IDENTIDADE'
+                    AND EXISTS(SELECT 1 FROM identidade.linkage_transicao_semantica t WHERE t.pessoa_observacao_id=r.pessoa_observacao_id AND t.linkage_run_id=r.linkage_run_id)"""))
+                require(matched==lower,"LOWER_PUBLICATION")
+                creations += lower
+            if hosted or combined_check:
+                # Cross-check individual witnesses with publication in the same run.
+                if stage == 4:
+                    eligible = {r["ObservationId"] for r in receipt["observations"]
+                                if r["Region"]=="ELEGIVEL_NOVA_IDENTIDADE" and r["Raw"]==r["Translated"]
+                                and r["CompleteEvidence"] and not r["CpfReview"] and not r["IdentifiedBlockingLoss"]}
+                    published = sql(db,f"""SELECT pessoa_observacao_id FROM identidade.linkage_resultado
+                        WHERE linkage_run_id='{run}' AND motivo_publicacao='NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO'""")
+                    require({int(x) for x in published.split()} <= eligible,"LOWER_ELIGIBILITY")
+                # Persist only anonymous digests and counters outside SQL custody.
+                from incremental_rank_diagnostic import labels
+                from incremental_p5_corpus import aggregate_digest
+                rows = repeat["snapshot"](attempt, read_json=lambda query: sql(db,query,json_rows=True))
+                names.update(labels(rows))
+                repeat["temporal_state"](rows,clocks,i)
+                def normalized(dataset):
+                    values = [{k: names[v.lower()] if k.endswith("Uuid") and v is not None else v
+                               for k,v in row.items()} for row in rows[dataset]]
+                    return aggregate_digest(sorted(aggregate_digest(v) for v in values))
+                state = {k:normalized(k) for k in ("versions","origins","gold","facts","index")}
+                state_path = root/f"stock-{i}.json"
+                state_path.write_text(json.dumps(state))
+                if stage == 4 and creations == 0:
+                    require(state==json.loads((prior/state_path.name).read_text()), "STOCK_BEFORE_POLICY_DIFFERENCE")
+                # Every propagated current link must agree with the published origin.
+                require(sql(db,"""SELECT COUNT_BIG(*) FROM identidade.v_vinculo_corrente v
+                    JOIN silver.pessoa_observacao p ON p.pessoa_observacao_id=v.pessoa_observacao_id
+                    JOIN ref.gestor g ON g.gestor_id=p.gestor_id
+                    LEFT JOIN serving.v_identidade_origem_progressiva o ON o.pessoa_origem_id=p.pessoa_origem_id
+                    WHERE v.metodo_resolucao='PROPAGACAO_NA_ORIGEM'
+                      AND (o.canonical_uuid IS NULL OR o.canonical_uuid<>v.pessoa_uuid)""")=="0","PROPAGATION")
+                with (root/"aggregate.jsonl").open("a") as stream:
+                    stream.write(json.dumps({"cut":i,"evaluated":receipt["result"]["Avaliados"],
+                        "stockDigests":state,"lowerPublications":lower if stage==4 else 0,"grantConsumed":stage==4})+"\n")
+            if controls:
+                must_fail("4","RUNNER_V9_THRESHOLD_GRANT_UNAVAILABLE")
+                replay=uuid.UUID(invoke("python3","scripts/incremental_p5_client.py","submit",str(i),cut["manager"],cut["file"],cut["sha"]))
+                require(replay==delivery and sql(db,repeat["receipt_query"](i,str(delivery),cut["sha"].upper(),winner_sha))=="1","IDEMPOTENCY")
+                require(sql(db,"SELECT COUNT(*) FROM runner_dev.threshold_grant WHERE consumed_at IS NOT NULL")=="1","REUSE")
+                print("CONTROL_PASS rollback revocation reuse idempotency",flush=True)
+                return
+            print(f"stage={stage} cut={i} published",flush=True)
+        require(not positive_rollback,"POSITIVE_ROLLBACK_NOT_OBSERVED")
+        if stage==4:
+            require(creations>0,"NO_POSITIVE_CREATION")
+            print(f"stage=4 creations={creations} consumed=16",flush=True)
+
+
+if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("build", type=Path)
+    parser.add_argument("root", type=Path)
+    parser.add_argument("--stage3",type=Path)
+    parser.add_argument("--controls",action="store_true")
+    parser.add_argument("--positive-rollback",action="store_true")
+    parser.add_argument("--combined-check",action="store_true")
+    args = parser.parse_args()
+    os.umask(0o077)
+    args.root.mkdir(mode=0o700)
+    trajectory(args.build.resolve(), args.root.resolve(), 4 if args.stage3 else 3,args.stage3,args.controls,args.positive_rollback,combined_check=args.combined_check)

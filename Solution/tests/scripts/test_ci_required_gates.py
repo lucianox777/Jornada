@@ -386,7 +386,7 @@ class IntegralDevWorkflowTests(unittest.TestCase):
         self.assertEqual(self.workflow["permissions"], {"contents": "read"})
         job = self.workflow["jobs"]["dev-1k"]
         self.assertEqual(job["runs-on"], "ubuntu-latest")
-        self.assertEqual(job["timeout-minutes"], "${{ inputs.causal_order == 'lower38-proof' && 53 || inputs.causal_order == 'lower38-train' && 122 || inputs.causal_order == 'lower38-small' && 50 || inputs.causal_order == 'p5-grupos-ensaio' && 65 || inputs.causal_order == 'p5-grupos-20k' && 150 || inputs.causal_order == 'p5-b-contraste' && 110 || (inputs.p3_causal || inputs.incremental_10k_orders || inputs.causal_order == 'p5-b-40k') && 330 || 120 }}")
+        self.assertEqual(job["timeout-minutes"], "${{ inputs.causal_order == 'lower38-parity' && 75 || inputs.causal_order == 'lower38-proof' && 53 || inputs.causal_order == 'lower38-train' && 122 || inputs.causal_order == 'lower38-small' && 50 || inputs.causal_order == 'p5-grupos-ensaio' && 65 || inputs.causal_order == 'p5-grupos-20k' && 150 || inputs.causal_order == 'p5-b-contraste' && 110 || (inputs.p3_causal || inputs.incremental_10k_orders || inputs.causal_order == 'p5-b-40k') && 330 || 120 }}")
         self.assertEqual((inputs["incremental_10k_orders"]["type"], inputs["incremental_10k_orders"]["default"]), ("boolean", "false"))
         self.assertEqual(self.steps[0]["id"], "admission")
         self.assertEqual(self.steps[1]["with"]["ref"], "${{ github.sha }}")
@@ -539,7 +539,7 @@ class IntegralDevWorkflowTests(unittest.TestCase):
         # of preceding steps. Only the operators and contexts used here are accepted.
         import sqlite3
         from contextlib import closing
-        token = re.compile(r"inputs\.(\w+)|steps\.(\w+)\.outcome|success\(\)|always\(\)|'success'|'failure'|'skipped'|'p5-b-40k'|'p5-b-contraste'|'p5-grupos-ensaio'|'p5-grupos-20k'|'lower38-small'|'lower38-train'|'lower38-proof'|!=|==|&&|\|\||!|[()]")
+        token = re.compile(r"inputs\.(\w+)|steps\.(\w+)\.outcome|success\(\)|always\(\)|'success'|'failure'|'skipped'|'p5-b-40k'|'p5-b-contraste'|'p5-grupos-ensaio'|'p5-grupos-20k'|'lower38-small'|'lower38-train'|'lower38-proof'|'lower38-parity'|!=|==|&&|\|\||!|[()]")
         operators = {"&&":"AND", "||":"OR", "!":"NOT", "==":"=", "!=":"<>", "(":"(", ")":")"}
         inputs = self.workflow["on"]["workflow_dispatch"]["inputs"]
         expected = [
@@ -547,14 +547,15 @@ class IntegralDevWorkflowTests(unittest.TestCase):
             "Preparar restore bloqueado", "target_prepare", "target_p3", "Selar a conclusão da candidata e separar os estados",
             "target_p1", "target_compare", "target_receipt", "Descartar a cópia privada da tentativa",
         ]
-        for order in ("A", "C", "B", "p5-b-40k", "p5-b-contraste", "p5-grupos-ensaio", "p5-grupos-20k", "lower38-small","lower38-train","lower38-proof"):
+        for order in ("A", "C", "B", "p5-b-40k", "p5-b-contraste", "p5-grupos-ensaio", "p5-grupos-20k", "lower38-small","lower38-train","lower38-proof","lower38-parity"):
             flags = {k: v.get("default") == "true" for k, v in inputs.items() if v["type"] == "boolean"}
             contrast = order == "p5-b-contraste"
             groups = order.startswith("p5-grupos-")
             panel = order in ("lower38-small","lower38-train")
             proof = order == "lower38-proof"
-            pilot = order.startswith("p5-") or panel or proof
-            stage = "lower_proof" if proof else "lower_panel" if panel else "group_study" if groups else "contrast" if contrast else "p5"
+            parity = order == "lower38-parity"
+            pilot = order.startswith("p5-") or panel or proof or parity
+            stage = "threshold_parity" if parity else "lower_proof" if proof else "lower_panel" if panel else "group_study" if groups else "contrast" if contrast else "p5"
             flags.update(incremental_10k_orders=not pilot, p3_causal=not pilot, causal_order=order)
             for failure in (None, stage if pilot else "target_p3"):
                 outcomes, selected = {}, []
@@ -593,6 +594,8 @@ class IntegralDevWorkflowTests(unittest.TestCase):
                         "Publicar o recibo agregado da prova do piso" if proof else "Publicar o censo agregado do painel" if panel else "Publicar recibo agregado da entrada de grupos" if groups else "Publicar somente o recibo agregado do contraste" if contrast else "Publicar recibo diagnóstico e último corte conferido do P5",
                         "Descartar a cópia privada da tentativa",
                     ]
+                if parity:
+                    planned = expected[:6] + [stage, "Publicar recibo agregado das etapas 3 e 4", "Descartar a cópia privada da tentativa"]
                 self.assertEqual(selected, planned, (order, failure))
         prepare = next(s for s in self.steps if s.get("id") == "target_prepare")
         self.assertLess(prepare["run"].index("bash scripts/incremental-admitted-build.sh"),
@@ -626,7 +629,9 @@ class IntegralDevWorkflowTests(unittest.TestCase):
             self.assertNotEqual(evaluate("false").returncode, 0)
 
     def test_artifact_is_exact_receipt_and_physical_failure_is_not_ignored(self):
-        repeat, paired, target, a, c, b, orders, pilot, contrast, groups, panel, proof, upload = [s for s in self.steps if "upload-artifact@" in s.get("uses", "")]
+        repeat, paired, target, a, c, b, orders, pilot, contrast, groups, panel, proof, parity, upload = [s for s in self.steps if "upload-artifact@" in s.get("uses", "")]
+        self.assertEqual(parity["with"]["path"], "${{ runner.temp }}/threshold-parity.json")
+        self.assertIn("steps.threshold_parity.outcome == 'failure'", parity["if"])
         self.assertEqual(proof["with"]["path"], "${{ runner.temp }}/lower38-proof.json")
         self.assertIn("steps.lower_proof.outcome == 'failure'", proof["if"])
         self.assertEqual(panel["with"]["path"], "${{ runner.temp }}/lower38-panel.json")

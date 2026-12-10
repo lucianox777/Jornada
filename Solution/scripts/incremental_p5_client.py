@@ -24,9 +24,10 @@ def check(ok):
         raise ValueError("P5_CLIENT")
 
 
-def services():
+def services(*, install=True):
     run = ["dotnet", "src/Jornada.Linkage.Runner/bin/Release/net10.0/Jornada.Linkage.Runner.dll"]
-    subprocess.run(run + ["--v9-dev-incremental-queue", "install"], check=True)
+    if install:
+        subprocess.run(run + ["--v9-dev-incremental-queue", "install"], check=True)
     with ExitStack() as stack:
         processes = []
         for name, log in (("Jornada.Api", "api"), ("Jornada.Processor.Worker", "processor")):

@@ -1044,7 +1044,7 @@ public sealed class ProbabilisticLinkageBatchRunner(
         try
         {
             var table = BuildResultDataTable(runId, model, decisions);
-            using var bulk = new SqlBulkCopy(connection, SqlBulkCopyOptions.CheckConstraints, transaction)
+            using var bulk = new SqlBulkCopy(connection, SqlBulkCopyOptions.CheckConstraints | SqlBulkCopyOptions.FireTriggers, transaction)
             {
                 DestinationTableName = "identidade.linkage_resultado",
                 BatchSize = decisions.Count,

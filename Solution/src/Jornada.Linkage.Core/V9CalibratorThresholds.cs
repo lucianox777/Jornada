@@ -12,10 +12,18 @@ public sealed record V9CalibratorThresholds(decimal Upper = .95m, decimal Lower 
     }
 
     // Eligibility only. The caller must supply the evidence and blocking guards for this observation.
-    public string Region(ProbabilisticLinkageDecision decision, bool evidenceComplete, bool identifiedBlockingLoss)
+    public string Region(ProbabilisticLinkageDecision decision, int candidatePeople, bool evidenceComplete, bool identifiedBlockingLoss)
     {
         Validate();
-        if (decision.MelhorCandidatoUuid is null) return "SEM_CANDIDATO";
+        ArgumentOutOfRangeException.ThrowIfNegative(candidatePeople);
+        if (candidatePeople == 0)
+        {
+            var emptySearch = !identifiedBlockingLoss && decision.Status == ResolutionStatus.NAO_RESOLVIDO
+                && decision.MelhorCandidatoUuid is null && decision.SegundoCandidatoUuid is null
+                && decision.PessoaUuidResolvido is null && decision.Motivo == "SEM_CANDIDATO_NO_RULESET_BLOCKING";
+            return emptySearch ? "SEM_CANDIDATO" : "INDEFINIDA";
+        }
+        if (decision.MelhorCandidatoUuid is null) return "INDEFINIDA";
         if (decision.Status == ResolutionStatus.CONFLITO || identifiedBlockingLoss || !evidenceComplete)
             return "INDEFINIDA";
         if (decision.MelhorScore is < 0 or > 1) throw new InvalidDataException("Posterior inválido.");

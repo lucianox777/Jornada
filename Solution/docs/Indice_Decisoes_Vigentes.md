@@ -1,3 +1,19 @@
+> **PO, 10/12/2026 · job combinado das etapas 3 e 4.** EXECUTE específico na procedure de conflitos estendido às bases descartáveis da tentativa A/P5. [Escopo, prova de rollback e orçamento](Estudo_Limiar_Inferior_38_20261208.md#admissão-da-paridade-e-publicação-com-o-vencedor-sob-custódia).
+
+> **PO, 10/12/2026 · engenharia B.** EXECUTE concedido ao consumidor sobre a procedure de conflitos na base descartável. [Decisão e resultados locais B1–B16](Estudo_Limiar_Inferior_38_20261208.md#publicação-pelo-consumidor-de-engenharia-e-ensaio-local-b1b16).
+
+> **PO, 10/12/2026 · persistência canônica do Runner.** CheckConstraints e FireTriggers aprovados, mantendo os privilégios. [Prova física de B1 e bloqueio SQL 229](Estudo_Limiar_Inferior_38_20261208.md#correção-sql-5304-e-limite-da-publicação-com-o-consumidor-de-engenharia).
+
+> **Engenharia B · etapa 3 interrompida em B1.** Falha SQL 5304 na persistência pelo Runner com o principal de consumo. [Evidência e correção proposta](Estudo_Limiar_Inferior_38_20261208.md#execução-local-da-etapa-3-com-o-principal-de-consumo).
+
+> **PO, 10/12/2026 · classificação por censo autenticado.** Ausência real e ranking vazio por abstenção têm resultados distintos. [Contrato, regressões e alcance](Estudo_Limiar_Inferior_38_20261208.md#censo-autenticado-na-classificação-por-limiares).
+
+> **Engenharia B, 10/12/2026.** Contraprova de abstenção integral reprovou a classificação derivada. A condição de passagem à etapa 4 continua vigente. [Evidências e proposta](Estudo_Limiar_Inferior_38_20261208.md#engenharia-b--contraprova-de-classificação-com-abstenção-integral).
+
+> **PO, 10/12/2026 · política nominal do controle B.** Recibos autenticados confirmam a abstenção do #38. Nova fixture isolada com todos os pares contabilizados. [Procedência e pré-voo](Estudo_Limiar_Inferior_38_20261208.md#política-nominal-comprovada-e-controle-de-engenharia-com-abstenção).
+
+> **PO · Etapas 3 e 4 combinadas.** Ensaio B integral local, integração estimada em 6h22min e reserva A/P5 de até 75 minutos. Aceites sucessivos independentes. [Custódia, orçamento e pendência HML](Estudo_Limiar_Inferior_38_20261208.md#etapas-3-e-4-combinadas).
+
 > **PO, 10/12/2026 · emissão DEV da Etapa 2.** Papel SQL exclusivo do Operador Master; uso único, validade, revogação e revalidação transacional. O digest da configuração vem da emissão. [Contrato e limites](Estudo_Limiar_Inferior_38_20261208.md#etapa-2--consumo-pelo-runner-em-dev-controlado--10122026).
 
 > **PO, 10/12/2026 · Etapa 2 do Runner em DEV controlado.** Exceção à precedência de 29/11 com autorização específica do Operador Master, evidência completa e consenso de todas as vigentes. [Decisão, implementação parcial e pendência de autoridade](Estudo_Limiar_Inferior_38_20261208.md#etapa-2--consumo-pelo-runner-em-dev-controlado--10122026).

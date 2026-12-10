@@ -1,0 +1,190 @@
+#if INCREMENTAL_RANK_PROBE
+using System.Text.Json;
+using Jornada.Contracts;
+using Jornada.Linkage.Core;
+using Jornada.Linkage.Parameters.Worker;
+using Jornada.Linkage.Runner;
+using Jornada.Operational.Sql;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
+
+namespace Jornada.Tests.Integration;
+
+internal static class ThresholdEngineeringCut
+{
+    private const string ControlWinner = "eb07231bad9e5fe065b83541e0d526ba235d3deb5e562ed35e66fd1e5492aa09";
+    private const string CampaignWinner = "6655a82cdda7f46f95896ce0a9abe26cc17ff290665a8347adb1a13683ec68ee";
+    private const string CampaignReport = "091f48097072fd396a9c66f1acce08a5554cfb3e53ab2fb8e9d9706ee7358cb0";
+    internal static void Reconcile(string[] args)
+    {
+        var hosted = args[0] == "threshold-custody-receipts";
+        if (args.Length != 3 || hosted != (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true"))
+            throw new InvalidDataException("ENGINEERING_RECEIPT_SCOPE");
+        var bytes = File.ReadAllBytes(args[2]);
+        if (Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes)) !=
+            (hosted ? CampaignReport : "93bb45f3a68f47f05665ee03ba9158da59c7ae97ccd9db8baf0815bf0d241e3e"))
+            throw new InvalidDataException("ENGINEERING_REPORT_DIGEST");
+        using var report = JsonDocument.Parse(bytes);
+        var parameters = report.RootElement.GetProperty("parameters")
+            .Deserialize<V9CalibratorThresholds>(JsonSerializerOptions.Web)!;
+        var runs = new HashSet<Guid>();
+        var deliveries = new HashSet<Guid>();
+        Guid? attempt = null;
+        long count = 0, eligible = 0;
+        var coverage = new HashSet<string>();
+        bool sawConflict = false;
+        for (var cut = 1; cut <= 16; cut++)
+        {
+            using var file = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(args[1], $"threshold-{cut}.json")));
+            var root = file.RootElement;
+            var result = root.GetProperty("result").Deserialize<ProbabilisticLinkageRunSummary>()!;
+            var rows = root.GetProperty("observations").Deserialize<V9ControlledDevCohortScorer.ThresholdObservation[]>()!;
+            attempt ??= root.GetProperty("attempt").GetGuid();
+            if (attempt == Guid.Empty || attempt != root.GetProperty("attempt").GetGuid() ||
+                root.GetProperty("cut").GetInt32() != cut || !runs.Add(result.RunId) ||
+                !deliveries.Add(root.GetProperty("delivery").GetGuid()) ||
+                root.GetProperty("grant").ValueKind != JsonValueKind.Null || result.Status != LinkageRunStatus.PUBLICADO ||
+                result.ModeloId != V9OperationalSqlModelConverter.ModelIdFromWinnerSha(
+                    hosted ? CampaignWinner : ControlWinner) ||
+                result.Avaliados != result.Elegiveis || result.Avaliados != rows.Length ||
+                rows.Select(r => r.ObservationId).Distinct().Count() != rows.Length)
+                throw new InvalidDataException("ENGINEERING_RECEIPT_BINDING");
+            foreach (var row in rows)
+            {
+                var c = row.Census;
+                if (row.RunId != result.RunId || row.Raw.ModeloId != result.ModeloId || row.Translated.ModeloId != result.ModeloId ||
+                    row.CompleteEvidence != c.CompleteForThreshold ||
+                    parameters.Region(row.Translated, c.CandidatePeople, c.CompleteForThreshold, row.IdentifiedBlockingLoss) != row.Region)
+                    throw new InvalidDataException("ENGINEERING_RECEIPT_PARITY");
+                coverage.Add(row.Region);
+                sawConflict |= row.Raw.Status == ResolutionStatus.CONFLITO;
+                count++;
+                if (row.Region == "ELEGIVEL_NOVA_IDENTIDADE") eligible++;
+            }
+        }
+        if (count == 0 || eligible == 0) throw new InvalidDataException("ENGINEERING_LOWER_COVERAGE");
+        if (hosted && (!sawConflict || !coverage.SetEquals(["ELEGIVEL_VINCULO","ELEGIVEL_NOVA_IDENTIDADE","INDEFINIDA","SEM_CANDIDATO"])))
+            throw new InvalidDataException("CUSTODY_STAGE3_COVERAGE");
+        Console.WriteLine($"ETAPA_3_PASS cuts={runs.Count} observations={count} eligibleLower={eligible}");
+    }
+
+    internal static async Task Execute(string[] args)
+    {
+        var hosted = args[0] == "threshold-custody";
+        var auditDecisions = args[1] == "3" || hosted || Environment.GetEnvironmentVariable("JORNADA_THRESHOLD_PARITY_AUDIT") == "1";
+        var fixture = hosted ? CampaignWinner : ControlWinner;
+        var config = Host.CreateApplicationBuilder(Array.Empty<string>()).Configuration;
+        var attempt = Guid.ParseExact(Environment.GetEnvironmentVariable("JORNADA_V9_DEV_ATTEMPT")!, "D");
+        if (args.Length != 4 || args[1] is not ("3" or "4" or "rollback") || !Guid.TryParse(args[2], out var delivery)
+            || !int.TryParse(args[3], out var cut) || cut is < 1 or > 16
+            || hosted && (args[1] == "rollback" || V9DevRunnerSetup.Campaign38Winner != CampaignWinner)
+            || !hosted && Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != null
+            || Directory.GetDirectories("/sys/class/net").Length != 1 || !Directory.Exists("/sys/class/net/lo")
+            || !V9DevQueueCommand.QueueEnabled(config, attempt, fixture))
+            throw new InvalidDataException("ENGINEERING_SCOPE");
+        var sql = new OperationalSqlAdapter(config.GetConnectionString("Jornada")!);
+        var scorer = await V9ControlledDevCohortScorer.CreateAsync(config, sql, attempt, default, "Development");
+        await using var db = await sql.OpenAsync(default);
+        if (scorer.WinnerSha256 != fixture || (scorer.Grant != null) != (args[1] != "3")
+            || await V9DevDeliveryQueue.HeadAsync(db, true, default) != delivery)
+            throw new InvalidDataException("ENGINEERING_HEAD");
+        var observations = new Dictionary<long,V9ControlledDevCohortScorer.ThresholdObservation>();
+        if (auditDecisions)
+        {
+            var model = await V9FittedSnapshotArtifact.ReadPinnedAsync(
+                Path.Combine("/private/selection", fixture + ".operational.json"), fixture);
+            var expected = new Dictionary<long, (ProbabilisticLinkageDecision Raw, ProbabilisticLinkageDecision Translated)>();
+            scorer.ThresholdInputObserver = (state, frozen) => {
+                var ids = frozen.Select(row => row.PessoaObservacaoId).ToArray();
+                var review = state.CpfReviewObservations;
+                var edges = state.SilverGraph!.Edges.Where(e => !review.Contains(ids[e.A-1]) && !review.Contains(ids[e.B-1])).ToArray();
+                var panel = ids.Select((id, i) => {
+                    var o = state.AuthenticatedSilverByObservation[id];
+                    return new V9PhysicalCalibrationObservation(i+1, $"DEV_UNLABELED_{i+1}", "DEV",
+                        state.ManagerByObservation[id], o.NomeCompleto, o.NomeMae, o.DataNascimento);
+                }).ToArray();
+                var grouping = V9FrozenSourceResolveReplay.ReplayDev(model, panel, edges);
+                var groups = grouping.IdentityByObservation.ToDictionary(pair => ids[pair.Key-1], pair => pair.Value);
+                var neighbors = edges.SelectMany(e => new[]{ids[e.A-1],ids[e.B-1]}).ToHashSet();
+                var raw = new Dictionary<long, ProbabilisticLinkageDecision>();
+                foreach (var id in ids)
+                {
+                    var people = state.EvidenceByObservation[id].CandidateUuids;
+                    var records = people.SelectMany(person => state.SecureOriginFactsByPerson![person])
+                        .Where(V9ControlledDevSecureEvidenceScore.IsSecureOrigin).SelectMany(origin => origin.Observations)
+                        .OrderBy(record => record.ObservationId).ToArray();
+                    Guid Key(long record) => V9FrozenSourceResolveReplay.ObservationGuid(checked((int)record));
+                    var owners = records.ToDictionary(record => Key(record.ObservationId), record => record.Candidate.PersonUuid);
+                    var ranking = model.RankPreview(state.AuthenticatedSilverByObservation[id],
+                        records.Select(record => record.Candidate with { PersonUuid = Key(record.ObservationId) }).ToArray())
+                        .GroupBy(score => owners[score.PessoaUuid]).Select(g => g.First() with { PessoaUuid = g.Key })
+                        .OrderByDescending(score => score.LogOdds).ThenBy(score => score.PessoaUuid).ToArray();
+                    var decision = model.ResolveRankedPreview(V9OperationalSqlModelConverter.ModelIdFromWinnerSha(fixture),
+                        ranking, people.Count == 0 ? "SEM_CANDIDATO_NO_RULESET_BLOCKING" : V9ControlledDevSecureEvidenceScore.NoSecureEvidence);
+                    if (ranking.Length < people.Count && decision.Status != ResolutionStatus.CONFLITO)
+                        decision = decision with { Status = ResolutionStatus.NAO_RESOLVIDO, PessoaUuidResolvido = null,
+                            Motivo = V9ControlledDevSecureEvidenceScore.NoSecureEvidence };
+                    raw.Add(id, decision);
+                }
+                var translated = V9ControlledDevGroupGoldR1.TranslateWithCpfReviews(groups, raw, state.CandidatesByObservation,
+                    state.ExistingResolvedGoldLinksByObservation!, neighbors, state.NoEligibleBlockingPassObservationIds!, review);
+                foreach (var id in ids) expected.Add(id, (raw[id], translated[id]));
+            };
+            var reportPath = Path.Combine("/private/selection", hosted ? "calibrator-thresholds-v1.json" : "engineering-threshold-receipt.json");
+            var reportBytes = File.ReadAllBytes(reportPath);
+            var digest = hosted ? CampaignReport : "93bb45f3a68f47f05665ee03ba9158da59c7ae97ccd9db8baf0815bf0d241e3e";
+            if (Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(reportBytes)) != digest)
+                throw new InvalidDataException("DIAGNOSTIC_CONFIG_DIGEST");
+            using var reportDocument = JsonDocument.Parse(reportBytes);
+            var parameters = reportDocument.RootElement.GetProperty("parameters").Deserialize<V9CalibratorThresholds>(JsonSerializerOptions.Web)!;
+            void Observe(V9ControlledDevCohortScorer.ThresholdObservation row)
+            {
+                if (!expected.Remove(row.ObservationId, out var replay) || replay != (row.Raw, row.Translated) ||
+                    parameters.Region(replay.Translated, row.Census.CandidatePeople, row.Census.CompleteForThreshold, row.IdentifiedBlockingLoss) != row.Region)
+                    throw new InvalidDataException("CALIBRATOR_INDEPENDENT_PARITY");
+                observations.Add(row.ObservationId, row);
+            }
+            if (args[1] == "3") scorer.ThresholdObserver = new(parameters, Observe);
+            else scorer.GrantedDecisionObserver = Observe;
+            scorer.DiagnosticObserver = (run, ids, _, _, _, scores, candidates) =>
+            {
+                if (!observations.Keys.ToHashSet().SetEquals(ids) || ids.Count != observations.Count)
+                    throw new InvalidDataException("ENGINEERING_COVERAGE");
+                var records = scores.ToLookup(r => r.Source);
+                foreach (var id in ids)
+                {
+                    var row = observations[id];
+                    var census = row.Census;
+                    var people = candidates[id].Select(c => c.PessoaUuid).ToHashSet();
+                    var evidence = records[id].ToArray();
+                    var scored = evidence.Where(r => r.Posterior.HasValue).ToArray();
+                    if (row.RunId != run || census.CandidatePeople != people.Count
+                        || evidence.Any(r => !people.Contains(r.Person) || r.Posterior.HasValue != r.LogOdds.HasValue)
+                        || evidence.Select(r => r.Record).Distinct().Count() != evidence.Length
+                        || census.SecureRecords != evidence.Length || census.ComparedRecords != evidence.Length
+                        || census.ScoreableRecords != scored.Length || census.PeopleWithoutScoreableEvidence !=
+                           people.Except(scored.Select(r => r.Person)).Count())
+                        throw new InvalidDataException("ENGINEERING_CENSUS");
+                }
+            };
+        }
+        var runner = V9DevRunnerSetup.CreateRunner(config, sql, scorer);
+        if (args[1] == "rollback")
+        {
+            if (cut != 1) throw new InvalidDataException("ENGINEERING_ROLLBACK_SCOPE");
+            runner.DevPhaseObserver = phase =>
+            {
+                if (phase == "publish-commit") throw new InvalidOperationException("ENGINEERING_INJECT_BEFORE_COMMIT");
+            };
+        }
+        var result = await runner.RunV9ControlledDevAsync(new(LinkageRunType.INCREMENTAL, 9, null, null, null,
+            100, 1, null, "V9_DEV_QUEUE", "PACKAGE_PROCESSED", delivery, true), attempt, default);
+        if (result.Status != LinkageRunStatus.PUBLICADO || result.Elegiveis != result.Avaliados
+            || auditDecisions && (result.Avaliados != observations.Count || observations.Values.Any(r => r.RunId != result.RunId)))
+            throw new InvalidDataException("ENGINEERING_PUBLICATION");
+        using var stream = new FileStream($"/private/round-2/threshold-{cut}.json", FileMode.CreateNew);
+        await JsonSerializer.SerializeAsync(stream, new { attempt, delivery, cut, result, grant = scorer.Grant?.Id,
+            observations = observations.Values.OrderBy(r => r.ObservationId) });
+    }
+}
+#endif
