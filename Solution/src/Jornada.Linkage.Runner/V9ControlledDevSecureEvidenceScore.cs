@@ -27,7 +27,11 @@ internal static class V9ControlledDevSecureEvidenceScore
         V9SnapshotCandidate Candidate);
     internal sealed record Receipt(string Policy, int CandidatePeople, long SecureRecords,
         long ComparedRecords, long ScoreableRecords, int PeopleWithoutScoreableEvidence,
-        string EvidenceMembershipSha256);
+        string EvidenceMembershipSha256)
+    {
+        internal bool CompleteForThreshold => CandidatePeople > 0 && SecureRecords == ScoreableRecords
+            && ComparedRecords == SecureRecords && PeopleWithoutScoreableEvidence == 0;
+    }
     internal sealed record Result(ProbabilisticLinkageDecision Decision, Receipt EvidenceReceipt);
     internal sealed record RecordScore(long ObservationId, Guid Person, decimal? Posterior, decimal? LogOdds);
 

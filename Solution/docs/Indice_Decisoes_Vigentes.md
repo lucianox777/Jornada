@@ -1,3 +1,5 @@
+> **Engenharia B, 10/12/2026.** Contraprova de abstenção integral reprovou a classificação derivada. A condição de passagem à etapa 4 continua vigente. [Evidências e proposta](Estudo_Limiar_Inferior_38_20261208.md#engenharia-b--contraprova-de-classificação-com-abstenção-integral).
+
 > **PO, 10/12/2026 · política nominal do controle B.** Recibos autenticados confirmam a abstenção do #38. Nova fixture isolada com todos os pares contabilizados. [Procedência e pré-voo](Estudo_Limiar_Inferior_38_20261208.md#política-nominal-comprovada-e-controle-de-engenharia-com-abstenção).
 
 > **PO · Etapas 3 e 4 combinadas.** Ensaio B integral local, integração estimada em 6h22min e reserva A/P5 de até 75 minutos. Aceites sucessivos independentes. [Custódia, orçamento e pendência HML](Estudo_Limiar_Inferior_38_20261208.md#etapas-3-e-4-combinadas).

@@ -285,8 +285,7 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
             foreach (var (id, item) in ready)
             {
                 var receipt = receipts[id];
-                var complete = receipt.CandidatePeople > 0 && receipt.SecureRecords == receipt.ScoreableRecords
-                    && receipt.ComparedRecords == receipt.SecureRecords && receipt.PeopleWithoutScoreableEvidence == 0;
+                var complete = receipt.CompleteForThreshold;
                 var blockingLoss = verified.NoEligibleBlockingPassObservationIds!.Contains(id);
                 var region = parameters.Region(item.Decision, complete, blockingLoss);
                 if (diagnostic is not null)
