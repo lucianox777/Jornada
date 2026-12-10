@@ -1,0 +1,42 @@
+{
+  "schema": "V9_CALIBRATOR_THRESHOLDS_V1",
+  "winnerSha256": "6655a82cdda7f46f95896ce0a9abe26cc17ff290665a8347adb1a13683ec68ee",
+  "parameters": {
+    "upper": 0.95,
+    "lower": 0.05,
+    "fdrTolerance": 0.01,
+    "forTolerance": 0.05
+  },
+  "embeddedUpper": 0.95,
+  "matchesWinnerUpper": true,
+  "fdr": {
+    "partition": "VALIDATION",
+    "run": "44970012048/1",
+    "artifact": "14742472448",
+    "receiptSha256": "66ac2f359b811b946f52b94adadff1b98507a03a929fa31a799c4eef0bf336c7",
+    "check": {
+      "status": "APROVADO",
+      "correct": 24724,
+      "errors": 2,
+      "observed": 0.0000808865162177465,
+      "upperBound": 0.0014458228540682667
+    },
+    "limitation": "Limite condicional da campanha #38."
+  },
+  "for": {
+    "partition": "TRAIN",
+    "run": "48216123928/1",
+    "artifact": "16244517486",
+    "receiptSha256": "25cf2d47810a238a5c2e84637aa771ef92a2972dabde5957d18430e3f11ef60e",
+    "check": {
+      "status": "APROVADO",
+      "correct": 4960,
+      "errors": 10,
+      "observed": 0.002012072434607646,
+      "upperBound": 0.024214953869476554
+    },
+    "limitation": "Sem avalia\u00E7\u00E3o independente do piso."
+  },
+  "independentlyValidatedTogether": false,
+  "operationallyCertified": false
+}

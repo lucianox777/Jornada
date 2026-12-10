@@ -1,3 +1,5 @@
+> **PO, 09/12/2026 · Etapa 1, somente calibrador.** Limiar superior 0,95, inferior 0,05, tolerâncias de verificação FDR 1% e FOR 5%. Demais frentes suspensas. [Precedência, evidências e escopo](Estudo_Limiar_Inferior_38_20261208.md#etapa-1--contrato-verificável-do-calibrador--09122026).
+
 > **PO, 09/12/2026 · correção instrumental da #2063.** Autorizadas implementação e regressão em engenharia B da proposta derivada em sessão descartável. A quarta prova e o 20k dependem de nova decisão. [Escopo e limites da evidência](Estudo_Limiar_Inferior_38_20261208.md#correção-instrumental-da-proposta-derivada-em-engenharia-b).
 
 > **PO, 09/12/2026 · terceira prova do #38.** Etapa restrita a diagnóstico e registro. B2 interrompido na referência, SQL 51822; proposta corretiva apresentada para decisão. [Recibo, diagnóstico e saldo P5](Estudo_Limiar_Inferior_38_20261208.md#terceira-prova-física--interrupção-sql-51822-na-referência).
