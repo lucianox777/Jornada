@@ -31,7 +31,7 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
         Action<ThresholdObservation> Observe);
     internal sealed record ThresholdObservation(Guid RunId, long ObservationId,
         ProbabilisticLinkageDecision Raw, ProbabilisticLinkageDecision Translated, bool CompleteEvidence,
-        bool IdentifiedBlockingLoss, bool CpfReview, string EvidenceMembershipSha256, string Region);
+        bool IdentifiedBlockingLoss, bool CpfReview, V9ControlledDevSecureEvidenceScore.Receipt Census, string Region);
     internal ThresholdDiagnostic? ThresholdObserver { get; set; }
 
     internal RunnerThresholdGrant? Grant { get; private init; }
@@ -291,7 +291,7 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
                 if (diagnostic is not null)
                 {
                     diagnostic.Observe(new(runId, id, raw[id], item.Decision, complete, blockingLoss,
-                        reviewed.Contains(id), receipt.EvidenceMembershipSha256, region));
+                        reviewed.Contains(id), receipt, region));
                     continue;
                 }
                 if (region == "ELEGIVEL_NOVA_IDENTIDADE" && item.Decision == raw[id] && !reviewed.Contains(id))
