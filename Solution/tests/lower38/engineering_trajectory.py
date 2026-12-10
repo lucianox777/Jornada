@@ -22,8 +22,13 @@ def require(value, code):
         raise RuntimeError(code)
 
 
-def trajectory(build, root, stage):
-    require(stage == 3, "ETAPA_3_PASS_REQUIRED")
+def trajectory(build, root, stage, prior=None, controls=False):
+    require(stage in (3,4), "ENGINEERING_STAGE")
+    if stage == 4:
+        require(prior is not None, "ETAPA_3_PASS_REQUIRED")
+        probe = SOLUTION/"tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll"
+        print(subprocess.check_output(["dotnet",probe,"threshold-receipts",prior/"round-2",
+            SOLUTION/"tests/lower38/engineering-threshold-receipt.json"],text=True).strip(),flush=True)
     os.chdir(SOLUTION)
     os.environ["JORNADA_LOCAL_ORDER"] = "B"
     local = runpy.run_path("scripts/incremental-local-first-cut.py")
@@ -102,15 +107,35 @@ def trajectory(build, root, stage):
         for schema in ("ingestao","identidade","silver","gold","auditoria","serving","bronze","staging","catalogo","monitor"):
             for user in ("eng_services","eng_runner"):
                 sql(db,f"IF SCHEMA_ID('{schema}') IS NOT NULL GRANT SELECT,INSERT,UPDATE,DELETE ON SCHEMA::[{schema}] TO [{user}]")
-        for proc in ("auditoria.sp_calcular_fingerprint_modelo_linkage","identidade.sp_assegurar_origem_progressiva",
+        provisioned = ("auditoria.sp_calcular_fingerprint_modelo_linkage","identidade.sp_assegurar_origem_progressiva",
                      "identidade.sp_capturar_reavaliacao_cpf","identidade.sp_capturar_vigencia_cadastral_linkage",
                      "identidade.sp_incluir_referencias_anteriores_cpf","identidade.sp_publicar_reavaliacao_cpf",
                      "identidade.sp_publicar_resolucao_progressiva_linkage_lote","identidade.sp_recompor_gold_linkage_lote",
                      "identidade.sp_recompor_gold_pessoa","identidade.sp_registrar_plano_composicao",
                      "identidade.sp_registrar_transicoes_linkage_run","identidade.sp_reservar_cpf_ancora",
-                     "identidade.sp_reservar_uuid_composicao","identidade.sp_verificar_reancoragem_cpf","ingestao.sp_recalcular_entrega"):
+                     "identidade.sp_reservar_uuid_composicao","identidade.sp_verificar_reancoragem_cpf","ingestao.sp_recalcular_entrega")
+        for proc in provisioned:
             sql(db,f"GRANT EXECUTE ON OBJECT::{proc} TO eng_runner,eng_services")
         sql(db,"GRANT SELECT ON OBJECT::controle.credencial_api TO eng_services; GRANT SELECT,INSERT ON OBJECT::controle.api_evento TO eng_services; GRANT VIEW DEFINITION TO eng_services; GRANT SELECT ON SCHEMA::ref TO eng_services,eng_runner; GRANT SELECT,INSERT,UPDATE ON SCHEMA::qualidade TO eng_services;")
+        conflict_queue = "qualidade.sp_registrar_conflitos_linkage_publicados"
+        sql(db, "GRANT EXECUTE ON OBJECT::qualidade.sp_registrar_conflitos_linkage_publicados TO eng_runner")
+        # Audit the effective principal before any delivery. Procedures called
+        # inside a module under ownership chaining need no direct consumer grant.
+        procedures = (*provisioned, conflict_queue, "runner_dev.check_threshold_grant",
+                      "runner_dev.publish_thresholds", "sys.sp_getapplock", "sys.sp_releaseapplock")
+        checks = [(p,"OBJECT","EXECUTE",1) for p in procedures]
+        checks += [(p,"OBJECT","EXECUTE",0) for p in ("runner_dev.issue_threshold_grant",
+                   "runner_dev.revoke_threshold_grant","runner_dev.consume_threshold_grant")]
+        checks += [("qualidade","SCHEMA","EXECUTE",0),("qualidade","SCHEMA","ALTER",0),
+                   ("identidade.linkage_resultado","OBJECT","ALTER",0),("runner_dev.threshold_grant","OBJECT","UPDATE",0)]
+        values = ",".join(f"('{obj}','{kind}','{perm}',{expected})" for obj,kind,perm,expected in checks)
+        audit = sql(db,f"""EXECUTE AS USER='eng_runner';
+            SELECT CONCAT(obj,'/',perm) FROM (VALUES {values}) AS c(obj,kind,perm,expected)
+            WHERE COALESCE(HAS_PERMS_BY_NAME(obj,kind,perm),-1)<>expected;
+            IF IS_ROLEMEMBER('db_owner')<>0 OR HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','CONTROL')<>0
+                SELECT 'ADMIN_ROLE'; REVERT;""")
+        require(not audit, "ENGINEERING_PERMISSION_INVENTORY " + audit)
+        print(f"stage={stage} permissionChecks={len(checks)} missing=0",flush=True)
         # Start ordinary receiver and Processor only, after administrative installation.
         services=principals["eng_services"]
         script="from incremental_p5_client import services; services(install=False)"
@@ -123,15 +148,43 @@ def trajectory(build, root, stage):
                 raise RuntimeError("ENGINEERING_SERVICES_EXIT")
             return False
         local["wait"](ready,90)
+        creations = 0
+        repeat = runpy.run_path("scripts/v9-incremental-repeat.py")
         for cut in cuts:
             i=cut["ordinal"]
             delivery=uuid.UUID(invoke("python3","scripts/incremental_p5_client.py","submit",str(i),cut["manager"],cut["file"],cut["sha"]))
             invoke("python3","scripts/incremental_p5_client.py","observe",cut["manager"],str(delivery),str(time.monotonic_ns()))
-            if stage==4:
+            if stage == 4:
+                require(hashlib.sha256((prior/"packages"/cut["file"]).read_bytes()).hexdigest()==cut["sha"], "INPUT_PARITY")
                 op,secret=principals["eng_operator"]
                 issue=f"SET NOCOUNT ON; DECLARE @g uniqueidentifier,@e datetime2=DATEADD(minute,10,SYSUTCDATETIME()); EXEC runner_dev.issue_threshold_grant '{attempt}',0x{REPORT},@e,@g OUTPUT; SELECT @g;"
-                out=subprocess.run(["docker","exec","-i","-e","SQLCMDPASSWORD",sid,"/opt/mssql-tools18/bin/sqlcmd","-C","-b","-U",op,"-d",db,"-h","-1","-W"],input=issue,text=True,capture_output=True,env={**os.environ,"SQLCMDPASSWORD":secret},check=True)
+                out=subprocess.run(["docker","exec","-i","-e","SQLCMDPASSWORD",sid,"/opt/mssql-tools18/bin/sqlcmd","-S","tcp:127.0.0.1,1433","-C","-b","-U",op,"-d",db,"-h","-1","-W"],input=issue,text=True,capture_output=True,env={**os.environ,"SQLCMDPASSWORD":secret},check=True)
                 grant=str(uuid.UUID(out.stdout.strip()))
+                (selection/"selection.json").write_text(json.dumps(dict(selected,CalibratorThresholdsPath=report.name,RunnerThresholdGrant=grant)))
+            if controls:
+                require(stage == 4 and i == 1, "CONTROL_SCOPE")
+                def must_fail(mode, expected):
+                    try:
+                        invoke("dotnet",probe+"/Jornada.Integration.Tests.dll","threshold-engineering",mode,
+                               str(delivery),str(i),identity=principals["eng_runner"])
+                    except RuntimeError:
+                        require(expected in (folder/"error.private").read_text(errors="replace"),"CONTROL_REASON")
+                        return
+                    raise ValueError("CONTROL_ACCEPTED")
+                must_fail("rollback","ENGINEERING_INJECT_BEFORE_COMMIT")
+                require(sql(db,f"""SELECT COUNT(*) FROM runner_dev.threshold_grant WHERE grant_id='{grant}'
+                    AND consumed_at IS NULL AND run_id IS NULL AND NOT EXISTS(SELECT 1 FROM identidade.linkage_transicao_semantica)
+                    AND NOT EXISTS(SELECT 1 FROM identidade.linkage_resultado WHERE publicado_em IS NOT NULL)
+                    AND EXISTS(SELECT 1 FROM ingestao.v9_fila_cursor WHERE concluido=0 AND admitido=1)""")=="1","ROLLBACK")
+                sql(db,"EXEC identidade.sp_conferir_vinculo_vigente;")
+                def operator_command(statement):
+                    return subprocess.run(["docker","exec","-i","-e","SQLCMDPASSWORD",sid,"/opt/mssql-tools18/bin/sqlcmd",
+                        "-S","tcp:127.0.0.1,1433","-C","-b","-U",op,"-d",db,"-h","-1","-W"],
+                        input=statement,text=True,capture_output=True,env={**os.environ,"SQLCMDPASSWORD":secret},check=True).stdout.strip()
+                operator_command(f"EXEC runner_dev.revoke_threshold_grant '{grant}';")
+                must_fail("4","RUNNER_V9_THRESHOLD_GRANT_UNAVAILABLE")
+                require(sql(db,f"SELECT COUNT(*) FROM runner_dev.threshold_grant WHERE grant_id='{grant}' AND revoked_at IS NOT NULL AND revoked_by='eng_operator' AND consumed_at IS NULL")=="1","REVOCATION")
+                grant=str(uuid.UUID(operator_command(issue)))
                 (selection/"selection.json").write_text(json.dumps(dict(selected,CalibratorThresholdsPath=report.name,RunnerThresholdGrant=grant)))
             try:
                 invoke("dotnet",probe+"/Jornada.Integration.Tests.dll","threshold-engineering",str(stage),str(delivery),str(i),identity=principals["eng_runner"])
@@ -159,7 +212,33 @@ def trajectory(build, root, stage):
                     count = int(sql(db,query))
                     print(f"stage=3 cut=1 rawPersisted={count} published=0 ledger=0 cursor=0 grants=0 currentLinksVerified=true publicationRollbackVerified=true sqlError=229",flush=True)
                 raise
+            receipt = json.loads((folder/f"threshold-{i}.json").read_bytes())
+            run = uuid.UUID(receipt["result"]["RunId"])
+            require(sql(db,repeat["receipt_query"](i,str(delivery),cut["sha"].upper(),WINNER))=="1","QUEUE_INDEX_RECEIPT")
+            sql(db,"EXEC identidade.sp_conferir_vinculo_vigente;")
+            require(sql(db,"SELECT COUNT(*) FROM gold.pessoa g FULL JOIN serving.v_pessoa s ON s.pessoa_uuid=g.pessoa_uuid WHERE g.pessoa_uuid IS NULL OR s.pessoa_uuid IS NULL OR g.estado_identidade<>s.estado_identidade")=="0","SERVING")
+            if stage == 4:
+                require(str(uuid.UUID(receipt["grant"]))==grant, "GRANT_RECEIPT")
+                require(sql(db,f"SELECT COUNT(*) FROM runner_dev.threshold_grant WHERE grant_id='{grant}' AND attempt='{attempt}' AND run_id='{run}' AND configuration=0x{REPORT} AND winner=0x{WINNER} AND issued_by='eng_operator' AND consumed_at IS NOT NULL AND revoked_at IS NULL")=="1","GRANT_CONSUMPTION")
+                lower = int(sql(db,f"SELECT COUNT(*) FROM identidade.linkage_resultado WHERE linkage_run_id='{run}' AND motivo_publicacao='NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO'"))
+                matched = int(sql(db,f"""SELECT COUNT(*) FROM identidade.linkage_resultado r
+                    JOIN gold.pessoa g ON g.pessoa_uuid=r.pessoa_uuid_publicado JOIN serving.v_pessoa s ON s.pessoa_uuid=g.pessoa_uuid
+                    WHERE r.linkage_run_id='{run}' AND r.motivo_publicacao='NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO'
+                    AND r.motivo='ABAIXO_T_LINKAGE' AND r.resultado_publicacao='NOVA_IDENTIDADE'
+                    AND EXISTS(SELECT 1 FROM identidade.linkage_transicao_semantica t WHERE t.pessoa_observacao_id=r.pessoa_observacao_id)"""))
+                require(matched==lower,"LOWER_PUBLICATION")
+                creations += lower
+            if controls:
+                must_fail("4","RUNNER_V9_THRESHOLD_GRANT_UNAVAILABLE")
+                replay=uuid.UUID(invoke("python3","scripts/incremental_p5_client.py","submit",str(i),cut["manager"],cut["file"],cut["sha"]))
+                require(replay==delivery and sql(db,repeat["receipt_query"](i,str(delivery),cut["sha"].upper(),WINNER))=="1","IDEMPOTENCY")
+                require(sql(db,"SELECT COUNT(*) FROM runner_dev.threshold_grant WHERE consumed_at IS NOT NULL")=="1","REUSE")
+                print("CONTROL_PASS rollback revocation reuse idempotency",flush=True)
+                return
             print(f"stage={stage} cut={i} published",flush=True)
+        if stage==4:
+            require(creations>0,"NO_POSITIVE_CREATION")
+            print(f"stage=4 creations={creations} consumed=16",flush=True)
 
 
 if __name__ == "__main__":
@@ -167,7 +246,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("build", type=Path)
     parser.add_argument("root", type=Path)
+    parser.add_argument("--stage3",type=Path)
+    parser.add_argument("--controls",action="store_true")
     args = parser.parse_args()
     os.umask(0o077)
     args.root.mkdir(mode=0o700)
-    trajectory(args.build.resolve(), args.root.resolve(), 3)
+    trajectory(args.build.resolve(), args.root.resolve(), 4 if args.stage3 else 3,args.stage3,args.controls)

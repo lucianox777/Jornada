@@ -1,3 +1,5 @@
+> **PO, 10/12/2026 · engenharia B.** EXECUTE concedido ao consumidor sobre a procedure de conflitos na base descartável. [Decisão e resultados locais B1–B16](Estudo_Limiar_Inferior_38_20261208.md#publicação-pelo-consumidor-de-engenharia-e-ensaio-local-b1b16).
+
 > **PO, 10/12/2026 · persistência canônica do Runner.** CheckConstraints e FireTriggers aprovados, mantendo os privilégios. [Prova física de B1 e bloqueio SQL 229](Estudo_Limiar_Inferior_38_20261208.md#correção-sql-5304-e-limite-da-publicação-com-o-consumidor-de-engenharia).
 
 > **Engenharia B · etapa 3 interrompida em B1.** Falha SQL 5304 na persistência pelo Runner com o principal de consumo. [Evidência e correção proposta](Estudo_Limiar_Inferior_38_20261208.md#execução-local-da-etapa-3-com-o-principal-de-consumo).

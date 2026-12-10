@@ -11,12 +11,58 @@ namespace Jornada.Tests.Integration;
 
 internal static class ThresholdEngineeringCut
 {
+    internal static void Reconcile(string[] args)
+    {
+        if (args.Length != 3 || Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != null)
+            throw new InvalidDataException("ENGINEERING_RECEIPT_SCOPE");
+        var bytes = File.ReadAllBytes(args[2]);
+        if (Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes)) !=
+            "93bb45f3a68f47f05665ee03ba9158da59c7ae97ccd9db8baf0815bf0d241e3e")
+            throw new InvalidDataException("ENGINEERING_REPORT_DIGEST");
+        using var report = JsonDocument.Parse(bytes);
+        var parameters = report.RootElement.GetProperty("parameters")
+            .Deserialize<V9CalibratorThresholds>(JsonSerializerOptions.Web)!;
+        var runs = new HashSet<Guid>();
+        var deliveries = new HashSet<Guid>();
+        Guid? attempt = null;
+        long count = 0, eligible = 0;
+        for (var cut = 1; cut <= 16; cut++)
+        {
+            using var file = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(args[1], $"threshold-{cut}.json")));
+            var root = file.RootElement;
+            var result = root.GetProperty("result").Deserialize<ProbabilisticLinkageRunSummary>()!;
+            var rows = root.GetProperty("observations").Deserialize<V9ControlledDevCohortScorer.ThresholdObservation[]>()!;
+            attempt ??= root.GetProperty("attempt").GetGuid();
+            if (attempt == Guid.Empty || attempt != root.GetProperty("attempt").GetGuid() ||
+                root.GetProperty("cut").GetInt32() != cut || !runs.Add(result.RunId) ||
+                !deliveries.Add(root.GetProperty("delivery").GetGuid()) ||
+                root.GetProperty("grant").ValueKind != JsonValueKind.Null || result.Status != LinkageRunStatus.PUBLICADO ||
+                result.ModeloId != V9OperationalSqlModelConverter.ModelIdFromWinnerSha(
+                    "eb07231bad9e5fe065b83541e0d526ba235d3deb5e562ed35e66fd1e5492aa09") ||
+                result.Avaliados != result.Elegiveis || result.Avaliados != rows.Length ||
+                rows.Select(r => r.ObservationId).Distinct().Count() != rows.Length)
+                throw new InvalidDataException("ENGINEERING_RECEIPT_BINDING");
+            foreach (var row in rows)
+            {
+                var c = row.Census;
+                if (row.RunId != result.RunId || row.Raw.ModeloId != result.ModeloId || row.Translated.ModeloId != result.ModeloId ||
+                    row.CompleteEvidence != c.CompleteForThreshold ||
+                    parameters.Region(row.Translated, c.CandidatePeople, c.CompleteForThreshold, row.IdentifiedBlockingLoss) != row.Region)
+                    throw new InvalidDataException("ENGINEERING_RECEIPT_PARITY");
+                count++;
+                if (row.Region == "ELEGIVEL_NOVA_IDENTIDADE") eligible++;
+            }
+        }
+        if (count == 0 || eligible == 0) throw new InvalidDataException("ENGINEERING_LOWER_COVERAGE");
+        Console.WriteLine($"ETAPA_3_PASS cuts={runs.Count} observations={count} eligibleLower={eligible}");
+    }
+
     internal static async Task Execute(string[] args)
     {
         const string fixture = "eb07231bad9e5fe065b83541e0d526ba235d3deb5e562ed35e66fd1e5492aa09";
         var config = Host.CreateApplicationBuilder(Array.Empty<string>()).Configuration;
         var attempt = Guid.ParseExact(Environment.GetEnvironmentVariable("JORNADA_V9_DEV_ATTEMPT")!, "D");
-        if (args.Length != 4 || args[1] is not ("3" or "4") || !Guid.TryParse(args[2], out var delivery)
+        if (args.Length != 4 || args[1] is not ("3" or "4" or "rollback") || !Guid.TryParse(args[2], out var delivery)
             || !int.TryParse(args[3], out var cut) || cut is < 1 or > 16
             || Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != null
             || Directory.GetDirectories("/sys/class/net").Length != 1 || !Directory.Exists("/sys/class/net/lo")
@@ -25,7 +71,7 @@ internal static class ThresholdEngineeringCut
         var sql = new OperationalSqlAdapter(config.GetConnectionString("Jornada")!);
         var scorer = await V9ControlledDevCohortScorer.CreateAsync(config, sql, attempt, default, "Development");
         await using var db = await sql.OpenAsync(default);
-        if (scorer.WinnerSha256 != fixture || (scorer.Grant != null) != (args[1] == "4")
+        if (scorer.WinnerSha256 != fixture || (scorer.Grant != null) != (args[1] != "3")
             || await V9DevDeliveryQueue.HeadAsync(db, true, default) != delivery)
             throw new InvalidDataException("ENGINEERING_HEAD");
         var observations = new Dictionary<long,V9ControlledDevCohortScorer.ThresholdObservation>();
@@ -55,6 +101,14 @@ internal static class ThresholdEngineeringCut
             };
         }
         var runner = V9DevRunnerSetup.CreateRunner(config, sql, scorer);
+        if (args[1] == "rollback")
+        {
+            if (cut != 1) throw new InvalidDataException("ENGINEERING_ROLLBACK_SCOPE");
+            runner.DevPhaseObserver = phase =>
+            {
+                if (phase == "publish-commit") throw new InvalidOperationException("ENGINEERING_INJECT_BEFORE_COMMIT");
+            };
+        }
         var result = await runner.RunV9ControlledDevAsync(new(LinkageRunType.INCREMENTAL, 9, null, null, null,
             100, 1, null, "V9_DEV_QUEUE", "PACKAGE_PROCESSED", delivery, true), attempt, default);
         if (result.Status != LinkageRunStatus.PUBLICADO || result.Elegiveis != result.Avaliados
