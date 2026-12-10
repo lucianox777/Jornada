@@ -15,7 +15,7 @@ on:
         description: 'Ordem causal pré-registrada ou regressão de vínculo vigente ou CPF da mesma origem'
         type: choice
         default: none
-        options: [none, A, C, B, vinculo-vigente, cpf-vigente, p5-b-40k, p5-b-contraste, p5-grupos-ensaio, p5-grupos-20k, lower38-small, lower38-train, lower38-proof]
+        options: [none, A, C, B, vinculo-vigente, cpf-vigente, p5-b-40k, p5-b-contraste, p5-grupos-ensaio, p5-grupos-20k, lower38-small, lower38-train, lower38-proof, lower38-parity]
       p3_causal:
         description: 'Confrontar a ordem pré-registrada da candidata com o P1'
         type: boolean
@@ -58,7 +58,7 @@ jobs:
       contents: read
       actions: read
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ inputs.causal_order == 'lower38-proof' && 53 || inputs.causal_order == 'lower38-train' && 122 || inputs.causal_order == 'lower38-small' && 50 || inputs.causal_order == 'p5-grupos-ensaio' && 65 || inputs.causal_order == 'p5-grupos-20k' && 150 || inputs.causal_order == 'p5-b-contraste' && 110 || (inputs.p3_causal || inputs.incremental_10k_orders || inputs.causal_order == 'p5-b-40k') && 330 || 120 }}
+    timeout-minutes: ${{ inputs.causal_order == 'lower38-parity' && 75 || inputs.causal_order == 'lower38-proof' && 53 || inputs.causal_order == 'lower38-train' && 122 || inputs.causal_order == 'lower38-small' && 50 || inputs.causal_order == 'p5-grupos-ensaio' && 65 || inputs.causal_order == 'p5-grupos-20k' && 150 || inputs.causal_order == 'p5-b-contraste' && 110 || (inputs.p3_causal || inputs.incremental_10k_orders || inputs.causal_order == 'p5-b-40k') && 330 || 120 }}
     env:
       JORNADA_INCREMENTAL_RANK_WITNESS: 'true'
       JORNADA_PROCESSOR_PHASES: ${{ inputs.incremental_10k_orders && (inputs.causal_order == 'vinculo-vigente' || inputs.causal_order == 'cpf-vigente') && 'true' || 'false' }}
@@ -93,7 +93,7 @@ jobs:
           [[ "${JORNADA_PAIRED_PROCESSOR:-false}" != true || ( "${ORIGINAL_PAIR:-false}" == false && "${JORNADA_PAIRED_2011:-false}" == true ) ]]
           [[ "${HTTP_10K:-false}" == false ]] || { echo 'O 10k operacional exige incremental_10k_orders.'; exit 2; }
           case "${JORNADA_P3_CAUSAL:-false}:${JORNADA_P3_TARGET_ORDER:-none}" in
-            false:p5-b-40k|false:p5-b-contraste|false:p5-grupos-ensaio|false:p5-grupos-20k|false:lower38-small|false:lower38-train|false:lower38-proof)
+            false:p5-b-40k|false:p5-b-contraste|false:p5-grupos-ensaio|false:p5-grupos-20k|false:lower38-small|false:lower38-train|false:lower38-proof|false:lower38-parity)
               [[ "$ORDERS" == false && "$INCREMENTAL" == false && "$JORNADA_ORDER_A_DIAGNOSTIC" == false && "$JORNADA_RANK_DIAGNOSTIC" == false && "$JORNADA_PAIRED_2011" == false ]]
               python3 -c 'import time; print("JORNADA_P5_START=" + str(time.monotonic()))' >> "$GITHUB_ENV"
               ;;
@@ -140,13 +140,13 @@ jobs:
           python3 Solution/scripts/v9-winner38-custody.py runner
       - name: Contratos bidirecionais das APIs
         id: contracts
-        if: ${{ !inputs.incremental_1k && !inputs.incremental_10k_orders && (inputs.causal_order != 'p5-b-40k' && inputs.causal_order != 'p5-b-contraste' && inputs.causal_order != 'p5-grupos-ensaio' && inputs.causal_order != 'p5-grupos-20k' && inputs.causal_order != 'lower38-small' && inputs.causal_order != 'lower38-train' && inputs.causal_order != 'lower38-proof') }}
+        if: ${{ !inputs.incremental_1k && !inputs.incremental_10k_orders && (inputs.causal_order != 'p5-b-40k' && inputs.causal_order != 'p5-b-contraste' && inputs.causal_order != 'p5-grupos-ensaio' && inputs.causal_order != 'p5-grupos-20k' && inputs.causal_order != 'lower38-small' && inputs.causal_order != 'lower38-train' && inputs.causal_order != 'lower38-proof' && inputs.causal_order != 'lower38-parity') }}
         run: |
           python3 Solution/scripts/openapi-contract-gate.py
           python3 Solution/scripts/resultado-openapi-contract-gate.py
       - name: ZIP determinístico da Solução de Apoio sem envio
         id: apoio
-        if: ${{ !inputs.incremental_10k_orders && (inputs.causal_order != 'p5-b-40k' && inputs.causal_order != 'p5-b-contraste' && inputs.causal_order != 'p5-grupos-ensaio' && inputs.causal_order != 'p5-grupos-20k' && inputs.causal_order != 'lower38-small' && inputs.causal_order != 'lower38-train' && inputs.causal_order != 'lower38-proof') }}
+        if: ${{ !inputs.incremental_10k_orders && (inputs.causal_order != 'p5-b-40k' && inputs.causal_order != 'p5-b-contraste' && inputs.causal_order != 'p5-grupos-ensaio' && inputs.causal_order != 'p5-grupos-20k' && inputs.causal_order != 'lower38-small' && inputs.causal_order != 'lower38-train' && inputs.causal_order != 'lower38-proof' && inputs.causal_order != 'lower38-parity') }}
         run: |
           python3 -m venv "$RUNNER_TEMP/apoio-venv"
           "$RUNNER_TEMP/apoio-venv/bin/pip" install -r Produtos/ApoioSecretarias/requirements.txt
@@ -161,7 +161,7 @@ jobs:
         run: ./scripts/nuget-lock-bootstrap.sh
       - name: Reservar infraestrutura descartável da tentativa
         id: isolation
-        if: ${{ !inputs.incremental_1k && !inputs.incremental_10k_orders && (inputs.causal_order != 'p5-b-40k' && inputs.causal_order != 'p5-b-contraste' && inputs.causal_order != 'p5-grupos-ensaio' && inputs.causal_order != 'p5-grupos-20k' && inputs.causal_order != 'lower38-small' && inputs.causal_order != 'lower38-train' && inputs.causal_order != 'lower38-proof') }}
+        if: ${{ !inputs.incremental_1k && !inputs.incremental_10k_orders && (inputs.causal_order != 'p5-b-40k' && inputs.causal_order != 'p5-b-contraste' && inputs.causal_order != 'p5-grupos-ensaio' && inputs.causal_order != 'p5-grupos-20k' && inputs.causal_order != 'lower38-small' && inputs.causal_order != 'lower38-train' && inputs.causal_order != 'lower38-proof' && inputs.causal_order != 'lower38-parity') }}
         working-directory: Solution
         run: |
           set -euo pipefail
@@ -188,7 +188,7 @@ jobs:
           python3 scripts/local_env_bootstrap.py
       - name: Executar aplicação HTTP e SQL descartável para 1k
         id: http
-        if: ${{ !inputs.incremental_1k && !inputs.incremental_10k_orders && (inputs.causal_order != 'p5-b-40k' && inputs.causal_order != 'p5-b-contraste' && inputs.causal_order != 'p5-grupos-ensaio' && inputs.causal_order != 'p5-grupos-20k' && inputs.causal_order != 'lower38-small' && inputs.causal_order != 'lower38-train' && inputs.causal_order != 'lower38-proof') }}
+        if: ${{ !inputs.incremental_1k && !inputs.incremental_10k_orders && (inputs.causal_order != 'p5-b-40k' && inputs.causal_order != 'p5-b-contraste' && inputs.causal_order != 'p5-grupos-ensaio' && inputs.causal_order != 'p5-grupos-20k' && inputs.causal_order != 'lower38-small' && inputs.causal_order != 'lower38-train' && inputs.causal_order != 'lower38-proof' && inputs.causal_order != 'lower38-parity') }}
         timeout-minutes: 85
         working-directory: Solution
         env:
@@ -209,7 +209,7 @@ jobs:
             >"$RUNNER_TEMP/jornada-e2e-internal.log" 2>&1
       - name: Conferir rotas efetivamente mapeadas nos dois hosts
         id: runtime
-        if: ${{ !inputs.incremental_1k && !inputs.incremental_10k_orders && (inputs.causal_order != 'p5-b-40k' && inputs.causal_order != 'p5-b-contraste' && inputs.causal_order != 'p5-grupos-ensaio' && inputs.causal_order != 'p5-grupos-20k' && inputs.causal_order != 'lower38-small' && inputs.causal_order != 'lower38-train' && inputs.causal_order != 'lower38-proof') }}
+        if: ${{ !inputs.incremental_1k && !inputs.incremental_10k_orders && (inputs.causal_order != 'p5-b-40k' && inputs.causal_order != 'p5-b-contraste' && inputs.causal_order != 'p5-grupos-ensaio' && inputs.causal_order != 'p5-grupos-20k' && inputs.causal_order != 'lower38-small' && inputs.causal_order != 'lower38-train' && inputs.causal_order != 'lower38-proof' && inputs.causal_order != 'lower38-parity') }}
         run: |
           dotnet test Solution/tests/Jornada.Tests/Jornada.Tests.csproj -c Release --no-build \
             --filter TestCategory=OpenApiRouteInventory --results-directory "$RUNNER_TEMP/route-inventory" \
@@ -244,11 +244,11 @@ jobs:
           rm -f -- .env "$RUNNER_TEMP/jornada-e2e-internal.log"
       - name: Compilar o runtime admitido para a repetição incremental
         timeout-minutes: ${{ inputs.incremental_10k_orders && 7 || 120 }}
-        if: ${{ !inputs.p3_causal }}
+        if: ${{ !inputs.p3_causal && inputs.causal_order != 'lower38-parity' }}
         working-directory: Solution
         run: bash scripts/incremental-admitted-build.sh
       - name: Executar sequência incremental 1k em base limpa 1
-        if: success() && !inputs.incremental_10k_orders && (inputs.causal_order != 'p5-b-40k' && inputs.causal_order != 'p5-b-contraste' && inputs.causal_order != 'p5-grupos-ensaio' && inputs.causal_order != 'p5-grupos-20k' && inputs.causal_order != 'lower38-small' && inputs.causal_order != 'lower38-train' && inputs.causal_order != 'lower38-proof') && steps.custody.outcome == 'success'
+        if: success() && !inputs.incremental_10k_orders && (inputs.causal_order != 'p5-b-40k' && inputs.causal_order != 'p5-b-contraste' && inputs.causal_order != 'p5-grupos-ensaio' && inputs.causal_order != 'p5-grupos-20k' && inputs.causal_order != 'lower38-small' && inputs.causal_order != 'lower38-train' && inputs.causal_order != 'lower38-proof' && inputs.causal_order != 'lower38-parity') && steps.custody.outcome == 'success'
         uses: ./.github/actions/v9-dev-full-1k
         with:
           incremental_round: '1'
@@ -270,7 +270,7 @@ jobs:
         run: bash scripts/incremental-paired-build.sh 2
       - name: Executar sequência incremental 1k em base limpa 2
         id: incremental_second_round
-        if: success() && !inputs.incremental_10k_orders && (inputs.causal_order != 'p5-b-40k' && inputs.causal_order != 'p5-b-contraste' && inputs.causal_order != 'p5-grupos-ensaio' && inputs.causal_order != 'p5-grupos-20k' && inputs.causal_order != 'lower38-small' && inputs.causal_order != 'lower38-train' && inputs.causal_order != 'lower38-proof') && steps.custody.outcome == 'success'
+        if: success() && !inputs.incremental_10k_orders && (inputs.causal_order != 'p5-b-40k' && inputs.causal_order != 'p5-b-contraste' && inputs.causal_order != 'p5-grupos-ensaio' && inputs.causal_order != 'p5-grupos-20k' && inputs.causal_order != 'lower38-small' && inputs.causal_order != 'lower38-train' && inputs.causal_order != 'lower38-proof' && inputs.causal_order != 'lower38-parity') && steps.custody.outcome == 'success'
         uses: ./.github/actions/v9-dev-full-1k
         with:
           incremental_round: '2'
@@ -288,12 +288,12 @@ jobs:
           Linkage__V9DevDeliveryQueue: 'true'
       - name: Comparar os oito cortes e publicar o recibo de reprodutibilidade
         id: repeat_comparison
-        if: success() && !inputs.incremental_10k_orders && (inputs.causal_order != 'p5-b-40k' && inputs.causal_order != 'p5-b-contraste' && inputs.causal_order != 'p5-grupos-ensaio' && inputs.causal_order != 'p5-grupos-20k' && inputs.causal_order != 'lower38-small' && inputs.causal_order != 'lower38-train' && inputs.causal_order != 'lower38-proof')
+        if: success() && !inputs.incremental_10k_orders && (inputs.causal_order != 'p5-b-40k' && inputs.causal_order != 'p5-b-contraste' && inputs.causal_order != 'p5-grupos-ensaio' && inputs.causal_order != 'p5-grupos-20k' && inputs.causal_order != 'lower38-small' && inputs.causal_order != 'lower38-train' && inputs.causal_order != 'lower38-proof' && inputs.causal_order != 'lower38-parity')
         env:
           P3_SECOND_ROUND_OUTCOME: ${{ steps.incremental_second_round.outcome }}
         run: python3 Solution/scripts/v9-incremental-repeat.py compare
       - name: Publicar recibo da repetição 1k
-        if: always() && !inputs.incremental_10k_orders && (inputs.causal_order != 'p5-b-40k' && inputs.causal_order != 'p5-b-contraste' && inputs.causal_order != 'p5-grupos-ensaio' && inputs.causal_order != 'p5-grupos-20k' && inputs.causal_order != 'lower38-small' && inputs.causal_order != 'lower38-train' && inputs.causal_order != 'lower38-proof') && !inputs.paired_2011 && !inputs.paired_processor && (steps.repeat_comparison.outcome == 'success' || steps.repeat_comparison.outcome == 'failure')
+        if: always() && !inputs.incremental_10k_orders && (inputs.causal_order != 'p5-b-40k' && inputs.causal_order != 'p5-b-contraste' && inputs.causal_order != 'p5-grupos-ensaio' && inputs.causal_order != 'p5-grupos-20k' && inputs.causal_order != 'lower38-small' && inputs.causal_order != 'lower38-train' && inputs.causal_order != 'lower38-proof' && inputs.causal_order != 'lower38-parity') && !inputs.paired_2011 && !inputs.paired_processor && (steps.repeat_comparison.outcome == 'success' || steps.repeat_comparison.outcome == 'failure')
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: ${{ inputs.incremental_rank_diagnostic && 'incremental-rank-diagnostic-1k' || 'incremental-repeat-1k' }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -578,6 +578,24 @@ jobs:
           path: ${{ runner.temp }}/lower38-proof.json
           if-no-files-found: error
           retention-days: 30
+      - name: Validar paridade do calibrador e publicação do Runner
+        id: threshold_parity
+        if: success() && inputs.causal_order == 'lower38-parity' && steps.custody.outcome == 'success'
+        timeout-minutes: 58
+        working-directory: Solution
+        run: |
+          set -euo pipefail
+          dotnet build Jornada.sln -c Release --no-restore
+          dotnet build tests/Jornada.Integration.Tests -c Release --no-restore --no-dependencies -p:IncrementalRankProbe=true
+          python3 -u scripts/incremental-threshold-parity.py
+      - name: Publicar recibo agregado das etapas 3 e 4
+        if: always() && (steps.threshold_parity.outcome == 'success' || steps.threshold_parity.outcome == 'failure')
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: threshold-parity-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/threshold-parity.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Descartar a cópia privada da tentativa
         timeout-minutes: ${{ inputs.incremental_10k_orders && 2 || 120 }}
         if: always() && steps.checkout.outcome == 'success'
@@ -637,7 +655,7 @@ jobs:
           PYTHON
           fi
       - name: Conferir o recibo funcional incremental e as evidências da cadeia HTTP
-        if: always() && !inputs.incremental_1k && !inputs.incremental_10k_orders && (inputs.causal_order != 'p5-b-40k' && inputs.causal_order != 'p5-b-contraste' && inputs.causal_order != 'p5-grupos-ensaio' && inputs.causal_order != 'p5-grupos-20k' && inputs.causal_order != 'lower38-small' && inputs.causal_order != 'lower38-train' && inputs.causal_order != 'lower38-proof') && steps.checkout.outcome == 'success'
+        if: always() && !inputs.incremental_1k && !inputs.incremental_10k_orders && (inputs.causal_order != 'p5-b-40k' && inputs.causal_order != 'p5-b-contraste' && inputs.causal_order != 'p5-grupos-ensaio' && inputs.causal_order != 'p5-grupos-20k' && inputs.causal_order != 'lower38-small' && inputs.causal_order != 'lower38-train' && inputs.causal_order != 'lower38-proof' && inputs.causal_order != 'lower38-parity') && steps.checkout.outcome == 'success'
         env:
           ADMISSION_STEP: ${{ steps.admission.outcome }}
           REPEAT_STEP: ${{ steps.repeat_comparison.outcome }}
@@ -652,7 +670,7 @@ jobs:
         run: python3 Solution/scripts/e2e-integral-dev-evidence.py incremental-1k
       - name: Publicar somente o recibo agregado
         id: evidence
-        if: always() && !inputs.incremental_1k && !inputs.incremental_10k_orders && (inputs.causal_order != 'p5-b-40k' && inputs.causal_order != 'p5-b-contraste' && inputs.causal_order != 'p5-grupos-ensaio' && inputs.causal_order != 'p5-grupos-20k' && inputs.causal_order != 'lower38-small' && inputs.causal_order != 'lower38-train' && inputs.causal_order != 'lower38-proof') && steps.checkout.outcome == 'success'
+        if: always() && !inputs.incremental_1k && !inputs.incremental_10k_orders && (inputs.causal_order != 'p5-b-40k' && inputs.causal_order != 'p5-b-contraste' && inputs.causal_order != 'p5-grupos-ensaio' && inputs.causal_order != 'p5-grupos-20k' && inputs.causal_order != 'lower38-small' && inputs.causal_order != 'lower38-train' && inputs.causal_order != 'lower38-proof' && inputs.causal_order != 'lower38-parity') && steps.checkout.outcome == 'success'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: e2e-integral-dev-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}

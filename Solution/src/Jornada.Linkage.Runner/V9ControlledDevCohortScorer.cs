@@ -34,6 +34,11 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
         bool IdentifiedBlockingLoss, bool CpfReview, V9ControlledDevSecureEvidenceScore.Receipt Census, string Region);
     internal ThresholdDiagnostic? ThresholdObserver { get; set; }
 
+    // Read-only predecision inputs for the independent diagnostic replay.
+    internal Action<V9ControlledDevOperationalCandidateSource.VerifiedRunCandidates, IReadOnlyList<V9FrozenRunObservation>>? ThresholdInputObserver { get; set; }
+
+    internal Action<ThresholdObservation>? GrantedDecisionObserver { get; set; }
+
     internal RunnerThresholdGrant? Grant { get; private init; }
     internal List<RunnerThresholdGrant.Witness> LowerWitnesses { get; } = [];
 
@@ -151,6 +156,7 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
             connection, winner, attemptId, runId, frozenRows,
             maximumGoldCandidates, ct, Maintenance is not null, Maintenance?.EffectiveEnvironment,
             DiagnosticPhaseObserver);
+        ThresholdInputObserver?.Invoke(verified, frozenRows);
         var readMs = phaseClock.Elapsed.TotalMilliseconds;
         phaseClock.Restart();
         if (Maintenance is not null && verified.IsolatedBlockingManifest is null)
@@ -294,6 +300,8 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
                         reviewed.Contains(id), receipt, region));
                     continue;
                 }
+                GrantedDecisionObserver?.Invoke(new(runId, id, raw[id], item.Decision, complete, blockingLoss,
+                    reviewed.Contains(id), receipt, region));
                 if (region == "ELEGIVEL_NOVA_IDENTIDADE" && item.Decision == raw[id] && !reviewed.Contains(id))
                     LowerWitnesses.Add(new(id, item.Decision.MelhorCandidatoUuid!.Value, item.Decision.MelhorScore,
                         receipt.EvidenceMembershipSha256, receipt.CandidatePeople));
