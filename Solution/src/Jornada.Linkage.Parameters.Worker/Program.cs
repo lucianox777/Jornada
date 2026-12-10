@@ -10,6 +10,19 @@ using Jornada.Linkage.Parameters.Worker;
 // own 10 KiB reserved last-error protocol and is not double-logged.
 var entryStatus = await V9WorkerEntryBoundary.ExecuteAsync(args, async guardedArgs =>
 {
+if (guardedArgs.FirstOrDefault() == "--v9-calibrator-thresholds")
+{
+    if (guardedArgs.Length is not (3 or 7))
+        throw new ArgumentException("Uso: --v9-calibrator-thresholds finalist-validation.json train.json [superior inferior fdr for]");
+    decimal Parameter(int index) => decimal.Parse(guardedArgs[index],
+        System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture);
+    var parameters = guardedArgs.Length == 3 ? new V9CalibratorThresholds()
+        : new V9CalibratorThresholds(Parameter(3), Parameter(4), Parameter(5), Parameter(6));
+    var report = V9CalibratorThresholdReport.Read(parameters, guardedArgs[1], guardedArgs[2]);
+    Console.WriteLine(V9CalibratorThresholdReport.Serialize(report));
+    return;
+}
+
 if (guardedArgs.FirstOrDefault() == V9PhaseAIdentityFdrCommand.Flag)
 {
     await V9PhaseAIdentityFdrCommand.RunAsync(guardedArgs);
