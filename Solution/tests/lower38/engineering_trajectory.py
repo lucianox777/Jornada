@@ -133,7 +133,32 @@ def trajectory(build, root, stage):
                 out=subprocess.run(["docker","exec","-i","-e","SQLCMDPASSWORD",sid,"/opt/mssql-tools18/bin/sqlcmd","-C","-b","-U",op,"-d",db,"-h","-1","-W"],input=issue,text=True,capture_output=True,env={**os.environ,"SQLCMDPASSWORD":secret},check=True)
                 grant=str(uuid.UUID(out.stdout.strip()))
                 (selection/"selection.json").write_text(json.dumps(dict(selected,CalibratorThresholdsPath=report.name,RunnerThresholdGrant=grant)))
-            invoke("dotnet",probe+"/Jornada.Integration.Tests.dll","threshold-engineering",str(stage),str(delivery),str(i),identity=principals["eng_runner"])
+            try:
+                invoke("dotnet",probe+"/Jornada.Integration.Tests.dll","threshold-engineering",str(stage),str(delivery),str(i),identity=principals["eng_runner"])
+            except RuntimeError:
+                # Separate the committed scoring batch from the rolled-back publication.
+                error = (folder/"error.private").read_text(errors="replace")
+                if stage == 3 and i == 1 and "sp_registrar_conflitos_linkage_publicados" in error and "Error Number:229" in error:
+                    query = f"""
+                    DECLARE @run uniqueidentifier=(SELECT linkage_run_id FROM identidade.linkage_run WHERE correlation_id='{delivery}');
+                    IF @run IS NULL OR NOT EXISTS(SELECT 1 FROM identidade.linkage_run WHERE linkage_run_id=@run
+                         AND status='FALHOU' AND publicado_em IS NULL AND avaliados>0 AND avaliados=registros_elegiveis)
+                       OR EXISTS(SELECT 1 FROM identidade.linkage_resultado WHERE linkage_run_id=@run AND
+                            (resultado_publicacao IS NOT NULL OR publicado_em IS NOT NULL OR pessoa_uuid_publicado IS NOT NULL))
+                       OR EXISTS(SELECT 1 FROM identidade.linkage_transicao_semantica WHERE linkage_run_id=@run)
+                       OR NOT EXISTS(SELECT 1 FROM ingestao.v9_fila_entrega WHERE entrega_id='{delivery}' AND run_id IS NULL AND publicado_em IS NULL)
+                       OR NOT EXISTS(SELECT 1 FROM ingestao.v9_fila_cursor WHERE admitido=1 AND concluido=0)
+                       OR EXISTS(SELECT 1 FROM runner_dev.threshold_grant)
+                       THROW 53001,'Unexpected state after publication failure',1;
+                    DECLARE @count bigint=(SELECT COUNT_BIG(*) FROM identidade.linkage_resultado WHERE linkage_run_id=@run);
+                    IF @count<>(SELECT avaliados FROM identidade.linkage_run WHERE linkage_run_id=@run)
+                        THROW 53002,'Incomplete scoring batch',1;
+                    EXEC identidade.sp_conferir_vinculo_vigente;
+                    SELECT @count;
+                    """
+                    count = int(sql(db,query))
+                    print(f"stage=3 cut=1 rawPersisted={count} published=0 ledger=0 cursor=0 grants=0 currentLinksVerified=true publicationRollbackVerified=true sqlError=229",flush=True)
+                raise
             print(f"stage={stage} cut={i} published",flush=True)
 
 

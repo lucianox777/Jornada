@@ -1,3 +1,5 @@
+> **PO, 10/12/2026 · persistência canônica do Runner.** CheckConstraints e FireTriggers aprovados, mantendo os privilégios. [Prova física de B1 e bloqueio SQL 229](Estudo_Limiar_Inferior_38_20261208.md#correção-sql-5304-e-limite-da-publicação-com-o-consumidor-de-engenharia).
+
 > **Engenharia B · etapa 3 interrompida em B1.** Falha SQL 5304 na persistência pelo Runner com o principal de consumo. [Evidência e correção proposta](Estudo_Limiar_Inferior_38_20261208.md#execução-local-da-etapa-3-com-o-principal-de-consumo).
 
 > **PO, 10/12/2026 · classificação por censo autenticado.** Ausência real e ranking vazio por abstenção têm resultados distintos. [Contrato, regressões e alcance](Estudo_Limiar_Inferior_38_20261208.md#censo-autenticado-na-classificação-por-limiares).
