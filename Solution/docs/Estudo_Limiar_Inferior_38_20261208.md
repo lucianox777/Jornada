@@ -329,3 +329,5 @@ Etapa 3 classifica sem concessão e mantém publicação ordinária. Reconciliar
 **Pendência para HML.** Hoje Runner e SQL fixam o digest do #38. Propor em decisão futura a vinculação do modelo à autorização emitida e aos bytes verificados; manter os pins atuais nesta etapa.
 
 **Reconciliação B.** Os jobs dos SHAs finais da candidata e da master da #2066 somaram 4.836 s e 13.494 s. Com margem de 25%, o precedente implica previsão de 6h21min53s só para integração, acima das 5h17min previstas. A/P5 aguarda prova B e reconciliação.
+
+**DECIDIDO pelo PO em 10/12.** A previsão de integração em engenharia B passa de 5h17min para 6h22min, com base nos tempos de candidata e master da #2066 e margem de 25%. O ensaio B1–B16 permanece local. A reserva máxima do job de custódia continua em 75 minutos de A/P5, condicionada ao recibo do ensaio e à reconciliação antes do despacho. O ajuste da previsão de engenharia não representa débito de medição.
