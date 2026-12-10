@@ -1,3 +1,5 @@
+> **PO · Etapas 3 e 4 combinadas.** Ensaio B integral obrigatório e aceites sucessivos independentes. [Custódia, orçamento e pendência HML](Estudo_Limiar_Inferior_38_20261208.md#etapas-3-e-4-combinadas).
+
 > **PO, 10/12/2026 · emissão DEV da Etapa 2.** Papel SQL exclusivo do Operador Master; uso único, validade, revogação e revalidação transacional. O digest da configuração vem da emissão. [Contrato e limites](Estudo_Limiar_Inferior_38_20261208.md#etapa-2--consumo-pelo-runner-em-dev-controlado--10122026).
 
 > **PO, 10/12/2026 · Etapa 2 do Runner em DEV controlado.** Exceção à precedência de 29/11 com autorização específica do Operador Master, evidência completa e consenso de todas as vigentes. [Decisão, implementação parcial e pendência de autoridade](Estudo_Limiar_Inferior_38_20261208.md#etapa-2--consumo-pelo-runner-em-dev-controlado--10122026).
