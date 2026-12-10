@@ -28,7 +28,10 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
 
     // Internal, read-only diagnostic tap. It cannot create a publication witness.
     internal sealed record ThresholdDiagnostic(Jornada.Linkage.Core.V9CalibratorThresholds Parameters,
-        Action<Guid, long, ProbabilisticLinkageDecision, string> Observe);
+        Action<ThresholdObservation> Observe);
+    internal sealed record ThresholdObservation(Guid RunId, long ObservationId,
+        ProbabilisticLinkageDecision Raw, ProbabilisticLinkageDecision Translated, bool CompleteEvidence,
+        bool IdentifiedBlockingLoss, bool CpfReview, string EvidenceMembershipSha256, string Region);
     internal ThresholdDiagnostic? ThresholdObserver { get; set; }
 
     internal RunnerThresholdGrant? Grant { get; private init; }
@@ -284,10 +287,12 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
                 var receipt = receipts[id];
                 var complete = receipt.CandidatePeople > 0 && receipt.SecureRecords == receipt.ScoreableRecords
                     && receipt.ComparedRecords == receipt.SecureRecords && receipt.PeopleWithoutScoreableEvidence == 0;
-                var region = parameters.Region(item.Decision, complete, verified.NoEligibleBlockingPassObservationIds!.Contains(id));
+                var blockingLoss = verified.NoEligibleBlockingPassObservationIds!.Contains(id);
+                var region = parameters.Region(item.Decision, complete, blockingLoss);
                 if (diagnostic is not null)
                 {
-                    diagnostic.Observe(runId, id, item.Decision, region);
+                    diagnostic.Observe(new(runId, id, raw[id], item.Decision, complete, blockingLoss,
+                        reviewed.Contains(id), receipt.EvidenceMembershipSha256, region));
                     continue;
                 }
                 if (region == "ELEGIVEL_NOVA_IDENTIDADE" && item.Decision == raw[id] && !reviewed.Contains(id))
