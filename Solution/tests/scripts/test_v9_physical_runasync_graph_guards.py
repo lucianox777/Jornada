@@ -125,8 +125,8 @@ class V9PhysicalRunAsyncGraphGuardTests(unittest.TestCase):
         source = (ROOT / "V9ControlledDevSelection.cs").read_text(encoding="utf-8")
         self.assertIn('configuration.GetValue<int?>("Linkage:SelectedModelVersion") != 9', source)
         self.assertIn('configuration["Linkage:V9SelectionFile"]', source)
-        self.assertIn("V9ConfiguredArtifactLoader.LoadCohortRuntimeAsync(", source)
-        self.assertIn("new V9OperationalRunBoundary(runtime)", source)
+        self.assertIn("V9ConfiguredArtifactLoader.LoadControlledAsync(", source)
+        self.assertIn("new V9OperationalRunBoundary(V9OperationalPinnedCohortRuntime.FromVerifiedFileSnapshot(loaded.Snapshot))", source)
         self.assertIn('if (attemptId == Guid.Empty)', source)
         # Both producers must reuse the same physical authentication.
         physical = (ROOT.parent / "Jornada.Operational.Sql/V9DisposableAttemptDatabase.cs").read_text(encoding="utf-8")
@@ -144,8 +144,8 @@ class V9PhysicalRunAsyncGraphGuardTests(unittest.TestCase):
         self.assertNotIn("UPDATE ", source)
         self.assertNotIn("PublishAsync", source)
         self.assertNotIn("GetActiveModelAsync(", source)
-        self.assertLess(source.index("V9ConfiguredArtifactLoader.LoadCohortRuntimeAsync("),
-                        source.index("operationalSql.OpenAsync("))
+        self.assertLess(source.index("await VerifyDisposableAttemptDatabaseAsync("),
+                        source.index("V9ConfiguredArtifactLoader.LoadControlledAsync("))
 
     def test_stage3_dev_entry_uses_existing_runner_without_normal_activation(self):
         s = self.runner

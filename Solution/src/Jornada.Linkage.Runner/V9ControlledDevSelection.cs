@@ -50,13 +50,12 @@ public static class V9ControlledDevSelection
             || string.IsNullOrWhiteSpace(configuration["Linkage:V9SelectionFile"]))
             throw new InvalidOperationException("RUNNER_V9_DEV_SELECTION_REQUIRED");
 
-        var runtime = await V9ConfiguredArtifactLoader.LoadCohortRuntimeAsync(
-            configuration["Linkage:V9SelectionFile"]!, cancellationToken);
-        var boundary = new V9OperationalRunBoundary(runtime);
-
-        // No SQL mutation or run creation is permitted by this preflight.
         await using var connection = await operationalSql.OpenAsync(cancellationToken);
         await VerifyDisposableAttemptDatabaseAsync(connection, attemptId, cancellationToken);
+        var loaded = await V9ConfiguredArtifactLoader.LoadControlledAsync(configuration["Linkage:V9SelectionFile"]!,
+            (id, token) => RunnerThresholdGrant.ReadAsync(connection, id, attemptId, token), attemptId, cancellationToken);
+        var boundary = new V9OperationalRunBoundary(V9OperationalPinnedCohortRuntime.FromVerifiedFileSnapshot(loaded.Snapshot))
+            { Grant = loaded.Grant };
         return boundary;
     }
     /// <summary>

@@ -1,3 +1,4 @@
+using Jornada.Linkage.Core;
 using Jornada.Operational.Sql;
 using Jornada.Pipeline.Coordination;
 using Jornada.Linkage.Parameters.Worker;

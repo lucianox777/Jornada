@@ -58,7 +58,7 @@ public sealed class Dt05SemanticTransitionContractTests
         var runner = File.ReadAllText(Path.Combine(root, "src", "Jornada.Linkage.Runner", "ProbabilisticLinkageBatchRunner.cs"));
         var migration = File.ReadAllText(Path.Combine(root, "database", "migrations", "20260927_Linkage_Transicao_Semantica_DT05.sql"));
         var publish = runner.IndexOf("private async Task<LinkageRunStatus> PublishAsync(", StringComparison.Ordinal);
-        var progressive = runner.IndexOf("{ProgressivePublicationSql()}", publish, StringComparison.Ordinal);
+        var progressive = runner.IndexOf("{progressivePublication}", publish, StringComparison.Ordinal);
         var ledger = runner.IndexOf("EXEC identidade.sp_registrar_transicoes_linkage_run", progressive, StringComparison.Ordinal);
         var published = runner.IndexOf("SET status='PUBLICADO'", ledger, StringComparison.Ordinal);
 
