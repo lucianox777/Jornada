@@ -1,3 +1,5 @@
+> **PO · Aceites das etapas 3 e 4 e confronto 20k condicional.** [Recibo, custo e impedimento instrumental](Estudo_Limiar_Inferior_38_20261208.md#aceites-hospedados-das-etapas-3-e-4-e-limite-do-próximo-confronto).
+
 > **PO, 10/12/2026 · job combinado das etapas 3 e 4.** EXECUTE específico na procedure de conflitos estendido às bases descartáveis da tentativa A/P5. [Escopo, prova de rollback e orçamento](Estudo_Limiar_Inferior_38_20261208.md#admissão-da-paridade-e-publicação-com-o-vencedor-sob-custódia).
 
 > **PO, 10/12/2026 · engenharia B.** EXECUTE concedido ao consumidor sobre a procedure de conflitos na base descartável. [Decisão e resultados locais B1–B16](Estudo_Limiar_Inferior_38_20261208.md#publicação-pelo-consumidor-de-engenharia-e-ensaio-local-b1b16).
