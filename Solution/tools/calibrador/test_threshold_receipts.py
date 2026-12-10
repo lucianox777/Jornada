@@ -32,6 +32,11 @@ class ThresholdReceipts(unittest.TestCase):
             self.assertIsNone(check["upperBound"])
         self.assertFalse(report["matchesWinnerUpper"])
 
+    def test_different_upper_alone_invalidates_train_verification(self):
+        report = self.read_report(".93", ".05", ".01", ".05")
+        self.assertEqual(report["for"]["check"]["status"], "NÃO AVALIADO")
+        self.assertIsNone(report["for"]["check"]["upperBound"])
+
     def test_tolerances_verify_without_reselection(self):
         report = self.read_report(".95", ".05", ".001", ".01")
         self.assertEqual(report["winnerSha256"], self.read_report()["winnerSha256"])
@@ -44,7 +49,7 @@ class ThresholdReceipts(unittest.TestCase):
             fake.flush()
             report = self.read_report(validation=fake.name)
         self.assertEqual(report["fdr"]["check"]["status"], "ERRO")
-        self.assertEqual(report["for"]["check"]["status"], "APROVADO")
+        self.assertEqual(report["for"]["check"]["status"], "NÃO AVALIADO")
 
 
 if __name__ == "__main__":

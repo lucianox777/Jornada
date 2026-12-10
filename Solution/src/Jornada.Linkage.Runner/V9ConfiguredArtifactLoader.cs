@@ -1,4 +1,6 @@
+using System.Security.Cryptography;
 using System.Text.Json;
+using Jornada.Linkage.Core;
 
 namespace Jornada.Linkage.Runner;
 
@@ -14,7 +16,28 @@ public static class V9ConfiguredArtifactLoader
         UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow
     };
 
-    public sealed record Selection(string ArtifactPath, string WinnerSha256);
+    public sealed record Selection(string ArtifactPath, string WinnerSha256, string? CalibratorThresholdsPath = null);
+
+    // The approved version binds the parameters, both source receipts and the winner.
+    internal const string ThresholdReportSha256 = "091f48097072fd396a9c66f1acce08a5554cfb3e53ab2fb8e9d9706ee7358cb0";
+
+    internal static V9CalibratorThresholds VerifyThresholdReport(byte[] bytes, string winner, decimal upper)
+    {
+        if (Convert.ToHexStringLower(SHA256.HashData(bytes)) != ThresholdReportSha256)
+            throw new InvalidDataException("RUNNER_V9_THRESHOLD_DIGEST_MISMATCH");
+        using var document = JsonDocument.Parse(bytes);
+        var report = document.RootElement;
+        var p = report.GetProperty("parameters");
+        var parameters = new V9CalibratorThresholds(p.GetProperty("upper").GetDecimal(), p.GetProperty("lower").GetDecimal(),
+            p.GetProperty("fdrTolerance").GetDecimal(), p.GetProperty("forTolerance").GetDecimal());
+        parameters.Validate();
+        if (report.GetProperty("schema").GetString() != "V9_CALIBRATOR_THRESHOLDS_V1" ||
+            report.GetProperty("winnerSha256").GetString() != winner || parameters.Upper != upper ||
+            report.GetProperty("embeddedUpper").GetDecimal() != upper)
+            throw new InvalidDataException("RUNNER_V9_THRESHOLD_WINNER_MISMATCH");
+        return parameters;
+    }
+
     public sealed record Loaded(string ArtifactPath, string WinnerSha256, V9FittedSnapshot Snapshot);
 
     /// <summary>Nonpublishing in-memory V9 cohort runtime; no SQL model persistence.</summary>
@@ -60,6 +83,15 @@ public static class V9ConfiguredArtifactLoader
         var snapshot = await V9ValidatedOperationalModelFile.ReadPinnedAsync(artifact, ct);
         if (!string.Equals(snapshot.ContentSha256, selection.WinnerSha256, StringComparison.Ordinal))
             throw new InvalidDataException("RUNNER_V9_ARTIFACT_SHA_MISMATCH");
+        if (selection.CalibratorThresholdsPath is not null)
+        {
+            var report = new FileInfo(Path.GetFullPath(selection.CalibratorThresholdsPath, Path.GetDirectoryName(selectionPath)!));
+            if (!report.Exists || report.LinkTarget is not null || report.Length is 0 or > 65536)
+                throw new InvalidDataException("RUNNER_V9_THRESHOLD_REPORT_INVALID");
+            VerifyThresholdReport(await File.ReadAllBytesAsync(report.FullName, ct), snapshot.ContentSha256, snapshot.Payload.Threshold);
+            // Only a Runner-specific Master grant can authorize consumption for publication.
+            throw new InvalidOperationException("RUNNER_V9_THRESHOLD_MASTER_GRANT_REQUIRED");
+        }
         return new Loaded(artifact, selection.WinnerSha256, snapshot);
     }
 }

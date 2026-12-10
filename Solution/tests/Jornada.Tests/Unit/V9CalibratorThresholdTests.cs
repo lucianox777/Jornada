@@ -1,3 +1,4 @@
+using Jornada.Linkage.Core;
 using Jornada.Contracts;
 using Jornada.Linkage.Parameters.Worker;
 
@@ -11,6 +12,24 @@ public sealed class V9CalibratorThresholdTests
             Guid.NewGuid(), "ABAIXO_T_LINKAGE");
 
     [Test]
+    public void RunnerBindsApprovedReportToWinnerAndEmbeddedThreshold()
+    {
+        var dir = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Jornada.sln"))) dir = dir.Parent;
+        var bytes = File.ReadAllBytes(Path.Combine(dir!.FullName, "docs/evidence/V9_Limiar_Inferior_38/calibrator-thresholds-v1.json"));
+        const string model = V9CalibratorThresholdReport.Winner;
+        var thresholds = Jornada.Linkage.Runner.V9ConfiguredArtifactLoader.VerifyThresholdReport(bytes, model, .95m);
+        Assert.That(thresholds, Is.EqualTo(new V9CalibratorThresholds()));
+        Assert.That((Action)(() => Jornada.Linkage.Runner.V9ConfiguredArtifactLoader.VerifyThresholdReport(bytes, model, .94m)),
+            Throws.TypeOf<InvalidDataException>());
+        Assert.That((Action)(() => Jornada.Linkage.Runner.V9ConfiguredArtifactLoader.VerifyThresholdReport(bytes, new string('0',64), .95m)),
+            Throws.TypeOf<InvalidDataException>());
+        bytes[0] ^= 1;
+        Assert.That((Action)(() => Jornada.Linkage.Runner.V9ConfiguredArtifactLoader.VerifyThresholdReport(bytes, model, .95m)),
+            Throws.TypeOf<InvalidDataException>());
+    }
+
+    [Test]
     public void RegionsUseConfiguredBoundaries()
     {
         var defaults = new V9CalibratorThresholds();
@@ -22,7 +41,13 @@ public sealed class V9CalibratorThresholdTests
                 (config.Lower, "INDEFINIDA"), (config.Lower + .000001m, "INDEFINIDA"),
                 (config.Upper - .000001m, "INDEFINIDA"), (config.Upper, "ELEGIVEL_VINCULO"),
                 (config.Upper + .000001m, "ELEGIVEL_VINCULO") })
-                Assert.That(config.Region(Evaluated(score), true, false), Is.EqualTo(region));
+            {
+                var decision = Evaluated(score);
+                if (score >= config.Upper)
+                    decision = decision with { Status = ResolutionStatus.RESOLVIDO,
+                        PessoaUuidResolvido = decision.MelhorCandidatoUuid, Motivo = null };
+                Assert.That(config.Region(decision, true, false), Is.EqualTo(region));
+            }
         }
     }
 
@@ -32,6 +57,9 @@ public sealed class V9CalibratorThresholdTests
         var config = new V9CalibratorThresholds();
         var zero = Evaluated(0m);
         Assert.That(config.Region(zero with { MelhorCandidatoUuid = null, Motivo = "SEM_CANDIDATO_NO_RULESET_BLOCKING" }, true, false), Is.EqualTo("SEM_CANDIDATO"));
+        Assert.That(config.Region(Evaluated(1m), true, false), Is.EqualTo("INDEFINIDA"));
+        Assert.That(config.Region(zero with { Status = ResolutionStatus.RESOLVIDO,
+            Motivo = null, PessoaUuidResolvido = zero.MelhorCandidatoUuid }, true, false), Is.EqualTo("INDEFINIDA"));
         Assert.That(config.Region(zero, true, true), Is.EqualTo("INDEFINIDA"));
         Assert.That(config.Region(zero, false, false), Is.EqualTo("INDEFINIDA"));
         Assert.That(config.Region(zero with { Status = ResolutionStatus.CONFLITO }, true, false), Is.EqualTo("INDEFINIDA"));
