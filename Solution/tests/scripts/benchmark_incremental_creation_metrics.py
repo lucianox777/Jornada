@@ -9,10 +9,10 @@ import time
 from test_incremental_creation_metrics import HistoricalHistory, StockHistory, panel
 
 
-def run(bases, repeats):
+def run(bases, repeats, *, optimized_only=False):
     observations = []
     reference_digest = None
-    for implementation in (HistoricalHistory, StockHistory):
+    for implementation in ((StockHistory,) if optimized_only else (HistoricalHistory, StockHistory)):
         elapsed = []
         for _ in range(repeats):
             history = panel(implementation,bases)
@@ -34,10 +34,14 @@ def run(bases, repeats):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--output",required=True)
+    parser.add_argument("--optimized-only",action="store_true",
+                        help="Profile evaluator-only large panels without quadratic historical execution")
     args = parser.parse_args()
     report = dict(scope="ENGINEERING_B_SYNTHETIC_NO_MODEL",seed=31709,python=platform.python_version(),
                   platform=platform.platform(),repeats=3,
-                  results=[run(n,3) for n in (200,400,800,1600)])
+                  optimizedOnly=args.optimized_only,
+                  results=[run(n,3,optimized_only=args.optimized_only) for n in
+                           ((10000,20000,40000,100000) if args.optimized_only else (200,400,800,1600))])
     with open(args.output,"w") as stream:
         json.dump(report,stream,indent=2)
     print(json.dumps(report))

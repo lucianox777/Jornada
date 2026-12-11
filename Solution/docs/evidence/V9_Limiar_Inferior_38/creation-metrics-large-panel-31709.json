@@ -1,0 +1,55 @@
+{
+  "scope": "ENGINEERING_B_SYNTHETIC_EVALUATOR_ONLY_NO_MODEL_SQL_OR_PUBLICATION",
+  "seed": 31709,
+  "python": "3.14.4",
+  "results": [
+    {
+      "bases": 10000,
+      "origins": 30000,
+      "horizons": 16,
+      "seconds": [
+        0.2990082819997042,
+        0.2940363239999897,
+        0.31610768900009134
+      ],
+      "medianSeconds": 0.2990082819997042,
+      "digest": "124655eca20200e5d5adab46dccf2d8644a6fc70cac3ad590830203bde179f22"
+    },
+    {
+      "bases": 20000,
+      "origins": 60000,
+      "horizons": 16,
+      "seconds": [
+        0.7041720180000084,
+        0.6894772780001404,
+        0.7046459960001812
+      ],
+      "medianSeconds": 0.7041720180000084,
+      "digest": "102099240395420b8f2582222c303585ff7f8ba7aa3a86dd121db80d6c6516a9"
+    },
+    {
+      "bases": 40000,
+      "origins": 120000,
+      "horizons": 16,
+      "seconds": [
+        1.666026243000033,
+        1.7055188649997035,
+        1.6660306759999912
+      ],
+      "medianSeconds": 1.6660306759999912,
+      "digest": "fbe1b4e79664dc4ee289984547bb06d11e6690f653a830e1d07e3b8d072155b6"
+    },
+    {
+      "bases": 100000,
+      "origins": 300000,
+      "horizons": 16,
+      "seconds": [
+        5.0036978649995945,
+        4.895153769999979,
+        4.981215611000152
+      ],
+      "medianSeconds": 4.981215611000152,
+      "digest": "193c85dd0a6144b7298b65e51cd4c7f6c8b332a10b5837622b4bfa10a60fb9c5"
+    }
+  ]
+}

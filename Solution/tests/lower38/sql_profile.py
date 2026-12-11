@@ -55,6 +55,8 @@ def snapshot(sql, database):
 
 
 def difference(before, after):
+    if before.keys() - after.keys():
+        raise ValueError("ENGINEERING_PROFILE_QUERY_STORE_RESET")
     rows = []
     for key, row in after.items():
         values = {}

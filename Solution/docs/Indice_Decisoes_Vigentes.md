@@ -1,3 +1,5 @@
+> **Engenharia B, 11/12/2026 · avaliador e tempos do 20k.** Equivalência do cálculo indexado e dois perfis locais completos. [Relatório, limitações e previsões](Relatorio_Desempenho_20k_20261211.md). Nenhum novo A/P5 autorizado.
+
 > **PO, 11/12/2026 · desempenho após B1–B10 do confronto 20k.** Engenharia B, equivalência, perfil local e previsões. Novo A/P5 suspenso, saldo P5 2h56min21s. [Mandato e evidências](Estudo_Limiar_Inferior_38_20261208.md#mandato-de-investigação-de-desempenho-após-b10).
 
 > **PO, 11/12/2026 · nova tentativa pareada 20k após falha do selador.** Correção instrumental, débito de 88 segundos, renovação SQL limitada e nova admissão. [Decisão e reconciliação](Estudo_Limiar_Inferior_38_20261208.md#nova-tentativa-após-a-falha-de-selagem-de-20k).

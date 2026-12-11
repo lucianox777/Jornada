@@ -28,4 +28,3 @@ class HistoricalCreationMetrics:
         if group is None:
             result["groups"] = {g:self.creation_metrics(horizon,g) for g in sorted(set(self.groups.values()))}
         return result
-
