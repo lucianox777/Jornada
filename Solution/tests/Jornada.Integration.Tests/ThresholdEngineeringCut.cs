@@ -169,11 +169,16 @@ internal static class ThresholdEngineeringCut
             };
         }
         var runner = V9DevRunnerSetup.CreateRunner(config, sql, scorer);
+        var phaseClock = System.Diagnostics.Stopwatch.StartNew();
+        var phases = new List<object>();
+        scorer.DiagnosticPhaseObserver = phase => phases.Add(new { phase, elapsedMs = phaseClock.ElapsedMilliseconds });
+        runner.DevPhaseObserver = phase => phases.Add(new { phase, elapsedMs = phaseClock.ElapsedMilliseconds });
         if (args[1] == "rollback")
         {
             if (cut != 1) throw new InvalidDataException("ENGINEERING_ROLLBACK_SCOPE");
             runner.DevPhaseObserver = phase =>
             {
+                phases.Add(new { phase, elapsedMs = phaseClock.ElapsedMilliseconds });
                 if (phase == "publish-commit") throw new InvalidOperationException("ENGINEERING_INJECT_BEFORE_COMMIT");
             };
         }
@@ -184,7 +189,7 @@ internal static class ThresholdEngineeringCut
             throw new InvalidDataException("ENGINEERING_PUBLICATION");
         using var stream = new FileStream($"/private/round-2/threshold-{cut}.json", FileMode.CreateNew);
         await JsonSerializer.SerializeAsync(stream, new { attempt, delivery, cut, result, grant = scorer.Grant?.Id,
-            observations = observations.Values.OrderBy(r => r.ObservationId) });
+            observations = observations.Values.OrderBy(r => r.ObservationId), phases, elapsedMs = phaseClock.ElapsedMilliseconds });
     }
 }
 #endif

@@ -1,0 +1,108 @@
+"""One protected custody job. Only fixed-schema aggregate receipts leave its private root."""
+from collections import Counter
+import hashlib
+import json
+import os
+from pathlib import Path
+import runpy
+import secrets
+import subprocess
+import sys
+import time
+
+from incremental_p5_corpus import WINNER, aggregate_digest
+from incremental_p5_measure import save, require
+
+SOLUTION = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(SOLUTION / "tests/lower38"))
+from engineering_trajectory import trajectory
+from e2e_http_resources import ResourceWindow
+from incremental_threshold_stock import differences
+
+def main():
+    os.umask(0o077)
+    os.chdir(SOLUTION)
+    env = os.environ
+    root = Path(env["JORNADA_V9_E2E_PRIVATE_ROOT"])
+    require(env["GITHUB_ACTIONS"] == "true" and env["RUNNER_ENVIRONMENT"] == "github-hosted"
+            and env["GITHUB_REPOSITORY"] == "lucianox777/Jornada" and env["GITHUB_REF_PROTECTED"] == "true"
+            and env["GITHUB_REF"] == "refs/heads/master" and env["GITHUB_EVENT_NAME"] == "workflow_dispatch"
+            and env["GITHUB_SHA"] == env["GITHUB_WORKFLOW_SHA"] == subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+            and env["JORNADA_P3_TARGET_ORDER"] == "lower38-20k" and root == root.resolve()
+            and root.parent == Path(env["RUNNER_TEMP"]) and root.name.startswith("winner38.")
+            and root.stat().st_mode & 0o077 == 0, "CONTRAST_CUSTODY")
+    require(json.loads((root/"selection/winner-pin-receipt.json").read_bytes())["winnerSha256"] == WINNER, "CONTRAST_WINNER")
+    start = float(env["JORNADA_P5_START"])
+    dest = root.parent/"threshold-contrast.json"
+    runtime = subprocess.check_output(["git","rev-parse","HEAD:Solution/src"],text=True).strip()
+    report = dict(runtime=runtime, configuration=hashlib.sha256((SOLUTION/"docs/evidence/V9_Limiar_Inferior_38/calibrator-thresholds-v1.json").read_bytes()).hexdigest(), schema="RUNNER_THRESHOLD_CONTRAST_V1", sha=env["GITHUB_SHA"], run=env["GITHUB_RUN_ID"],
+                  attempt=env["GITHUB_RUN_ATTEMPT"], winner=WINNER, seed=41709, stages={}, phase="prepare")
+    save(report,dest)
+    try:
+        cuts, proof = runpy.run_path("scripts/incremental-p5-groups.py")["materialize_threshold_contrast"](root)
+        save(dict(cuts=cuts,proof=proof),root/"sealed.json")
+        report.update(seal=aggregate_digest(proof), expectedPeople=20000, lower="0.05")
+        require(time.monotonic()-start < 45*60, "CONTRAST_PREPARATION_WINDOW")
+        previous = None
+        for stage in (3,4):
+            require(stage == 3 or report["stages"]["3"]["complete"],"CONTRAST_ADMISSION")
+            folder=root/f"stage-{stage}"
+            folder.mkdir(mode=0o700)
+            report["phase"]=f"stage-{stage}"
+            save(report,dest)
+            progress = dict(complete=False, quality=[], cuts=[])
+            report["stages"][str(stage)] = progress
+            def record_cut(i):
+                progress["quality"].append(json.loads((folder/f"quality-{i}.json").read_bytes()))
+                progress["cuts"] = [json.loads(r) for r in (folder/"aggregate.jsonl").read_text().splitlines()]
+                progress["creationMetrics"] = json.loads((folder/"creation-metrics.json").read_bytes())
+                save(report,dest)
+            with ResourceWindow(root) as resources:
+                trajectory(None,folder,stage,prior=previous,custody=root,on_cut=record_cut)
+            rows = [json.loads(line) for line in (folder/"aggregate.jsonl").read_text().splitlines()]
+            require([r["cut"] for r in rows]==list(range(1,17)) and all(set(r)=={"cut","evaluated","lowerPublications","grantConsumed","stockDigests"}
+                    and set(r["stockDigests"])=={"versions","origins","gold","facts","index"}
+                    and all(len(h)==64 and set(h)<=set("0123456789abcdef") for h in r["stockDigests"].values())
+                    and type(r["evaluated"]) is int and r["evaluated"]>=0 and type(r["lowerPublications"]) is int
+                    and r["lowerPublications"]>=0 and r["grantConsumed"] is (stage==4) for r in rows),"CONTRAST_RECEIPTS")
+            totals = Counter()
+            regions = Counter()
+            for i in range(1,17):
+                private = json.loads((folder/"round-2"/f"threshold-{i}.json").read_bytes())
+                for obs in private["observations"]:
+                    regions[obs["Region"]]+=1
+                    for key in ("CandidatePeople","SecureRecords","ComparedRecords","ScoreableRecords","PeopleWithoutScoreableEvidence"):
+                        totals[key]+=obs["Census"][key]
+            require(sum(regions.values())==sum(r["evaluated"] for r in rows),"CONTRAST_DENOMINATORS")
+            report["stages"][str(stage)]={"complete":True,"cuts":rows,"census":dict(totals),"regions":dict(regions),
+                "quality":[json.loads((folder/f"quality-{i}.json").read_bytes()) for i in range(1,17)],
+                "creationMetrics":json.loads((folder/"creation-metrics.json").read_bytes()),
+                "resources":resources.receipt(sum(c["versions"] for c in cuts))}
+            previous=folder
+        report["differences"] = [dict(cut=i+1, metrics=differences(a,b)) for i,(a,b) in enumerate(
+            zip(report["stages"]["3"]["quality"], report["stages"]["4"]["quality"], strict=True))]
+        report["creationDifferences"] = [dict(cut=a["cut"], metrics=differences(a["metrics"],b["metrics"]))
+            for a,b in zip(report["stages"]["3"]["creationMetrics"],report["stages"]["4"]["creationMetrics"],strict=True)]
+        report["phase"]="complete"
+        report["acceptanceEvaluated"] = False
+        report["statisticalCertification"] = False
+    except Exception as exc:
+        # Only codes from a closed vocabulary may leave custody.
+        known = {"THRESHOLD_CLOSURE_WINDOW","ENGINEERING_PERMISSION_INVENTORY","ENGINEERING_CHILD_FAILED",
+                 "PROPAGATION","LOWER_ELIGIBILITY","LOWER_PUBLICATION","NO_POSITIVE_CREATION",
+                 "STOCK_BEFORE_POLICY_DIFFERENCE","QUEUE_INDEX_RECEIPT","GRANT_CONSUMPTION","SERVING",
+                 "P5_CONTRAST_SOURCE","P5_CONTRAST_LOGICAL_INPUT","P5_CONTRAST_RECEIPTS","P5_CONTRAST_DENOMINATORS","CONTRAST_SAFE_CLOSURE"}
+        report["failure"] = next((code for code in known if str(exc).split(" ",1)[0] == code),"INSTRUMENT_OR_COVERAGE")
+        if report["phase"] in ("stage-3","stage-4"):
+            log = root/report["phase"]/"aggregate.jsonl"
+            report["completedCuts"] = len(log.read_text().splitlines()) if log.is_file() else 0
+        raise
+    finally:
+        report["elapsedSeconds"]=round(time.monotonic()-start,3)
+        save(report,dest)
+
+if __name__=="__main__":
+    try:
+        main()
+    except Exception:
+        raise SystemExit("THRESHOLD_CONTRAST_INCOMPLETE") from None
