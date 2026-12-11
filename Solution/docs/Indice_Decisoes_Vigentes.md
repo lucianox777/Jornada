@@ -1,3 +1,5 @@
+> **PO, 11/12/2026 · nova tentativa 20k após falha instrumental.** [Autorização e condições](Estudo_Limiar_Inferior_38_20261208.md#nova-tentativa-de-20k-após-falha-instrumental--11122026).
+
 > **PO, 11/12/2026 · retomada e desligamento após o despacho 20k.** Concluir admissão e encerrar após confirmar execução remota e checkpoint. [Precedência operacional](Estudo_Limiar_Inferior_38_20261208.md#instrumento-pareado-de-20k-com-a-configuração-aprovada).
 
 > **Confronto 20k · atribuição por grupo.** [Contadores de coorte original e pares entre grupos](Estudo_Limiar_Inferior_38_20261208.md#instrumento-pareado-de-20k-com-a-configuração-aprovada).
