@@ -34,12 +34,19 @@ class ContrastStockTests(unittest.TestCase):
         verify = runpy.run_path(str(Path(__file__).resolve().parents[2] / "scripts/incremental-p5-groups.py"))["verify_threshold_population"]
         cuts = [dict(ordinal=i, completePeople=10000 if i == 8 else 20000 if i == 16 else 0,
                      versions=2500, sha=str(i)) for i in range(1, 17)]
-        seal = dict(proofs=[dict(bases=10000, observations=20000) for _ in range(2)],
+        seal = dict(proofs=[dict(bases=10000, observations=16000,
+                                deliveries=[dict(versions=2500) for _ in range(8)]) for _ in range(2)],
                     orderedPackages=[c["sha"] for c in cuts])
+        self.assertNotEqual(
+            [sum(c["versions"] for c in cuts[start:start+8]) for start in (0,8)],
+            [p["observations"] for p in seal["proofs"]])
         verify(cuts, seal)
         for field, value in (("completePeople",160), ("versions",1), ("sha","changed"), ("ordinal",15)):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 verify([*cuts[:-1], dict(cuts[-1], **{field:value})], seal)
+        seal["proofs"][0]["deliveries"][0]["versions"] -= 1
+        with self.assertRaisesRegex(ValueError,"P5_CONTRAST_SEAL"):
+            verify(cuts, seal)
 
     def test_numeric_difference_keeps_zero_and_undefined_denominators(self):
         from incremental_threshold_stock import differences
