@@ -1,3 +1,5 @@
+> **Instrumento 20k em revisão.** [Desenho, indicadores, limites e previsão](Estudo_Limiar_Inferior_38_20261208.md#instrumento-pareado-de-20k-com-a-configuração-aprovada).
+
 > **PO, 11/12/2026 · confronto incremental pareado de 20k.** EXECUTE na procedure de conflitos limitado aos dois consumidores descartáveis da tentativa, com encerramento inclusive em falha. [Decisão e alcance](Estudo_Limiar_Inferior_38_20261208.md#permissão-sql-da-tentativa-pareada-de-20k).
 
 > **PO · Aceites das etapas 3 e 4 e confronto 20k condicional.** [Recibo, custo e impedimento instrumental](Estudo_Limiar_Inferior_38_20261208.md#aceites-hospedados-das-etapas-3-e-4-e-limite-do-próximo-confronto).

@@ -322,8 +322,14 @@ def disposable_sql(private, *, reference=False, hosted_pilot=False):
     """
     # On the hosted pilot use the runner's standard SQL allocation, as in the 10k.
     limits = [] if hosted_pilot else ["--memory", "3072m", "--cpus", "2", "-e", "MSSQL_MEMORY_LIMIT_MB=2304"]
+    contrast_labels = []
+    if hosted_pilot and os.environ.get("JORNADA_P3_TARGET_ORDER") == "lower38-20k":
+        require(os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted", "CONTRAST_CLEANUP_SCOPE")
+        label = os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]
+        require(all(c in "0123456789-" for c in label), "CONTRAST_CLEANUP_LABEL")
+        contrast_labels = ["--label", "jornada.threshold-contrast=" + label]
     with ExitStack() as stack:
-        sid = output("docker", "run", "-d", "--network", "none", "--name", name, *limits,
+        sid = output("docker", "run", "-d", "--network", "none", "--name", name, *limits, *contrast_labels,
                      "--mount", f"type=bind,src={SOLUTION}/database,dst=/work/Solution/database,readonly",
                      "-e", "ACCEPT_EULA=Y", "-e", "MSSQL_PID=Developer", "-e", "MSSQL_SA_PASSWORD", "--entrypoint", "/bin/bash", IMAGE, "-c", start_sql,
                      env={**os.environ, "MSSQL_SA_PASSWORD": credential})

@@ -22,13 +22,14 @@ def require(value, code):
         raise RuntimeError(code)
 
 
-def trajectory(build, root, stage, prior=None, controls=False, positive_rollback=False, custody=None, combined_check=False):
+def trajectory(build, root, stage, prior=None, controls=False, positive_rollback=False, custody=None, combined_check=False, on_cut=None):
     require(stage in (3,4), "ENGINEERING_STAGE")
     hosted = custody is not None
+    scale = hosted and os.environ.get("JORNADA_P3_TARGET_ORDER") == "lower38-20k"
     if hosted:
         require(not controls and not positive_rollback and build is None and os.environ.get("GITHUB_ACTIONS") == "true"
                 and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted" and os.environ.get("GITHUB_REF_PROTECTED") == "true"
-                and os.environ.get("JORNADA_P3_TARGET_ORDER") == "lower38-parity" and custody.resolve() == custody
+                and os.environ.get("JORNADA_P3_TARGET_ORDER") in ("lower38-parity", "lower38-20k") and custody.resolve() == custody
                 and custody == Path(os.environ["JORNADA_V9_E2E_PRIVATE_ROOT"]) and root.parent == custody,
                 "THRESHOLD_CUSTODY")
         winner_sha = "6655a82cdda7f46f95896ce0a9abe26cc17ff290665a8347adb1a13683ec68ee"
@@ -43,7 +44,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
         winner = input_dir.parent/"abstain-control"/(winner_sha+".operational.json")
         report = SOLUTION/"tests/lower38/engineering-threshold-receipt.json"
         command = "threshold-engineering"
-    if stage == 4:
+    if stage == 4 and not scale:
         require(prior is not None, "ETAPA_3_PASS_REQUIRED")
         probe = SOLUTION/"tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll"
         print(subprocess.check_output(["dotnet",probe,"threshold-custody-receipts" if hosted else "threshold-receipts",
@@ -53,8 +54,11 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
     local = runpy.run_path("scripts/incremental-local-first-cut.py")
     sealed = json.loads((input_dir/"sealed.json").read_bytes())
     cuts = sealed["cuts"]
-    require([r["ordinal"] for r in cuts] == list(range(1,17)) and sum(r["versions"] for r in cuts)==360
-            and cuts[-1]["completePeople"]==160, "SEALED_CUTS")
+    if scale:
+        runpy.run_path("scripts/incremental-p5-groups.py")["verify_threshold_population"](cuts, sealed["proof"])
+    else:
+        require([r["ordinal"] for r in cuts] == list(range(1,17)) and sum(r["versions"] for r in cuts)==360
+                and cuts[-1]["completePeople"]==160, "SEALED_CUTS")
     packages = root / "packages"
     packages.mkdir(mode=0o700)
     selection = root / "selection"
@@ -88,13 +92,13 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
         def connection(user,secret):
             return f"Server=127.0.0.1,1433;Database={db};User Id={user};Password={secret};Encrypt=Mandatory;ServerCertificate=/private/round-2/sql-server.pem;Pooling=False"
         key="ConnectionStrings__Jornada"
-        def invoke(*argv, identity=None, timeout=300):
+        def invoke(*argv, identity=None, timeout=None):
             args=["docker","exec"]
             env=os.environ.copy()
             if identity:
                 env[key]=connection(*identity)
                 args+=["-e",key]
-            r=subprocess.run([*args,app,*argv],capture_output=True,env=env,timeout=timeout)
+            r=subprocess.run([*args,app,*argv],capture_output=True,env=env,timeout=timeout or (1200 if scale else 300))
             if r.returncode:
                 (folder/"error.private").write_bytes(r.stderr)
                 raise RuntimeError("ENGINEERING_CHILD_FAILED")
@@ -108,7 +112,8 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             stagebin = build/"Solution"/binary
             mounts.extend([(stagebin,SOLUTION/binary,True),(stagebin/"Jornada.Linkage.Runner.dll",SOLUTION/probe/"Jornada.Linkage.Runner.dll",True)])
         flags=[v for src,dst,ro in mounts for v in ("--mount",f"type=bind,src={src},dst={dst}"+(",readonly" if ro else ""))]
-        local["output"]("docker","run","-d","--name",app,"--network","container:"+sid,"--cap-drop","ALL",
+        app_labels = ["--label", "jornada.threshold-contrast=" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]] if scale else []
+        local["output"]("docker","run","-d","--name",app,*app_labels,"--network","container:"+sid,"--cap-drop","ALL",
                         "--security-opt","no-new-privileges","--user",f"{os.getuid()}:{os.getgid()}",
                         *flags,"--tmpfs",f"{SOLUTION/'.local'}:ro,noexec,nosuid,nodev,size=4k",
                         *[v for k in config for v in ("-e",k)],"-w",str(SOLUTION),"--entrypoint","sleep",local["IMAGE"],"infinity",
@@ -184,18 +189,29 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                        THROW 53005,'ENGINEERING_POSITIVE_BEFORE_COMMIT',1;
                 END""")
         creations = 0
+        if scale or combined_check:
+            from incremental_threshold_stock import StockHistory
+            history = StockHistory(cuts)
+        cut_durations = []
         clocks, names = {}, {}
         repeat = runpy.run_path("scripts/v9-incremental-repeat.py")
         for cut in cuts:
             if hosted:
-                require(time.monotonic()-float(os.environ["JORNADA_P5_START"]) < 65*60,"THRESHOLD_CLOSURE_WINDOW")
+                require(time.monotonic()-float(os.environ["JORNADA_P5_START"]) < (219 if scale else 65)*60,"THRESHOLD_CLOSURE_WINDOW")
+            if scale:
+                remaining = 219*60 - (time.monotonic()-float(os.environ["JORNADA_P5_START"]))
+                require(remaining > 15*60 + max(20*60, 1.25*max(cut_durations, default=0)),
+                        "CONTRAST_SAFE_CLOSURE")
+            cut_started = time.monotonic()
             i=cut["ordinal"]
             delivery=uuid.UUID(invoke("python3","scripts/incremental_p5_client.py","submit",str(i),cut["manager"],cut["file"],cut["sha"]))
+            http_finished = time.monotonic()
             invoke("python3","scripts/incremental_p5_client.py","observe",cut["manager"],str(delivery),str(time.monotonic_ns()))
+            processor_observed = time.monotonic()
             if stage == 4:
                 require(hashlib.sha256((prior/"packages"/cut["file"]).read_bytes()).hexdigest()==cut["sha"], "INPUT_PARITY")
                 op,secret=principals["eng_operator"]
-                issue=f"SET NOCOUNT ON; DECLARE @g uniqueidentifier,@e datetime2=DATEADD(minute,10,SYSUTCDATETIME()); EXEC runner_dev.issue_threshold_grant '{attempt}',0x{report_sha},@e,@g OUTPUT; SELECT @g;"
+                issue=f"SET NOCOUNT ON; DECLARE @g uniqueidentifier,@e datetime2=DATEADD(minute,{30 if scale else 10},SYSUTCDATETIME()); EXEC runner_dev.issue_threshold_grant '{attempt}',0x{report_sha},@e,@g OUTPUT; SELECT @g;"
                 out=subprocess.run(["docker","exec","-i","-e","SQLCMDPASSWORD",sid,"/opt/mssql-tools18/bin/sqlcmd","-S","tcp:127.0.0.1,1433","-C","-b","-U",op,"-d",db,"-h","-1","-W"],input=issue,text=True,capture_output=True,env={**os.environ,"SQLCMDPASSWORD":secret},check=True)
                 grant=str(uuid.UUID(out.stdout.strip()))
                 (selection/"selection.json").write_text(json.dumps(dict(selected,CalibratorThresholdsPath=report.name,RunnerThresholdGrant=grant)))
@@ -300,6 +316,14 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                                for k,v in row.items()} for row in rows[dataset]]
                     return aggregate_digest(sorted(aggregate_digest(v) for v in values))
                 state = {k:normalized(k) for k in ("versions","origins","gold","facts","index")}
+                if scale or combined_check:
+                    from incremental_threshold_stock import stock_quality, phase_intervals
+                    quality = stock_quality(cuts[:i], rows)
+                    quality["sourceVersions"] = history.observe(i, rows)
+                    quality["timing"] = dict(httpSeconds=http_finished-cut_started,
+                        processorObservedSeconds=processor_observed-http_finished,
+                        phaseIntervalsMs=phase_intervals(receipt["phases"],receipt["elapsedMs"]), cutSeconds=time.monotonic()-cut_started)
+                    (root/f"quality-{i}.json").write_text(json.dumps(quality))
                 state_path = root/f"stock-{i}.json"
                 state_path.write_text(json.dumps(state))
                 if stage == 4 and creations == 0:
@@ -321,6 +345,12 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                 require(sql(db,"SELECT COUNT(*) FROM runner_dev.threshold_grant WHERE consumed_at IS NOT NULL")=="1","REUSE")
                 print("CONTROL_PASS rollback revocation reuse idempotency",flush=True)
                 return
+            cut_durations.append(time.monotonic()-cut_started)
+            if scale or combined_check:
+                (root/"creation-metrics.json").write_text(json.dumps(
+                    [dict(cut=j, metrics=history.creation_metrics(j)) for j in range(1,i+1)]))
+            if on_cut is not None:
+                on_cut(i)
             print(f"stage={stage} cut={i} published",flush=True)
         require(not positive_rollback,"POSITIVE_ROLLBACK_NOT_OBSERVED")
         if stage==4:

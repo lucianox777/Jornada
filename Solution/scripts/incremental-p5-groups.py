@@ -40,6 +40,33 @@ def materialize(root, small, *, engineering_key=None):
     return cuts,dict(proofs=proofs,planProfile=profile,orderedPackages=[c["sha"] for c in cuts])
 
 
+def materialize_threshold_contrast(root):
+    """Private B1–B16 inputs for both arms of the prospective 20k comparison."""
+    import hashlib
+    from decimal import Decimal
+
+    contract = Path(__file__).resolve().parents[1] / "docs/evidence/V9_Limiar_Inferior_38/calibrator-thresholds-v1.json"
+    raw = contract.read_bytes()
+    require(hashlib.sha256(raw).hexdigest() == "091f48097072fd396a9c66f1acce08a5554cfb3e53ab2fb8e9d9706ee7358cb0",
+            "CONTRAST_CONFIGURATION")
+    configuration = json.loads(raw, parse_float=Decimal)
+    require(configuration["winnerSha256"] == WINNER and configuration["parameters"]["lower"] == Decimal("0.05"),
+            "CONTRAST_THRESHOLD")
+    cuts, seal = materialize(root, False)
+    verify_threshold_population(cuts, seal)
+    return cuts, seal
+
+
+def verify_threshold_population(cuts, seal):
+    require([cut["ordinal"] for cut in cuts] == list(range(1, 17))
+            and [cuts[i]["completePeople"] for i in (7, 15)] == [10000, 20000]
+            and [proof["bases"] for proof in seal["proofs"]] == [10000, 10000],
+            "CONTRAST_POPULATION")
+    require([sum(cut["versions"] for cut in cuts[start:start+8]) for start in (0, 8)]
+            == [proof["observations"] for proof in seal["proofs"]]
+            and [cut["sha"] for cut in cuts] == seal["orderedPackages"], "CONTRAST_SEAL")
+
+
 def run(root, destination, small, sha, started):
     require(subprocess.check_output(["git","rev-parse","HEAD:Solution/src"],text=True).strip()==RUNTIME
             and json.loads((root/"selection/winner-pin-receipt.json").read_bytes())["winnerSha256"]==WINNER,"PINS")

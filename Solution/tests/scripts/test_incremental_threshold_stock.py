@@ -1,0 +1,75 @@
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+from incremental_threshold_stock import stock_quality
+
+
+class ContrastStockTests(unittest.TestCase):
+    def setUp(self):
+        self.cuts = [dict(manager="M", versions=4, origins=dict(a="X", b="X", c="Y", d="Z"))]
+        self.rows = dict(origins=[], versions=[])
+        for code, target in zip("abcd", ("1", "1", "1", None)):
+            self.rows["origins"].append(dict(gestor="M", origem=code, canonicalUuid=target,
+                                              estado="REFERENCIA" if target else "INDEFINIDA"))
+            self.rows["versions"].append(dict(gestor="M", origem=code, versao=1, currentUuid=target,
+                                               estado="RESOLVIDO" if target else None))
+
+    def test_mixed_and_pending_stock(self):
+        result = stock_quality(self.cuts, self.rows)
+        self.assertEqual((result["pendingOrigins"], result["totalOrigins"]), (1, 4))
+        self.assertEqual((result["versionPairs"]["tp"], result["versionPairs"]["fp"]), (1, 2))
+        self.assertEqual(result["originPairs"]["fusedBases"], 2)
+
+    def test_missing_or_duplicate_origin_and_duplicate_version(self):
+        for dataset, rows in (("origins", self.rows["origins"][:-1]),
+                              ("origins", self.rows["origins"] * 2),
+                              ("versions", self.rows["versions"] * 2)):
+            with self.subTest(dataset=dataset), self.assertRaises(ValueError):
+                stock_quality(self.cuts, {**self.rows, dataset: rows})
+
+    def test_population_seal_rejects_truncation_retransmission_and_hash_change(self):
+        import runpy
+        verify = runpy.run_path(str(Path(__file__).resolve().parents[2] / "scripts/incremental-p5-groups.py"))["verify_threshold_population"]
+        cuts = [dict(ordinal=i, completePeople=10000 if i == 8 else 20000 if i == 16 else 0,
+                     versions=2500, sha=str(i)) for i in range(1, 17)]
+        seal = dict(proofs=[dict(bases=10000, observations=20000) for _ in range(2)],
+                    orderedPackages=[c["sha"] for c in cuts])
+        verify(cuts, seal)
+        for field, value in (("completePeople",160), ("versions",1), ("sha","changed"), ("ordinal",15)):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                verify([*cuts[:-1], dict(cuts[-1], **{field:value})], seal)
+
+    def test_numeric_difference_keeps_zero_and_undefined_denominators(self):
+        from incremental_threshold_stock import differences
+        delta = differences(dict(n=0, rate=None), dict(n=2, rate=None))
+        self.assertEqual(delta["n"], dict(reference=0, experimental=2, absolute=2, relative=None))
+        with self.assertRaises(ValueError):
+            differences(dict(n=1), dict(x=1))
+
+    def test_creation_is_counted_once_across_replay_and_reevaluation(self):
+        from incremental_threshold_stock import StockHistory
+        history = StockHistory(self.cuts)
+        rows = {**self.rows, "decisions":[dict(gestor="M",origem="a",versao=1,ordinal=1,
+            resultado_publicacao="NOVA_IDENTIDADE",publishedUuid="1",
+            motivo_publicacao="NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO")]}
+        for r in rows["versions"]:
+            r["metodo"] = None
+        history.observe(1, rows)
+        history.observe(2, rows)
+        report = history.creation_metrics(2)
+        self.assertEqual(report["lowerCreations"]["created"], 1)
+        self.assertEqual(report["lowerImmediateFOR"]["denominator"], 1)
+        self.assertIsNone(report["lowerImmediateFOR"]["upperBound"])
+
+    def test_phase_windows_are_disjoint_and_reject_reversed_clocks(self):
+        from incremental_threshold_stock import phase_intervals
+        events = [dict(phase="score",elapsedMs=10),dict(phase="publish",elapsedMs=25)]
+        self.assertEqual(phase_intervals(events,40),dict(prepare=10,score=15,publish=15))
+        with self.assertRaises(ValueError):
+            phase_intervals(events,20)
+        with self.assertRaises(ValueError):
+            phase_intervals(list(reversed(events)),40)
+        with self.assertRaises(ValueError):
+            phase_intervals([],True)
