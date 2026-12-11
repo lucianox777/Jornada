@@ -1,0 +1,117 @@
+{
+  "scope": "ENGINEERING_B_SYNTHETIC_NO_MODEL",
+  "seed": 31709,
+  "python": "3.14.4",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "repeats": 3,
+  "results": [
+    {
+      "bases": 200,
+      "origins": 600,
+      "horizons": 16,
+      "implementations": [
+        {
+          "implementation": "HistoricalHistory",
+          "seconds": [
+            0.295796858000017,
+            0.30255924900006903,
+            0.2850946119999662
+          ],
+          "medianSeconds": 0.295796858000017,
+          "digest": "d7dd4e2c908e52a6fe9557d1ca9315e3f92d5ab7132ffd99b847064342a2bbdd"
+        },
+        {
+          "implementation": "StockHistory",
+          "seconds": [
+            0.004941690999999082,
+            0.004829789999917011,
+            0.004975231999992502
+          ],
+          "medianSeconds": 0.004941690999999082,
+          "digest": "d7dd4e2c908e52a6fe9557d1ca9315e3f92d5ab7132ffd99b847064342a2bbdd"
+        }
+      ]
+    },
+    {
+      "bases": 400,
+      "origins": 1200,
+      "horizons": 16,
+      "implementations": [
+        {
+          "implementation": "HistoricalHistory",
+          "seconds": [
+            1.1542134239999768,
+            1.1517718819999345,
+            1.1740030739999838
+          ],
+          "medianSeconds": 1.1542134239999768,
+          "digest": "7a22aac24b32ddf9b008b6e9afe3d917938147ee60c2ad3827217b7e99ba9972"
+        },
+        {
+          "implementation": "StockHistory",
+          "seconds": [
+            0.010330214999953569,
+            0.00947259400004441,
+            0.009552717999895322
+          ],
+          "medianSeconds": 0.009552717999895322,
+          "digest": "7a22aac24b32ddf9b008b6e9afe3d917938147ee60c2ad3827217b7e99ba9972"
+        }
+      ]
+    },
+    {
+      "bases": 800,
+      "origins": 2400,
+      "horizons": 16,
+      "implementations": [
+        {
+          "implementation": "HistoricalHistory",
+          "seconds": [
+            4.754527079000013,
+            4.778519426000003,
+            4.779453978999982
+          ],
+          "medianSeconds": 4.778519426000003,
+          "digest": "ba2d719230eb950ff24c1974a71c9c637f63d4ff636c3b999d6f715e1068b1a0"
+        },
+        {
+          "implementation": "StockHistory",
+          "seconds": [
+            0.019024702000024263,
+            0.019492175000095813,
+            0.02012736300002871
+          ],
+          "medianSeconds": 0.019492175000095813,
+          "digest": "ba2d719230eb950ff24c1974a71c9c637f63d4ff636c3b999d6f715e1068b1a0"
+        }
+      ]
+    },
+    {
+      "bases": 1600,
+      "origins": 4800,
+      "horizons": 16,
+      "implementations": [
+        {
+          "implementation": "HistoricalHistory",
+          "seconds": [
+            19.011441276000028,
+            19.997985777000054,
+            19.291211739999994
+          ],
+          "medianSeconds": 19.291211739999994,
+          "digest": "7d6c6d4bca09f4262a9fa1b1055c83a483ae90d2a96b7bf9a35ff38e373d61d2"
+        },
+        {
+          "implementation": "StockHistory",
+          "seconds": [
+            0.03981688400006078,
+            0.04094362800003637,
+            0.042514155999924697
+          ],
+          "medianSeconds": 0.04094362800003637,
+          "digest": "7d6c6d4bca09f4262a9fa1b1055c83a483ae90d2a96b7bf9a35ff38e373d61d2"
+        }
+      ]
+    }
+  ]
+}

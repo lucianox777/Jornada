@@ -109,7 +109,10 @@ class Cohort10kTests(unittest.TestCase):
         from e2e_http_resources import ResourceWindow
         samples = iter([(2000, 3000), (1000, 4000)])
         with ResourceWindow("/", lambda _: next(samples)) as window:
-            pass
+            active = window.receipt(0)
+            self.assertEqual(active["rows"],0)
+            self.assertGreater(active["elapsedMs"],0)
+            self.assertEqual(active["rssBytes"],2000)
         measured = window.receipt(20)
         cohort.metrics(measured)
         self.assertEqual((measured["samples"], measured["rssBytes"], measured["diskBytes"]), (2, 2000, 4000))

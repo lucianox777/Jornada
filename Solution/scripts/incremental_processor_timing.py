@@ -104,3 +104,37 @@ def verify_receipt(receipt):
     bounds = receipt.get("commitToClientUsBounds")
     signed = receipt.get("clientMinusLatestPostCommitEventUs")
     check(ordered(bounds) and type(signed) is int and bounds[0] == max(0, signed - 1))
+
+
+class CutTiming:
+    """Disjoint wall windows in the parent instrument, including evaluator work."""
+    PHASES = {"http", "processor", "processor-diagnostics", "authorization", "runner",
+              "publication-validation", "snapshot", "canonicalization", "quality",
+              "integrity", "creation-metrics", "receipts"}
+
+    def __init__(self, clock=time.monotonic):
+        self.clock = clock
+        self.start = self.last = clock()
+        self.phase = "http"
+        self.seconds = {}
+
+    def enter(self, phase):
+        if phase not in self.PHASES:
+            raise ValueError("CUT_TIMING_PHASE")
+        self._close()
+        self.phase = phase
+
+    def _close(self):
+        now = self.clock()
+        if now < self.last:
+            raise ValueError("CUT_TIMING_CLOCK")
+        self.seconds[self.phase] = self.seconds.get(self.phase,0) + now-self.last
+        self.last = now
+
+    def receipt(self):
+        self._close()
+        total = self.last-self.start
+        if abs(sum(self.seconds.values())-total) > max(1e-6,total*1e-9):
+            raise ValueError("CUT_TIMING_BALANCE")
+        return dict(schema=2, phasesSeconds=dict(self.seconds), cutSeconds=total,
+                    scope="PARENT_WALL_THROUGH_EVALUATOR_BEFORE_FINAL_RECEIPT_FLUSH")

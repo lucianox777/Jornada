@@ -66,7 +66,10 @@ class ResourceWindow:
             self.observe()
 
     def receipt(self, rows):
-        ms = max(1, math.ceil((self.end - self.start) / 1_000_000))
+        end = getattr(self,"end",None)
+        if end is None:
+            end = time.monotonic_ns()
+        ms = max(1, math.ceil((end - self.start) / 1_000_000))
         return dict(rows=rows, elapsedMs=ms, rowsPerSecond=rows*1000/ms,
                     rssBytes=self.rss, diskBytes=self.disk, samples=self.samples,
                     resourceScope="HOST_SUM_PROCESS_RSS_AND_VOLUME_USED")

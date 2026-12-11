@@ -70,6 +70,12 @@ internal static class ThresholdEngineeringCut
 
     internal static async Task Execute(string[] args)
     {
+        var phaseClock = System.Diagnostics.Stopwatch.StartNew();
+        var phases = new List<object>();
+        void Phase(string phase) => phases.Add(new { phase, elapsedMs = phaseClock.ElapsedMilliseconds });
+        double independentReplayMs = 0;
+        long parityTicks = 0;
+        double censusVerificationMs = 0;
         var hosted = args[0] == "threshold-custody";
         var auditDecisions = args[1] == "3" || hosted || Environment.GetEnvironmentVariable("JORNADA_THRESHOLD_PARITY_AUDIT") == "1";
         var fixture = hosted ? CampaignWinner : ControlWinner;
@@ -83,7 +89,9 @@ internal static class ThresholdEngineeringCut
             || !V9DevQueueCommand.QueueEnabled(config, attempt, fixture))
             throw new InvalidDataException("ENGINEERING_SCOPE");
         var sql = new OperationalSqlAdapter(config.GetConnectionString("Jornada")!);
+        Phase("model-load");
         var scorer = await V9ControlledDevCohortScorer.CreateAsync(config, sql, attempt, default, "Development");
+        Phase("runner-prepare");
         await using var db = await sql.OpenAsync(default);
         if (scorer.WinnerSha256 != fixture || (scorer.Grant != null) != (args[1] != "3")
             || await V9DevDeliveryQueue.HeadAsync(db, true, default) != delivery)
@@ -91,10 +99,14 @@ internal static class ThresholdEngineeringCut
         var observations = new Dictionary<long,V9ControlledDevCohortScorer.ThresholdObservation>();
         if (auditDecisions)
         {
+            Phase("calibrator-model-load");
             var model = await V9FittedSnapshotArtifact.ReadPinnedAsync(
                 Path.Combine("/private/selection", fixture + ".operational.json"), fixture);
+            Phase("runner-prepare");
             var expected = new Dictionary<long, (ProbabilisticLinkageDecision Raw, ProbabilisticLinkageDecision Translated)>();
             scorer.ThresholdInputObserver = (state, frozen) => {
+                Phase("calibrator-replay");
+                var replayClock = System.Diagnostics.Stopwatch.StartNew();
                 var ids = frozen.Select(row => row.PessoaObservacaoId).ToArray();
                 var review = state.CpfReviewObservations;
                 var edges = state.SilverGraph!.Edges.Where(e => !review.Contains(ids[e.A-1]) && !review.Contains(ids[e.B-1])).ToArray();
@@ -129,6 +141,8 @@ internal static class ThresholdEngineeringCut
                 var translated = V9ControlledDevGroupGoldR1.TranslateWithCpfReviews(groups, raw, state.CandidatesByObservation,
                     state.ExistingResolvedGoldLinksByObservation!, neighbors, state.NoEligibleBlockingPassObservationIds!, review);
                 foreach (var id in ids) expected.Add(id, (raw[id], translated[id]));
+                independentReplayMs += replayClock.Elapsed.TotalMilliseconds;
+                Phase("runner-post-replay");
             };
             var reportPath = Path.Combine("/private/selection", hosted ? "calibrator-thresholds-v1.json" : "engineering-threshold-receipt.json");
             var reportBytes = File.ReadAllBytes(reportPath);
@@ -139,15 +153,19 @@ internal static class ThresholdEngineeringCut
             var parameters = reportDocument.RootElement.GetProperty("parameters").Deserialize<V9CalibratorThresholds>(JsonSerializerOptions.Web)!;
             void Observe(V9ControlledDevCohortScorer.ThresholdObservation row)
             {
+                var parityStart = System.Diagnostics.Stopwatch.GetTimestamp();
                 if (!expected.Remove(row.ObservationId, out var replay) || replay != (row.Raw, row.Translated) ||
                     parameters.Region(replay.Translated, row.Census.CandidatePeople, row.Census.CompleteForThreshold, row.IdentifiedBlockingLoss) != row.Region)
                     throw new InvalidDataException("CALIBRATOR_INDEPENDENT_PARITY");
                 observations.Add(row.ObservationId, row);
+                parityTicks += System.Diagnostics.Stopwatch.GetTimestamp()-parityStart;
             }
             if (args[1] == "3") scorer.ThresholdObserver = new(parameters, Observe);
             else scorer.GrantedDecisionObserver = Observe;
             scorer.DiagnosticObserver = (run, ids, _, _, _, scores, candidates) =>
             {
+                Phase("instrument-census");
+                var censusClock = System.Diagnostics.Stopwatch.StartNew();
                 if (!observations.Keys.ToHashSet().SetEquals(ids) || ids.Count != observations.Count)
                     throw new InvalidDataException("ENGINEERING_COVERAGE");
                 var records = scores.ToLookup(r => r.Source);
@@ -166,19 +184,20 @@ internal static class ThresholdEngineeringCut
                            people.Except(scored.Select(r => r.Person)).Count())
                         throw new InvalidDataException("ENGINEERING_CENSUS");
                 }
+                censusVerificationMs += censusClock.Elapsed.TotalMilliseconds;
+                Phase("runner-post-census");
             };
         }
         var runner = V9DevRunnerSetup.CreateRunner(config, sql, scorer);
-        var phaseClock = System.Diagnostics.Stopwatch.StartNew();
-        var phases = new List<object>();
-        scorer.DiagnosticPhaseObserver = phase => phases.Add(new { phase, elapsedMs = phaseClock.ElapsedMilliseconds });
-        runner.DevPhaseObserver = phase => phases.Add(new { phase, elapsedMs = phaseClock.ElapsedMilliseconds });
+        var preparationMs = phaseClock.Elapsed.TotalMilliseconds;
+        scorer.DiagnosticPhaseObserver = Phase;
+        runner.DevPhaseObserver = Phase;
         if (args[1] == "rollback")
         {
             if (cut != 1) throw new InvalidDataException("ENGINEERING_ROLLBACK_SCOPE");
             runner.DevPhaseObserver = phase =>
             {
-                phases.Add(new { phase, elapsedMs = phaseClock.ElapsedMilliseconds });
+                Phase(phase);
                 if (phase == "publish-commit") throw new InvalidOperationException("ENGINEERING_INJECT_BEFORE_COMMIT");
             };
         }
@@ -189,7 +208,11 @@ internal static class ThresholdEngineeringCut
             throw new InvalidDataException("ENGINEERING_PUBLICATION");
         using var stream = new FileStream($"/private/round-2/threshold-{cut}.json", FileMode.CreateNew);
         await JsonSerializer.SerializeAsync(stream, new { attempt, delivery, cut, result, grant = scorer.Grant?.Id,
-            observations = observations.Values.OrderBy(r => r.ObservationId), phases, elapsedMs = phaseClock.ElapsedMilliseconds });
+            observations = observations.Values.OrderBy(r => r.ObservationId), phases, elapsedMs = phaseClock.ElapsedMilliseconds,
+            timingSchema = 2, observerMilliseconds = new {
+                preparationMs, independentReplayMs, censusVerificationMs,
+                classificationParityMs = parityTicks*1000d/System.Diagnostics.Stopwatch.Frequency,
+                scope = "SUBSETS_OF_PHASE_INTERVALS_DO_NOT_ADD" } });
     }
 }
 #endif

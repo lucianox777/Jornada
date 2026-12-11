@@ -1,0 +1,82 @@
+{
+  "scope": "CONDITIONAL_PLANNING_SENSITIVITY_NOT_SCIENTIFIC_PREDICTION_OR_ADMISSION",
+  "sourceRun": "48828949587",
+  "observedCuts": 10,
+  "assumptions": {
+    "groupPeople": 10000,
+    "cutsPerGroup": 8,
+    "repeatedGroupShape": "B1_TO_B8",
+    "priorGroupReevaluations": 2094,
+    "reference": "B10_GROUP_1",
+    "technicalOverheadMinutes": 20,
+    "overheadBasis": "5_MIN_PREPARE_PLUS_15_MIN_SAFE_CLOSE_ASSUMPTION",
+    "margin": 0.25,
+    "armsCostEqual": true,
+    "lateCutCostFloor": "B10_INTERNAL_WINDOW",
+    "excludes": "UNMEASURED_RESIDUAL_EVALUATOR_AND_EXPERIMENTAL_POLICY_DYNAMICS"
+  },
+  "measured": {
+    "firstTenInternalWindowSeconds": 2275.1825866910012,
+    "b10InternalWindowSeconds": 408.9140251540002,
+    "b10People": 17387
+  },
+  "balanceP5Minutes": 176.35,
+  "maxJobMinutes": 330,
+  "estimates": [
+    {
+      "people": 20000,
+      "cutsPerArm": 16,
+      "scenarios": {
+        "FLAT_B10": {
+          "referenceMinutes": 78.81111229358338,
+          "pairedWith25PercentMarginMinutes": 222.02778073395845
+        },
+        "LINEAR_RESIDENT_STOCK": {
+          "referenceMinutes": 84.55077226015803,
+          "pairedWith25PercentMarginMinutes": 236.37693065039508
+        },
+        "RESIDENT_STOCK_AND_EVALUATED": {
+          "referenceMinutes": 84.58797507151273,
+          "pairedWith25PercentMarginMinutes": 236.46993767878183
+        }
+      }
+    },
+    {
+      "people": 40000,
+      "cutsPerArm": 32,
+      "scenarios": {
+        "FLAT_B10": {
+          "referenceMinutes": 187.8548523346502,
+          "pairedWith25PercentMarginMinutes": 494.6371308366255
+        },
+        "LINEAR_RESIDENT_STOCK": {
+          "referenceMinutes": 297.16395806562815,
+          "pairedWith25PercentMarginMinutes": 767.9098951640703
+        },
+        "RESIDENT_STOCK_AND_EVALUATED": {
+          "referenceMinutes": 337.9692777192225,
+          "pairedWith25PercentMarginMinutes": 869.9231942980562
+        }
+      }
+    },
+    {
+      "people": 100000,
+      "cutsPerArm": 80,
+      "scenarios": {
+        "FLAT_B10": {
+          "referenceMinutes": 514.986072457851,
+          "pairedWith25PercentMarginMinutes": 1312.4651811446276
+        },
+        "LINEAR_RESIDENT_STOCK": {
+          "referenceMinutes": 1687.5915873131773,
+          "pairedWith25PercentMarginMinutes": 4243.978968282943
+        },
+        "RESIDENT_STOCK_AND_EVALUATED": {
+          "referenceMinutes": 3598.4774250768096,
+          "pairedWith25PercentMarginMinutes": 9021.193562692024
+        }
+      }
+    }
+  ],
+  "admission": "NOT_AUTHORIZED_NO_NEW_A_P5"
+}
