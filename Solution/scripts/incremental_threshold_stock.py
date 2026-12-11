@@ -3,7 +3,7 @@ from incremental_order_census import metrics
 from incremental_p5_measure import require
 
 
-def stock_quality(cuts, rows):
+def stock_quality(cuts, rows, *, include_groups=True):
     oracle = {}
     for cut in cuts:
         for code, base in cut["origins"].items():
@@ -30,14 +30,38 @@ def stock_quality(cuts, rows):
     origin_quality, _, _ = metrics(oracle, assignments)
     origin_quality["origins"] = origin_quality.pop("versions")
     version_quality, _, _ = metrics(bases, targets)
-    return dict(originPairs=origin_quality, versionPairs=version_quality,
-                pendingOrigins=pending, totalOrigins=len(oracle))
+    result = dict(originPairs=origin_quality, versionPairs=version_quality,
+                  pendingOrigins=pending, totalOrigins=len(oracle))
+    if include_groups:
+        from collections import Counter, defaultdict
+        base_groups = {base:c.get("block",1) for c in cuts for base in c["origins"].values()}
+        destinations = defaultdict(Counter)
+        for version, target in targets.items():
+            if target is not None:
+                destinations[target][base_groups[bases[version]]] += 1
+        groups = {}
+        for group in sorted(set(base_groups.values())):
+            selected = {o for o, base in oracle.items() if base_groups[base] == group}
+            own_rows = {name:[r for r in rows[name] if (r["gestor"],r["origem"]) in selected]
+                        for name in ("versions","origins")}
+            own = stock_quality([c for c in cuts if c.get("block",1) == group], own_rows, include_groups=False)
+            own["withinGroupOriginPairs"] = own.pop("originPairs")
+            own["withinGroupVersionPairs"] = own.pop("versionPairs")
+            own["crossGroupIncidentFalseVersionPairs"] = sum(
+                counts[group]*(sum(counts.values())-counts[group]) for counts in destinations.values())
+            groups[group] = own
+        require(sum(r["withinGroupVersionPairs"]["fp"] for r in groups.values()) +
+                sum(r["crossGroupIncidentFalseVersionPairs"] for r in groups.values())/2 ==
+                version_quality["fp"], "CONTRAST_GROUP_PAIR_BALANCE")
+        result["groups"] = groups
+    return result
 
 
 class StockHistory:
     """Keep individual event membership private and return aggregate counters."""
     def __init__(self, cuts):
         self.oracle = {(c["manager"], code): base for c in cuts for code, base in c["origins"].items()}
+        self.groups = {base:c.get("block",1) for c in cuts for base in c["origins"].values()}
         self.events = {}
         self.origin_reference_before = {}
         self.first_admission = {}
@@ -48,6 +72,10 @@ class StockHistory:
 
     def observe(self, cut, rows):
         from collections import defaultdict
+        prior_eligible = set(self.eligible)
+        group_fields = ("eligible","accepted","trueAccepted","falseAccepted","recallEligible","recalled",
+                        "evaluated","reevaluated","origins","pendingOrigins","versions","resolvedVersions")
+        groups = {g:dict.fromkeys(group_fields,0) for g in sorted(set(self.groups.values()))}
         origin_bases = defaultdict(set)
         for origin, target in self.prior.items():
             if target:
@@ -61,7 +89,15 @@ class StockHistory:
             self.origin_reference_before.setdefault(origin, (cut, self.oracle[origin] in represented))
         for row in rows["decisions"]:
             key = row["gestor"], row["origem"], row["versao"]
-            self.eligible[key] = row
+            if row["ordinal"] == cut:
+                group = groups[self.groups[self.oracle[key[:2]]]]
+                group["evaluated"] += 1
+                group["reevaluated"] += key in prior_eligible
+            previous = self.eligible.get(key)
+            if previous is None or previous["ordinal"] < row["ordinal"]:
+                self.eligible[key] = row
+            elif previous["ordinal"] == row["ordinal"]:
+                require(previous == row, "CONTRAST_CONTRADICTORY_DECISION")
             if row["ordinal"] != cut or row["resultado_publicacao"] != "NOVA_IDENTIDADE":
                 continue
             origin = key[:2]
@@ -85,15 +121,34 @@ class StockHistory:
         for key, row in self.eligible.items():
             base = self.oracle[key[:2]]
             has_peer = any(k[0] != key[0] for k in truth[base])
+            group = groups[self.groups[base]]
+            group["eligible"] += 1
+            group["recallEligible"] += has_peer
             recall_eligible += has_peer
             if row["resultado_publicacao"] == "INDEFINIDA":
                 continue
             require(row["publishedUuid"] is not None, "CONTRAST_ACCEPTED_TARGET")
             accepted += 1
+            group["accepted"] += 1
             pure = members[row["publishedUuid"]] == {base}
             correct += pure
-            recalled += pure and has_peer and bool(managers[row["publishedUuid"]] - {key[0]})
-        record = dict(cut=cut, eligible=len(self.eligible), accepted=accepted, trueAccepted=correct,
+            group["trueAccepted"] += pure
+            group["falseAccepted"] += not pure
+            is_recalled = pure and has_peer and bool(managers[row["publishedUuid"]] - {key[0]})
+            recalled += is_recalled
+            group["recalled"] += is_recalled
+        for row in rows["origins"]:
+            group = groups[self.groups[self.oracle[row["gestor"],row["origem"]]]]
+            group["origins"] += 1
+            group["pendingOrigins"] += row["estado"] == "INDEFINIDA"
+        for row in rows["versions"]:
+            group = groups[self.groups[self.oracle[row["gestor"],row["origem"]]]]
+            group["versions"] += 1
+            group["resolvedVersions"] += row["estado"] == "RESOLVIDO"
+        for group in groups.values():
+            group["observedFdr"] = group["falseAccepted"]/group["accepted"] if group["accepted"] else None
+            group["recall"] = group["recalled"]/group["recallEligible"] if group["recallEligible"] else None
+        record = dict(groups=groups, cut=cut, eligible=len(self.eligible), accepted=accepted, trueAccepted=correct,
                       falseAccepted=accepted-correct, recallEligible=recall_eligible, recalled=recalled,
                       observedFdr=(accepted-correct)/accepted if accepted else None,
                       recall=recalled/recall_eligible if recall_eligible else None,
@@ -111,8 +166,9 @@ class StockHistory:
         self.prior = current
         return record
 
-    def creation_metrics(self, horizon):
-        events = [e for e in self.events.values() if e["cut"] <= horizon]
+    def creation_metrics(self, horizon, group=None):
+        events = [e for e in self.events.values() if e["cut"] <= horizon and
+                  (group is None or self.groups[e["base"]] == group)]
         lower = [e for e in events if e["lower"]]
         def counts(values):
             return dict(created=len(values), immediateDuplicates=sum(e["immediate"] for e in values),
@@ -121,12 +177,13 @@ class StockHistory:
                                 peer != e["origin"] and self.oracle[peer] == e["base"]
                                 and e["cut"] < admitted <= horizon
                                 for peer, admitted in self.first_publication.items()) for e in values))
-        admitted = [represented for first, represented in self.origin_reference_before.values() if first <= horizon]
+        admitted = [represented for origin, (first, represented) in self.origin_reference_before.items()
+                    if first <= horizon and (group is None or self.groups[self.oracle[origin]] == group)]
         def ratio(n, d):
             return dict(numerator=n, denominator=d, observed=n/d if d else None,
                         upperBound=None, inference="DYNAMIC_DEPENDENT_TRAJECTORY")
         lower_counts = counts(lower)
-        return dict(allCreations=counts(events), lowerCreations=lower_counts,
+        result = dict(allCreations=counts(events), lowerCreations=lower_counts,
                     newOriginsAtFirstEvaluation=sum(not represented for represented in admitted),
                     representedOriginsAtFirstEvaluation=sum(admitted),
                     lowerImmediateFOR=ratio(lower_counts["immediateDuplicates"],len(lower)),
@@ -134,6 +191,9 @@ class StockHistory:
                     immediateDuplication=ratio(counts(events)["immediateDuplicates"],sum(admitted)),
                     createdWithoutPriorReference=ratio(sum(not e["immediate"] for e in events),
                                                        sum(not represented for represented in admitted)))
+        if group is None:
+            result["groups"] = {g:self.creation_metrics(horizon,g) for g in sorted(set(self.groups.values()))}
+        return result
 
 
 def differences(reference, experimental):
