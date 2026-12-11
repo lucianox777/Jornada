@@ -1,3 +1,5 @@
+> **PO, 11/12/2026 · confronto incremental pareado de 20k.** EXECUTE na procedure de conflitos limitado aos dois consumidores descartáveis da tentativa, com encerramento inclusive em falha. [Decisão e alcance](Estudo_Limiar_Inferior_38_20261208.md#permissão-sql-da-tentativa-pareada-de-20k).
+
 > **PO · Aceites das etapas 3 e 4 e confronto 20k condicional.** [Recibo, custo e impedimento instrumental](Estudo_Limiar_Inferior_38_20261208.md#aceites-hospedados-das-etapas-3-e-4-e-limite-do-próximo-confronto).
 
 > **PO, 10/12/2026 · job combinado das etapas 3 e 4.** EXECUTE específico na procedure de conflitos estendido às bases descartáveis da tentativa A/P5. [Escopo, prova de rollback e orçamento](Estudo_Limiar_Inferior_38_20261208.md#admissão-da-paridade-e-publicação-com-o-vencedor-sob-custódia).

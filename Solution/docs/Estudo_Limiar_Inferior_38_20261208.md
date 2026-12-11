@@ -438,3 +438,7 @@ Depois do aceite da etapa 3, a etapa 4 percorreu os mesmos 16 ZIPs em outra base
 **Custo reconciliado.** Job de 22:43:25 a 22:49:19 UTC, 354 segundos A/P5. Instrumento 349,153 segundos. A acumulada 25h27min06s; saldo global 22h32min54s; saldo P5 6h38min28s. Reserva de 75 minutos encerrada pelo custo efetivo.
 
 **DECIDIDO pelo PO.** Autorização condicional para um único confronto incremental pareado de 20k com inferior 0,05, somente com instrumento pronto, gates, orçamento e pré-registro. O instrumento combinado atual fixa 160 bases e 16 cortes; o caminho histórico de publicação nativa ainda fixa 0,01. O confronto de 20k exige adaptação e testes instrumentais próprios antes de admissão. Despacho pendente. TEST lacrado.
+
+### Permissão SQL da tentativa pareada de 20k
+
+**DECIDIDO pelo PO em 11/12/2026 (GOV-DOC-01).** Para executar a publicação canônica, o instalador pode conceder EXECUTE em `qualidade.sp_registrar_conflitos_linkage_publicados` exclusivamente ao consumidor dedicado de cada uma das duas bases descartáveis da tentativa única de 20k com piso 0,05. A permissão termina com revogação ou eliminação das bases, inclusive em caso de falha. Seu escopo exclui outras procedures, consumidores, bases, jobs, tentativas e ambientes. Esta decisão complementa a autorização do job de paridade. Preservam-se a separação de instalação, emissão e consumo, os aceites anteriores, a custódia do #38, as condições de admissão e o lacre de TEST.
