@@ -166,33 +166,52 @@ class StockHistory:
         self.prior = current
         return record
 
-    def creation_metrics(self, horizon, group=None):
+    def creation_metrics_by_cut(self, horizon):
+        publications = self._publication_index()
+        return [dict(cut=cut, metrics=self.creation_metrics(cut, _publications=publications))
+                for cut in range(1, horizon+1)]
+
+    def _publication_index(self):
+        from collections import defaultdict
+        publications = defaultdict(list)
+        for origin, admitted in self.first_publication.items():
+            publications[self.oracle[origin]].append(admitted)
+        return {base:sorted(cuts) for base,cuts in publications.items()}
+
+    def creation_metrics(self, horizon, group=None, *, _publications=None):
+        from bisect import bisect_right
+        publications = self._publication_index() if _publications is None else _publications
+        def later_counterpart(event):
+            times = publications.get(event["base"], ())
+            count = bisect_right(times,horizon)-bisect_right(times,event["cut"])
+            own = self.first_publication.get(event["origin"])
+            if own is not None and event["cut"] < own <= horizon:
+                count -= 1
+            return count > 0
         events = [e for e in self.events.values() if e["cut"] <= horizon and
                   (group is None or self.groups[e["base"]] == group)]
         lower = [e for e in events if e["lower"]]
         def counts(values):
             return dict(created=len(values), immediateDuplicates=sum(e["immediate"] for e in values),
                         retrospectiveCounterpartPublications=sum(
-                            not e["immediate"] and any(
-                                peer != e["origin"] and self.oracle[peer] == e["base"]
-                                and e["cut"] < admitted <= horizon
-                                for peer, admitted in self.first_publication.items()) for e in values))
+                            not e["immediate"] and later_counterpart(e) for e in values))
         admitted = [represented for origin, (first, represented) in self.origin_reference_before.items()
                     if first <= horizon and (group is None or self.groups[self.oracle[origin]] == group)]
         def ratio(n, d):
             return dict(numerator=n, denominator=d, observed=n/d if d else None,
                         upperBound=None, inference="DYNAMIC_DEPENDENT_TRAJECTORY")
         lower_counts = counts(lower)
-        result = dict(allCreations=counts(events), lowerCreations=lower_counts,
+        all_counts = counts(events)
+        result = dict(allCreations=all_counts, lowerCreations=lower_counts,
                     newOriginsAtFirstEvaluation=sum(not represented for represented in admitted),
                     representedOriginsAtFirstEvaluation=sum(admitted),
                     lowerImmediateFOR=ratio(lower_counts["immediateDuplicates"],len(lower)),
                     lowerRetrospectiveFOR=ratio(lower_counts["retrospectiveCounterpartPublications"],len(lower)),
-                    immediateDuplication=ratio(counts(events)["immediateDuplicates"],sum(admitted)),
+                    immediateDuplication=ratio(all_counts["immediateDuplicates"],sum(admitted)),
                     createdWithoutPriorReference=ratio(sum(not e["immediate"] for e in events),
                                                        sum(not represented for represented in admitted)))
         if group is None:
-            result["groups"] = {g:self.creation_metrics(horizon,g) for g in sorted(set(self.groups.values()))}
+            result["groups"] = {g:self.creation_metrics(horizon,g,_publications=publications) for g in sorted(set(self.groups.values()))}
         return result
 
 

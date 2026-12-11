@@ -22,7 +22,7 @@ def require(value, code):
         raise RuntimeError(code)
 
 
-def trajectory(build, root, stage, prior=None, controls=False, positive_rollback=False, custody=None, combined_check=False, on_cut=None):
+def trajectory(build, root, stage, prior=None, controls=False, positive_rollback=False, custody=None, combined_check=False, on_cut=None, on_phase=None, profile_input=None):
     require(stage in (3,4), "ENGINEERING_STAGE")
     hosted = custody is not None
     scale = hosted and os.environ.get("JORNADA_P3_TARGET_ORDER") == "lower38-20k"
@@ -44,6 +44,12 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
         winner = input_dir.parent/"abstain-control"/(winner_sha+".operational.json")
         report = SOLUTION/"tests/lower38/engineering-threshold-receipt.json"
         command = "threshold-engineering"
+    if profile_input is not None:
+        require(not hosted and stage == 3 and combined_check and not controls and not positive_rollback,
+                "ENGINEERING_PROFILE_SCOPE")
+        require(profile_input == profile_input.resolve() and profile_input.stat().st_mode & 0o077 == 0,
+                "ENGINEERING_PROFILE_INPUT")
+        input_dir = profile_input
     if stage == 4 and not scale:
         require(prior is not None, "ETAPA_3_PASS_REQUIRED")
         probe = SOLUTION/"tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll"
@@ -56,6 +62,11 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
     cuts = sealed["cuts"]
     if scale:
         runpy.run_path("scripts/incremental-p5-groups.py")["verify_threshold_population"](cuts, sealed["proof"])
+    elif profile_input is not None:
+        require(sealed.get("scope") == "ENGINEERING_B_SQL_GROWTH" and sealed.get("seed") == 31709
+                and sealed.get("people") in (160,1000)
+                and [c["ordinal"] for c in cuts] == list(range(1,17))
+                and cuts[-1]["completePeople"] == sealed["people"], "ENGINEERING_PROFILE_POPULATION")
     else:
         require([r["ordinal"] for r in cuts] == list(range(1,17)) and sum(r["versions"] for r in cuts)==360
                 and cuts[-1]["completePeople"]==160, "SEALED_CUTS")
@@ -88,6 +99,9 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                     BronzeStorage__Provider="FileSystem",BronzeStorage__RootPath="/private/round-2/bronze",
                     IngestionStaging__RootPath="/private/round-2/staging",Processor__PollingMilliseconds="100",
                     SemiblindIdentitySearch__Enabled="false",ASPNETCORE_URLS="http://127.0.0.1:5090",
+                    Logging__Console__FormatterName="json",
+                    Logging__Console__FormatterOptions__UseUtcTimestamp="true",
+                    Logging__Console__FormatterOptions__TimestampFormat="O",
                     HOME="/tmp",DOTNET_ROOT="/dotnet",PATH="/dotnet:/usr/local/bin:/usr/bin:/bin")
         def connection(user,secret):
             return f"Server=127.0.0.1,1433;Database={db};User Id={user};Password={secret};Encrypt=Mandatory;ServerCertificate=/private/round-2/sql-server.pem;Pooling=False"
@@ -161,6 +175,9 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             IF IS_ROLEMEMBER('db_owner')<>0 OR HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','CONTROL')<>0
                 SELECT 'ADMIN_ROLE'; REVERT;""")
         require(not audit, "ENGINEERING_PERMISSION_INVENTORY " + audit)
+        if profile_input is not None:
+            import sql_profile
+            sql_profile.install(sql,db,attempt)
         print(f"stage={stage} permissionChecks={len(checks)} missing=0",flush=True)
         # Start ordinary receiver and Processor only, after administrative installation.
         services=principals["eng_services"]
@@ -201,15 +218,38 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             if hosted:
                 require(time.monotonic()-float(os.environ["JORNADA_P5_START"]) < (219 if scale else 65)*60,"THRESHOLD_CLOSURE_WINDOW")
             if scale:
-                remaining = 219*60 - (time.monotonic()-float(os.environ["JORNADA_P5_START"]))
-                require(remaining > 15*60 + max(20*60, 1.25*max(cut_durations, default=0)),
+                from incremental_p5_measure import next_cut_deadline
+                require(next_cut_deadline(time.monotonic(),cut_durations,
+                        float(os.environ["JORNADA_P5_START"])+219*60) is not None,
                         "CONTRAST_SAFE_CLOSURE")
-            cut_started = time.monotonic()
+            from incremental_processor_timing import CutTiming
+            cut_timer = CutTiming()
+            cut_started = cut_timer.start
             i=cut["ordinal"]
+            quality = None
+            public_row = None
+            def phase(name):
+                cut_timer.enter(name)
+                window = cut_timer.receipt()
+                print(f"stage={stage} cut={i} phase={name} elapsedSeconds={window['cutSeconds']:.6f}",flush=True)
+                if on_phase is not None:
+                    on_phase(i,name,window)
+            phase("http")
+            sql_before = sql_profile.snapshot(sql,db) if profile_input is not None else None
             delivery=uuid.UUID(invoke("python3","scripts/incremental_p5_client.py","submit",str(i),cut["manager"],cut["file"],cut["sha"]))
             http_finished = time.monotonic()
-            invoke("python3","scripts/incremental_p5_client.py","observe",cut["manager"],str(delivery),str(time.monotonic_ns()))
+            phase("processor")
+            client_observation = json.loads(invoke("python3","scripts/incremental_p5_client.py","observe",cut["manager"],str(delivery),str(time.monotonic_ns())))
             processor_observed = time.monotonic()
+            phase("processor-diagnostics")
+            from incremental_processor_timing import post_commit_events, read_lot_times, cut_measurements, verify_receipt
+            with (folder/"processor.log").open() as log:
+                events = post_commit_events(log,str(delivery))
+            lot_times, query_interval = read_lot_times(lambda query:sql(db,query).splitlines(),str(delivery))
+            processor_internal = cut_measurements(lot_times,events,*client_observation,query_interval)
+            verify_receipt(processor_internal)
+            sql_processor = sql_profile.snapshot(sql,db) if profile_input is not None else None
+            phase("authorization")
             if stage == 4:
                 require(hashlib.sha256((prior/"packages"/cut["file"]).read_bytes()).hexdigest()==cut["sha"], "INPUT_PARITY")
                 op,secret=principals["eng_operator"]
@@ -242,6 +282,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                 require(sql(db,f"SELECT COUNT(*) FROM runner_dev.threshold_grant WHERE grant_id='{grant}' AND revoked_at IS NOT NULL AND revoked_by='eng_operator' AND consumed_at IS NULL")=="1","REVOCATION")
                 grant=str(uuid.UUID(operator_command(issue)))
                 (selection/"selection.json").write_text(json.dumps(dict(selected,CalibratorThresholdsPath=report.name,RunnerThresholdGrant=grant)))
+            phase("runner")
             try:
                 invoke("dotnet",probe+"/Jornada.Integration.Tests.dll",command,str(stage),str(delivery),str(i),identity=principals["eng_runner"])
             except RuntimeError:
@@ -282,6 +323,8 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                     count = int(sql(db,query))
                     print(f"stage=3 cut=1 rawPersisted={count} published=0 ledger=0 cursor=0 grants=0 currentLinksVerified=true publicationRollbackVerified=true sqlError=229",flush=True)
                 raise
+            phase("publication-validation")
+            sql_runner = sql_profile.snapshot(sql,db) if profile_input is not None else None
             receipt = json.loads((folder/f"threshold-{i}.json").read_bytes())
             run = uuid.UUID(receipt["result"]["RunId"])
             require(sql(db,repeat["receipt_query"](i,str(delivery),cut["sha"].upper(),winner_sha))=="1","QUEUE_INDEX_RECEIPT")
@@ -310,7 +353,9 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                 # Persist only anonymous digests and counters outside SQL custody.
                 from incremental_rank_diagnostic import labels
                 from incremental_p5_corpus import aggregate_digest
+                phase("snapshot")
                 rows = repeat["snapshot"](attempt, read_json=lambda query: sql(db,query,json_rows=True))
+                phase("canonicalization")
                 names.update(labels(rows))
                 repeat["temporal_state"](rows,clocks,i)
                 def normalized(dataset):
@@ -320,12 +365,19 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                 state = {k:normalized(k) for k in ("versions","origins","gold","facts","index")}
                 if scale or combined_check:
                     from incremental_threshold_stock import stock_quality, phase_intervals
+                    phase("quality")
                     quality = stock_quality(cuts[:i], rows)
                     quality["sourceVersions"] = history.observe(i, rows)
-                    quality["timing"] = dict(httpSeconds=http_finished-cut_started,
-                        processorObservedSeconds=processor_observed-http_finished,
-                        phaseIntervalsMs=phase_intervals(receipt["phases"],receipt["elapsedMs"]), cutSeconds=time.monotonic()-cut_started)
-                    (root/f"quality-{i}.json").write_text(json.dumps(quality))
+                    quality["processorInternal"] = processor_internal
+                    if profile_input is not None:
+                        quality["sqlProfile"] = dict(
+                            httpProcessor=sql_profile.difference(sql_before,sql_processor),
+                            runner=sql_profile.difference(sql_processor,sql_runner))
+                    fields = ("CandidatePeople","SecureRecords","ComparedRecords","ScoreableRecords","PeopleWithoutScoreableEvidence")
+                    quality["census"] = {key:sum(row["Census"][key] for row in receipt["observations"]) for key in fields}
+                    quality["observerMilliseconds"] = receipt["observerMilliseconds"]
+                    quality["historicalTimingWindowSeconds"] = time.monotonic()-cut_started
+                phase("integrity")
                 state_path = root/f"stock-{i}.json"
                 state_path.write_text(json.dumps(state))
                 if stage == 4 and creations == 0:
@@ -337,9 +389,8 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                     LEFT JOIN serving.v_identidade_origem_progressiva o ON o.pessoa_origem_id=p.pessoa_origem_id
                     WHERE v.metodo_resolucao='PROPAGACAO_NA_ORIGEM'
                       AND (o.canonical_uuid IS NULL OR o.canonical_uuid<>v.pessoa_uuid)""")=="0","PROPAGATION")
-                with (root/"aggregate.jsonl").open("a") as stream:
-                    stream.write(json.dumps({"cut":i,"evaluated":receipt["result"]["Avaliados"],
-                        "stockDigests":state,"lowerPublications":lower if stage==4 else 0,"grantConsumed":stage==4})+"\n")
+                public_row = {"cut":i,"evaluated":receipt["result"]["Avaliados"],
+                    "stockDigests":state,"lowerPublications":lower if stage==4 else 0,"grantConsumed":stage==4}
             if controls:
                 must_fail("4","RUNNER_V9_THRESHOLD_GRANT_UNAVAILABLE")
                 replay=uuid.UUID(invoke("python3","scripts/incremental_p5_client.py","submit",str(i),cut["manager"],cut["file"],cut["sha"]))
@@ -347,13 +398,27 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                 require(sql(db,"SELECT COUNT(*) FROM runner_dev.threshold_grant WHERE consumed_at IS NOT NULL")=="1","REUSE")
                 print("CONTROL_PASS rollback revocation reuse idempotency",flush=True)
                 return
-            cut_durations.append(time.monotonic()-cut_started)
+            phase("creation-metrics")
             if scale or combined_check:
                 (root/"creation-metrics.json").write_text(json.dumps(
-                    [dict(cut=j, metrics=history.creation_metrics(j)) for j in range(1,i+1)]))
+                    history.creation_metrics_by_cut(i)))
+            phase("receipts")
+            if public_row is not None:
+                with (root/"aggregate.jsonl").open("a") as stream:
+                    stream.write(json.dumps(public_row)+"\n")
+            if quality is not None:
+                quality["timing"] = cut_timer.receipt()
+                quality["timing"].update(httpSeconds=http_finished-cut_started,
+                    processorObservedSeconds=processor_observed-http_finished,
+                    phaseIntervalsMs=phase_intervals(receipt["phases"],receipt["elapsedMs"]))
+                (root/f"quality-{i}.json").write_text(json.dumps(quality))
             if on_cut is not None:
                 on_cut(i)
-            print(f"stage={stage} cut={i} published",flush=True)
+            full_window = cut_timer.receipt()
+            cut_durations.append(full_window["cutSeconds"])
+            print(f"stage={stage} cut={i} published totalSeconds={full_window['cutSeconds']:.6f}",flush=True)
+        if profile_input is not None:
+            (root/"sql-plan-operators.json").write_text(json.dumps(sql_profile.plan_operators(sql,db)))
         require(not positive_rollback,"POSITIVE_ROLLBACK_NOT_OBSERVED")
         if stage==4:
             require(creations>0,"NO_POSITIVE_CREATION")
@@ -369,7 +434,8 @@ if __name__ == "__main__":
     parser.add_argument("--controls",action="store_true")
     parser.add_argument("--positive-rollback",action="store_true")
     parser.add_argument("--combined-check",action="store_true")
+    parser.add_argument("--profile-input",type=Path)
     args = parser.parse_args()
     os.umask(0o077)
     args.root.mkdir(mode=0o700)
-    trajectory(args.build.resolve(), args.root.resolve(), 4 if args.stage3 else 3,args.stage3,args.controls,args.positive_rollback,combined_check=args.combined_check)
+    trajectory(args.build.resolve(), args.root.resolve(), 4 if args.stage3 else 3,args.stage3,args.controls,args.positive_rollback,combined_check=args.combined_check,profile_input=args.profile_input.resolve() if args.profile_input else None)

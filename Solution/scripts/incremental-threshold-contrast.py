@@ -57,8 +57,12 @@ def main():
                 progress["cuts"] = [json.loads(r) for r in (folder/"aggregate.jsonl").read_text().splitlines()]
                 progress["creationMetrics"] = json.loads((folder/"creation-metrics.json").read_bytes())
                 save(report,dest)
+            def record_phase(i,phase,window):
+                report["inFlight"] = dict(stage=stage,cut=i,phase=phase,timing=window)
+                progress["resourcesPartial"] = resources.receipt(sum(c["versions"] for c in cuts[:len(progress["cuts"])]))
+                save(report,dest)
             with ResourceWindow(root) as resources:
-                trajectory(None,folder,stage,prior=previous,custody=root,on_cut=record_cut)
+                trajectory(None,folder,stage,prior=previous,custody=root,on_cut=record_cut,on_phase=record_phase)
             rows = [json.loads(line) for line in (folder/"aggregate.jsonl").read_text().splitlines()]
             require([r["cut"] for r in rows]==list(range(1,17)) and all(set(r)=={"cut","evaluated","lowerPublications","grantConsumed","stockDigests"}
                     and set(r["stockDigests"])=={"versions","origins","gold","facts","index"}
@@ -91,7 +95,7 @@ def main():
         known = {"THRESHOLD_CLOSURE_WINDOW","ENGINEERING_PERMISSION_INVENTORY","ENGINEERING_CHILD_FAILED",
                  "PROPAGATION","LOWER_ELIGIBILITY","LOWER_PUBLICATION","NO_POSITIVE_CREATION",
                  "STOCK_BEFORE_POLICY_DIFFERENCE","QUEUE_INDEX_RECEIPT","GRANT_CONSUMPTION","SERVING",
-                 "P5_CONTRAST_SOURCE","P5_CONTRAST_LOGICAL_INPUT","P5_CONTRAST_RECEIPTS","P5_CONTRAST_DENOMINATORS","CONTRAST_SAFE_CLOSURE","P5_CONTRAST_SEAL","P5_CONTRAST_POPULATION"}
+                 "P5_CONTRAST_SOURCE","P5_CONTRAST_LOGICAL_INPUT","P5_CONTRAST_RECEIPTS","P5_CONTRAST_DENOMINATORS","CONTRAST_SAFE_CLOSURE","P5_CONTRAST_SEAL","P5_CONTRAST_POPULATION","CUT_TIMING_CLOCK","CUT_TIMING_PHASE","CUT_TIMING_BALANCE"}
         report["failure"] = next((code for code in known if str(exc).split(" ",1)[0] == code),"INSTRUMENT_OR_COVERAGE")
         if report["phase"] in ("stage-3","stage-4"):
             log = root/report["phase"]/"aggregate.jsonl"

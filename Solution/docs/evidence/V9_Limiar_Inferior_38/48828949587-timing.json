@@ -1,0 +1,111 @@
+{
+  "run": 48828949587,
+  "attempt": 1,
+  "artifact": 16566866394,
+  "artifactSha256": "d99fb781eb8f0f3f0829529648946826c90785be744bcaa8a1806c8e996ab918",
+  "jobSeconds": 13239,
+  "instrumentTimeoutMinutes": 220,
+  "records": [
+    {
+      "cut": 1,
+      "stockBases": 4864,
+      "evaluated": 4297,
+      "reportedWindowSeconds": 185.540289291,
+      "processorObservedSeconds": 91.44266286500002,
+      "runnerMeasuredSeconds": 84.449,
+      "publicationMarkerIntervalSeconds": null,
+      "outsideReportedWindowSeconds": null
+    },
+    {
+      "cut": 2,
+      "stockBases": 7380,
+      "evaluated": 4306,
+      "reportedWindowSeconds": 210.38285769500004,
+      "processorObservedSeconds": 91.42587363500002,
+      "runnerMeasuredSeconds": 105.07,
+      "publicationMarkerIntervalSeconds": 287.751896,
+      "outsideReportedWindowSeconds": 77.36903830499995
+    },
+    {
+      "cut": 3,
+      "stockBases": 8965,
+      "evaluated": 4948,
+      "reportedWindowSeconds": 239.10965493000003,
+      "processorObservedSeconds": 91.39901464500008,
+      "runnerMeasuredSeconds": 131.149,
+      "publicationMarkerIntervalSeconds": 551.872397,
+      "outsideReportedWindowSeconds": 312.76274206999994
+    },
+    {
+      "cut": 4,
+      "stockBases": 10000,
+      "evaluated": 5528,
+      "reportedWindowSeconds": 274.7236017710002,
+      "processorObservedSeconds": 91.43098003900013,
+      "runnerMeasuredSeconds": 164.233,
+      "publicationMarkerIntervalSeconds": 807.68579,
+      "outsideReportedWindowSeconds": 532.9621882289998
+    },
+    {
+      "cut": 5,
+      "stockBases": 10000,
+      "evaluated": 1853,
+      "reportedWindowSeconds": 155.31806601199992,
+      "processorObservedSeconds": 31.340624629999866,
+      "runnerMeasuredSeconds": 104.617,
+      "publicationMarkerIntervalSeconds": 738.556176,
+      "outsideReportedWindowSeconds": 583.2381099880001
+    },
+    {
+      "cut": 6,
+      "stockBases": 10000,
+      "evaluated": 1897,
+      "reportedWindowSeconds": 156.20631379499991,
+      "processorObservedSeconds": 31.29882988700001,
+      "runnerMeasuredSeconds": 104.854,
+      "publicationMarkerIntervalSeconds": 888.299771,
+      "outsideReportedWindowSeconds": 732.093457205
+    },
+    {
+      "cut": 7,
+      "stockBases": 10000,
+      "evaluated": 1996,
+      "reportedWindowSeconds": 160.22496291800007,
+      "processorObservedSeconds": 31.29425202900029,
+      "runnerMeasuredSeconds": 107.856,
+      "publicationMarkerIntervalSeconds": 1049.298311,
+      "outsideReportedWindowSeconds": 889.0733480819999
+    },
+    {
+      "cut": 8,
+      "stockBases": 10000,
+      "evaluated": 2107,
+      "reportedWindowSeconds": 164.50059895200047,
+      "processorObservedSeconds": 31.30942359799974,
+      "runnerMeasuredSeconds": 111.642,
+      "publicationMarkerIntervalSeconds": 1145.196689,
+      "outsideReportedWindowSeconds": 980.6960900479996
+    },
+    {
+      "cut": 9,
+      "stockBases": 14821,
+      "evaluated": 6295,
+      "reportedWindowSeconds": 320.2622161730005,
+      "processorObservedSeconds": 91.37400377999984,
+      "runnerMeasuredSeconds": 202.08,
+      "publicationMarkerIntervalSeconds": 2110.525563,
+      "outsideReportedWindowSeconds": 1790.2633468269996
+    },
+    {
+      "cut": 10,
+      "stockBases": 17387,
+      "evaluated": 7586,
+      "reportedWindowSeconds": 408.9140251540002,
+      "processorObservedSeconds": 91.4026074000003,
+      "runnerMeasuredSeconds": 286.841,
+      "publicationMarkerIntervalSeconds": 2967.24582,
+      "outsideReportedWindowSeconds": 2558.331794846
+    }
+  ],
+  "historicalTimingScope": "BEFORE_CREATION_METRICS_AND_PROGRESS_RECEIPT"
+}

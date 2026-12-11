@@ -71,3 +71,26 @@ class ProcessorTimingTests(unittest.TestCase):
                 ([f"{self.lot}|2|-1|5|30"], marks, 0, 5)):
             with self.subTest(rows=rows, upper=upper), self.assertRaises(ValueError):
                 cut_measurements(rows, events, observed, upper, (0, 500))
+
+
+class CutTimingTests(unittest.TestCase):
+    def test_creation_and_receipt_work_are_included_in_disjoint_total(self):
+        from incremental_processor_timing import CutTiming
+        values = iter((0,1,4,100,101))
+        timer = CutTiming(clock=lambda:next(values))
+        timer.enter("quality")
+        timer.enter("creation-metrics")
+        timer.enter("receipts")
+        receipt = timer.receipt()
+        self.assertEqual(receipt["cutSeconds"],101)
+        self.assertEqual(receipt["phasesSeconds"]["creation-metrics"],96)
+        self.assertEqual(sum(receipt["phasesSeconds"].values()),101)
+
+    def test_unknown_phase_and_reversed_clock_reject(self):
+        from incremental_processor_timing import CutTiming
+        with self.assertRaisesRegex(ValueError,"CUT_TIMING_PHASE"):
+            CutTiming(clock=lambda:0).enter("private payload")
+        values = iter((10,9))
+        timer = CutTiming(clock=lambda:next(values))
+        with self.assertRaisesRegex(ValueError,"CUT_TIMING_CLOCK"):
+            timer.receipt()
