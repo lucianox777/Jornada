@@ -93,7 +93,11 @@ class StockHistory:
                 group = groups[self.groups[self.oracle[key[:2]]]]
                 group["evaluated"] += 1
                 group["reevaluated"] += key in prior_eligible
-            self.eligible[key] = row
+            previous = self.eligible.get(key)
+            if previous is None or previous["ordinal"] < row["ordinal"]:
+                self.eligible[key] = row
+            elif previous["ordinal"] == row["ordinal"]:
+                require(previous == row, "CONTRAST_CONTRADICTORY_DECISION")
             if row["ordinal"] != cut or row["resultado_publicacao"] != "NOVA_IDENTIDADE":
                 continue
             origin = key[:2]

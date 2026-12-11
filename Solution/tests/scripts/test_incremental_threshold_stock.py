@@ -103,3 +103,17 @@ class ContrastStockTests(unittest.TestCase):
         self.assertEqual(observed["groups"][2]["evaluated"],0)
         self.assertEqual(history.creation_metrics(9)["groups"][1]["lowerCreations"]["created"],1)
         self.assertEqual(history.creation_metrics(9)["groups"][2]["lowerCreations"]["created"],0)
+
+    def test_latest_source_decision_is_independent_of_sql_row_order(self):
+        from incremental_threshold_stock import StockHistory
+        older = dict(gestor="M",origem="a",versao=1,ordinal=1,
+            resultado_publicacao="INDEFINIDA",publishedUuid=None,motivo_publicacao="INDEFINIDA")
+        newer = {**older,"ordinal":2,"resultado_publicacao":"ASSOCIAR","publishedUuid":"1"}
+        results = []
+        for decisions in ([older,newer],[newer,older]):
+            history = StockHistory(self.cuts)
+            rows = {**self.rows,"versions":[{**r,"metodo":None} for r in self.rows["versions"]],
+                    "decisions":decisions}
+            results.append(history.observe(2,rows))
+            self.assertEqual(history.eligible["M","a",1]["ordinal"],2)
+        self.assertEqual(results[0],results[1])
