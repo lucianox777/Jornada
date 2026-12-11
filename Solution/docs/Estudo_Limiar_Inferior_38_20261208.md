@@ -466,3 +466,10 @@ Os recibos agregam o censo de candidatura, decisões, origens INDEFINIDA, propag
 A régua cumulativa por versão-fonte seleciona a decisão pelo maior ordinal publicado. A leitura física das linhas SQL não decide qual resultado é mais recente. A contraprova permuta as mesmas decisões históricas e exige métricas idênticas, preservando o histórico de elegibilidade.
 
 **DECIDIDO pelo PO na retomada após reinício da máquina DEV, 11/12/2026.** Reutilizar o ensaio instrumental B1–B16 e os aceites anteriores. Concluir os gates, integrar a #2069 e conferir o pós-merge antes de pré-registrar a tentativa única e reservar os 234 minutos mediante saldo reconciliado. Confirmado o despacho remoto, registrar run, SHA, orçamento e independência da máquina DEV na #1851 e encerrar a atividade, liberando o desligamento. Essa instrução prevalece, nesta tentativa, sobre a continuidade de acompanhamento até o resultado científico. A retomada local verificou conectividade dos objetos Git, commits e árvores de trabalho sem alterações pendentes. Os resultados já publicados permanecem como evidência; o reinício eliminou os arquivos temporários locais e não exige repetição do ensaio.
+
+
+### Nova tentativa de 20k após falha instrumental — 11/12/2026
+
+**DECIDIDO pelo PO:** nova tentativa do confronto pareado de 20k, inferior 0,05, após falha da [run 48816407504/1](https://github.com/lucianox777/Jornada/actions/runs/48816407504), conforme [registro na #1851](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7626463043). A admissão mantém os gates, pré-registro, orçamento reconciliado, modelo congelado, TEST lacrado e escopo SQL descartável restrito; não autoriza repetição automática ou outra escala. A correção e contraprova instrumental precedem o despacho. Preservar o mandato de encerramento após despacho remoto e checkpoint.
+
+**Evidência observada:** conclusão failure, THRESHOLD_CONTRAST_INCOMPLETE, artefato 16539141250 e limpeza aprovada; causa-raiz pendente. Job de 15:41:32 a 15:43:00 UTC (88 s). Saldo P5 projetado de 6h37min00s, sujeito à reconciliação formal; reserva anterior não é custo efetivo. Nenhum resultado científico declarado.
