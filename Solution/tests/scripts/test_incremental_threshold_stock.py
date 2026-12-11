@@ -80,3 +80,26 @@ class ContrastStockTests(unittest.TestCase):
                              dict(phaseIntervalsMs=dict(score=8,publish=4)))
         self.assertEqual(result["phaseIntervalsMs"]["publish"]["reference"],0)
         self.assertEqual(result["phaseIntervalsMs"]["publish"]["absolute"],4)
+
+    def test_cross_group_mixture_and_late_first_group_creation_keep_attribution(self):
+        from incremental_threshold_stock import StockHistory
+        cuts = [dict(manager="A",block=1,versions=1,origins=dict(a="X")),
+                dict(manager="B",block=2,versions=1,origins=dict(b="Y"))]
+        rows = dict(origins=[dict(gestor=m,origem=c,estado="REFERENCIA",canonicalUuid="u")
+                            for m,c in (("A","a"),("B","b"))],
+                    versions=[dict(gestor=m,origem=c,versao=1,estado="RESOLVIDO",currentUuid="u",metodo=None)
+                              for m,c in (("A","a"),("B","b"))])
+        quality = stock_quality(cuts,rows)
+        self.assertEqual(quality["versionPairs"]["fp"],1)
+        self.assertEqual(quality["groups"][1]["withinGroupVersionPairs"]["fp"],0)
+        self.assertEqual(quality["groups"][1]["crossGroupIncidentFalseVersionPairs"],1)
+        self.assertEqual(quality["groups"][2]["crossGroupIncidentFalseVersionPairs"],1)
+        history = StockHistory(cuts)
+        rows["decisions"] = [dict(gestor="A",origem="a",versao=1,ordinal=9,
+            resultado_publicacao="NOVA_IDENTIDADE",publishedUuid="u",
+            motivo_publicacao="NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO")]
+        observed = history.observe(9,rows)
+        self.assertEqual(observed["groups"][1]["evaluated"],1)
+        self.assertEqual(observed["groups"][2]["evaluated"],0)
+        self.assertEqual(history.creation_metrics(9)["groups"][1]["lowerCreations"]["created"],1)
+        self.assertEqual(history.creation_metrics(9)["groups"][2]["lowerCreations"]["created"],0)
