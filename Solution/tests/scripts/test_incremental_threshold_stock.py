@@ -73,3 +73,10 @@ class ContrastStockTests(unittest.TestCase):
             phase_intervals(list(reversed(events)),40)
         with self.assertRaises(ValueError):
             phase_intervals([],True)
+
+    def test_branch_specific_phase_keeps_zero_work_on_other_arm(self):
+        from incremental_threshold_stock import differences
+        result = differences(dict(phaseIntervalsMs=dict(score=10)),
+                             dict(phaseIntervalsMs=dict(score=8,publish=4)))
+        self.assertEqual(result["phaseIntervalsMs"]["publish"]["reference"],0)
+        self.assertEqual(result["phaseIntervalsMs"]["publish"]["absolute"],4)

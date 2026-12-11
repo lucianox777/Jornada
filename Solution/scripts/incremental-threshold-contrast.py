@@ -81,6 +81,8 @@ def main():
             previous=folder
         report["differences"] = [dict(cut=i+1, metrics=differences(a,b)) for i,(a,b) in enumerate(
             zip(report["stages"]["3"]["quality"], report["stages"]["4"]["quality"], strict=True))]
+        report["creationDifferences"] = [dict(cut=a["cut"], metrics=differences(a["metrics"],b["metrics"]))
+            for a,b in zip(report["stages"]["3"]["creationMetrics"],report["stages"]["4"]["creationMetrics"],strict=True)]
         report["phase"]="complete"
         report["acceptanceEvaluated"] = False
         report["statisticalCertification"] = False

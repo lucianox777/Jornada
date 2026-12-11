@@ -143,10 +143,17 @@ def differences(reference, experimental):
     for key, left in reference.items():
         right = experimental[key]
         if isinstance(left, dict) and isinstance(right, dict):
-            result[key] = differences(left, right)
+            if key == "phaseIntervalsMs":
+                names = sorted(left.keys() | right.keys())
+                result[key] = differences({name:left.get(name,0) for name in names},
+                                          {name:right.get(name,0) for name in names})
+            else:
+                result[key] = differences(left, right)
         elif type(left) in (int, float) and type(right) in (int, float):
             result[key] = dict(reference=left, experimental=right, absolute=right-left,
                                relative=(right-left)/left if left else None)
+        elif left is None or right is None:
+            result[key] = dict(reference=left, experimental=right, absolute=None, relative=None)
     return result
 
 
