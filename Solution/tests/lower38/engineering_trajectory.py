@@ -123,6 +123,8 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
         principals={}
         for user in ("eng_services","eng_runner","eng_operator"):
             secret=secrets.token_hex(32)+"!2q"
+            if hosted:
+                print("::add-mask::" + secret, flush=True)
             sql("master",f"CREATE LOGIN [{user}] WITH PASSWORD='{secret}'")
             sql(db,f"CREATE USER [{user}] FOR LOGIN [{user}]")
             principals[user]=(user,secret)

@@ -301,6 +301,8 @@ def disposable_sql(private, *, reference=False, hosted_pilot=False):
     database = "JornadaV9Dev_" + attempt.hex
     name = "jornada-rehearsal-" + attempt.hex
     credential = secrets.token_urlsafe(40) + "0!qQ"
+    if hosted_pilot and os.environ.get("GITHUB_ACTIONS") == "true":
+        print("::add-mask::" + credential, flush=True)
     (private / ROUND).mkdir(mode=0o700)
     catalog = private / "catalog-first-cut.sql"
     subprocess.run([sys.executable, "scripts/v9-e2e-1k-catalog-seed.py", "--seed", "database/Jornada_Seed_Dev.sql",
