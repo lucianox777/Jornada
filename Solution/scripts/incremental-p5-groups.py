@@ -63,7 +63,7 @@ def verify_threshold_population(cuts, seal):
             and [proof["bases"] for proof in seal["proofs"]] == [10000, 10000],
             "CONTRAST_POPULATION")
     require([sum(cut["versions"] for cut in cuts[start:start+8]) for start in (0, 8)]
-            == [proof["observations"] for proof in seal["proofs"]]
+            == [sum(delivery["versions"] for delivery in proof["deliveries"]) for proof in seal["proofs"]]
             and [cut["sha"] for cut in cuts] == seal["orderedPackages"], "CONTRAST_SEAL")
 
 
