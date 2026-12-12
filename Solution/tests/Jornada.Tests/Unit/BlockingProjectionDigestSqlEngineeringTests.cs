@@ -64,7 +64,7 @@ public sealed class BlockingProjectionDigestSqlEngineeringTests
                 INSERT #digest_engineering
                 SELECT n,CONVERT(uniqueidentifier,CONVERT(binary(16),HASHBYTES('SHA2_256',CONVERT(varbinary(8),n)))),
                   @normalization,@schema,REPLICATE('a',64),N'name_prefix_4',
-                  CASE n%3 WHEN 0 THEN N'Á東京'+NCHAR(0xD83D)+NCHAR(0xDE00)
+                  CASE n%3 WHEN 0 THEN @unicode
                     WHEN 1 THEN N'ASPAS"BARRA\'+NCHAR(10) ELSE N'ALFA' END,
                   N'VERSIONED_ALIAS',
                   DATEADD(second,CONVERT(int,n%86400),CONVERT(datetimeoffset(7),'2026-12-01T00:00:00.1234567+03:00')),
@@ -73,6 +73,7 @@ public sealed class BlockingProjectionDigestSqlEngineeringTests
                 """,db) { CommandTimeout=120 })
             {
                 fill.Parameters.Add("@rows",SqlDbType.Int).Value=count;
+                fill.Parameters.Add("@unicode",SqlDbType.NVarChar,500).Value="Á東京😀";
                 fill.Parameters.Add("@normalization",SqlDbType.NVarChar,80).Value=Jornada.Contracts.IdentityComparison.NormalizationVersion;
                 fill.Parameters.Add("@schema",SqlDbType.NVarChar,120).Value=Jornada.Contracts.V9CalibrationBlockingProjection.SchemaVersion;
                 await fill.ExecuteNonQueryAsync();
