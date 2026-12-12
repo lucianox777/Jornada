@@ -415,6 +415,32 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
                 await using var dropFault = new SqlCommand("DROP TRIGGER identidade.tr_rf1936_sync_fault;", db);
                 await dropFault.ExecuteNonQueryAsync();
             }
+            // A DELETE-trigger failure alone cannot prove FireTriggers on
+            // SqlBulkCopy. Reach the real INSERT boundary after any legitimate
+            // invalidations and require rollback of the entire transaction.
+            await using (var insertFault = new SqlCommand("""
+                CREATE TRIGGER identidade.tr_rf1936_bulk_insert_fault ON identidade.blocking_chave_v9
+                AFTER INSERT AS THROW 52993,'Synthetic V9 bulk insert failure.',1;
+                """, db))
+                await insertFault.ExecuteNonQueryAsync();
+            try
+            {
+                var insertRunner = await RunnerAsync();
+                var fault = Assert.ThrowsAsync<SqlException>((Func<Task>)(() =>
+                    insertRunner.RunV9ScientificFullAsync(new ProbabilisticLinkageRunRequest(
+                        LinkageRunType.FULL,9,null,null,null,100,1,null,"RF1936","SYNTHETIC_BULK_INSERT_FAILURE",
+                        Guid.NewGuid(),true),attempt,CancellationToken.None)));
+                Assert.That(fault!.Number, Is.EqualTo(52993), "Bulk insertion must execute its AFTER INSERT trigger");
+                Assert.That(await Rf1936DigestAsync(db), Is.EqualTo(beforeProcessorDelta));
+                Assert.That(await Rf1936LegacyDigestAsync(db), Is.EqualTo(legacyAfterProcessorDelta));
+                Assert.That(await CountSqlAsync(db,"SELECT COUNT_BIG(*) FROM identidade.linkage_resultado;"),
+                    Is.EqualTo(resultsBeforeFailure));
+            }
+            finally
+            {
+                await using var dropInsertFault = new SqlCommand("DROP TRIGGER identidade.tr_rf1936_bulk_insert_fault;", db);
+                await dropInsertFault.ExecuteNonQueryAsync();
+            }
             var second = await FullAsync(3);
             await VerifyRf1936ProjectionParityAsync(db, attempt, planner);
             Assert.That(await Rf1936DigestAsync(db), Is.Not.EqualTo(beforeProcessorDelta),

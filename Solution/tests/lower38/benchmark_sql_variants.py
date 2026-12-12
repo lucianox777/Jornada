@@ -94,17 +94,18 @@ def run(args):
                         expected=reference[stage-3]
                         if aggregate!=expected[0] or creations!=expected[2]:
                             raise ValueError("ENGINEERING_PAIRED_STOCK_OR_METRIC_DIFFERENCE")
-                        if decisions!=expected[1]:
-                            from compare_engineering_decisions import diagnose,equivalent
+                        from compare_engineering_decisions import diagnose,equivalent
+                        observed["literalDecisionEquality"] = decisions==expected[1]
+                        if not observed["literalDecisionEquality"]:
                             observed["decisionDifferences"] = diagnose(expected[1],decisions)
-                            if equivalent(expected[1],decisions):
-                                observed["literalDecisionEquality"] = False
-                                observed["approvedExactTieEquivalence"] = True
-                            else:
-                                observed["equivalenceStatus"] = "INDIVIDUAL_DIFFERENCE_REQUIRES_DIAGNOSIS"
-                                report["failure"] = dict(code="ENGINEERING_PAIRED_INDIVIDUAL_DECISION_DIFFERENCE",population=population,stage=stage)
-                                args.output.write_text(json.dumps(report,indent=2))
-                                raise ValueError("ENGINEERING_PAIRED_INDIVIDUAL_DECISION_DIFFERENCE")
+                        # Validate census and ranking witnesses even when their
+                        # serialized bytes happen to match between variants.
+                        if not equivalent(expected[1],decisions):
+                            observed["equivalenceStatus"] = "INDIVIDUAL_DIFFERENCE_REQUIRES_DIAGNOSIS"
+                            report["failure"] = dict(code="ENGINEERING_PAIRED_INDIVIDUAL_DECISION_DIFFERENCE",population=population,stage=stage)
+                            args.output.write_text(json.dumps(report,indent=2))
+                            raise ValueError("ENGINEERING_PAIRED_INDIVIDUAL_DECISION_DIFFERENCE")
+                        observed["approvedExactTieEquivalence"] = not observed["literalDecisionEquality"]
                         def semantics(row):
                             return {key:value for key,value in row.items() if key not in
                                 {"timing","historicalTimingWindowSeconds","processorInternal","sqlProfile",
@@ -112,6 +113,7 @@ def run(args):
                         if [semantics(q) for q in quality]!=[semantics(q) for q in expected[3]]:
                             raise ValueError("ENGINEERING_PAIRED_QUALITY_DIFFERENCE")
                         observed["equivalentToReference"]=True
+                        observed["equivalenceStatus"]="EQUIVALENT"
                     args.output.write_text(json.dumps(report,indent=2))
                     print(f"PAIRED_COMPLETE population={population} variant={variant} stage={stage}",flush=True)
                     previous=out
