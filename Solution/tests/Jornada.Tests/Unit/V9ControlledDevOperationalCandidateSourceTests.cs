@@ -1,3 +1,4 @@
+using System.Data;
 using Jornada.Contracts;
 using Jornada.Linkage.Runner;
 using Microsoft.Data.SqlClient;
@@ -19,6 +20,156 @@ public sealed class V9ControlledDevOperationalCandidateSourceTests
         new(id, new IdentityObservation(cpf,
             cpf is null ? "SEM_CPF" : null,
             "ANA PAULA SILVA", new DateOnly(1990, 1, 1), "MARIA SILVA"));
+
+    [Test]
+    public void Snapshot_request_reuse_keeps_all_scalar_and_attribute_values_and_multiplicities()
+    {
+        var first = Row(1).Observation;
+        IdentityResolutionAttributeValue[] attributes = [new("PHONE","111"),new("EMAIL","a@b")];
+        var rich = first with { ResolutionAttributes = attributes };
+        var distinct = V9OperationalCandidateBatch.DistinctRequests([
+            first, first with {}, rich,
+            rich with { ResolutionAttributes = attributes.ToArray() },
+            first with { NomeCompleto = "Ana Paula Silva" },
+            first with { DataNascimento = new DateOnly(1990,1,2) },
+            rich with { ResolutionAttributes = [new("PHONE","222"),new("EMAIL","a@b")] },
+            first with { ResolutionAttributes = [] }], default);
+        Assert.That(distinct.Slots, Is.EqualTo(new[]{0,0,1,1,2,3,4,5}));
+        Assert.That(distinct.Unique, Has.Length.EqualTo(6));
+        attributes[0] = new("PHONE","changed-after-freeze");
+        Assert.That(distinct.Unique[1].ResolutionAttributes![0].Value, Is.EqualTo("111"));
+        Assert.That(distinct.Unique[0].ResolutionAttributes, Is.Null);
+        Assert.That(distinct.Unique[5].ResolutionAttributes, Is.Empty);
+        using var cancelled = new CancellationTokenSource(); cancelled.Cancel();
+        Assert.Throws<OperationCanceledException>((Action)(() =>
+            V9OperationalCandidateBatch.DistinctRequests([first],cancelled.Token)));
+    }
+
+    [Test]
+    public void Lookup_reuse_keeps_every_observation_slot_without_replacing_raw_scoring_inputs()
+    {
+        var winner=V9FittedSnapshotTests.CompleteTf4OperationalWinner();
+        var runtime=V9FittedSnapshotExecutionRuntime.Load(winner.SerializeUtf8(),winner.ContentSha256);
+        var first=Row(1).Observation;var folded=first with { NomeCompleto="ana paula silva" };
+        var changed=first with { NomeCompleto="BEATRIZ PAULA SILVA" };
+        var observations=new[]{first,folded,changed,folded};
+        var grouped=V9OperationalCandidateBatch.DistinctLookupRequests(runtime,observations,false,default);
+        Assert.That(grouped.Slots,Is.EqualTo(new[]{0,0,1,0}));
+        Assert.That(grouped.Unique,Has.Length.EqualTo(2));
+        Assert.That(observations[1].NomeCompleto,Is.EqualTo("ana paula silva"));
+        Assert.That(observations,Has.Length.EqualTo(4));
+        Assert.Throws<InvalidOperationException>((Action)(()=>
+            V9OperationalCandidateBatch.DistinctLookupRequests(runtime,[Row(1,"12345678901").Observation],false,default)));
+    }
+
+    [Test]
+    public void Lookup_key_preserves_SQL_bindings_nulls_unicode_and_parameter_declarations()
+    {
+        static string? Key(object? value,SqlDbType type=SqlDbType.NVarChar,int size=40,string sql="SELECT @v")
+        {
+            using var command=new SqlCommand();command.Parameters.Add("@v",type,size).Value=value!;
+            return V9OperationalCandidateBatch.LookupKey(sql,command);
+        }
+        Assert.That(Key("same"),Is.EqualTo(Key("same")));
+        Assert.That(Key("same"),Is.Not.EqualTo(Key("SAME")));
+        Assert.That(Key("same"),Is.Not.EqualTo(Key("same",SqlDbType.VarChar)));
+        Assert.That(Key("same"),Is.Not.EqualTo(Key("same",size:41)));
+        Assert.That(Key("same"),Is.Not.EqualTo(Key("same",sql:"SELECT @v WHERE 1=0")));
+        Assert.That(Key(null),Is.Not.EqualTo(Key(DBNull.Value)));
+        Assert.That(Key("a:1;b"),Is.Not.EqualTo(Key("a:1;b;")));
+        Assert.That(Key("\uD800"),Is.Not.EqualTo(Key("\uFFFD")));
+        Assert.That(Key(5,SqlDbType.Int),Is.Null); // unsupported: retain original independent lookup
+    }
+
+    [Test]
+    public async Task Independent_SQL_count_and_UUID_set_reject_equal_count_substitution_and_invalid_states()
+    {
+        var a=Guid.Parse("11111111-1111-4111-8111-111111111111");
+        var b=Guid.Parse("22222222-2222-4222-8222-222222222222");
+        var c=Guid.Parse("33333333-3333-4333-8333-333333333333");
+        static async Task Verify(Guid[] expected, params object?[][] rows)
+        {
+            using var table=new DataTable();
+            table.Columns.Add("uuid",typeof(Guid));table.Columns.Add("count",typeof(long));
+            table.Columns.Add("state",typeof(string));
+            foreach (var row in rows) table.Rows.Add(row.Select(value=>value??DBNull.Value).ToArray());
+            using var reader=table.CreateDataReader();
+            await V9OperationalCandidateBatch.VerifyIndependentAsync(reader,
+                new(expected.Length,new string('a',64),Array.AsReadOnly(expected)),default);
+        }
+        await Verify([], [null,0L,null]);
+        await Verify([a,b], [a,2L,"REFERENCIA"],[b,2L,"REFERENCIA"]);
+        var cases=new (Guid[] Expected,object?[][] Rows,string Code)[] {
+            ([a,b], [[a,2L,"REFERENCIA"],[c,2L,"REFERENCIA"]],"RUNNER_V9_DEV_CANDIDATE_SET_MISMATCH"),
+            ([a,b], [[a,2L,"REFERENCIA"],[a,2L,"REFERENCIA"]],"RUNNER_V9_DEV_CANDIDATE_SET_MISMATCH"),
+            ([a,b], [[a,2L,"REFERENCIA"]],"RUNNER_V9_DEV_CANDIDATE_SET_MISMATCH"),
+            ([a,b], [[a,2L,"REFERENCIA"],[b,1L,"REFERENCIA"]],"RUNNER_V9_CANDIDATE_COUNT_MISMATCH"),
+            ([a], [[a,-1L,"REFERENCIA"]],"RUNNER_V9_CANDIDATE_COUNT_MISMATCH"),
+            ([a], [[a,null,"REFERENCIA"]],"RUNNER_V9_CANDIDATE_COUNT_MISMATCH"),
+            ([], [],"RUNNER_V9_DEV_CANDIDATE_SET_MISMATCH"),
+            ([], [[null,0L,null],[null,0L,null]],"RUNNER_V9_DEV_CANDIDATE_SET_MISMATCH"),
+            ([], [[a,0L,"INDEFINIDA"]],"RUNNER_V9_DEV_GOLD_REFERENCE_STALE"),
+            ([], [[a,0L,null]],"RUNNER_V9_DEV_GOLD_REFERENCE_MISSING"),
+            ([Guid.Empty], [[Guid.Empty,1L,"REFERENCIA"]],"RUNNER_V9_DEV_GOLD_CANDIDATE_DUPLICATE")
+        };
+        foreach (var test in cases)
+            Assert.That(Assert.ThrowsAsync<InvalidDataException>((Func<Task>)(()=>Verify(test.Expected,test.Rows)))!.Message,
+                Is.EqualTo(test.Code));
+    }
+
+    [Test]
+    public void Candidate_transport_keeps_stable_single_request_parameters_without_truncation()
+    {
+        var winner = V9FittedSnapshotTests.CompleteTf4OperationalWinner();
+        var runtime = V9FittedSnapshotExecutionRuntime.Load(winner.SerializeUtf8(), winner.ContentSha256);
+        var observations = Enumerable.Range(0, 37).Select(i => Row(i+1).Observation with
+            { NomeCompleto = i%2 == 0 ? "ANA PAULA SILVA" : null }).ToArray();
+        using var connection = new SqlConnection();
+        var offset = 0;
+        var batches = 0;
+        while (offset < observations.Length)
+        {
+            var batch = V9OperationalCandidateBatch.Build(connection, null, runtime, observations, offset, false);
+            using var command = batch.Command;
+            Assert.That(batch.Queries.Length, Is.EqualTo(1));
+            Assert.That(command.Parameters.Count, Is.LessThanOrEqualTo(2100));
+            for (var i = 0; i < batch.Queries.Length; i++)
+            {
+                using var original = new SqlCommand();
+                var sql = runtime.BuildCandidateUuidQuery(original, observations[offset+i],
+                    runtime.ProjectionSchemaVersion, runtime.ProjectionFingerprintSha256);
+                Assert.That(System.Text.RegularExpressions.Regex.Replace(batch.Queries[i],
+                    "@o" + i + "_", "@"), Is.EqualTo(sql));
+                foreach (SqlParameter parameter in original.Parameters)
+                {
+                    var copy = command.Parameters["@o" + i + "_" + parameter.ParameterName[1..]];
+                    Assert.That((copy.DbType,copy.Size,copy.Value),
+                        Is.EqualTo((parameter.DbType,parameter.Size,parameter.Value)));
+                }
+            }
+            Assert.That(command.Parameters.Cast<SqlParameter>().Select(p => p.ParameterName).Distinct().Count(),
+                Is.EqualTo(command.Parameters.Count));
+            offset += batch.Queries.Length;
+            batches++;
+        }
+        Assert.That(offset, Is.EqualTo(37));
+        Assert.That(batches, Is.EqualTo(observations.Length));
+    }
+
+    [Test]
+    public void Single_RPC_reexecutes_each_original_union_for_independent_count_and_membership()
+    {
+        const string query="SELECT pessoa_uuid FROM original_planner_union WHERE valor=@original_value";
+        var sql=V9OperationalCandidateBatch.BuildReadSql([query]);
+        Assert.That(sql.Split(query,StringSplitOptions.None),Has.Length.EqualTo(3));
+        Assert.That(sql,Does.Contain("INNER JOIN gold.pessoa g"));
+        Assert.That(sql,Does.Contain("LEFT JOIN gold.pessoa g"));
+        Assert.That(sql,Does.Contain("COUNT_BIG(CASE"));
+        Assert.That(sql,Does.Contain("OVER(),verified.estado_identidade"));
+        Assert.That(sql,Does.Not.Contain("@ids"));
+        Assert.That(sql,Does.Not.Contain("INTO"));
+        Assert.That(sql,Does.Not.Contain("TOP"));
+    }
 
     [Test]
     public void Gold_REFERENCIA_with_PARCIAL_core_preserves_null_evidence_without_repair()

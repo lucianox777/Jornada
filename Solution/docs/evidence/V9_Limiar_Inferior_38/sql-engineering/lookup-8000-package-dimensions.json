@@ -1,0 +1,281 @@
+{
+  "scope": "ENGINEERING_B_SEALED_PACKAGE_DIMENSIONS_NO_INDIVIDUAL_DATA",
+  "seed": 31709,
+  "peopleBase": 8000,
+  "sealedInputSha256": "6df4a41c79403c4d9f0677a0b0322cb4cd3c1dbf70522b8b00584b37508e54eb",
+  "versionUnit": "INPUT_PERSON_VERSIONS_INCLUDING_CONFIRMATIONS",
+  "packages": [
+    {
+      "ordinal": 1,
+      "block": 1,
+      "wave": 1,
+      "manager": "SMS",
+      "role": "forma\u00e7\u00e3o",
+      "versions": 1937,
+      "bytes": 152083,
+      "sha": "42b6b6d286e99ad4d15cd993ad2a8879a1542831f819666b947149a0cb8a50c2",
+      "oracleBaseStock": 1937,
+      "oracleCompletePeopleBase": 311,
+      "profileCounts": {
+        "cpfPresent": 212,
+        "motherPresent": 1828,
+        "birthPresent": 1915
+      }
+    },
+    {
+      "ordinal": 2,
+      "block": 1,
+      "wave": 1,
+      "manager": "SMDET",
+      "role": "forma\u00e7\u00e3o",
+      "versions": 1936,
+      "bytes": 151923,
+      "sha": "6ef83db539f92901db77bb3ff31077d550e5bf7c5f0849b58700f35abc9dcec1",
+      "oracleBaseStock": 2963,
+      "oracleCompletePeopleBase": 794,
+      "profileCounts": {
+        "cpfPresent": 228,
+        "motherPresent": 1843,
+        "birthPresent": 1923
+      }
+    },
+    {
+      "ordinal": 3,
+      "block": 1,
+      "wave": 1,
+      "manager": "SMADS",
+      "role": "forma\u00e7\u00e3o",
+      "versions": 1967,
+      "bytes": 154376,
+      "sha": "28c57be01c2db637fc451288ff989761e6e89e8b010aed043d6a8c3c7446052e",
+      "oracleBaseStock": 3623,
+      "oracleCompletePeopleBase": 1487,
+      "profileCounts": {
+        "cpfPresent": 215,
+        "motherPresent": 1871,
+        "birthPresent": 1950
+      }
+    },
+    {
+      "ordinal": 4,
+      "block": 1,
+      "wave": 1,
+      "manager": "SEHAB",
+      "role": "forma\u00e7\u00e3o",
+      "versions": 1965,
+      "bytes": 154385,
+      "sha": "4f1d7b9048bbe28ecd09a2dca80af36c08ef2664a5633f67bcc4587a05694bf1",
+      "oracleBaseStock": 4000,
+      "oracleCompletePeopleBase": 2636,
+      "profileCounts": {
+        "cpfPresent": 220,
+        "motherPresent": 1852,
+        "birthPresent": 1943
+      }
+    },
+    {
+      "ordinal": 5,
+      "block": 1,
+      "wave": 2,
+      "manager": "SMS",
+      "role": "forma\u00e7\u00e3o",
+      "versions": 402,
+      "bytes": 32812,
+      "sha": "125aeafc8f0a9ba5c0fb17ea0609f45bfe06aee51bdb49a4db05662a02736bb7",
+      "oracleBaseStock": 4000,
+      "oracleCompletePeopleBase": 2932,
+      "profileCounts": {
+        "cpfPresent": 46,
+        "motherPresent": 402,
+        "birthPresent": 402
+      }
+    },
+    {
+      "ordinal": 6,
+      "block": 1,
+      "wave": 2,
+      "manager": "SMDET",
+      "role": "forma\u00e7\u00e3o",
+      "versions": 379,
+      "bytes": 30729,
+      "sha": "129f20cfe05101c6f00cfb385b776f117d5f673fcac68e04ac4b0a0432fff812",
+      "oracleBaseStock": 4000,
+      "oracleCompletePeopleBase": 3241,
+      "profileCounts": {
+        "cpfPresent": 47,
+        "motherPresent": 379,
+        "birthPresent": 379
+      }
+    },
+    {
+      "ordinal": 7,
+      "block": 1,
+      "wave": 2,
+      "manager": "SMADS",
+      "role": "forma\u00e7\u00e3o",
+      "versions": 387,
+      "bytes": 31571,
+      "sha": "e68a153862fe11ad8a8164de124af3aef684d96fe6e0c3cb8e58e0add71ca885",
+      "oracleBaseStock": 4000,
+      "oracleCompletePeopleBase": 3578,
+      "profileCounts": {
+        "cpfPresent": 48,
+        "motherPresent": 387,
+        "birthPresent": 387
+      }
+    },
+    {
+      "ordinal": 8,
+      "block": 1,
+      "wave": 2,
+      "manager": "SEHAB",
+      "role": "prova",
+      "versions": 422,
+      "bytes": 34232,
+      "sha": "3217b6d33871e51a7e1b9368832b47a0e8b96932ecbd1ad04863b655ba50f0ac",
+      "oracleBaseStock": 4000,
+      "oracleCompletePeopleBase": 4000,
+      "profileCounts": {
+        "cpfPresent": 41,
+        "motherPresent": 422,
+        "birthPresent": 422
+      }
+    },
+    {
+      "ordinal": 9,
+      "block": 2,
+      "wave": 1,
+      "manager": "SMS",
+      "role": "forma\u00e7\u00e3o",
+      "versions": 1916,
+      "bytes": 150590,
+      "sha": "cf855b0a335f6f8082a7b419face8ea41874c8e2026500965c656c8348374ffe",
+      "oracleBaseStock": 5916,
+      "oracleCompletePeopleBase": 4352,
+      "profileCounts": {
+        "cpfPresent": 212,
+        "motherPresent": 1823,
+        "birthPresent": 1887
+      }
+    },
+    {
+      "ordinal": 10,
+      "block": 2,
+      "wave": 1,
+      "manager": "SMDET",
+      "role": "forma\u00e7\u00e3o",
+      "versions": 1892,
+      "bytes": 148480,
+      "sha": "ebe69751265397206b58272d6f91321740386f14c0fbf54697e68c45b4545f8d",
+      "oracleBaseStock": 6959,
+      "oracleCompletePeopleBase": 4806,
+      "profileCounts": {
+        "cpfPresent": 215,
+        "motherPresent": 1798,
+        "birthPresent": 1880
+      }
+    },
+    {
+      "ordinal": 11,
+      "block": 2,
+      "wave": 1,
+      "manager": "SMADS",
+      "role": "forma\u00e7\u00e3o",
+      "versions": 1915,
+      "bytes": 151146,
+      "sha": "1e08879bdc53ff6b35f83f53b0b4b1af2d12cfdf270d6cbae42b3067b4cea104",
+      "oracleBaseStock": 7595,
+      "oracleCompletePeopleBase": 5495,
+      "profileCounts": {
+        "cpfPresent": 217,
+        "motherPresent": 1828,
+        "birthPresent": 1899
+      }
+    },
+    {
+      "ordinal": 12,
+      "block": 2,
+      "wave": 1,
+      "manager": "SEHAB",
+      "role": "forma\u00e7\u00e3o",
+      "versions": 1931,
+      "bytes": 151867,
+      "sha": "9b7a25d86c760e9d837bc6ba71196d7ce701370fea9cf784034bd9f66c45639c",
+      "oracleBaseStock": 8000,
+      "oracleCompletePeopleBase": 6638,
+      "profileCounts": {
+        "cpfPresent": 235,
+        "motherPresent": 1839,
+        "birthPresent": 1907
+      }
+    },
+    {
+      "ordinal": 13,
+      "block": 2,
+      "wave": 2,
+      "manager": "SMS",
+      "role": "forma\u00e7\u00e3o",
+      "versions": 401,
+      "bytes": 32607,
+      "sha": "3336e98d58517a8d333177a8f65233ddec52d129f783cba58c1d8ae91e316f81",
+      "oracleBaseStock": 8000,
+      "oracleCompletePeopleBase": 6940,
+      "profileCounts": {
+        "cpfPresent": 35,
+        "motherPresent": 401,
+        "birthPresent": 401
+      }
+    },
+    {
+      "ordinal": 14,
+      "block": 2,
+      "wave": 2,
+      "manager": "SMDET",
+      "role": "forma\u00e7\u00e3o",
+      "versions": 371,
+      "bytes": 29997,
+      "sha": "fc71c69596154db0b055a96f9186201b920308872b68ec57119cc17facd22681",
+      "oracleBaseStock": 8000,
+      "oracleCompletePeopleBase": 7236,
+      "profileCounts": {
+        "cpfPresent": 42,
+        "motherPresent": 371,
+        "birthPresent": 371
+      }
+    },
+    {
+      "ordinal": 15,
+      "block": 2,
+      "wave": 2,
+      "manager": "SMADS",
+      "role": "forma\u00e7\u00e3o",
+      "versions": 408,
+      "bytes": 33273,
+      "sha": "f7df3414a1f006abb977a9a7242cfe46be108022b4709f4f6563474dbfc27845",
+      "oracleBaseStock": 8000,
+      "oracleCompletePeopleBase": 7611,
+      "profileCounts": {
+        "cpfPresent": 54,
+        "motherPresent": 408,
+        "birthPresent": 408
+      }
+    },
+    {
+      "ordinal": 16,
+      "block": 2,
+      "wave": 2,
+      "manager": "SEHAB",
+      "role": "prova",
+      "versions": 389,
+      "bytes": 31754,
+      "sha": "2a22d095cccdc84b6e7b4d682c1f1b316c57b141024e4d718f68bbf30419e150",
+      "oracleBaseStock": 8000,
+      "oracleCompletePeopleBase": 8000,
+      "profileCounts": {
+        "cpfPresent": 45,
+        "motherPresent": 389,
+        "birthPresent": 389
+      }
+    }
+  ]
+}

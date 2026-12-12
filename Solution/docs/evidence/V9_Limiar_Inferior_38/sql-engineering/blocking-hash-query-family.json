@@ -1,0 +1,14 @@
+{
+  "scope": "ENGINEERING_B_QUERY_FAMILY_CLASSIFICATION_NO_STATEMENT_TEXT",
+  "population": 4000,
+  "stage": 4,
+  "queries": [
+    {
+      "hash": "69C6D609C63890DE",
+      "hasHashBytes": 1,
+      "hasForJson": 1,
+      "hasGeneratedTimestamp": 1,
+      "statementCharacters": 613
+    }
+  ]
+}

@@ -243,6 +243,30 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
             }
         Assert.That(actual.Count, Is.EqualTo(expected.Count));
         Assert.That(actual.SetEquals(expected), Is.True, "Independent full temporal projection parity");
+        // Independent original SQL byte-format oracle. Existing coverage
+        // hashes must remain identical when hashing moves out of the scalar LOB.
+        await using (var digest = new SqlCommand("""
+            SELECT r.conteudo_sha256,CONVERT(char(64),HASHBYTES('SHA2_256',COALESCE((
+              SELECT blocking_chave_id,pessoa_uuid,normalizacao_versao,projection_schema_version,
+                projection_fingerprint_sha256,atributo,valor_normalizado,semantica_temporal,
+                vigencia_inicio,vigencia_fim,gerado_em
+              FROM identidade.blocking_chave_v9
+              WHERE normalizacao_versao=@normalization AND projection_schema_version=@schema
+                AND projection_fingerprint_sha256=@fingerprint
+              ORDER BY blocking_chave_id FOR JSON PATH,INCLUDE_NULL_VALUES),N'[]')),2)
+            FROM identidade.blocking_chave_v9_cobertura r
+            WHERE r.normalizacao_versao=@normalization AND r.projection_schema_version=@schema
+              AND r.projection_fingerprint_sha256=@fingerprint;
+            """,db,tx))
+        {
+            digest.Parameters.Add("@normalization",SqlDbType.NVarChar,80).Value=IdentityComparison.NormalizationVersion;
+            digest.Parameters.Add("@schema",SqlDbType.NVarChar,120).Value=planner.ProjectionSchemaVersion;
+            digest.Parameters.Add("@fingerprint",SqlDbType.Char,64).Value=fingerprint;
+            await using var rows=await digest.ExecuteReaderAsync(ct);
+            Assert.That(await rows.ReadAsync(ct),Is.True);
+            Assert.That(rows.GetString(0),Is.EqualTo(rows.GetString(1)),"Original SQL HASHBYTES format");
+            Assert.That(await rows.ReadAsync(ct),Is.False);
+        }
         var manifest = await V9OperationalBlockingManifest.ReadIsolatedAsync(db, tx, planner, ct);
         Assert.That(manifest.ActiveKeyRows, Is.EqualTo(expected.LongCount(k => k.To is null)));
         Assert.That(manifest.CanonicalManifestSha256, Has.Length.EqualTo(64));
@@ -414,6 +438,32 @@ public sealed partial class V9ControlledDevFullSqlR1Tests
             {
                 await using var dropFault = new SqlCommand("DROP TRIGGER identidade.tr_rf1936_sync_fault;", db);
                 await dropFault.ExecuteNonQueryAsync();
+            }
+            // A DELETE-trigger failure alone cannot prove FireTriggers on
+            // SqlBulkCopy. Reach the real INSERT boundary after any legitimate
+            // invalidations and require rollback of the entire transaction.
+            await using (var insertFault = new SqlCommand("""
+                CREATE TRIGGER identidade.tr_rf1936_bulk_insert_fault ON identidade.blocking_chave_v9
+                AFTER INSERT AS THROW 52993,'Synthetic V9 bulk insert failure.',1;
+                """, db))
+                await insertFault.ExecuteNonQueryAsync();
+            try
+            {
+                var insertRunner = await RunnerAsync();
+                var fault = Assert.ThrowsAsync<SqlException>((Func<Task>)(() =>
+                    insertRunner.RunV9ScientificFullAsync(new ProbabilisticLinkageRunRequest(
+                        LinkageRunType.FULL,9,null,null,null,100,1,null,"RF1936","SYNTHETIC_BULK_INSERT_FAILURE",
+                        Guid.NewGuid(),true),attempt,CancellationToken.None)));
+                Assert.That(fault!.Number, Is.EqualTo(52993), "Bulk insertion must execute its AFTER INSERT trigger");
+                Assert.That(await Rf1936DigestAsync(db), Is.EqualTo(beforeProcessorDelta));
+                Assert.That(await Rf1936LegacyDigestAsync(db), Is.EqualTo(legacyAfterProcessorDelta));
+                Assert.That(await CountSqlAsync(db,"SELECT COUNT_BIG(*) FROM identidade.linkage_resultado;"),
+                    Is.EqualTo(resultsBeforeFailure));
+            }
+            finally
+            {
+                await using var dropInsertFault = new SqlCommand("DROP TRIGGER identidade.tr_rf1936_bulk_insert_fault;", db);
+                await dropInsertFault.ExecuteNonQueryAsync();
             }
             var second = await FullAsync(3);
             await VerifyRf1936ProjectionParityAsync(db, attempt, planner);

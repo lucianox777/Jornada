@@ -1,0 +1,26 @@
+{
+  "scope": "ENGINEERING_B_RETAINED_QUERY_STORE_CANDIDATE_COMPILATIONS",
+  "population": 1000,
+  "variant": "optimized-none",
+  "stage": 3,
+  "note": "One metadata query during local benchmark; retained counters, not exclusive wall time or a complete time reconciliation.",
+  "counters": [
+    {
+      "queryFamily": "BATCHED_CANDIDATE",
+      "queryVariants": 3,
+      "compiles": 90,
+      "compileDurationMicroseconds": 1263204.0,
+      "maximumStatementCharacters": 1881
+    },
+    {
+      "queryFamily": "OTHER_CANDIDATE",
+      "queryVariants": 51,
+      "compiles": 1457,
+      "compileDurationMicroseconds": 13310742.0,
+      "maximumStatementCharacters": 1912
+    }
+  ],
+  "lastPublishedCut": 3,
+  "observedDuringCut": 4,
+  "mayIncludeOngoingCut": true
+}

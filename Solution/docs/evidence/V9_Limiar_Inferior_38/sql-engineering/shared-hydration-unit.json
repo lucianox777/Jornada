@@ -1,0 +1,25 @@
+{
+  "scope": "ENGINEERING_B_INDEPENDENT_COUNT_AND_EXACT_SET_VERIFICATION",
+  "counters": [
+    {
+      "total": "2517",
+      "executed": "2517",
+      "passed": "2517",
+      "failed": "0",
+      "error": "0",
+      "timeout": "0",
+      "aborted": "0",
+      "inconclusive": "0",
+      "passedButRunAborted": "0",
+      "notRunnable": "0",
+      "notExecuted": "0",
+      "disconnected": "0",
+      "warning": "0",
+      "completed": "0",
+      "inProgress": "0",
+      "pending": "0"
+    }
+  ],
+  "trxSha256": "6a1f318f42c582f0e1e4da38489326d9233b7e8efc7e6c2b7eef7a266552a328",
+  "measurementAP5Seconds": 0
+}

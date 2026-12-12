@@ -1,0 +1,28 @@
+{
+  "scope": "ENGINEERING_B_EXISTING_RF1936_PLUS_INSERT_TRIGGER_ROLLBACK",
+  "exitCode": 0,
+  "counters": [
+    {
+      "total": "1",
+      "executed": "1",
+      "passed": "1",
+      "failed": "0",
+      "error": "0",
+      "timeout": "0",
+      "aborted": "0",
+      "inconclusive": "0",
+      "passedButRunAborted": "0",
+      "notRunnable": "0",
+      "notExecuted": "0",
+      "disconnected": "0",
+      "warning": "0",
+      "completed": "0",
+      "inProgress": "0",
+      "pending": "0"
+    }
+  ],
+  "elapsedSeconds": 16.001012088996504,
+  "scientific": false,
+  "measurementAP5Seconds": 0,
+  "trxSha256": "62ff06d6955a3c0fb781ca2c8c98fbb4e46c8cdc3c2619f82841802bbb2110aa"
+}

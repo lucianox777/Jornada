@@ -1,0 +1,22 @@
+{
+  "scope": "AUTHENTICATED_HISTORICAL_TIMING_NOT_NEW_MEASUREMENT",
+  "run": 48828949587,
+  "attempt": 1,
+  "job": 150137781490,
+  "sha": "d0f0d87930f645ef385baea178cd35a4ecff0531",
+  "originalArtifactSha256": "d99fb781eb8f0f3f0829529648946826c90785be744bcaa8a1806c8e996ab918",
+  "renderedGhJobLogSha256": "bdc283221a4161951118d69740ba2fb5bc221caedc7c3d040b0a35bbd9e4410e",
+  "jobStarted": "2026-12-11T16:47:36Z",
+  "physicalStepStarted": "2026-12-11T16:48:00Z",
+  "firstPublishedMarker": "2026-12-11T16:53:27.0186308Z",
+  "firstCutReportedWindowSeconds": 185.540289291,
+  "beforePhysicalSeconds": 24.0,
+  "physicalPreparationUpperBoundSecondsRoundedUp": 142,
+  "failureTailSeconds": 3.0,
+  "closureReserveSeconds": 900,
+  "limitations": [
+    "The upper bound also includes unmeasured evaluation after the first cut window; it is not exclusive preparation time.",
+    "One historical runner does not bound future cold restore, image pull or network latency.",
+    "The three-second failure tail cannot replace the fifteen-minute closure reserve."
+  ]
+}

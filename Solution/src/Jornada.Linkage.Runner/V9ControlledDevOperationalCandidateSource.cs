@@ -445,64 +445,20 @@ public static class V9ControlledDevOperationalCandidateSource
         var result = new Dictionary<long, IReadOnlyList<GoldCandidate>>(frozenRows.Count);
         var evidence = new Dictionary<long, V9OperationalCandidateRead.Receipt>(frozenRows.Count);
         var noEligiblePass = new HashSet<long>();
-        foreach (var row in frozenRows)
+        var candidateIndex = 0;
+        await foreach (var frame in V9OperationalCandidateBatch.ReadAsync(connection, snapshot, planner,
+            frozenRows.Select(row => row.Observation).ToArray(), maximumCandidatesPerObservation,
+            useIsolatedProjection, cancellationToken))
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            var row = frozenRows[candidateIndex++];
             if (planner.Plan(row.Observation).Count == 0)
                 noEligiblePass.Add(row.PessoaObservacaoId);
-            await using var command = connection.CreateCommand();
-            command.CommandTimeout = 120;
-            command.Transaction = snapshot;
-            // The established operational reader independently meters the
-            // full Gold-reference UUID union and verifies its SQL cardinality
-            // inside this SAME SNAPSHOT. It is not a new candidate oracle.
-            var authenticated = await V9OperationalCandidateRead.ReadAsync(
-                connection, snapshot, planner, row.Observation, cancellationToken, useIsolatedProjection);
-            if (authenticated.CandidateCount > maximumCandidatesPerObservation)
-                throw new InvalidDataException("RUNNER_V9_DEV_CANDIDATE_GRAPH_TRUNCATED");
-            if (!evidence.TryAdd(row.PessoaObservacaoId, authenticated))
-                throw new InvalidDataException("RUNNER_V9_DEV_FROZEN_UNIVERSE_INVALID");
-            var candidateSql = useIsolatedProjection
-                ? planner.BuildIsolatedCandidateUuidQuery(command, row.Observation)
-                : planner.BuildCandidateUuidQuery(command,
-                    row.Observation, planner.ProjectionSchemaVersion,
-                    planner.ProjectionFingerprintSha256);
-            command.CommandText = """
-                SELECT c.pessoa_uuid,g.nome_completo,g.data_nascimento,g.nome_mae,
-                       g.estado_identidade
-                  FROM (
-                """ + candidateSql + """
-                ) AS c LEFT JOIN gold.pessoa AS g
-                  ON g.pessoa_uuid=c.pessoa_uuid
-                 ORDER BY c.pessoa_uuid;
-                """;
-
-            var candidates = new List<GoldCandidate>();
-            var seen = new HashSet<Guid>();
-            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-            while (await reader.ReadAsync(cancellationToken))
-            {
-                if (reader.IsDBNull(0) || reader.IsDBNull(4))
-                    throw new InvalidDataException("RUNNER_V9_DEV_GOLD_REFERENCE_MISSING");
-                var id = reader.GetGuid(0);
-                if (id == Guid.Empty || !seen.Add(id))
-                    throw new InvalidDataException("RUNNER_V9_DEV_GOLD_CANDIDATE_DUPLICATE");
-                if (candidates.Count >= maximumCandidatesPerObservation)
-                    throw new InvalidDataException("RUNNER_V9_DEV_CANDIDATE_GRAPH_TRUNCATED");
-                // Optional core attributes are nullable in the real Gold
-                // schema for completude_nucleo=PARCIAL; preserve null evidence.
-                var name = reader.IsDBNull(1) ? null : reader.GetString(1);
-                var birth = reader.IsDBNull(2) ? (DateOnly?)null
-                    : DateOnly.FromDateTime(reader.GetDateTime(2));
-                var mother = reader.IsDBNull(3) ? null : reader.GetString(3);
-                candidates.Add(PreserveReferenceEvidence(
-                    id, reader.GetString(4), name, birth, mother));
-            }
-            VerifyCanonicalCandidateMembership(authenticated.CandidateUuids, candidates);
-            if (!result.TryAdd(row.PessoaObservacaoId,
-                    Array.AsReadOnly(candidates.ToArray())))
+            if (!evidence.TryAdd(row.PessoaObservacaoId, frame.Evidence)
+                || !result.TryAdd(row.PessoaObservacaoId, frame.Candidates))
                 throw new InvalidDataException("RUNNER_V9_DEV_FROZEN_UNIVERSE_INVALID");
         }
+        if (candidateIndex != frozenRows.Count)
+            throw new InvalidDataException("RUNNER_V9_DEV_FROZEN_UNIVERSE_INVALID");
         // Read the provenance of all persistent origins for the exact Gold
         // UUID union before committing this same snapshot. The b1 scorer
         // consumes these facts, with no fallback to the Gold summary.

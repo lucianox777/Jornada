@@ -74,9 +74,18 @@ internal static class ThresholdEngineeringCut
         var phases = new List<object>();
         void Phase(string phase) => phases.Add(new { phase, elapsedMs = phaseClock.ElapsedMilliseconds });
         double independentReplayMs = 0;
+        double candidateReadAuditMs = 0;
+        var candidateReadAuditObservations = 0;
+        var candidateAudit = Environment.GetEnvironmentVariable("JORNADA_ENGINEERING_SQL_AUDIT") == "1";
+        if (candidateAudit && args[0] != "threshold-engineering")
+            throw new InvalidDataException("ENGINEERING_CANDIDATE_AUDIT_SCOPE");
         long parityTicks = 0;
         double censusVerificationMs = 0;
         var hosted = args[0] == "threshold-custody";
+        var privateRanks = Environment.GetEnvironmentVariable("JORNADA_ENGINEERING_PRIVATE_RANKS") == "1";
+        if (privateRanks && hosted) throw new InvalidDataException("ENGINEERING_PRIVATE_RANK_SCOPE");
+        var rankWitnesses = new List<object>();
+        var groupWitnesses = new Dictionary<long,Guid>();
         var auditDecisions = args[1] == "3" || hosted || Environment.GetEnvironmentVariable("JORNADA_THRESHOLD_PARITY_AUDIT") == "1";
         var fixture = hosted ? CampaignWinner : ControlWinner;
         var config = Host.CreateApplicationBuilder(Array.Empty<string>()).Configuration;
@@ -105,6 +114,16 @@ internal static class ThresholdEngineeringCut
             Phase("runner-prepare");
             var expected = new Dictionary<long, (ProbabilisticLinkageDecision Raw, ProbabilisticLinkageDecision Translated)>();
             scorer.ThresholdInputObserver = (state, frozen) => {
+                if (candidateAudit)
+                {
+                    Phase("candidate-reference-audit");
+                    var auditClock = System.Diagnostics.Stopwatch.StartNew();
+                    CandidateBatchAudit.VerifyAsync(config.GetConnectionString("Jornada")!, attempt, state, frozen)
+                        .GetAwaiter().GetResult();
+                    candidateReadAuditMs += auditClock.Elapsed.TotalMilliseconds;
+                    candidateReadAuditObservations += frozen.Count;
+                    Phase("runner-post-candidate-audit");
+                }
                 Phase("calibrator-replay");
                 var replayClock = System.Diagnostics.Stopwatch.StartNew();
                 var ids = frozen.Select(row => row.PessoaObservacaoId).ToArray();
@@ -117,6 +136,7 @@ internal static class ThresholdEngineeringCut
                 }).ToArray();
                 var grouping = V9FrozenSourceResolveReplay.ReplayDev(model, panel, edges);
                 var groups = grouping.IdentityByObservation.ToDictionary(pair => ids[pair.Key-1], pair => pair.Value);
+                if (privateRanks) groupWitnesses = groups;
                 var neighbors = edges.SelectMany(e => new[]{ids[e.A-1],ids[e.B-1]}).ToHashSet();
                 var raw = new Dictionary<long, ProbabilisticLinkageDecision>();
                 foreach (var id in ids)
@@ -169,6 +189,22 @@ internal static class ThresholdEngineeringCut
                 if (!observations.Keys.ToHashSet().SetEquals(ids) || ids.Count != observations.Count)
                     throw new InvalidDataException("ENGINEERING_COVERAGE");
                 var records = scores.ToLookup(r => r.Source);
+                if (privateRanks)
+                {
+                    var privateRecords = ids.ToDictionary(id => id, id => records[id].ToLookup(r => r.Person));
+                    foreach (var id in ids)
+                    foreach (var person in candidates[id])
+                    {
+                        var own = privateRecords[id][person.PessoaUuid].ToArray();
+                        var scored = own.Where(r => r.Posterior is not null).ToArray();
+                        if (scored.Any(r => r.LogOdds is null))
+                            throw new InvalidDataException("ENGINEERING_PRIVATE_RANK_MISSING_LOGODDS");
+                        var best = scored.OrderByDescending(r => r.LogOdds).ThenBy(r => r.Record).FirstOrDefault();
+                        rankWitnesses.Add(new { Source = id, Person = person.PessoaUuid,
+                            LogOdds = best?.LogOdds, Posterior = best?.Posterior, Records = own.Length,
+                            ScoreableRecords = scored.Length });
+                    }
+                }
                 foreach (var id in ids)
                 {
                     var row = observations[id];
@@ -209,8 +245,8 @@ internal static class ThresholdEngineeringCut
         using var stream = new FileStream($"/private/round-2/threshold-{cut}.json", FileMode.CreateNew);
         await JsonSerializer.SerializeAsync(stream, new { attempt, delivery, cut, result, grant = scorer.Grant?.Id,
             observations = observations.Values.OrderBy(r => r.ObservationId), phases, elapsedMs = phaseClock.ElapsedMilliseconds,
-            timingSchema = 2, observerMilliseconds = new {
-                preparationMs, independentReplayMs, censusVerificationMs,
+            timingSchema = 2, candidateReadAuditObservations, rankWitnesses, groupWitnesses, observerMilliseconds = new {
+                preparationMs, independentReplayMs, censusVerificationMs, candidateReadAuditMs,
                 classificationParityMs = parityTicks*1000d/System.Diagnostics.Stopwatch.Frequency,
                 scope = "SUBSETS_OF_PHASE_INTERVALS_DO_NOT_ADD" } });
     }

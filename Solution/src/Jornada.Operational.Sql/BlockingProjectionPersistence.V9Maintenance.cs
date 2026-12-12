@@ -1,4 +1,8 @@
+using System.Buffers;
 using System.Data;
+using System.Data.Common;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Globalization;
 using Jornada.Contracts;
 using Microsoft.Data.SqlClient;
@@ -161,18 +165,74 @@ public static partial class BlockingProjectionPersistence
         SqlTransaction transaction, string fingerprint, CancellationToken ct)
     {
         await using var query = new SqlCommand("""
-            SELECT CONVERT(char(64), HASHBYTES('SHA2_256', COALESCE((
-                SELECT blocking_chave_id,pessoa_uuid,normalizacao_versao,projection_schema_version,
-                       projection_fingerprint_sha256,atributo,valor_normalizado,semantica_temporal,
-                       vigencia_inicio,vigencia_fim,gerado_em
-                  FROM identidade.blocking_chave_v9
-                 WHERE normalizacao_versao=@normalization AND projection_schema_version=@schema
-                   AND projection_fingerprint_sha256=@fingerprint
-                 ORDER BY blocking_chave_id FOR JSON PATH, INCLUDE_NULL_VALUES),N'[]')),2);
+            SELECT blocking_chave_id,pessoa_uuid,normalizacao_versao,projection_schema_version,
+                   projection_fingerprint_sha256,atributo,valor_normalizado,semantica_temporal,
+                   vigencia_inicio,vigencia_fim,gerado_em
+              FROM identidade.blocking_chave_v9
+             WHERE normalizacao_versao=@normalization AND projection_schema_version=@schema
+               AND projection_fingerprint_sha256=@fingerprint
+             ORDER BY blocking_chave_id FOR JSON PATH, INCLUDE_NULL_VALUES;
             """, connection, transaction) { CommandTimeout = 120 };
         AddV9ProjectionParameters(query, fingerprint);
-        return (string?)await query.ExecuteScalarAsync(ct)
-            ?? throw new InvalidDataException("RUNNER_V9_BLOCKING_COVERAGE_RECEIPT_MISSING");
+        // GetChars copies bounded code units without allocating a TextReader
+        // and async read state for every small SQL FOR JSON transport row.
+        // Cancel the command as well as ReadAsync, including a blocking copy.
+        using var cancellation=ct.Register(static state=>((SqlCommand)state!).Cancel(),query);
+        await using var reader=await query.ExecuteReaderAsync(CommandBehavior.SequentialAccess,ct);
+        return await HashSqlJsonUtf16Async(reader,ct);
+    }
+
+    // SQL HASHBYTES on nvarchar hashes raw UTF-16LE code units without BOM.
+    // FOR JSON may split a surrogate pair between rows/reads. Do not decode,
+    // normalize or re-encode each chunk: that would change historical hashes.
+    private static async Task<string> HashSqlJsonUtf16Async(DbDataReader reader,CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        using var hash=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        var chars=ArrayPool<char>.Shared.Rent(8192);
+        byte[]? swapped=null;
+        var any=false;
+        long length=0;
+        try
+        {
+            while (await reader.ReadAsync(ct))
+            {
+                any=true;
+                if (reader.FieldCount!=1 || reader.IsDBNull(0))
+                    throw new InvalidDataException("RUNNER_V9_BLOCKING_COVERAGE_RECEIPT_MISSING");
+                long offset=0;
+                int count;
+                while ((count=checked((int)reader.GetChars(0,offset,chars,0,8192)))>0)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    offset+=count;
+                    length+=count;
+                    if (BitConverter.IsLittleEndian)
+                        hash.AppendData(MemoryMarshal.AsBytes(chars.AsSpan(0,count)));
+                    else
+                    {
+                        swapped??=ArrayPool<byte>.Shared.Rent(16384);
+                        for (var i=0;i<count;i++)
+                        {
+                            swapped[i*2]=(byte)chars[i];
+                            swapped[i*2+1]=(byte)(chars[i]>>8);
+                        }
+                        hash.AppendData(swapped.AsSpan(0,count*2));
+                    }
+                }
+            }
+            if (!any) hash.AppendData(new byte[]{91,0,93,0}); // original COALESCE N'[]'
+            else if (length==0)
+                throw new InvalidDataException("RUNNER_V9_BLOCKING_COVERAGE_RECEIPT_MISSING");
+            if (await reader.NextResultAsync(ct))
+                throw new InvalidDataException("RUNNER_V9_BLOCKING_COVERAGE_RECEIPT_MISSING");
+            return Convert.ToHexString(hash.GetHashAndReset());
+        }
+        finally
+        {
+            ArrayPool<char>.Shared.Return(chars,clearArray:true);
+            if (swapped is not null) ArrayPool<byte>.Shared.Return(swapped,clearArray:true);
+        }
     }
 
     private static async Task VerifyV9StoredReceiptAsync(SqlConnection connection,
@@ -329,36 +389,72 @@ public static partial class BlockingProjectionPersistence
         SqlTransaction transaction, string fingerprint, HashSet<V9ProjectionEntry> expected,
         Dictionary<V9ProjectionEntry, long> actual, CancellationToken ct)
     {
-        foreach (var pair in actual.Where(pair => !expected.Contains(pair.Key)))
+        foreach (var chunk in actual.Where(pair => !expected.Contains(pair.Key)).Chunk(1024))
         {
-            await using var remove = new SqlCommand("""
-                DELETE FROM identidade.blocking_chave_v9
-                 WHERE blocking_chave_id=@id AND normalizacao_versao=@normalization
-                   AND projection_schema_version=@schema AND projection_fingerprint_sha256=@fingerprint;
-                """, connection, transaction);
+            await using var remove = new SqlCommand { Connection = connection, Transaction = transaction };
             AddV9ProjectionParameters(remove, fingerprint);
-            remove.Parameters.Add("@id", SqlDbType.BigInt).Value = pair.Value;
-            if (await remove.ExecuteNonQueryAsync(ct) != 1)
+            var ids = new string[chunk.Length];
+            for (var i = 0; i < chunk.Length; i++)
+            {
+                ids[i] = "@id" + i;
+                remove.Parameters.Add(ids[i], SqlDbType.BigInt).Value = chunk[i].Value;
+            }
+            remove.CommandText = """
+                DELETE FROM identidade.blocking_chave_v9
+                 WHERE normalizacao_versao=@normalization AND projection_schema_version=@schema
+                   AND projection_fingerprint_sha256=@fingerprint AND blocking_chave_id IN (
+                """ + string.Join(",",ids) + ");";
+            if (await remove.ExecuteNonQueryAsync(ct) != chunk.Length)
                 throw new InvalidDataException("RUNNER_V9_BLOCKING_INVALIDATION_MISMATCH");
         }
+        // The same INSERTs and defaults, in bounded TDS batches. Preserve the
+        // caller's transaction, constraints, triggers and independent census.
+        using var rows = new DataTable();
+        rows.Columns.Add("pessoa_uuid", typeof(Guid));
+        rows.Columns.Add("normalizacao_versao", typeof(string));
+        rows.Columns.Add("projection_schema_version", typeof(string));
+        rows.Columns.Add("projection_fingerprint_sha256", typeof(string));
+        rows.Columns.Add("atributo", typeof(string));
+        rows.Columns.Add("valor_normalizado", typeof(string));
+        rows.Columns.Add("semantica_temporal", typeof(string));
+        rows.Columns.Add("vigencia_inicio", typeof(DateTimeOffset));
+        rows.Columns.Add("vigencia_fim", typeof(DateTimeOffset));
+        using var bulk = new SqlBulkCopy(connection,
+            SqlBulkCopyOptions.CheckConstraints | SqlBulkCopyOptions.FireTriggers, transaction)
+        {
+            DestinationTableName = "identidade.blocking_chave_v9",
+            BatchSize = 1024,
+            BulkCopyTimeout = 30
+        };
+        foreach (DataColumn column in rows.Columns)
+            bulk.ColumnMappings.Add(column.ColumnName, column.ColumnName);
+        var inserted = 0;
         foreach (var entry in expected.Where(entry => !actual.ContainsKey(entry)))
         {
+            ct.ThrowIfCancellationRequested();
             var row = entry.Key;
-            await using var insert = new SqlCommand("""
-                INSERT identidade.blocking_chave_v9(
-                    pessoa_uuid,normalizacao_versao,projection_schema_version,
-                    projection_fingerprint_sha256,atributo,valor_normalizado,
-                    semantica_temporal,vigencia_inicio,vigencia_fim)
-                VALUES(@person,@normalization,@schema,@fingerprint,@feature,@value,@temporal,@from,@to);
+            rows.Rows.Add(entry.PersonUuid, IdentityComparison.NormalizationVersion,
+                V9CalibrationBlockingProjection.SchemaVersion, fingerprint, row.Feature, row.Value,
+                row.TemporalSemantics, row.ValidFrom, (object?)row.ValidTo ?? DBNull.Value);
+            inserted++;
+            if (rows.Rows.Count == bulk.BatchSize)
+            {
+                await bulk.WriteToServerAsync(rows, ct);
+                rows.Clear();
+            }
+        }
+        if (rows.Rows.Count > 0)
+            await bulk.WriteToServerAsync(rows, ct);
+        if (inserted > 0)
+        {
+            await using var count = new SqlCommand("""
+                SELECT COUNT_BIG(*) FROM identidade.blocking_chave_v9
+                 WHERE normalizacao_versao=@normalization AND projection_schema_version=@schema
+                   AND projection_fingerprint_sha256=@fingerprint;
                 """, connection, transaction);
-            AddV9ProjectionParameters(insert, fingerprint);
-            insert.Parameters.Add("@person", SqlDbType.UniqueIdentifier).Value = entry.PersonUuid;
-            insert.Parameters.Add("@feature", SqlDbType.NVarChar, 80).Value = row.Feature;
-            insert.Parameters.Add("@value", SqlDbType.NVarChar, 500).Value = row.Value;
-            insert.Parameters.Add("@temporal", SqlDbType.NVarChar, 30).Value = row.TemporalSemantics;
-            insert.Parameters.Add("@from", SqlDbType.DateTimeOffset).Value = row.ValidFrom;
-            insert.Parameters.Add("@to", SqlDbType.DateTimeOffset).Value = (object?)row.ValidTo ?? DBNull.Value;
-            if (await insert.ExecuteNonQueryAsync(ct) != 1)
+            AddV9ProjectionParameters(count, fingerprint);
+            var retained = actual.Keys.Count(expected.Contains);
+            if (Convert.ToInt64(await count.ExecuteScalarAsync(ct), CultureInfo.InvariantCulture) != retained + inserted)
                 throw new InvalidDataException("RUNNER_V9_BLOCKING_INSERT_MISMATCH");
         }
     }
