@@ -150,10 +150,10 @@ internal static class V9OperationalCandidateBatch
             var batch = Build(connection, snapshot, runtime, observations, offset, isolated);
             await using var command = batch.Command;
             var evidence = new V9OperationalCandidateRead.Receipt[batch.Queries.Length];
-            string Reference(string query) => " FROM (" + query + ") c INNER JOIN gold.pessoa g" +
-                " ON g.pessoa_uuid=c.pessoa_uuid WHERE g.estado_identidade=N'REFERENCIA'";
-            command.CommandText = string.Join("\n", batch.Queries.Select(query =>
-                "SELECT g.pessoa_uuid" + Reference(query) + " ORDER BY g.pessoa_uuid;"));
+            // Two independent SELECT statements in one RPC. The verifier still
+            // re-executes the original union; no producer IDs or counts feed it.
+            // One-request parameter signatures remain stable across neighbors.
+            command.CommandText = BuildReadSql(batch.Queries);
             await using (var reader = await command.ExecuteReaderAsync(ct))
             {
                 for (var i = 0; i < evidence.Length; i++)
@@ -173,28 +173,7 @@ internal static class V9OperationalCandidateBatch
                         sha.AppendData(Encoding.UTF8.GetBytes(id.ToString("D") + "\n"));
                     }
                     evidence[i] = new(ids.Count, Convert.ToHexStringLower(sha.GetHashAndReset()), ids.AsReadOnly());
-                    await NextResult(reader, i + 1 < evidence.Length, ct);
-                }
-            }
-            // Independently RE-EVALUATE the complete original union. The
-            // window count is computed by SQL, not from the producer's list.
-            // Return every UUID as well: equal counts cannot hide a swapped
-            // candidate. LEFT JOIN preserves missing/non-reference guards.
-            command.CommandText = string.Join("\n", batch.Queries.Select(query => """
-                SELECT verified.pessoa_uuid,
-                  COUNT_BIG(CASE WHEN verified.estado_identidade=N'REFERENCIA'
-                                 THEN verified.pessoa_uuid END) OVER(),verified.estado_identidade
-                FROM (VALUES(1)) seed(n)
-                LEFT JOIN (
-                  SELECT c.pessoa_uuid,g.estado_identidade FROM (
-                """ + query + """
-                  ) c LEFT JOIN gold.pessoa g ON g.pessoa_uuid=c.pessoa_uuid
-                ) verified ON 1=1 ORDER BY verified.pessoa_uuid;
-                """));
-            await using (var reader = await command.ExecuteReaderAsync(ct))
-            {
-                for (var i = 0; i < evidence.Length; i++)
-                {
+                    await NextResult(reader,true,ct);
                     await VerifyIndependentAsync(reader,evidence[i],ct);
                     await NextResult(reader,i + 1 < evidence.Length,ct);
                 }
@@ -203,6 +182,22 @@ internal static class V9OperationalCandidateBatch
             offset += evidence.Length;
         }
     }
+
+    internal static string BuildReadSql(IReadOnlyList<string> queries) =>
+        string.Join("\n",queries.Select(query =>
+            "SELECT g.pessoa_uuid FROM ("+query+") c INNER JOIN gold.pessoa g"+
+            " ON g.pessoa_uuid=c.pessoa_uuid WHERE g.estado_identidade=N'REFERENCIA'"+
+            " ORDER BY g.pessoa_uuid;\n"+"""
+            SELECT verified.pessoa_uuid,
+              COUNT_BIG(CASE WHEN verified.estado_identidade=N'REFERENCIA'
+                             THEN verified.pessoa_uuid END) OVER(),verified.estado_identidade
+            FROM (VALUES(1)) seed(n)
+            LEFT JOIN (
+              SELECT c.pessoa_uuid,g.estado_identidade FROM (
+            """+query+"""
+              ) c LEFT JOIN gold.pessoa g ON g.pessoa_uuid=c.pessoa_uuid
+            ) verified ON 1=1 ORDER BY verified.pessoa_uuid;
+            """));
 
     internal static async Task VerifyIndependentAsync(DbDataReader reader,
         V9OperationalCandidateRead.Receipt expected, CancellationToken ct)
