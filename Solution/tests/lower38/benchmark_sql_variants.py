@@ -13,6 +13,7 @@ import time
 SOLUTION = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(SOLUTION/"scripts"), str(SOLUTION/"tests/lower38")]
 from engineering_trajectory import trajectory
+from sql_layout import LAYOUTS
 from incremental_p5_corpus import _packages, aggregate_digest
 from incremental_p5_input_witness import witness
 from e2e_http_resources import ResourceWindow
@@ -128,7 +129,7 @@ if __name__=="__main__":
     parser.add_argument("--optimized",type=Path,required=True)
     parser.add_argument("--output",type=Path,required=True)
     parser.add_argument("--populations",type=int,nargs="+",default=[160,1000,4000])
-    parser.add_argument("--layouts",nargs="+",choices=('none','page-v9','page-v9-gold-ref'),default=['none'])
+    parser.add_argument("--layouts",nargs="+",choices=LAYOUTS,default=['none'])
     args=parser.parse_args()
     if len(set(args.layouts))!=len(args.layouts): raise ValueError("ENGINEERING_LAYOUT_SCOPE")
     if not args.populations or any(n not in (160,1000,4000,8000) for n in args.populations):

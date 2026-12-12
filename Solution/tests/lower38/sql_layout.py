@@ -3,7 +3,7 @@ import json
 import time
 from incremental_p5_measure import require
 
-LAYOUTS = ('none','page-v9','page-v9-gold-ref')
+LAYOUTS = ('none','page-v9','page-v9-gold-ref','page-v9-value-first')
 CONTENT = """
     SELECT CONVERT(varchar(64),HASHBYTES('SHA2_256',CONCAT(
         (SELECT * FROM identidade.blocking_chave_v9 ORDER BY blocking_chave_id FOR JSON PATH,INCLUDE_NULL_VALUES),N'|',
@@ -19,8 +19,17 @@ def apply(sql,database,attempt,layout):
     sql(database,f"EXEC runner_dev.assert_attempt '{attempt}';")
     before=sql(database,CONTENT)
     started=time.monotonic()
-    if layout in ('page-v9','page-v9-gold-ref'):
+    if layout != 'none':
         sql(database,"ALTER INDEX ALL ON identidade.blocking_chave_v9 REBUILD WITH(DATA_COMPRESSION=PAGE);",timeout=90)
+    if layout=='page-v9-value-first':
+        sql(database,"""
+          IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID('identidade.blocking_chave_v9')
+                        AND name='IX_blocking_chave_v9_value_lookup')
+           CREATE INDEX IX_blocking_chave_v9_value_lookup
+             ON identidade.blocking_chave_v9(valor_normalizado,atributo,pessoa_uuid)
+             INCLUDE(normalizacao_versao,projection_schema_version,projection_fingerprint_sha256,vigencia_fim)
+             WITH(DATA_COMPRESSION=PAGE);
+        """,timeout=90)
     if layout=='page-v9-gold-ref':
         sql(database,"""
           IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID('gold.pessoa')
@@ -45,4 +54,12 @@ def apply(sql,database,attempt,layout):
     """,json_rows=True)
     return dict(scope='ENGINEERING_B_PHYSICAL_LAYOUT_NO_BUSINESS_DATA_CHANGE',layout=layout,
                 ddlSeconds=elapsed,physicalContentSha256=before,
-                indexes=[json.loads(line) for line in raw.splitlines() if line.strip()])
+                indexes=[json.loads(line) for line in raw.splitlines() if line.strip()],
+                blockingReceiptJsonBytes=int(sql(database,"""
+                  SELECT DATALENGTH(COALESCE((
+                    SELECT blocking_chave_id,pessoa_uuid,normalizacao_versao,projection_schema_version,
+                      projection_fingerprint_sha256,atributo,valor_normalizado,semantica_temporal,
+                      vigencia_inicio,vigencia_fim,gerado_em
+                    FROM identidade.blocking_chave_v9 ORDER BY blocking_chave_id
+                    FOR JSON PATH,INCLUDE_NULL_VALUES),N'[]'));
+                """,timeout=30)))
