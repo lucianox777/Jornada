@@ -40,16 +40,46 @@ def run(args):
             save()
         trajectory(args.build,previous,3,profile_input=inputs,combined_check=True,on_phase=budget)
         report['referenceCuts']=16;save()
-        measured=root/'measured';measured.mkdir(mode=0o700)
-        stage_start=time.monotonic()
-        try:
-            trajectory(args.build,measured,4,prior=previous,profile_input=inputs,combined_check=True,engineering_stop_after=2,on_phase=budget)
-        finally:
-            for key,file in [('publication','publication-statements.json'),('plans','sql-plan-operators.json'),('measurement','engineering-measurement.json')]:
-                if (measured/file).exists():report[key]=json.loads((measured/file).read_bytes())
-            report['cuts']=[json.loads(p.read_bytes()) for p in sorted(measured.glob('quality-*.json'))]
-            report['publications']=[json.loads(l) for l in (measured/'aggregate.jsonl').read_text().splitlines()] if (measured/'aggregate.jsonl').exists() else []
-            report['diagnostics']=[json.loads(p.read_bytes()) for p in measured.glob('diagnostic-*.json')]
+        if args.case=='U32':
+            reference_rows=[json.loads((previous/'round-2'/f'threshold-{i}.json').read_bytes()) for i in range(1,17)]
+            lower=sum(o['Region']=='ELEGIVEL_NOVA_IDENTIDADE' for r in reference_rows for o in r['observations'])
+            if lower!=0:raise ValueError('PUBLICATION_UNSCOREABLE_EXPECTED_NEGATIVE')
+            report['goldNegative']=dict(eligibleLower=lower,stage4Admitted=False,
+                reason='Existing stage-3 coverage requires actual eligible lower observations; do not bypass it.',
+                quality=json.loads((previous/'quality-2.json').read_bytes()),
+                diagnostic=next(json.loads(p.read_bytes()) for p in previous.glob('diagnostic-2-*.json')))
+        variants=[] if args.case=='U32' else [('A1',args.build)] if args.candidate is None else [
+            ('A1',args.build),('B1',args.candidate),('B2',args.candidate),('A2',args.build)]
+        report['order']=[name for name,_ in variants]
+        report['arms']=[]
+        baseline=None
+        from compare_engineering_decisions import equivalent
+        for label,build in variants:
+            measured=root/label;measured.mkdir(mode=0o700)
+            stage_start=time.monotonic()
+            observed=dict(variant=label,runtimeSha256=hashlib.sha256((build/'Solution/src/Jornada.Linkage.Runner/bin/Release/net10.0/Jornada.Linkage.Runner.dll').read_bytes()).hexdigest(),
+                publisherSha256=hashlib.sha256((build/'Solution/EngineeringGrant.sql').read_bytes()).hexdigest())
+            report['arms'].append(observed)
+            try:
+                trajectory(build,measured,4,prior=previous,profile_input=inputs,combined_check=True,engineering_stop_after=2,on_phase=budget)
+            finally:
+                for key,file in [('publication','publication-statements.json'),('plans','sql-plan-operators.json'),('measurement','engineering-measurement.json'),('policyGuard','policy-guard-equivalence.json')]:
+                    if (measured/file).exists():observed[key]=json.loads((measured/file).read_bytes())
+                observed['cuts']=[json.loads((measured/f'quality-{i}.json').read_bytes()) for i in (1,2) if (measured/f'quality-{i}.json').exists()]
+                observed['publications']=[json.loads(l) for l in (measured/'aggregate.jsonl').read_text().splitlines()] if (measured/'aggregate.jsonl').exists() else []
+                observed['diagnostics']=[json.loads(p.read_bytes()) for p in measured.glob('diagnostic-*.json')]
+                observed['elapsedSeconds']=time.monotonic()-stage_start
+                save()
+            decisions=[(measured/f'decisions-{i}.private.json').read_bytes() for i in (1,2)]
+            observed['decisionDigests']=[hashlib.sha256(x).hexdigest() for x in decisions]
+            def functional(q):
+                return {k:v for k,v in q.items() if k not in {'timing','historicalTimingWindowSeconds','processorInternal','sqlProfile','observerMilliseconds','candidateReadAuditObservations'}}
+            value=(observed['publications'],decisions,[functional(q) for q in observed['cuts']])
+            if baseline is None:baseline=value;observed['equivalence']='BASELINE'
+            else:
+                if value[0]!=baseline[0] or value[2]!=baseline[2] or not equivalent(baseline[1],decisions):
+                    observed['equivalence']='FAIL';save();raise ValueError('PUBLICATION_SAME_POLICY_EQUIVALENCE_FAILED')
+                observed['equivalence']='PASS'
             save()
         report['complete']=True;save()
     report['discarded']=True;save();print('PUBLICATION_CASE_COMPLETE',args.case,flush=True)
@@ -58,4 +88,5 @@ def run(args):
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--build',type=Path,required=True);p.add_argument('--output',type=Path,required=True)
     p.add_argument('--private-root',type=Path,required=True);p.add_argument('--case',choices=['P8','P64','P256','P760','S512','U32'],required=True)
+    p.add_argument('--candidate',type=Path)
     p.add_argument('--template',type=int,choices=[6,7,8],default=8);args=p.parse_args();run(args)

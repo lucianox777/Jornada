@@ -214,10 +214,10 @@ def compilation_counters(sql,database):
     return dict(scope='RETAINED_QUERY_STORE_CANDIDATE_COMPILES_NOT_EXCLUSIVE_TIME',counters=json.loads(raw))
 
 
-def publication_statements(sql,database):
+def publication_statements(sql,database,source_path=None):
     """Instruction locator for the local engineering case; never export SQL text."""
     from pathlib import Path
-    source=(Path(__file__).resolve().parents[2]/'database/dev/RunnerThresholdGrant.sql').read_text()
+    source=(source_path or Path(__file__).resolve().parents[2]/'database/dev/RunnerThresholdGrant.sql').read_text()
     normal_source=re.sub(r'\s+',' ',source)
     raw=sql(database,"""
         EXEC sys.sp_query_store_flush_db;
@@ -253,3 +253,65 @@ def publication_statements(sql,database):
             ('#dt10_leaders','publication-leaders')) if token in low),'other')
         result.append(row)
     return dict(scope='LOCAL_QUERY_STORE_CUMULATIVE_TWO_CUTS_NOT_EXCLUSIVE_PHASE',statements=result)
+
+
+def policy_guard_equivalence(sql,database,candidate_path):
+    """Evaluate old/new guards over temporary adversarial frames, never publish.
+
+    Raw leader/model inputs come from an ACTUAL Runner lower publication.
+    Only connection-local test tables are changed; no grant or business row is edited.
+    """
+    import subprocess
+    old=subprocess.check_output(['git','show','4bf1d7fb2c105f75fbd226f4879802cdd3c16bab:Solution/database/dev/RunnerThresholdGrant.sql'],text=True)
+    new=candidate_path.read_text()
+    def block(source):
+        a=source.index('    IF EXISTS(',source.index('-- DT-10 V9: the lower nonmatch'))
+        b=source.index('        -- The DT-15 approval',a)
+        return source[a:b]+'\nEND;\n'
+    setup="""
+    DECLARE @linkage_run_id uniqueidentifier=(SELECT TOP(1) h.linkage_run_id
+      FROM identidade.linkage_run h JOIN identidade.linkage_resultado r ON r.linkage_run_id=h.linkage_run_id
+      WHERE h.status='PUBLICADO' AND r.motivo_publicacao='NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO'
+      ORDER BY h.publicado_em DESC);
+    IF @linkage_run_id IS NULL THROW 53008,'ENGINEERING_GUARD_REQUIRES_REAL_PUBLICATION',1;
+    SELECT TOP(1) CAST(NULL AS bigint) replay_version,r.resultado_publicacao,
+      N'LIMIAR_INFERIOR_V9_GOVERNADO' proposal_reason,r.politica_publicacao_versao,
+      r.pessoa_observacao_id leader_observacao_id,r.modelo_id,r.modelo_versao,
+      r.motivo_publicacao,r.universo_referencia
+    INTO #dt10_leaders FROM identidade.linkage_resultado r WHERE r.linkage_run_id=@linkage_run_id
+      AND r.motivo_publicacao='NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO';
+    SELECT m.modelo_id,9 modelo_versao,o.payload_fitted snapshot_bytes,
+      HASHBYTES('SHA2_256',o.payload_fitted) snapshot_sha256,
+      CONVERT(binary(32),o.fit_fingerprint_sha256,2) fit_fingerprint,
+      CONVERT(decimal(38,28),0.05) limiar_inferior,CONVERT(decimal(38,28),0.95) limiar_superior,
+      l.politica_publicacao_versao politica_versao,1 habilitada
+    INTO #runner_policy FROM #dt10_leaders l JOIN identidade.modelo_linkage m ON m.modelo_id=l.modelo_id
+    JOIN identidade.modelo_linkage_v9_operacional o ON o.modelo_id=m.modelo_id;
+    ALTER TABLE #runner_policy ALTER COLUMN snapshot_bytes varbinary(max) NULL;
+    SELECT @linkage_run_id run_id,p.modelo_id model_id,p.snapshot_sha256 snapshot_hash,
+      p.limiar_inferior lower_threshold,p.limiar_superior upper_threshold INTO #runner_scope FROM #runner_policy p;
+    SELECT * INTO #original_policy FROM #runner_policy;
+    DECLARE @out TABLE(scenario varchar(40),variant varchar(10),sqlNumber int);
+    """
+    scenarios=[('valid',''),('duplicate-valid','INSERT #runner_policy SELECT * FROM #original_policy;'),
+      ('disabled-corrupt',"INSERT #runner_policy SELECT * FROM #original_policy; UPDATE TOP(1) #runner_policy SET habilitada=0,snapshot_bytes=0x7B;"),
+      ('unmatched-corrupt',"INSERT #runner_policy SELECT * FROM #original_policy; UPDATE TOP(1) #runner_policy SET politica_versao='UNMATCHED',snapshot_bytes=0x7B;"),
+      ('matching-corrupt',"UPDATE #runner_policy SET snapshot_bytes=snapshot_bytes+0x20;"),
+      ('null-snapshot',"UPDATE #runner_policy SET snapshot_bytes=NULL;"),
+      ('missing-policy','DELETE #runner_policy;'),
+      ('threshold-mismatch','UPDATE #runner_policy SET limiar_superior=0.96;')]
+    script=setup
+    for scenario,mutation in scenarios:
+        for label,guard in [('baseline',block(old)),('candidate',block(new))]:
+            script+='\nDELETE #runner_policy; INSERT #runner_policy SELECT * FROM #original_policy;\n'+mutation+'\n'
+            script+="BEGIN TRY\nEXEC sys.sp_executesql N'"+guard.replace("'","''")+"',N'@linkage_run_id uniqueidentifier',@linkage_run_id;\n"
+            script+=f"INSERT @out VALUES('{scenario}','{label}',0); END TRY BEGIN CATCH INSERT @out VALUES('{scenario}','{label}',ERROR_NUMBER()); END CATCH;\n"
+    script+="SELECT (SELECT scenario,variant,sqlNumber FOR JSON PATH,WITHOUT_ARRAY_WRAPPER) FROM @out;"
+    raw=sql(database,script,json_rows=True);rows=[json.loads(line) for line in raw.splitlines() if line.strip()]
+    assert len(rows)==16
+    for name,_ in scenarios:
+        pair=[r['sqlNumber'] for r in rows if r['scenario']==name]
+        if len(pair)!=2 or pair[0]!=pair[1]:raise ValueError('ENGINEERING_POLICY_GUARD_DIFFERENCE')
+        expected=0 if name in ('valid','duplicate-valid','disabled-corrupt','unmatched-corrupt') else 51830
+        if pair!=[expected,expected]:raise ValueError('ENGINEERING_POLICY_GUARD_EXPECTATION')
+    return dict(scope='TEMPORARY_VALIDATION_ONLY_ACTUAL_RUNNER_INPUT_NO_PUBLICATION',passed=True,scenarios=rows)

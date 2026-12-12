@@ -384,6 +384,53 @@ BEGIN
         WHERE l.replay_version IS NULL AND l.resultado_publicacao=N'NOVA_IDENTIDADE'
           AND l.proposal_reason=N'LIMIAR_INFERIOR_V9_GOVERNADO')
     BEGIN
+        -- Snapshot bytes and metadata are invariant per policy row in this
+        -- transaction. Materialize the SAME checks once per matched policy,
+        -- rather than reparsing its LOB for every eligible origin. No cache
+        -- crosses calls and duplicate/unused policy rows retain their semantics.
+        SELECT CASE WHEN
+                   HASHBYTES('SHA2_256',p.snapshot_bytes)<>p.snapshot_sha256
+                   OR COALESCE(ISJSON(CONVERT(VARCHAR(MAX),p.snapshot_bytes)
+                         COLLATE Latin1_General_100_CI_AS_SC_UTF8),0)<>1
+                   OR COALESCE(JSON_VALUE(CONVERT(VARCHAR(MAX),p.snapshot_bytes)
+                         COLLATE Latin1_General_100_CI_AS_SC_UTF8,
+                         '$.SchemaVersion'),N'')<>N'V9_FITTED_SNAPSHOT_V3'
+                   OR COALESCE(JSON_VALUE(CONVERT(VARCHAR(MAX),p.snapshot_bytes)
+                         COLLATE Latin1_General_100_CI_AS_SC_UTF8,
+                         '$.CandidateGrouping.CandidateGrouping'),N'')<>N'BLIND_FS_COMPLETE_LINK_CANDIDATES'
+                   OR LEN(COALESCE(JSON_VALUE(
+                         CONVERT(VARCHAR(MAX),p.snapshot_bytes)
+                         COLLATE Latin1_General_100_CI_AS_SC_UTF8,
+                         '$.FitFingerprintSha256'),N''))<>64
+                   OR TRY_CONVERT(BINARY(32),JSON_VALUE(
+                         CONVERT(VARCHAR(MAX),p.snapshot_bytes)
+                         COLLATE Latin1_General_100_CI_AS_SC_UTF8,
+                         '$.FitFingerprintSha256'),2) IS NULL
+                   OR TRY_CONVERT(BINARY(32),JSON_VALUE(
+                         CONVERT(VARCHAR(MAX),p.snapshot_bytes)
+                         COLLATE Latin1_General_100_CI_AS_SC_UTF8,
+                         '$.FitFingerprintSha256'),2)<>p.fit_fingerprint
+                   OR TRY_CONVERT(DECIMAL(18,8),JSON_VALUE(
+                         CONVERT(VARCHAR(MAX),p.snapshot_bytes)
+                         COLLATE Latin1_General_100_CI_AS_SC_UTF8,
+                         '$.Threshold')) IS NULL
+                   OR TRY_CONVERT(DECIMAL(18,8),JSON_VALUE(
+                         CONVERT(VARCHAR(MAX),p.snapshot_bytes)
+                         COLLATE Latin1_General_100_CI_AS_SC_UTF8,
+                         '$.Threshold'))<>p.limiar_superior
+                   OR EXISTS (SELECT 1 FROM OPENJSON(CONVERT(varchar(max),p.snapshot_bytes)
+                         COLLATE Latin1_General_100_CI_AS_SC_UTF8) WHERE [key]='GoldParentSnapshotSha256' AND type<>0)
+            THEN 1 ELSE 0 END AS snapshot_invalido
+        INTO #dt10_policy_snapshot_guard
+        FROM #runner_policy p
+        WHERE p.habilitada=1 AND EXISTS(
+            SELECT 1 FROM #dt10_leaders l
+            WHERE l.replay_version IS NULL AND l.resultado_publicacao=N'NOVA_IDENTIDADE'
+              AND l.proposal_reason=N'LIMIAR_INFERIOR_V9_GOVERNADO'
+              AND p.politica_versao=l.politica_publicacao_versao);
+        IF EXISTS(SELECT 1 FROM #dt10_policy_snapshot_guard WHERE snapshot_invalido=1)
+            THROW 51830, 'DT-10 V9: flag, modelo ATIVO, aprovacao DT-15 ou snapshot/fit divergem.', 1;
+
         IF EXISTS(
             SELECT 1 FROM #dt10_leaders l
             LEFT JOIN #runner_policy p
@@ -416,37 +463,7 @@ BEGIN
                    OR COALESCE(l.motivo_publicacao,N'')<>N'NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO'
                    OR l.universo_referencia<>CONCAT(N'V9_SNAPSHOT_SHA256:',
                          CONVERT(VARCHAR(64),p.snapshot_sha256,2))
-                   OR HASHBYTES('SHA2_256',p.snapshot_bytes)<>p.snapshot_sha256
-                   OR COALESCE(ISJSON(CONVERT(VARCHAR(MAX),p.snapshot_bytes)
-                         COLLATE Latin1_General_100_CI_AS_SC_UTF8),0)<>1
-                   OR COALESCE(JSON_VALUE(CONVERT(VARCHAR(MAX),p.snapshot_bytes)
-                         COLLATE Latin1_General_100_CI_AS_SC_UTF8,
-                         '$.SchemaVersion'),N'')<>N'V9_FITTED_SNAPSHOT_V3'
-                   OR COALESCE(JSON_VALUE(CONVERT(VARCHAR(MAX),p.snapshot_bytes)
-                         COLLATE Latin1_General_100_CI_AS_SC_UTF8,
-                         '$.CandidateGrouping.CandidateGrouping'),N'')<>N'BLIND_FS_COMPLETE_LINK_CANDIDATES'
-                   OR LEN(COALESCE(JSON_VALUE(
-                         CONVERT(VARCHAR(MAX),p.snapshot_bytes)
-                         COLLATE Latin1_General_100_CI_AS_SC_UTF8,
-                         '$.FitFingerprintSha256'),N''))<>64
-                   OR TRY_CONVERT(BINARY(32),JSON_VALUE(
-                         CONVERT(VARCHAR(MAX),p.snapshot_bytes)
-                         COLLATE Latin1_General_100_CI_AS_SC_UTF8,
-                         '$.FitFingerprintSha256'),2) IS NULL
-                   OR TRY_CONVERT(BINARY(32),JSON_VALUE(
-                         CONVERT(VARCHAR(MAX),p.snapshot_bytes)
-                         COLLATE Latin1_General_100_CI_AS_SC_UTF8,
-                         '$.FitFingerprintSha256'),2)<>p.fit_fingerprint
-                   OR TRY_CONVERT(DECIMAL(18,8),JSON_VALUE(
-                         CONVERT(VARCHAR(MAX),p.snapshot_bytes)
-                         COLLATE Latin1_General_100_CI_AS_SC_UTF8,
-                         '$.Threshold')) IS NULL
-                   OR TRY_CONVERT(DECIMAL(18,8),JSON_VALUE(
-                         CONVERT(VARCHAR(MAX),p.snapshot_bytes)
-                         COLLATE Latin1_General_100_CI_AS_SC_UTF8,
-                         '$.Threshold'))<>p.limiar_superior
-                   OR EXISTS (SELECT 1 FROM OPENJSON(CONVERT(varchar(max),p.snapshot_bytes)
-                         COLLATE Latin1_General_100_CI_AS_SC_UTF8) WHERE [key]='GoldParentSnapshotSha256' AND type<>0)))
+))
             THROW 51830, 'DT-10 V9: flag, modelo ATIVO, aprovacao DT-15 ou snapshot/fit divergem.', 1;
 
         -- The DT-15 approval must still match the CURRENT model and dossier,

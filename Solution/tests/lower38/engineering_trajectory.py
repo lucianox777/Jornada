@@ -22,12 +22,14 @@ def require(value, code):
         raise RuntimeError(code)
 
 
-def trajectory(build, root, stage, prior=None, controls=False, positive_rollback=False, custody=None, combined_check=False, on_cut=None, on_phase=None, profile_input=None, profile_layout="none", budget_history=None, on_diagnostic=None, diagnostic_fault=None, publication_sql_failure=False, engineering_stop_after=None):
+def trajectory(build, root, stage, prior=None, controls=False, positive_rollback=False, custody=None, combined_check=False, on_cut=None, on_phase=None, profile_input=None, profile_layout="none", budget_history=None, on_diagnostic=None, diagnostic_fault=None, publication_sql_failure=False, engineering_stop_after=None, policy_snapshot_fault=False):
     require(stage in (3,4), "ENGINEERING_STAGE")
     hosted = custody is not None
     require(engineering_stop_after is None or not hosted and stage==4 and profile_input is not None
             and combined_check and not controls and not positive_rollback and engineering_stop_after==2,
             "ENGINEERING_PARTIAL_MEASUREMENT_SCOPE")
+    require(not policy_snapshot_fault or not hosted and stage==4 and not controls and not positive_rollback,
+            "ENGINEERING_POLICY_FAULT_SCOPE")
     scale = hosted and os.environ.get("JORNADA_P3_TARGET_ORDER") == "lower38-20k"
     require(not publication_sql_failure or positive_rollback and not hosted,
             "ENGINEERING_PUBLICATION_FAULT_SCOPE")
@@ -249,6 +251,16 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                 raise RuntimeError("ENGINEERING_SERVICES_EXIT")
             return False
         local["wait"](ready,90)
+        if policy_snapshot_fault:
+            sql(db,"""GO
+                CREATE TRIGGER identidade.eng_policy_snapshot_fault ON identidade.linkage_run_decisao_origem AFTER INSERT AS
+                BEGIN
+                  IF OBJECT_ID('tempdb..#runner_policy') IS NOT NULL AND EXISTS(
+                    SELECT 1 FROM inserted d JOIN identidade.linkage_resultado r ON r.linkage_run_id=d.linkage_run_id
+                     WHERE r.motivo_publicacao='NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO'
+                       AND r.resultado_publicacao='NOVA_IDENTIDADE')
+                    UPDATE #runner_policy SET snapshot_bytes=snapshot_bytes+0x20;
+                END""")
         if positive_rollback:
             require(stage == 4 and not controls, "POSITIVE_ROLLBACK_SCOPE")
             # The last queue write occurs inside the canonical publication transaction.
@@ -400,6 +412,21 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                     (root/"fault-control.json").write_text(json.dumps(dict(scope="ENGINEERING_B_SYNTHETIC_FAILURE_NOT_HISTORICAL_CAUSE",
                         fault=diagnostic_fault,stage=stage,cut=i,verified=True,diagnostic=last_diagnostic,observed=observed)))
                     print("ENGINEERING_DIAGNOSTIC_FAULT_CONTROL_PASS "+diagnostic_fault,flush=True)
+                    return
+                if policy_snapshot_fault and last_diagnostic is not None and last_diagnostic.get("sqlNumber")==51830:
+                    require(last_diagnostic["transaction"]=="ROLLBACK_CONFIRMADO","POLICY_ROLLBACK_DIAGNOSTIC")
+                    require(sql(db,f"""SELECT COUNT(*) FROM runner_dev.threshold_grant WHERE grant_id='{grant}'
+                       AND consumed_at IS NULL AND run_id IS NULL
+                       AND EXISTS(SELECT 1 FROM ingestao.v9_fila_entrega WHERE entrega_id='{delivery}' AND run_id IS NULL)
+                       AND EXISTS(SELECT 1 FROM ingestao.v9_fila_cursor WHERE concluido={i-1})
+                       AND NOT EXISTS(SELECT 1 FROM identidade.linkage_run h JOIN identidade.linkage_resultado r
+                         ON r.linkage_run_id=h.linkage_run_id WHERE h.correlation_id='{delivery}' AND r.publicado_em IS NOT NULL)
+                       AND NOT EXISTS(SELECT 1 FROM identidade.linkage_run h JOIN identidade.linkage_transicao_semantica t
+                         ON t.linkage_run_id=h.linkage_run_id WHERE h.correlation_id='{delivery}')""")=="1","POLICY_GUARD_ROLLBACK")
+                    sql(db,"EXEC identidade.sp_conferir_vinculo_vigente;")
+                    (root/"policy-fault.json").write_text(json.dumps(dict(verified=True,cut=i,sqlNumber=51830,
+                        transaction="ROLLBACK_CONFIRMADO",grantConsumed=False,ledgerCommitted=False,diagnostic=last_diagnostic)))
+                    print("POLICY_GUARD_ROLLBACK_PASS",flush=True)
                     return
                 if positive_rollback and "ENGINEERING_POSITIVE_BEFORE_COMMIT" in error:
                     require(sql(db,f"""SELECT COUNT(*) FROM runner_dev.threshold_grant WHERE grant_id='{grant}'
@@ -572,12 +599,13 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             print(f"stage={stage} cut={i} published totalSeconds={full_window['cutSeconds']:.6f}",flush=True)
 
             if engineering_stop_after==i:
-                (root/"publication-statements.json").write_text(json.dumps(sql_profile.publication_statements(sql,db)))
+                (root/"publication-statements.json").write_text(json.dumps(sql_profile.publication_statements(sql,db,build/"Solution/EngineeringGrant.sql")))
                 (root/"sql-plan-operators.json").write_text(json.dumps(sql_profile.plan_operators(sql,db)))
                 (root/"sql-compilation.json").write_text(json.dumps(sql_profile.compilation_counters(sql,db)))
                 (root/"engineering-measurement.json").write_text(json.dumps(dict(
                     scope="PARTIAL_ENGINEERING_MEASUREMENT_NOT_STAGE_ACCEPTANCE",cuts=i,
                     createsObserved=creations,acceptanceEvaluated=False)))
+                (root/"policy-guard-equivalence.json").write_text(json.dumps(sql_profile.policy_guard_equivalence(sql,db,build/"Solution/EngineeringGrant.sql")))
                 return
 
         if profile_input is not None:
