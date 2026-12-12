@@ -1162,9 +1162,19 @@ public sealed class ProbabilisticLinkageBatchRunner(
             prepare.Parameters.Add("@elegiveis", SqlDbType.BigInt).Value = eligible;
             prepare.Parameters.Add("@fim", SqlDbType.DateTimeOffset).Value = finished;
             thresholdScorer?.Grant?.Bind(prepare, thresholdScorer.LowerWitnesses);
+            prepare.CommandText = V9PublicationDiagnostics.Instrument(prepare.CommandText,
+                maintenance is not null && DevPhaseObserver is not null);
             publicationStage = "progressive-ledger";
             if (maintenance is not null) DevPhaseObserver?.Invoke("publish-progressive-ledger");
-            await prepare.ExecuteNonQueryAsync(ct);
+            using (var diagnostics = V9PublicationDiagnostics.Listen(connection, maintenance is null ? null : DevPhaseObserver))
+            {
+                try { await prepare.ExecuteNonQueryAsync(ct); }
+                catch (SqlException error)
+                {
+                    diagnostics.ObserveError(error);
+                    throw;
+                }
+            }
 
             logger.LogInformation(
                 "Publicação linkage {RunId}: fase 2/4 - recompondo Gold em lote.",

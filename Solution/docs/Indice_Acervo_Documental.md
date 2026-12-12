@@ -1,3 +1,5 @@
+> **12/12/2026 — [Diagnóstico B14 em engenharia B](Relatorio_20k_Pareado_38_20261212.md#continuidade-em-engenharia-b-diagnóstico-de-b14).** Instrumentação sanitizada, falhas dirigidas, limites de causalidade/temporalidade e previsão revisada; sem nova campanha A/P5.
+
 > **12/12/2026 — [Confronto pareado 20k #38: resultado parcial e reconciliação E2E](Relatorio_20k_Pareado_38_20261212.md).** Recibo original autenticado, 29 cortes/145 digests, diferenças por corte/grupo, tempos, saldos e limitações. Falha no experimental B14; nenhuma repetição automática ou ativação.
 
 > **30/11, 13h45 BRT — [decisão do PO sobre a CI pós-D8](Decisao_GOV_V9_Mandato_4_2_Autonomia_20261130.md#decisão-do-po-de-3011-às-13h45-brt-sobre-a-ci-pós-d8).** Encerrada a parada do checkpoint 7283903345. Vigentes a correção de (b) e (d), a remediação ampla e a exceção exclusiva de integração da #1957. A §4.2 aguarda a aprovação integral do pós-merge.

@@ -1,0 +1,110 @@
+{
+  "scope": "ENGINEERING_B_LOCAL_TEST_EVIDENCE_NOT_SCIENTIFIC",
+  "trx": [
+    {
+      "receipt": "unit-b14-diagnostics.trx",
+      "sha256": "93b0185a0f30ed9318d4771e305a5f05aa181362ca6eb13a6eeac08691fd6aa3",
+      "counters": {
+        "total": "2545",
+        "executed": "2532",
+        "passed": "2526",
+        "failed": "6",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      }
+    },
+    {
+      "receipt": "unit-b14-official.trx",
+      "sha256": "c0da2ed4afb27b24556be8153ead6b83758ce060be7d2f376beaa8cbd4778c07",
+      "counters": {
+        "total": "2527",
+        "executed": "2527",
+        "passed": "2527",
+        "failed": "0",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      }
+    },
+    {
+      "receipt": "unit-b14-final.trx",
+      "sha256": "b2a2bdb1a1bc3306bd068b09d9031846906658b898fcc08662ad05899ce34431",
+      "counters": {
+        "total": "2528",
+        "executed": "2528",
+        "passed": "2528",
+        "failed": "0",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      }
+    },
+    {
+      "receipt": "diagnostics-final.trx",
+      "sha256": "76170b926d6d21326db2a7b83ea4702e8bd134c507569cf4a928c0aac28f3e25",
+      "counters": {
+        "total": "6",
+        "executed": "6",
+        "passed": "6",
+        "failed": "0",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      }
+    }
+  ],
+  "pythonTests": 31,
+  "pythonPassed": 31,
+  "pythonFailed": 0,
+  "fixtureModel": "eb07231bad9e5fe065b83541e0d526ba235d3deb5e562ed35e66fd1e5492aa09",
+  "accountAP5Seconds": 0,
+  "gates": {
+    "architecture": "PASS",
+    "nugetLock": "PASS",
+    "nugetProvenance": "PASS",
+    "sqlCredential": "PASS",
+    "sourceSanity": "PASS",
+    "escapedCSharpComment": "PASS"
+  },
+  "limitations": [
+    "Initial unfiltered unit selection remains FAIL; canonical filters preserved.",
+    "Original logs/TRX remain local; CI candidate provides corresponding independent public evidence."
+  ]
+}

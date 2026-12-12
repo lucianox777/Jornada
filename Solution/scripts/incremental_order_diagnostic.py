@@ -16,6 +16,10 @@ CHILD_OPERATIONS = {
     "full-publication", "publish-progressive-ledger", "publish-recompose-gold", "publish-serving", "publish-commit",
     "publish-blocking", "publish-blocking-v9-maintenance", "read-blocking-maintenance", "read-snapshot-authentication",
     "read-gold-candidates", "read-secure-origins", "read-silver-graph", "full-grouping", "full-gold-scoring", "full-translation",
+    "read-gold-plan", "read-gold-open", "read-gold-stream", "read-gold-independent", "read-gold-hydrate",
+    "read-gold-membership-guard", "read-gold-remount", "publish-lock", "publish-counts", "publish-integrity",
+    "publish-cpf-review", "publish-threshold-proposal", "publish-progressive", "publish-conflicts",
+    "publish-transitions", "publish-run-update",
 }
 ERRORS = {"sql_timeout", "lease_expired", "deadlock", "memory", "disk", "contract", "instrument_assertion", "other"}
 OPERATIONS = {

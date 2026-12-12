@@ -1,0 +1,396 @@
+{
+  "scope": "CI ordin\u00e1ria PR #2075 e p\u00f3s-merge, n\u00e3o hist\u00f3rico global B",
+  "runs": [
+    {
+      "run": 49004061340,
+      "attempt": 1,
+      "jobs": [
+        {
+          "id": 150727354149,
+          "name": "classify-impact",
+          "conclusion": "success",
+          "seconds": 19
+        },
+        {
+          "id": 150727470952,
+          "name": "deterministic-build",
+          "conclusion": "success",
+          "seconds": 126
+        },
+        {
+          "id": 150727470957,
+          "name": "security-guards",
+          "conclusion": "success",
+          "seconds": 12
+        },
+        {
+          "id": 150727470963,
+          "name": "unit-runtime",
+          "conclusion": "success",
+          "seconds": 45
+        },
+        {
+          "id": 150727471024,
+          "name": "premerge-integrity",
+          "conclusion": "success",
+          "seconds": 33
+        }
+      ]
+    },
+    {
+      "run": 49005800636,
+      "attempt": 1,
+      "jobs": [
+        {
+          "id": 150732963730,
+          "name": "supervise",
+          "conclusion": "skipped",
+          "seconds": 0
+        }
+      ]
+    },
+    {
+      "run": 49005800716,
+      "attempt": 1,
+      "jobs": [
+        {
+          "id": 150732962067,
+          "name": "report",
+          "conclusion": "success",
+          "seconds": 11
+        }
+      ]
+    },
+    {
+      "run": 49004397084,
+      "attempt": 1,
+      "jobs": [
+        {
+          "id": 150728425772,
+          "name": "classify-impact",
+          "conclusion": "success",
+          "seconds": 13
+        },
+        {
+          "id": 150728516060,
+          "name": "deterministic-build",
+          "conclusion": "success",
+          "seconds": 102
+        },
+        {
+          "id": 150728516061,
+          "name": "unit-runtime",
+          "conclusion": "success",
+          "seconds": 36
+        },
+        {
+          "id": 150728516084,
+          "name": "security-guards",
+          "conclusion": "success",
+          "seconds": 13
+        },
+        {
+          "id": 150728516106,
+          "name": "premerge-integrity",
+          "conclusion": "success",
+          "seconds": 37
+        }
+      ]
+    },
+    {
+      "run": 49004397092,
+      "attempt": 1,
+      "jobs": [
+        {
+          "id": 150728426091,
+          "name": "classify-docs",
+          "conclusion": "success",
+          "seconds": 11
+        },
+        {
+          "id": 150728503004,
+          "name": "V9 M/U V2 x V3 physical SQL seed42 (non-confirmatory)",
+          "conclusion": "success",
+          "seconds": 778
+        }
+      ]
+    },
+    {
+      "run": 49004397093,
+      "attempt": 1,
+      "jobs": [
+        {
+          "id": 150728425893,
+          "name": "classify-docs",
+          "conclusion": "success",
+          "seconds": 14
+        },
+        {
+          "id": 150728521789,
+          "name": "V3-only plan regression (no SQL)",
+          "conclusion": "success",
+          "seconds": 13
+        },
+        {
+          "id": 150728611241,
+          "name": "V3-only CSharp SQL 30k TRAIN (non-confirmatory)",
+          "conclusion": "success",
+          "seconds": 799
+        }
+      ]
+    },
+    {
+      "run": 49004397118,
+      "attempt": 1,
+      "jobs": [
+        {
+          "id": 150728426689,
+          "name": "impact",
+          "conclusion": "success",
+          "seconds": 17
+        },
+        {
+          "id": 150728537579,
+          "name": "ddl-upgrade",
+          "conclusion": "success",
+          "seconds": 126
+        },
+        {
+          "id": 150728537583,
+          "name": "dependency-lock",
+          "conclusion": "success",
+          "seconds": 34
+        },
+        {
+          "id": 150728742059,
+          "name": "unit-runtime",
+          "conclusion": "success",
+          "seconds": 175
+        },
+        {
+          "id": 150728742126,
+          "name": "security-guards",
+          "conclusion": "success",
+          "seconds": 47
+        },
+        {
+          "id": 150728742153,
+          "name": "e2e-console",
+          "conclusion": "success",
+          "seconds": 274
+        },
+        {
+          "id": 150728742197,
+          "name": "e2e-private-sql",
+          "conclusion": "success",
+          "seconds": 261
+        },
+        {
+          "id": 150728742236,
+          "name": "security-codeql",
+          "conclusion": "success",
+          "seconds": 387
+        },
+        {
+          "id": 150728742248,
+          "name": "harness-smoke",
+          "conclusion": "success",
+          "seconds": 529
+        },
+        {
+          "id": 150728742279,
+          "name": "unit-contracts",
+          "conclusion": "success",
+          "seconds": 48
+        },
+        {
+          "id": 150728742312,
+          "name": "dt10-evidence / dt10-evidence",
+          "conclusion": "success",
+          "seconds": 118
+        },
+        {
+          "id": 150728742574,
+          "name": "deterministic-build",
+          "conclusion": "success",
+          "seconds": 101
+        },
+        {
+          "id": 150728743621,
+          "name": "bronze-restore-drill",
+          "conclusion": "skipped",
+          "seconds": 0
+        },
+        {
+          "id": 150728743652,
+          "name": "scale-harness",
+          "conclusion": "skipped",
+          "seconds": 0
+        },
+        {
+          "id": 150729594438,
+          "name": "integration-sql",
+          "conclusion": "success",
+          "seconds": 600
+        },
+        {
+          "id": 150729724762,
+          "name": "unit",
+          "conclusion": "success",
+          "seconds": 7
+        },
+        {
+          "id": 150730280027,
+          "name": "e2e",
+          "conclusion": "success",
+          "seconds": 9
+        },
+        {
+          "id": 150731180410,
+          "name": "security-analysis",
+          "conclusion": "success",
+          "seconds": 11
+        },
+        {
+          "id": 150732947879,
+          "name": "rc-evidence",
+          "conclusion": "skipped",
+          "seconds": 0
+        },
+        {
+          "id": 150732948283,
+          "name": "rc-publish",
+          "conclusion": "skipped",
+          "seconds": 0
+        },
+        {
+          "id": 150732948711,
+          "name": "release-promotion",
+          "conclusion": "skipped",
+          "seconds": 0
+        }
+      ]
+    },
+    {
+      "run": 49004397090,
+      "attempt": 1,
+      "jobs": [
+        {
+          "id": 150728425523,
+          "name": "classify-docs",
+          "conclusion": "success",
+          "seconds": 14
+        },
+        {
+          "id": 150728523311,
+          "name": "V2 \u00d7 V3 / TF0 \u00d7 ONE_MF / seed42 physical SQL with same frame",
+          "conclusion": "success",
+          "seconds": 438
+        }
+      ]
+    },
+    {
+      "run": 49004397113,
+      "attempt": 1,
+      "jobs": [
+        {
+          "id": 150728425842,
+          "name": "V9 30k - classify impact",
+          "conclusion": "success",
+          "seconds": 14
+        },
+        {
+          "id": 150728521433,
+          "name": "V9 full physical 30k SQL TRAIN (when impacted)",
+          "conclusion": "success",
+          "seconds": 465
+        },
+        {
+          "id": 150731114315,
+          "name": "SQL f\u00edsico 30k clean \u2014 FS blind Rank-Resolve TF0",
+          "conclusion": "success",
+          "seconds": 18
+        }
+      ]
+    },
+    {
+      "run": 49004397104,
+      "attempt": 1,
+      "jobs": [
+        {
+          "id": 150728425830,
+          "name": "classify-docs",
+          "conclusion": "success",
+          "seconds": 12
+        },
+        {
+          "id": 150728508771,
+          "name": "Both surname assumptions in one V3 plan",
+          "conclusion": "success",
+          "seconds": 13
+        },
+        {
+          "id": 150728596678,
+          "name": "CSharp calibrator and paired diagnostic compile",
+          "conclusion": "success",
+          "seconds": 73
+        },
+        {
+          "id": 150729005814,
+          "name": "V3 plan.json to CSharp SQL paired TRAIN (diagnostic only)",
+          "conclusion": "success",
+          "seconds": 312
+        }
+      ]
+    },
+    {
+      "run": 49004397102,
+      "attempt": 1,
+      "jobs": [
+        {
+          "id": 150728425707,
+          "name": "classify-docs",
+          "conclusion": "success",
+          "seconds": 11
+        },
+        {
+          "id": 150728504084,
+          "name": "V3 1% FDR \u2014 surname seed43 (TRAIN only)",
+          "conclusion": "success",
+          "seconds": 469
+        },
+        {
+          "id": 150728504090,
+          "name": "V3 1% FDR \u2014 first_name seed43 (TRAIN only)",
+          "conclusion": "success",
+          "seconds": 362
+        },
+        {
+          "id": 150728504125,
+          "name": "V3 1% FDR \u2014 surname seed57 (TRAIN only)",
+          "conclusion": "success",
+          "seconds": 770
+        },
+        {
+          "id": 150728504143,
+          "name": "V3 1% FDR \u2014 first_name seed57 (TRAIN only)",
+          "conclusion": "success",
+          "seconds": 1226
+        },
+        {
+          "id": 150728504146,
+          "name": "V3 1% FDR \u2014 surname seed42 (TRAIN only)",
+          "conclusion": "success",
+          "seconds": 2449
+        },
+        {
+          "id": 150728504175,
+          "name": "V3 1% FDR \u2014 first_name seed42 (TRAIN only)",
+          "conclusion": "success",
+          "seconds": 1634
+        }
+      ]
+    }
+  ],
+  "seconds": 13086
+}

@@ -1,0 +1,44 @@
+{
+  "scope": "ENGINEERING_B_B14_DIAGNOSTIC_EVIDENCE_NOT_SCIENTIFIC",
+  "baseline": "dc50ef2cea86f22909bb60ceaf98fcb5b3d921c5",
+  "controlWinner": "eb07231bad9e5fe065b83541e0d526ba235d3deb5e562ed35e66fd1e5492aa09",
+  "realWinnerUsed": false,
+  "accountAP5Seconds": 0,
+  "files": [
+    {
+      "file": "b14-fault-controls-v2.json.gz",
+      "bytes": 2134,
+      "sha256": "310596fcc8a79fb649228e1b30c3a8cd3f6f0cf56306686557491261708809a4"
+    },
+    {
+      "file": "b14-instrumentation-v1-160.json.gz",
+      "bytes": 1017664,
+      "sha256": "e7f60921a8d1392d633f1139e495c9b8a76ecbbe6557e4b3fe4ab78e96344837"
+    },
+    {
+      "file": "b14-instrumentation-v2-1000.json.gz",
+      "bytes": 2215854,
+      "sha256": "015760c1369abe3aef3273908eee583edde0d8ffec05b8b6a6604c6c4d53e3ff"
+    },
+    {
+      "file": "b14-local-regression-summary.json",
+      "bytes": 3009,
+      "sha256": "7ff9b5a7466616ef80b0eeaaf3726d4c0c106c00de4e1ff5ed3f1a434bc911bc"
+    },
+    {
+      "file": "b14-phase-costs-v2-1000.json.gz",
+      "bytes": 11847,
+      "sha256": "e91d3edf25148cf28c9f452a5336f1b823f080a35fa879773a2a9173c18c8e7c"
+    },
+    {
+      "file": "b14-sql-batch-diagnostic-fail.json.gz",
+      "bytes": 1811,
+      "sha256": "02d3aee177711cb173094f8ce23b039297adafdcc3305667510730665065b06c"
+    },
+    {
+      "file": "b14-sql-batch-diagnostic-fixed.json.gz",
+      "bytes": 2572,
+      "sha256": "38c77449b09deb85f8e7b0bfd92d597496aa5e73095079d04d2160b8e49cb148"
+    }
+  ]
+}

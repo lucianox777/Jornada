@@ -22,10 +22,15 @@ def require(value, code):
         raise RuntimeError(code)
 
 
-def trajectory(build, root, stage, prior=None, controls=False, positive_rollback=False, custody=None, combined_check=False, on_cut=None, on_phase=None, profile_input=None, profile_layout="none", budget_history=None):
+def trajectory(build, root, stage, prior=None, controls=False, positive_rollback=False, custody=None, combined_check=False, on_cut=None, on_phase=None, profile_input=None, profile_layout="none", budget_history=None, on_diagnostic=None, diagnostic_fault=None, publication_sql_failure=False):
     require(stage in (3,4), "ENGINEERING_STAGE")
     hosted = custody is not None
     scale = hosted and os.environ.get("JORNADA_P3_TARGET_ORDER") == "lower38-20k"
+    require(not publication_sql_failure or positive_rollback and not hosted,
+            "ENGINEERING_PUBLICATION_FAULT_SCOPE")
+    require(diagnostic_fault is None or not hosted and diagnostic_fault in
+            {"sql-timeout","sql-error","cancel","child-exit","after-commit-before-receipt"},
+            "ENGINEERING_DIAGNOSTIC_FAULT_SCOPE")
     if hosted:
         require(not controls and not positive_rollback and build is None and os.environ.get("GITHUB_ACTIONS") == "true"
                 and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted" and os.environ.get("GITHUB_REF_PROTECTED") == "true"
@@ -107,28 +112,51 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
         def connection(user,secret):
             return f"Server=127.0.0.1,1433;Database={db};User Id={user};Password={secret};Encrypt=Mandatory;ServerCertificate=/private/round-2/sql-server.pem;Pooling=False"
         connection_environment_key="ConnectionStrings__Jornada"
+        diagnostic_sequence = 0
+        last_diagnostic = None
         def invoke(*argv, identity=None, timeout=None):
+            nonlocal diagnostic_sequence, last_diagnostic
             args=["docker","exec"]
             env=os.environ.copy()
             if identity:
                 env[connection_environment_key]=connection(*identity)
                 args+=["-e",connection_environment_key]
-            r=subprocess.run([*args,app,*argv],capture_output=True,env=env,timeout=timeout or (1200 if scale else 300))
+            runner_call = (len(argv)==6 and argv[0]=="dotnet" and argv[2]==command
+                           and argv[3] in ("3","4","rollback") and str(argv[5]).isdecimal())
+            if runner_call:
+                diagnostic_sequence += 1
+                require(not (folder/f"runner-diagnostic-{int(argv[5])}-{diagnostic_sequence}.jsonl").exists(),
+                        "ENGINEERING_DIAGNOSTIC_SEQUENCE_REUSE")
+                env["JORNADA_DIAGNOSTIC_SEQUENCE"] = str(diagnostic_sequence)
+                args += ["-e","JORNADA_DIAGNOSTIC_SEQUENCE"]
+                fault_cut = 2 if diagnostic_fault=="after-commit-before-receipt" else 1
+                if diagnostic_fault is not None and int(argv[5])==fault_cut:
+                    env["JORNADA_ENGINEERING_DIAGNOSTIC_FAULT"] = diagnostic_fault
+                    args += ["-e","JORNADA_ENGINEERING_DIAGNOSTIC_FAULT"]
+            began = time.monotonic()
+            expired = False
+            try:
+                r=subprocess.run([*args,app,*argv],capture_output=True,env=env,timeout=timeout or (1200 if scale else 300))
+            except subprocess.TimeoutExpired as exc:
+                if not runner_call:
+                    raise
+                expired = True
+                r = subprocess.CompletedProcess(argv,-1,exc.stdout or b"",exc.stderr or b"")
+            if runner_call:
+                from lower38_runner_diagnostics import read as read_diagnostic
+                ordinal=int(argv[5])
+                diagnostic=read_diagnostic(folder/f"runner-diagnostic-{ordinal}-{diagnostic_sequence}.jsonl",
+                    stage,ordinal,time.monotonic()-began,failed=bool(r.returncode),timed_out=expired,
+                    sequence=diagnostic_sequence)
+                last_diagnostic = diagnostic
+                (root/f"diagnostic-{ordinal}-{diagnostic_sequence}.json").write_text(json.dumps(diagnostic))
+                if on_diagnostic is not None:
+                    try: on_diagnostic(diagnostic)
+                    except Exception: print("ENGINEERING_DIAGNOSTIC_EXPORT_UNAVAILABLE",flush=True)
+                if r.returncode:
+                    print("ENGINEERING_CHILD_DIAGNOSTIC "+json.dumps(diagnostic,sort_keys=True),flush=True)
             if r.returncode:
                 (folder/"error.private").write_bytes(r.stderr)
-                if profile_input is not None:
-                    import re
-                    text = r.stderr.decode(errors="replace")
-                    paths = subprocess.check_output(["rg","--files","src","tests/Jornada.Integration.Tests",
-                        "-g","*.cs","-g","!**/obj/**","-g","!**/bin/**"],text=True).splitlines()
-                    known = {code for path in paths for code in re.findall(r'"([A-Z][A-Z0-9_]{4,})"',Path(path).read_text())}
-                    tokens = set(re.findall(r"\b[A-Z][A-Z0-9_]{4,}\b",text))
-                    exception = re.search(r"\b((?:[A-Za-z_][A-Za-z0-9_]*\.)+[A-Za-z_][A-Za-z0-9_]*Exception)\b",text)
-                    locations = re.findall(r"([A-Za-z0-9_.]+\.cs):line (\d+)",text)
-                    print("ENGINEERING_CHILD_DIAGNOSTIC "+json.dumps(dict(
-                        exception=exception.group(1) if exception else "UNCLASSIFIED",
-                        guards=sorted(tokens & known),methods=re.findall(r"^\s+at ([A-Za-z0-9_.<>+`]+)\(",text,re.MULTILINE),locations=[dict(file=name,line=int(line)) for name,line in locations],
-                        sqlNumbers=[int(code) for code in re.findall(r"Error Number:(\d+)",text)])),flush=True)
                 raise RuntimeError("ENGINEERING_CHILD_FAILED")
             return r.stdout.decode().strip()
         app=name+"-application"
@@ -141,6 +169,8 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
         if not hosted and os.environ.get("JORNADA_ENGINEERING_SQL_AUDIT") == "1":
             config["JORNADA_ENGINEERING_SQL_AUDIT"]="1"
         if not hosted:
+            config["JORNADA_ENGINEERING_DIAGNOSTICS"] = os.environ.get("JORNADA_ENGINEERING_DIAGNOSTICS","1")
+            require(config["JORNADA_ENGINEERING_DIAGNOSTICS"] in ("0","1"),"ENGINEERING_DIAGNOSTIC_SWITCH")
             stagebin = build/"Solution"/binary
             mounts.extend([(stagebin,SOLUTION/binary,True),(stagebin/"Jornada.Linkage.Runner.dll",SOLUTION/probe/"Jornada.Linkage.Runner.dll",True)])
             # Every runtime consumer sees the selected variant of the SQL writer.
@@ -220,7 +250,24 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             require(stage == 4 and not controls, "POSITIVE_ROLLBACK_SCOPE")
             # The last queue write occurs inside the canonical publication transaction.
             # Only an actual persisted lower creation can trip this test-only fault.
-            sql(db,"""GO
+            if publication_sql_failure:
+                # Fail inside the instrumented batch, after its semantic ledger
+                # and before its end marker. This is a disposable installer fault,
+                # never an additional permission or a runtime feature.
+                sql(db,"""GO
+                CREATE TRIGGER identidade.eng_positive_rollback ON identidade.linkage_run AFTER UPDATE AS
+                BEGIN
+                    IF EXISTS(SELECT 1 FROM inserted h JOIN deleted old ON old.linkage_run_id=h.linkage_run_id
+                       JOIN identidade.linkage_resultado r ON r.linkage_run_id=h.linkage_run_id
+                       WHERE h.status='PUBLICADO' AND old.status<>'PUBLICADO'
+                         AND r.motivo_publicacao='NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO'
+                         AND r.resultado_publicacao='NOVA_IDENTIDADE' AND r.motivo='ABAIXO_T_LINKAGE'
+                         AND EXISTS(SELECT 1 FROM identidade.linkage_transicao_semantica t
+                             WHERE t.linkage_run_id=h.linkage_run_id AND t.pessoa_observacao_id=r.pessoa_observacao_id))
+                       THROW 53005,'ENGINEERING_POSITIVE_BEFORE_COMMIT',1;
+                END""")
+            else:
+                sql(db,"""GO
                 CREATE TRIGGER ingestao.eng_positive_rollback ON ingestao.v9_fila_entrega AFTER UPDATE AS
                 BEGIN
                     IF EXISTS(SELECT 1 FROM inserted q JOIN identidade.linkage_resultado r ON r.linkage_run_id=q.run_id
@@ -260,6 +307,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                     on_phase(i,name,window)
             phase("http")
             sql_before = sql_profile.snapshot(sql,db) if profile_input is not None else None
+            waits_before = sql_profile.wait_snapshot(sql,db) if profile_input is not None else None
             delivery=uuid.UUID(invoke("python3","scripts/incremental_p5_client.py","submit",str(i),cut["manager"],cut["file"],cut["sha"]))
             http_finished = time.monotonic()
             phase("processor")
@@ -273,6 +321,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             processor_internal = cut_measurements(lot_times,events,*client_observation,query_interval)
             verify_receipt(processor_internal)
             sql_processor = sql_profile.snapshot(sql,db) if profile_input is not None else None
+            waits_processor = sql_profile.wait_snapshot(sql,db) if profile_input is not None else None
             phase("authorization")
             if stage == 4:
                 require(hashlib.sha256((prior/"packages"/cut["file"]).read_bytes()).hexdigest()==cut["sha"], "INPUT_PARITY")
@@ -312,6 +361,43 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             except RuntimeError:
                 # Separate the committed scoring batch from the rolled-back publication.
                 error = (folder/"error.private").read_text(errors="replace")
+                if diagnostic_fault is not None:
+                    observed=json.loads(sql(db,f"""
+                        SET LOCK_TIMEOUT 2000;
+                        SELECT
+                          (SELECT COUNT(*) FROM identidade.linkage_run WHERE correlation_id='{delivery}' AND status='PUBLICADO') publishedRuns,
+                          (SELECT COUNT(*) FROM identidade.linkage_transicao_semantica t JOIN identidade.linkage_run h
+                             ON h.linkage_run_id=t.linkage_run_id WHERE h.correlation_id='{delivery}') ledgerRows,
+                          (SELECT COUNT(*) FROM runner_dev.threshold_grant q JOIN identidade.linkage_run h ON h.linkage_run_id=q.run_id
+                             WHERE h.correlation_id='{delivery}' AND q.consumed_at IS NOT NULL) consumedGrants,
+                          (SELECT COUNT(*) FROM ingestao.v9_fila_entrega WHERE entrega_id='{delivery}' AND publicado_em IS NOT NULL) queuePublished,
+                          (SELECT COUNT(*) FROM identidade.linkage_resultado r JOIN identidade.linkage_run h ON h.linkage_run_id=r.linkage_run_id
+                             WHERE h.correlation_id='{delivery}' AND r.resultado_publicacao='NOVA_IDENTIDADE'
+                             AND r.motivo_publicacao='NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO') lowerPublications
+                        FOR JSON PATH,WITHOUT_ARRAY_WRAPPER;
+                        """))
+                    expected={"sql-timeout":("SQL_TIMEOUT",-2),"sql-error":("SQL_ERROR",52982),
+                              "cancel":("CANCELLED",None),"child-exit":("CHILD_FAILED",None),
+                              "after-commit-before-receipt":("GUARD_REJECTED",None)}[diagnostic_fault]
+                    require(last_diagnostic is not None and last_diagnostic["status"]=="OBSERVED"
+                            and (last_diagnostic["code"],last_diagnostic["sqlNumber"])==expected,
+                            "ENGINEERING_DIAGNOSTIC_CONTROL")
+                    if diagnostic_fault=="after-commit-before-receipt":
+                        require(observed["publishedRuns"]==observed["consumedGrants"]==observed["queuePublished"]==1
+                                and observed["ledgerRows"]>0 and observed["lowerPublications"]>0
+                                and last_diagnostic["transaction"]=="COMMIT_CONFIRMADO"
+                                and not (folder/f"threshold-{i}.json").exists(),"ENGINEERING_COMMIT_WITHOUT_RECEIPT")
+                        sql(db,"EXEC identidade.sp_conferir_vinculo_vigente;")
+                        require(sql(db,"""SELECT COUNT(*) FROM gold.pessoa g FULL JOIN serving.v_pessoa s
+                            ON s.pessoa_uuid=g.pessoa_uuid WHERE g.pessoa_uuid IS NULL OR s.pessoa_uuid IS NULL
+                            OR g.estado_identidade<>s.estado_identidade""")=="0","SERVING")
+                    else:
+                        require(all(v==0 for v in observed.values()) and last_diagnostic["transaction"]=="INDETERMINADO",
+                                "ENGINEERING_DIAGNOSTIC_NO_PUBLICATION")
+                    (root/"fault-control.json").write_text(json.dumps(dict(scope="ENGINEERING_B_SYNTHETIC_FAILURE_NOT_HISTORICAL_CAUSE",
+                        fault=diagnostic_fault,stage=stage,cut=i,verified=True,diagnostic=last_diagnostic,observed=observed)))
+                    print("ENGINEERING_DIAGNOSTIC_FAULT_CONTROL_PASS "+diagnostic_fault,flush=True)
+                    return
                 if positive_rollback and "ENGINEERING_POSITIVE_BEFORE_COMMIT" in error:
                     require(sql(db,f"""SELECT COUNT(*) FROM runner_dev.threshold_grant WHERE grant_id='{grant}'
                         AND consumed_at IS NULL AND run_id IS NULL
@@ -349,6 +435,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                 raise
             phase("publication-validation")
             sql_runner = sql_profile.snapshot(sql,db) if profile_input is not None else None
+            waits_runner = sql_profile.wait_snapshot(sql,db) if profile_input is not None else None
             receipt = json.loads((folder/f"threshold-{i}.json").read_bytes())
             run = uuid.UUID(receipt["result"]["RunId"])
             require(sql(db,repeat["receipt_query"](i,str(delivery),cut["sha"].upper(),winner_sha))=="1","QUEUE_INDEX_RECEIPT")
@@ -433,7 +520,9 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                         quality["candidateReadAuditObservations"] = receipt.get("candidateReadAuditObservations",0)
                         quality["sqlProfile"] = dict(
                             httpProcessor=sql_profile.observed_difference(sql,db,sql_before,sql_processor),
-                            runner=sql_profile.observed_difference(sql,db,sql_processor,sql_runner))
+                            runner=sql_profile.observed_difference(sql,db,sql_processor,sql_runner),
+                            httpProcessorWaits=sql_profile.wait_difference(waits_before,waits_processor),
+                            runnerWaits=sql_profile.wait_difference(waits_processor,waits_runner))
                     fields = ("CandidatePeople","SecureRecords","ComparedRecords","ScoreableRecords","PeopleWithoutScoreableEvidence")
                     quality["census"] = {key:sum(row["Census"][key] for row in receipt["observations"]) for key in fields}
                     quality["observerMilliseconds"] = receipt["observerMilliseconds"]

@@ -1,0 +1,119 @@
+from copy import deepcopy
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"scripts"))
+from lower38_runner_diagnostics import read, summarize
+
+
+def row(ms=0,operation="read-gold-open",**changes):
+    return dict(Schema=1,Arm=4,Cut=14,Sequence=1,ElapsedMs=ms,Operation=operation,Category="ok",Code="OK",
+                SqlNumber=None,Guard=None,Transaction="INDETERMINADO",Publication="INDETERMINADO",**changes)
+
+
+def raw(*rows):
+    return b"".join((json.dumps(r)+"\n").encode() for r in rows)
+
+
+class RunnerDiagnosticTests(unittest.TestCase):
+    def test_public_sql_codes_are_kept_without_admitting_unknown_numbers_or_messages(self):
+        for number in (229,547,5304,51830,51957,51965):
+            error={**row(100,"publish-progressive"),"Category":"sql_other","Code":"SQL_ERROR","SqlNumber":number}
+            self.assertEqual(summarize(raw(row(),error),4,14,.2,failed=True)["sqlNumber"],number)
+        error={**row(100),"Category":"sql_other","Code":"SQL_ERROR","SqlNumber":123456789}
+        with self.assertRaises(ValueError):summarize(raw(error),4,14,.2,failed=True)
+
+    def test_sql_clock_jump_beyond_parent_is_inconclusive_not_a_sql_duration(self):
+        line={**row(100,"publish-sql-end"),"Schema":2,"ServerUs":999_000_000}
+        result=summarize((json.dumps(line)+"\n").encode(),4,14,1)
+        self.assertEqual(result["sqlServer"]["status"],"CLOCK_INVALID")
+        self.assertIsNone(result["sqlServer"]["phaseUs"])
+        self.assertFalse(result["sqlServer"]["complete"])
+
+    def test_failure_without_a_final_receipt_preserves_last_phase_and_balances_observed_time(self):
+        result=summarize(raw(row(),row(100,"read-gold-independent"),row(250,"read-gold-hydrate")),4,14,.4,failed=True)
+        self.assertEqual(result["lastOperation"],"read-gold-hydrate")
+        self.assertEqual(result["code"],"CHILD_FAILED")
+        self.assertEqual(sum(result["phaseMs"].values()),250)
+        self.assertEqual(result["parentMinusLastMarkerMs"],150)
+        self.assertEqual(result["transaction"],"INDETERMINADO")
+
+    def test_timeout_is_not_assumed_to_be_sql_and_cleanup_is_not_rollback(self):
+        result=summarize(raw(row(),row(120000)),4,14,121,failed=True,timed_out=True)
+        self.assertEqual(result["code"],"PROCESS_TIMEOUT")
+        self.assertIsNone(result["sqlNumber"])
+        self.assertEqual(result["transaction"],"INDETERMINADO")
+
+    def test_sql_timeout_has_an_explicit_allowed_number_and_confirmed_publication_rollback(self):
+        error={**row(100,"publish-progressive-ledger"),"Category":"sql_timeout","Code":"SQL_TIMEOUT",
+               "SqlNumber":-2,"Transaction":"ROLLBACK_CONFIRMADO"}
+        result=summarize(raw(row(),error),4,14,.2,failed=True)
+        self.assertEqual(result["sqlNumber"],-2)
+        self.assertEqual(result["transaction"],"ROLLBACK_CONFIRMADO")
+        self.assertEqual(result["publication"],"INDETERMINADO")
+
+    def test_commit_without_receipt_is_distinct_from_no_confirmed_commit(self):
+        commit={**row(100,"publication-returned"),"Transaction":"COMMIT_CONFIRMADO","Publication":"CONFIRMADA"}
+        failure={**commit,"ElapsedMs":150,"Category":"other","Code":"GUARD_REJECTED",
+                 "Guard":"ENGINEERING_AFTER_COMMIT_BEFORE_RECEIPT"}
+        result=summarize(raw(row(),commit,failure),4,14,.2,failed=True)
+        self.assertEqual(result["publication"],"CONFIRMADA")
+        self.assertEqual(result["code"],"GUARD_REJECTED")
+        with self.assertRaises(ValueError):
+            summarize(raw(row(),commit,row(160)),4,14,.2)
+
+    def test_wrong_scope_replay_sequence_invalid_types_and_private_fields_are_rejected(self):
+        for key,value in (("Arm",3),("Cut",13),("Sequence",2),("ElapsedMs",True),("ElapsedMs",-1),
+                          ("SqlNumber",True),("SqlNumber",123456),("Operation","private-person"),
+                          ("Code","private-message"),("Message","private-password"),
+                          ("Guard","arbitrary SQL or credential")):
+            bad={**row(),key:value}
+            with self.subTest(key=key),self.assertRaises((ValueError,TypeError)):
+                summarize(raw(bad),4,14,1)
+
+    def test_truncated_tail_cannot_export_private_bytes_or_fake_a_final_result(self):
+        data=raw(row())+b'{"Message":"PRIVATE-NEVER-EXPORT'
+        result=summarize(data,4,14,1,failed=True)
+        self.assertTrue(result["truncatedTail"])
+        self.assertNotIn("PRIVATE",json.dumps(result))
+        self.assertEqual(result["code"],"CHILD_FAILED")
+
+    def test_unknown_or_missing_journal_is_sanitized_and_does_not_require_cleanup_to_succeed(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp)/"journal"
+            for value in (None,b"private-connection-string",raw({**row(),"Message":"private"})):
+                if value is not None:path.write_bytes(value)
+                result=read(path,4,14,1,failed=True)
+                self.assertEqual(result["code"],"DIAGNOSTIC_UNAVAILABLE")
+                self.assertEqual(result["transaction"],"INDETERMINADO")
+                self.assertNotIn("private",json.dumps(result))
+
+    def test_clock_regression_or_a_child_clock_beyond_parent_wall_is_rejected(self):
+        for data in (raw(row(100),row(90)),raw(row(2000))):
+            with self.assertRaises(ValueError):summarize(data,4,14,1)
+
+    def test_batched_info_messages_use_server_durations_separately_from_arrival_time(self):
+        def server(us,operation):return {**row(1000,operation),"Schema":2,"ServerUs":us}
+        result=summarize(raw(row(),server(10,"publish-lock"),server(200010,"publish-counts"),
+                             server(900010,"publish-sql-end")),4,14,2)
+        self.assertEqual(result["sqlServer"]["phaseUs"],{"publish-lock":200000,"publish-counts":700000})
+        self.assertTrue(result["sqlServer"]["complete"])
+        self.assertEqual(sum(result["phaseMs"].values()),1000)
+
+    def test_sql_server_clock_regression_is_inconclusive_not_a_negative_or_zero_duration(self):
+        a={**row(100,"publish-lock"),"Schema":2,"ServerUs":10}
+        b={**row(200,"publish-counts"),"Schema":2,"ServerUs":5}
+        result=summarize(raw(a,b),4,14,1)
+        self.assertEqual(result["sqlServer"]["status"],"CLOCK_INVALID")
+        self.assertIsNone(result["sqlServer"]["phaseUs"])
+        self.assertFalse(result["sqlServer"]["complete"])
+
+    def test_duplicate_fields_or_contradictory_failure_codes_are_rejected(self):
+        with self.assertRaises(ValueError):summarize(b'{"Schema":1,"Schema":1}\n',4,14,1)
+        with self.assertRaises(ValueError):summarize(raw({**row(),"Code":"GUARD_REJECTED"}),4,14,1)
+
+
+if __name__=="__main__":unittest.main()

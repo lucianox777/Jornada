@@ -7,6 +7,35 @@ from incremental_threshold_stock import stock_quality
 
 
 class ContrastStockTests(unittest.TestCase):
+    def test_same_cut_processor_runner_order_cannot_be_recovered_from_the_prior_cut_snapshot(self):
+        from incremental_threshold_stock import StockHistory
+        cuts=[dict(manager="M",block=1,versions=1,origins=dict(a="X")),
+              dict(manager="M",block=1,versions=1,origins=dict(b="X"))]
+        history=StockHistory(cuts)
+        def origin(code,target):
+            return dict(gestor="M",origem=code,canonicalUuid=target,
+                        estado="REFERENCIA" if target else "INDEFINIDA")
+        def version(code,target):
+            return dict(gestor="M",origem=code,versao=1,currentUuid=target,
+                        estado="RESOLVIDO" if target else None,metodo=None)
+        history.observe(1,dict(origins=[origin("a",None)],versions=[version("a",None)],decisions=[]))
+        # Two possible event orders have the SAME end-of-cut snapshots:
+        # Processor publishes CPF(X), then Runner creates a duplicate; or
+        # Runner creates first, and the counterpart is published later in that cut.
+        prior_to_runner_when_processor_is_first={"X"}
+        prior_to_runner_when_runner_is_first=set()
+        self.assertNotEqual("X" in prior_to_runner_when_processor_is_first,
+                            "X" in prior_to_runner_when_runner_is_first)
+        history.observe(2,dict(origins=[origin("a","new"),origin("b","cpf")],
+            versions=[version("a","new"),version("b","cpf")],decisions=[
+                dict(gestor="M",origem="a",versao=1,ordinal=2,resultado_publicacao="NOVA_IDENTIDADE",
+                     publishedUuid="new",motivo_publicacao="NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO")]))
+        measured=history.creation_metrics(2)
+        # Preserve the historical coarse counters, not an invented finer order.
+        self.assertEqual(measured["lowerCreations"],dict(created=1,immediateDuplicates=0,
+                         retrospectiveCounterpartPublications=0))
+        self.assertIsNone(measured["lowerImmediateFOR"]["upperBound"])
+
     def setUp(self):
         self.cuts = [dict(manager="M", versions=4, origins=dict(a="X", b="X", c="Y", d="Z"))]
         self.rows = dict(origins=[], versions=[])
