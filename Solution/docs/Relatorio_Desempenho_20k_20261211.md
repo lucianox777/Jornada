@@ -105,3 +105,43 @@ A previsão vinculada ao build de hidratação 04 aplica o pior quociente de cad
 A análise identificou ainda o digest físico do blocking como consumidor relevante: 24,90 milhões de leituras lógicas e 117,59 s de CPU em 106 execuções nos doze cortes com delta completo da referência etapa 3. A candidata seguinte transmite o mesmo JSON SQL ordenado e calcula o mesmo SHA-256 sobre UTF-16LE em fluxo delimitado, sem reserialização. Oráculo SQL original, Unicode, nulos e rollback já passaram; o efeito sobre o runtime completo está em avaliação. O microbenchmark mostrou menor tempo e IO SQL, com maior CPU no cliente. Não se atribui ao novo código a previsão do build 04 nem se declara economia total de CPU.
 
 A/P5: débito novo zero, saldo 2h56min21s. Todo trabalho desta seção é engenharia B; nenhuma campanha científica foi despachada. JornadaLocal, NAS e IBGE permanecem preservados; TEST lacrado.
+
+## Runtime final e painel progressivo de 8k
+
+O runtime final usa RPC unitário com dois SELECTs independentes e reutiliza somente consultas e bindings textuais exatamente iguais no mesmo SNAPSHOT. Observações brutas diferentes continuam sendo pontuadas, classificadas e contabilizadas separadamente. A prova SQL do conjunto e COUNT_BIG não recebe UUIDs ou contagens do produtor. Bindings não suportados seguem sem essa reutilização. A [fundamentação e os controles](Estudo_Limiar_Inferior_38_20261208.md#continuidade-da-engenharia-sql-após-a-2072) registram o escopo e as alternativas rejeitadas.
+
+Doze trajetórias finais de 160, 4.000 e 8.000 bases completaram 192 cortes. Todos os confrontos individuais, censos, métricas e cinco estoques foram equivalentes, sob as normalizações técnicas previamente autorizadas. A auditoria dirigida conferiu 746/654 observações pelo leitor canônico original. A etapa 4 de 8k produziu 860 criações pelo inferior e dezesseis concessões consumidas pelo Runner em cada runtime. São provas de engenharia com fixture eb07231b; os aceites anteriores com #38 permanecem preservados.
+
+| Painel 8k, soma B1–B16 | Referência etapa 3 / 4 | Candidata etapa 3 / 4 |
+|---|---:|---:|
+| Chamada completa, s | 1.753,19 / 2.374,98 | 1.241,64 / 1.338,55 |
+| Leitura Gold, s | 414,851 / 852,433 | 95,358 / 136,289 |
+| Blocking antes da leitura, s | 177,557 / 225,374 | 119,213 / 140,086 |
+| Blocking na publicação, s | 266,730 / 333,598 | 149,350 / 174,415 |
+| Ledger progressivo, s | 58,455 / 77,404 | 53,227 / 69,239 |
+| Leitura Silver, s | 8,444 / 7,580 | 8,652 / 8,128 |
+| Origens seguras, s | 8,117 / 8,206 | 6,963 / 6,583 |
+
+Não há melhora universal: Silver ficou ligeiramente mais lento nesse painel. Os planos já encontram os índices de origem corrente e CPF/UUID do identity_map; não se adicionou índice redundante a partir de contagens heurísticas. A variação observada de Silver/origens não sustenta atribuição causal exclusiva. Os planos e deltas completos/incompletos estão preservados nos recibos.
+
+[Recibo 8k](evidence/V9_Limiar_Inferior_38/sql-engineering/lookup-8000-equivalent.json.gz), [resumo por fase/corte](evidence/V9_Limiar_Inferior_38/sql-engineering/lookup-8000-summary.json.gz), [dimensões seladas dos pacotes](evidence/V9_Limiar_Inferior_38/sql-engineering/lookup-8000-package-dimensions.json) e [custos com denominadores](evidence/V9_Limiar_Inferior_38/sql-engineering/lookup-8000-cut-costs.json.gz). As 8.000 bases correspondem a 18.618 versões-pessoa de entrada, incluindo confirmações; não equivalem ao mesmo número de observações físicas ou decisões probabilísticas. As tabelas distinguem pacote novo, estoque completo/parcial, avaliadas e os cinco censos. Pacotes maiores e composições diferentes entre painéis impedem inferir uma lei de crescimento apenas pela comparação das somas.
+
+O microbenchmark de hash mostrou igualdade com o SQL original até 128k chaves, inclusive Unicode, nulos, precisão de datas e surrogate armazenado em SQL. O teste físico RF1936 confirmou oráculo, triggers e rollback. O hash em fluxo reduz IO SQL, mas aumenta CPU cliente; essa transferência de custo não é declarada economia de CPU total. O teste de leitura síncrona não mostrou benefício e foi descartado. Lotes homogêneos maiores e índices/compressão também ficaram fora do runtime final. Todos os resultados desfavoráveis continuam versionados.
+
+## Previsão e decisão de admissão
+
+A fórmula v2 mantém a margem vigente e explicita o encerramento: `(trabalho dos dois braços + preparo) × 1,25 + 15 min`. O preparo tem piso de cinco minutos e considera duas caudas de chamada escaladas pelo tamanho, incluindo diagnósticos locais adicionais. O [preparo histórico autenticado](evidence/V9_Limiar_Inferior_38/sql-engineering/historical-preparation-and-closure.json) registra 24 s antes do passo físico e limite superior de 142 s na preparação interna até B1, já incluindo avaliação fora da primeira janela. Um único runner não garante o tempo futuro de cache/rede; os três segundos finais de uma falha não substituem a reserva de quinze minutos. Quatro testes conferem a aritmética e impedem que uma cauda grande consuma essa reserva.
+
+| Bases por braço | Previsão pelo painel 8k, ambos os braços | Limitação |
+|---|---:|---|
+| 20k | 157,32–166,52 min | Cabe no cenário desse painel; falta confirmação com #38 |
+| 40k | 340,49–579,47 min | Supera 330 min/job e o saldo P5 |
+| 100k | 899,14–5.808,02 min | Supera os limites; nenhuma viabilidade demonstrada |
+
+[Previsão 8k v2](evidence/V9_Limiar_Inferior_38/sql-engineering/forecast-lookup-8000-v2.json.gz). O método foi pré-declarado para o maior painel completo; não seleciona o painel pelo tempo favorável. A [sensibilidade 4k v2](evidence/V9_Limiar_Inferior_38/sql-engineering/forecast-lookup-4000-v2.json.gz) permanece em 169,42–179,24 min e ultrapassa P5 no cenário conservador. Não ocultar essa diferença nem declarar garantia orçamentária. São extrapolações condicionais de um vencedor de controle para #38, não intervalos estatísticos, certificação de risco ou conclusão física de escala. As previsões v1 permanecem históricas e são sucedidas pela fórmula explícita v2.
+
+A folga do maior painel é aproximadamente 9min50s frente a 2h56min21s. A validação operacional com #38 exige decisão específica de nova medição e sua admissão, sem reutilizar permissões restritas de tentativas encerradas. Nenhuma campanha foi despachada. Para 40k/100k, rever desenho, custos de prefixo/custódia e orçamento antes de qualquer decisão; não reduzir universo, proteções ou cobertura para caber.
+
+Os painéis finais somam 10.334,606 s de janelas locais (2h52min14,606s), sem duplicar fases internas. O [inventário parcial de chamadas locais](evidence/V9_Limiar_Inferior_38/sql-engineering/local-call-inventory-partial.json) inclui também protótipos, deduplicando cópias; não substitui o contador global B e exclui compilações, testes componentes, CI e custos sem janela registrada. SUM_RSS compartilhado da candidata 8k chegou a 3,03 GB. Materiais individuais temporários, SQL e contêineres exclusivos foram descartados, com raiz privada vazia ao encerrar.
+
+Regressões: 2.523 testes C# unitários sem skips; controles Python de previsão, comparação e Query Store; oráculos SQL físicos e os painéis completos. CI candidata, squash protegido, pós-merge e Diagnostics devem ser vinculados ao SHA integrado no checkpoint. A/P5 segue com novo débito/reserva zero, saldo 2h56min21s; A acumulada 29h09min13s e saldo global 18h50min47s. #38, parâmetros, critérios, JornadaLocal, NAS e IBGE preservados; TEST lacrado.

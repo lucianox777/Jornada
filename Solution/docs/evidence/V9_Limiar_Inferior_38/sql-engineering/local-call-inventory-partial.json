@@ -1,0 +1,766 @@
+{
+  "scope": "PARTIAL_ENGINEERING_B_LOCAL_WALL_WINDOWS_NOT_GLOBAL_RUNNER_COUNTER",
+  "completedCallCount": 71,
+  "completedCallWindowSeconds": 33350.755159589,
+  "recordedFailedCallWindowSeconds": 527.5333327589979,
+  "calls": [
+    {
+      "population": 4000,
+      "stage": 3,
+      "seconds": 809.6085800110013,
+      "evidence": "homogeneous-four-4000-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 4000,
+      "stage": 4,
+      "seconds": 974.0095069390009,
+      "evidence": "homogeneous-four-4000-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 4000,
+      "stage": 3,
+      "seconds": 648.170357281997,
+      "evidence": "homogeneous-four-4000-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "1bfa2019a3fb2acc5b6168dbc66dea528acd159a85496fe504d73c985cab48e8",
+        "Jornada.Operational.Sql.dll": "a1c6ea09cb928f2edbfdedbea7b7a4102f7aa31e8b9293feebb61fb09d2be603"
+      }
+    },
+    {
+      "population": 4000,
+      "stage": 4,
+      "seconds": 749.9984333250031,
+      "evidence": "homogeneous-four-4000-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "1bfa2019a3fb2acc5b6168dbc66dea528acd159a85496fe504d73c985cab48e8",
+        "Jornada.Operational.Sql.dll": "a1c6ea09cb928f2edbfdedbea7b7a4102f7aa31e8b9293feebb61fb09d2be603"
+      }
+    },
+    {
+      "population": 4000,
+      "stage": 3,
+      "seconds": 984.008385682002,
+      "evidence": "shared-hydration-4000-complete.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 4000,
+      "stage": 4,
+      "seconds": 928.2978724899986,
+      "evidence": "shared-hydration-4000-complete.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 4000,
+      "stage": 3,
+      "seconds": 807.5095176809991,
+      "evidence": "shared-hydration-4000-complete.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d1b77c6e04138b9a96a173794694108dbab011478b39609f770248e76883cc1c",
+        "Jornada.Operational.Sql.dll": "e68919da31d5eb78762699b5b65a061512296cc00c42c561645a8c88806f612b"
+      }
+    },
+    {
+      "population": 4000,
+      "stage": 4,
+      "seconds": 824.1640066599975,
+      "evidence": "shared-hydration-4000-complete.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d1b77c6e04138b9a96a173794694108dbab011478b39609f770248e76883cc1c",
+        "Jornada.Operational.Sql.dll": "e68919da31d5eb78762699b5b65a061512296cc00c42c561645a8c88806f612b"
+      }
+    },
+    {
+      "population": 4000,
+      "stage": 3,
+      "seconds": 768.8267938070021,
+      "evidence": "shared-hydration-4000-complete.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d1b77c6e04138b9a96a173794694108dbab011478b39609f770248e76883cc1c",
+        "Jornada.Operational.Sql.dll": "e68919da31d5eb78762699b5b65a061512296cc00c42c561645a8c88806f612b"
+      }
+    },
+    {
+      "population": 4000,
+      "stage": 4,
+      "seconds": 858.7451806540012,
+      "evidence": "shared-hydration-4000-complete.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d1b77c6e04138b9a96a173794694108dbab011478b39609f770248e76883cc1c",
+        "Jornada.Operational.Sql.dll": "e68919da31d5eb78762699b5b65a061512296cc00c42c561645a8c88806f612b"
+      }
+    },
+    {
+      "population": 8000,
+      "stage": 3,
+      "seconds": 1753.1861618559997,
+      "evidence": "lookup-8000-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 8000,
+      "stage": 4,
+      "seconds": 2374.9776389789986,
+      "evidence": "lookup-8000-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 8000,
+      "stage": 3,
+      "seconds": 1241.6425004859993,
+      "evidence": "lookup-8000-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "bc8528ea2b6f0fd5ba6096af1cc780477a4186d114fda78cbe741d21306b1246",
+        "Jornada.Operational.Sql.dll": "a85b1ab7b42df64106b32ce057262e5bf84479996b541312da2087ff58691110"
+      }
+    },
+    {
+      "population": 8000,
+      "stage": 4,
+      "seconds": 1338.5512989630006,
+      "evidence": "lookup-8000-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "bc8528ea2b6f0fd5ba6096af1cc780477a4186d114fda78cbe741d21306b1246",
+        "Jornada.Operational.Sql.dll": "a85b1ab7b42df64106b32ce057262e5bf84479996b541312da2087ff58691110"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 3,
+      "seconds": 142.42205318700144,
+      "evidence": "single-rpc-160-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 4,
+      "seconds": 150.71232104399678,
+      "evidence": "single-rpc-160-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 3,
+      "seconds": 136.56331773000056,
+      "evidence": "single-rpc-160-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d04dd0ce31a86b21a3b52160b364f8f1ec2abf3417886328e1bef5d370c2712f",
+        "Jornada.Operational.Sql.dll": "115fdcd0e5b389afc0348d24305420b382fe9e5f14bfde21c37cae293d92220c"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 4,
+      "seconds": 151.46716931899937,
+      "evidence": "single-rpc-160-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d04dd0ce31a86b21a3b52160b364f8f1ec2abf3417886328e1bef5d370c2712f",
+        "Jornada.Operational.Sql.dll": "115fdcd0e5b389afc0348d24305420b382fe9e5f14bfde21c37cae293d92220c"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 3,
+      "seconds": 144.9015010510011,
+      "evidence": "cache-layout-160-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 4,
+      "seconds": 155.5948105819989,
+      "evidence": "cache-layout-160-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 3,
+      "seconds": 160.39073646299948,
+      "evidence": "cache-layout-160-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "e0acce9375db1098617dae7150d11d335490f42088b2f4b433b883288abb6868",
+        "Jornada.Operational.Sql.dll": "3f754ec10062b8cf1d9f2d07d90cccbd545dcfa36e061ddae0f8fe040b80201f"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 4,
+      "seconds": 186.13996780600064,
+      "evidence": "cache-layout-160-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "e0acce9375db1098617dae7150d11d335490f42088b2f4b433b883288abb6868",
+        "Jornada.Operational.Sql.dll": "3f754ec10062b8cf1d9f2d07d90cccbd545dcfa36e061ddae0f8fe040b80201f"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 3,
+      "seconds": 135.13742352199915,
+      "evidence": "stream-digest-final-160-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 4,
+      "seconds": 149.21257429400066,
+      "evidence": "stream-digest-final-160-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 3,
+      "seconds": 133.09436680699946,
+      "evidence": "stream-digest-final-160-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "07a7d43af6a7aee308d5d8e7e6a8de584924528bd3f336597d3d7d681f8d95f9",
+        "Jornada.Operational.Sql.dll": "f2d92c913dc44576ab27b1a4c20a4f0e92e696ec924022eab3178e5c405eaf94"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 4,
+      "seconds": 149.02892952799812,
+      "evidence": "stream-digest-final-160-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "07a7d43af6a7aee308d5d8e7e6a8de584924528bd3f336597d3d7d681f8d95f9",
+        "Jornada.Operational.Sql.dll": "f2d92c913dc44576ab27b1a4c20a4f0e92e696ec924022eab3178e5c405eaf94"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 3,
+      "seconds": 141.62171768900043,
+      "evidence": "exact-logodds-diagnosis.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 4,
+      "seconds": 143.91416550900067,
+      "evidence": "exact-logodds-diagnosis.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 3,
+      "seconds": 158.03520106399992,
+      "evidence": "exact-logodds-diagnosis.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "e1d569ccf975c9e78308dd35aed6b806a91af556f1e1d06be6a1fb4601b78d34",
+        "Jornada.Operational.Sql.dll": "79599ac99888ce43687fa348f407c64ba2ad925e62b61931689feca55e39f325"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 3,
+      "seconds": 136.08266134400037,
+      "evidence": "individual-comparison-failed-attempt.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 4,
+      "seconds": 145.67948787000023,
+      "evidence": "individual-comparison-failed-attempt.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 3,
+      "seconds": 159.03189129800012,
+      "evidence": "individual-comparison-failed-attempt.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "e1d569ccf975c9e78308dd35aed6b806a91af556f1e1d06be6a1fb4601b78d34",
+        "Jornada.Operational.Sql.dll": "79599ac99888ce43687fa348f407c64ba2ad925e62b61931689feca55e39f325"
+      }
+    },
+    {
+      "population": 4000,
+      "stage": 3,
+      "seconds": 865.8143990919998,
+      "evidence": "single-rpc-4000-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 4000,
+      "stage": 4,
+      "seconds": 929.2228816310017,
+      "evidence": "single-rpc-4000-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 4000,
+      "stage": 3,
+      "seconds": 689.4377929089969,
+      "evidence": "single-rpc-4000-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d04dd0ce31a86b21a3b52160b364f8f1ec2abf3417886328e1bef5d370c2712f",
+        "Jornada.Operational.Sql.dll": "115fdcd0e5b389afc0348d24305420b382fe9e5f14bfde21c37cae293d92220c"
+      }
+    },
+    {
+      "population": 4000,
+      "stage": 4,
+      "seconds": 739.0875066809967,
+      "evidence": "single-rpc-4000-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d04dd0ce31a86b21a3b52160b364f8f1ec2abf3417886328e1bef5d370c2712f",
+        "Jornada.Operational.Sql.dll": "115fdcd0e5b389afc0348d24305420b382fe9e5f14bfde21c37cae293d92220c"
+      }
+    },
+    {
+      "population": 1000,
+      "stage": 3,
+      "seconds": 334.18662806000066,
+      "evidence": "stable-command-1000-complete.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 1000,
+      "stage": 4,
+      "seconds": 351.3091903179993,
+      "evidence": "stable-command-1000-complete.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 1000,
+      "stage": 3,
+      "seconds": 331.0303942489991,
+      "evidence": "stable-command-1000-complete.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "b449777e822caee0c7b206b034d3e97b2040f34d912ec5584dda1d1472f5375c",
+        "Jornada.Operational.Sql.dll": "be79cec66ac8341ad45caee48ccc11cbb7e159d196a3883246142893a1652568"
+      }
+    },
+    {
+      "population": 1000,
+      "stage": 4,
+      "seconds": 356.03863954999906,
+      "evidence": "stable-command-1000-complete.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "b449777e822caee0c7b206b034d3e97b2040f34d912ec5584dda1d1472f5375c",
+        "Jornada.Operational.Sql.dll": "be79cec66ac8341ad45caee48ccc11cbb7e159d196a3883246142893a1652568"
+      }
+    },
+    {
+      "population": 1000,
+      "stage": 3,
+      "seconds": 334.13783944900206,
+      "evidence": "stable-command-1000-complete.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "b449777e822caee0c7b206b034d3e97b2040f34d912ec5584dda1d1472f5375c",
+        "Jornada.Operational.Sql.dll": "be79cec66ac8341ad45caee48ccc11cbb7e159d196a3883246142893a1652568"
+      }
+    },
+    {
+      "population": 1000,
+      "stage": 4,
+      "seconds": 346.86190578899914,
+      "evidence": "stable-command-1000-complete.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "b449777e822caee0c7b206b034d3e97b2040f34d912ec5584dda1d1472f5375c",
+        "Jornada.Operational.Sql.dll": "be79cec66ac8341ad45caee48ccc11cbb7e159d196a3883246142893a1652568"
+      }
+    },
+    {
+      "population": 1000,
+      "stage": 3,
+      "seconds": 314.8792314630009,
+      "evidence": "stable-command-1000-complete.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "b449777e822caee0c7b206b034d3e97b2040f34d912ec5584dda1d1472f5375c",
+        "Jornada.Operational.Sql.dll": "be79cec66ac8341ad45caee48ccc11cbb7e159d196a3883246142893a1652568"
+      }
+    },
+    {
+      "population": 1000,
+      "stage": 4,
+      "seconds": 315.2878850289999,
+      "evidence": "stable-command-1000-complete.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "b449777e822caee0c7b206b034d3e97b2040f34d912ec5584dda1d1472f5375c",
+        "Jornada.Operational.Sql.dll": "be79cec66ac8341ad45caee48ccc11cbb7e159d196a3883246142893a1652568"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 3,
+      "seconds": 135.67167326199706,
+      "evidence": "homogeneous-16-160-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 4,
+      "seconds": 148.2933240409984,
+      "evidence": "homogeneous-16-160-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 3,
+      "seconds": 147.34178526500182,
+      "evidence": "homogeneous-16-160-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "7cc9ba555ab01cb2113abe564d5c328f069c054b151541588037d7ae25c305c4",
+        "Jornada.Operational.Sql.dll": "24394ab509527509327fc6ee37d4ea351280ec2acba339e1c085db91c8d1ed0a"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 4,
+      "seconds": 162.7042140180056,
+      "evidence": "homogeneous-16-160-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "7cc9ba555ab01cb2113abe564d5c328f069c054b151541588037d7ae25c305c4",
+        "Jornada.Operational.Sql.dll": "24394ab509527509327fc6ee37d4ea351280ec2acba339e1c085db91c8d1ed0a"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 3,
+      "seconds": 137.55231494899635,
+      "evidence": "lookup-160-4000-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 4,
+      "seconds": 144.9068465820019,
+      "evidence": "lookup-160-4000-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 3,
+      "seconds": 133.11389019600028,
+      "evidence": "lookup-160-4000-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "bc8528ea2b6f0fd5ba6096af1cc780477a4186d114fda78cbe741d21306b1246",
+        "Jornada.Operational.Sql.dll": "a85b1ab7b42df64106b32ce057262e5bf84479996b541312da2087ff58691110"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 4,
+      "seconds": 142.99385070500284,
+      "evidence": "lookup-160-4000-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "bc8528ea2b6f0fd5ba6096af1cc780477a4186d114fda78cbe741d21306b1246",
+        "Jornada.Operational.Sql.dll": "a85b1ab7b42df64106b32ce057262e5bf84479996b541312da2087ff58691110"
+      }
+    },
+    {
+      "population": 4000,
+      "stage": 3,
+      "seconds": 787.2266891269974,
+      "evidence": "lookup-160-4000-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 4000,
+      "stage": 4,
+      "seconds": 903.0875790260034,
+      "evidence": "lookup-160-4000-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 4000,
+      "stage": 3,
+      "seconds": 676.6297411240012,
+      "evidence": "lookup-160-4000-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "bc8528ea2b6f0fd5ba6096af1cc780477a4186d114fda78cbe741d21306b1246",
+        "Jornada.Operational.Sql.dll": "a85b1ab7b42df64106b32ce057262e5bf84479996b541312da2087ff58691110"
+      }
+    },
+    {
+      "population": 4000,
+      "stage": 4,
+      "seconds": 700.7375712360008,
+      "evidence": "lookup-160-4000-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "bc8528ea2b6f0fd5ba6096af1cc780477a4186d114fda78cbe741d21306b1246",
+        "Jornada.Operational.Sql.dll": "a85b1ab7b42df64106b32ce057262e5bf84479996b541312da2087ff58691110"
+      }
+    },
+    {
+      "population": 4000,
+      "stage": 3,
+      "seconds": 849.1317477530029,
+      "evidence": "stream-digest-final-4000-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 4000,
+      "stage": 4,
+      "seconds": 931.5878859059994,
+      "evidence": "stream-digest-final-4000-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 4000,
+      "stage": 3,
+      "seconds": 740.406712764001,
+      "evidence": "stream-digest-final-4000-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "07a7d43af6a7aee308d5d8e7e6a8de584924528bd3f336597d3d7d681f8d95f9",
+        "Jornada.Operational.Sql.dll": "f2d92c913dc44576ab27b1a4c20a4f0e92e696ec924022eab3178e5c405eaf94"
+      }
+    },
+    {
+      "population": 4000,
+      "stage": 4,
+      "seconds": 754.5959958810017,
+      "evidence": "stream-digest-final-4000-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "07a7d43af6a7aee308d5d8e7e6a8de584924528bd3f336597d3d7d681f8d95f9",
+        "Jornada.Operational.Sql.dll": "f2d92c913dc44576ab27b1a4c20a4f0e92e696ec924022eab3178e5c405eaf94"
+      }
+    },
+    {
+      "population": 1000,
+      "stage": 3,
+      "seconds": 290.96395547000066,
+      "evidence": "cache-layout-1000-transport-regression.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 1000,
+      "stage": 4,
+      "seconds": 309.0078611280005,
+      "evidence": "cache-layout-1000-transport-regression.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 1000,
+      "stage": 3,
+      "seconds": 390.98785946499993,
+      "evidence": "cache-layout-1000-transport-regression.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "e0acce9375db1098617dae7150d11d335490f42088b2f4b433b883288abb6868",
+        "Jornada.Operational.Sql.dll": "3f754ec10062b8cf1d9f2d07d90cccbd545dcfa36e061ddae0f8fe040b80201f"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 3,
+      "seconds": 138.59329830299976,
+      "evidence": "shared-hydration-value-first-160-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 4,
+      "seconds": 152.02194234799754,
+      "evidence": "shared-hydration-value-first-160-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 3,
+      "seconds": 143.3030978759998,
+      "evidence": "shared-hydration-value-first-160-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d1b77c6e04138b9a96a173794694108dbab011478b39609f770248e76883cc1c",
+        "Jornada.Operational.Sql.dll": "e68919da31d5eb78762699b5b65a061512296cc00c42c561645a8c88806f612b"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 4,
+      "seconds": 156.29110252100145,
+      "evidence": "shared-hydration-value-first-160-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d1b77c6e04138b9a96a173794694108dbab011478b39609f770248e76883cc1c",
+        "Jornada.Operational.Sql.dll": "e68919da31d5eb78762699b5b65a061512296cc00c42c561645a8c88806f612b"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 3,
+      "seconds": 135.32547045899992,
+      "evidence": "transport-bulk-160-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 4,
+      "seconds": 146.31764607700097,
+      "evidence": "transport-bulk-160-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "d946722826764f6d1e884c30642fc8f9096cb5faeba2ba3f1af19b1f12198437",
+        "Jornada.Operational.Sql.dll": "3eea1b4c10ebf664f50edf008807b7154d6cc3f0cbee8562b63192728a8c4ad8"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 3,
+      "seconds": 169.0155467629993,
+      "evidence": "transport-bulk-160-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "e1d569ccf975c9e78308dd35aed6b806a91af556f1e1d06be6a1fb4601b78d34",
+        "Jornada.Operational.Sql.dll": "79599ac99888ce43687fa348f407c64ba2ad925e62b61931689feca55e39f325"
+      }
+    },
+    {
+      "population": 160,
+      "stage": 4,
+      "seconds": 174.9247322020001,
+      "evidence": "transport-bulk-160-equivalent.json.gz",
+      "pins": {
+        "Jornada.Linkage.Runner.dll": "e1d569ccf975c9e78308dd35aed6b806a91af556f1e1d06be6a1fb4601b78d34",
+        "Jornada.Operational.Sql.dll": "79599ac99888ce43687fa348f407c64ba2ad925e62b61931689feca55e39f325"
+      }
+    }
+  ],
+  "failures": [
+    {
+      "code": "ENGINEERING_CHILD_FAILED",
+      "elapsedSeconds": 29.8405819949985,
+      "population": 160,
+      "stage": 3,
+      "variant": "reference",
+      "evidence": "sql-perf-cache-layout-160-diagnostic-failed.json.gz"
+    },
+    {
+      "code": "ENGINEERING_CHILD_FAILED",
+      "elapsedSeconds": 35.27322474999892,
+      "population": 160,
+      "stage": 3,
+      "variant": "reference",
+      "evidence": "sql-perf-cache-layout-160-failed.json.gz"
+    },
+    {
+      "code": "ENGINEERING_CHILD_FAILED",
+      "elapsedSeconds": 30.59128540200072,
+      "population": 160,
+      "stage": 3,
+      "variant": "reference",
+      "evidence": "sql-perf-cache-layout-160-diagnostic2-failed.json.gz"
+    },
+    {
+      "population": 160,
+      "variant": "reference",
+      "stage": 3,
+      "elapsedSeconds": 396.54752365499917,
+      "code": "LOCAL_INSTRUMENT_FAILURE",
+      "evidence": "plan-harvest-interrupted-attempt.json.gz"
+    },
+    {
+      "population": 160,
+      "variant": "reference",
+      "stage": 3,
+      "elapsedSeconds": 35.28071695700055,
+      "code": "ENGINEERING_PROFILE_QUERY_STORE_RESET",
+      "evidence": "query-store-incomplete-attempt.json.gz"
+    }
+  ],
+  "measurementAP5Seconds": 0,
+  "doesNotReplaceGlobalBCounter": true,
+  "exclusions": [
+    "Compilation, component/unit tests, preparation outside recorded calls, unmeasured failures, CI and model interaction time.",
+    "Summary/extracted copies of the same measured call are deduplicated by sealed input, assembly pins, stage and exact elapsed time."
+  ]
+}
