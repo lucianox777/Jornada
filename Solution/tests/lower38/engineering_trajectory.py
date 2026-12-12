@@ -106,16 +106,29 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                     HOME="/tmp",DOTNET_ROOT="/dotnet",PATH="/dotnet:/usr/local/bin:/usr/bin:/bin")
         def connection(user,secret):
             return f"Server=127.0.0.1,1433;Database={db};User Id={user};Password={secret};Encrypt=Mandatory;ServerCertificate=/private/round-2/sql-server.pem;Pooling=False"
-        key="ConnectionStrings__Jornada"
+        connection_environment_key="ConnectionStrings__Jornada"
         def invoke(*argv, identity=None, timeout=None):
             args=["docker","exec"]
             env=os.environ.copy()
             if identity:
-                env[key]=connection(*identity)
-                args+=["-e",key]
+                env[connection_environment_key]=connection(*identity)
+                args+=["-e",connection_environment_key]
             r=subprocess.run([*args,app,*argv],capture_output=True,env=env,timeout=timeout or (1200 if scale else 300))
             if r.returncode:
                 (folder/"error.private").write_bytes(r.stderr)
+                if profile_input is not None:
+                    import re
+                    text = r.stderr.decode(errors="replace")
+                    paths = subprocess.check_output(["rg","--files","src","tests/Jornada.Integration.Tests",
+                        "-g","*.cs","-g","!**/obj/**","-g","!**/bin/**"],text=True).splitlines()
+                    known = {code for path in paths for code in re.findall(r'"([A-Z][A-Z0-9_]{4,})"',Path(path).read_text())}
+                    tokens = set(re.findall(r"\b[A-Z][A-Z0-9_]{4,}\b",text))
+                    exception = re.search(r"\b((?:[A-Za-z_][A-Za-z0-9_]*\.)+[A-Za-z_][A-Za-z0-9_]*Exception)\b",text)
+                    locations = re.findall(r"([A-Za-z0-9_.]+\.cs):line (\d+)",text)
+                    print("ENGINEERING_CHILD_DIAGNOSTIC "+json.dumps(dict(
+                        exception=exception.group(1) if exception else "UNCLASSIFIED",
+                        guards=sorted(tokens & known),methods=re.findall(r"^\s+at ([A-Za-z0-9_.<>+`]+)\(",text,re.MULTILINE),locations=[dict(file=name,line=int(line)) for name,line in locations],
+                        sqlNumbers=[int(code) for code in re.findall(r"Error Number:(\d+)",text)])),flush=True)
                 raise RuntimeError("ENGINEERING_CHILD_FAILED")
             return r.stdout.decode().strip()
         app=name+"-application"
@@ -194,8 +207,8 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
         # Start ordinary receiver and Processor only, after administrative installation.
         services=principals["eng_services"]
         script="from incremental_p5_client import services; services(install=False)"
-        env={**os.environ,key:connection(*services),"PYTHONPATH":str(SOLUTION/"scripts")}
-        subprocess.run(["docker","exec","-d","-e",key,"-e","PYTHONPATH",app,"python3","-c",script],env=env,check=True)
+        env={**os.environ,connection_environment_key:connection(*services),"PYTHONPATH":str(SOLUTION/"scripts")}
+        subprocess.run(["docker","exec","-d","-e",connection_environment_key,"-e","PYTHONPATH",app,"python3","-c",script],env=env,check=True)
         def ready():
             if (folder/"ready").exists():
                 return True
@@ -383,7 +396,8 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                     ranks_by_source=defaultdict(list)
                     for rank in detailed.get("rankWitnesses",[]): ranks_by_source[rank["Source"]].append(rank)
                     members_by_group=defaultdict(list)
-                    for key,value in detailed.get("groupWitnesses",{}).items(): members_by_group[value].append(int(key))
+                    for observation_id,group_uuid in detailed.get("groupWitnesses",{}).items():
+                        members_by_group[group_uuid].append(int(observation_id))
                     fields = ("CandidatePeople","SecureRecords","ComparedRecords","ScoreableRecords","PeopleWithoutScoreableEvidence")
                     for observation in detailed["observations"]:
                         item = {key:observation[key] for key in ("ObservationId","Region","CompleteEvidence","IdentifiedBlockingLoss","CpfReview")}
