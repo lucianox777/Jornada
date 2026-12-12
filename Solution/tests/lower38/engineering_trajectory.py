@@ -481,6 +481,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             print(f"stage={stage} cut={i} published totalSeconds={full_window['cutSeconds']:.6f}",flush=True)
         if profile_input is not None:
             (root/"sql-plan-operators.json").write_text(json.dumps(sql_profile.plan_operators(sql,db)))
+            (root/"sql-compilation.json").write_text(json.dumps(sql_profile.compilation_counters(sql,db)))
             # Rebuild nonempty indexes and prove every physical data field and
             # stored receipt remains identical, independently of UUID/time normalization.
             (root/"physical-layout-audit.json").write_text(json.dumps(sql_layout.apply(sql,db,attempt,profile_layout)))

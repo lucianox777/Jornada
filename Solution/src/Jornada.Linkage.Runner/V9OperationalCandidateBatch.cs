@@ -19,6 +19,11 @@ internal static class V9OperationalCandidateBatch
         IReadOnlyList<V9ControlledDevOperationalCandidateSource.GoldCandidate> Candidates);
     internal sealed record Batch(SqlCommand Command, string[] Queries);
 
+    // Keep each sp_executesql parameter signature independent of neighboring
+    // observations. Heterogeneous concatenated batches caused repeated SQL
+    // compilations. Input reuse remains scoped to this single SNAPSHOT.
+    internal const int MaximumRequestsPerCommand = 1;
+
     private sealed record RequestKey(IdentityObservation Scalar, string Attributes);
 
     internal static (IdentityObservation[] Unique, int[] Slots) DistinctRequests(
@@ -91,7 +96,7 @@ internal static class V9OperationalCandidateBatch
         try
         {
             var queries = new List<string>();
-            for (var i = offset; i < observations.Count && queries.Count < 16; i++)
+            for (var i = offset; i < observations.Count && queries.Count < MaximumRequestsPerCommand; i++)
             {
                 using var source = new SqlCommand();
                 var query = isolated ? runtime.BuildIsolatedCandidateUuidQuery(source, observations[i])

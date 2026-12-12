@@ -1,0 +1,25 @@
+{
+  "scope": "ENGINEERING_B_FULL_UNIT_SUITE_EXCLUDING_SQLSMOKE",
+  "counters": [
+    {
+      "total": "2516",
+      "executed": "2516",
+      "passed": "2516",
+      "failed": "0",
+      "error": "0",
+      "timeout": "0",
+      "aborted": "0",
+      "inconclusive": "0",
+      "passedButRunAborted": "0",
+      "notRunnable": "0",
+      "notExecuted": "0",
+      "disconnected": "0",
+      "warning": "0",
+      "completed": "0",
+      "inProgress": "0",
+      "pending": "0"
+    }
+  ],
+  "trxSha256": "dcbecd000b6c1dc2d0cfedba6e98dcff4165734e03f5c75f96e237388fb791e7",
+  "measurementAP5Seconds": 0
+}

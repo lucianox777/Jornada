@@ -83,6 +83,7 @@ def run(args):
                         individualDecisionDigests=[hashlib.sha256(data).hexdigest() for data in decisions],
                         resources=resources.receipt(sum(cut["versions"] for cut in sealed["cuts"])),
                         plans=json.loads((out/"sql-plan-operators.json").read_bytes()),
+                        sqlCompilation=json.loads((out/"sql-compilation.json").read_bytes()),
                         physicalLayoutSetup=json.loads((out/"physical-layout-setup.json").read_bytes()),
                         physicalLayoutAudit=json.loads((out/"physical-layout-audit.json").read_bytes()))
                     sample["arms"].append(observed)

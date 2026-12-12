@@ -155,3 +155,21 @@ def observed_difference(sql, database, before, after):
                     status="INCOMPLETE_MUTABLE_QUERY_STORE",totals=None,queries=[],
                     missingQueries=[dict(hash=k[0],category=k[1]) for k in missing],
                     before=list(before.values()),after=list(after.values()),diagnostics=details)
+
+
+def compilation_counters(sql,database):
+    """Retained candidate compile counters, not exclusive wall time.
+
+    Like other Query Store diagnostics these may omit evicted entries; never
+    subtract their sum from an observed phase or claim complete reconciliation.
+    """
+    raw=sql(database,"""
+        SELECT COUNT_BIG(*) AS queryVariants,COALESCE(SUM(q.count_compiles),0) AS compiles,
+          COALESCE(SUM(q.avg_compile_duration*q.count_compiles),0) AS compileDurationMicroseconds,
+          COALESCE(MAX(LEN(t.query_sql_text)),0) AS maximumStatementCharacters
+        FROM sys.query_store_query q JOIN sys.query_store_query_text t ON t.query_text_id=q.query_text_id
+        WHERE q.object_id=0 AND t.query_sql_text NOT LIKE '%query_store%'
+          AND t.query_sql_text LIKE '%blocking_chave_v9%' AND t.query_sql_text LIKE '%gold.pessoa%'
+        FOR JSON PATH,WITHOUT_ARRAY_WRAPPER;
+    """,json_rows=True,timeout=15)
+    return dict(scope='RETAINED_QUERY_STORE_CANDIDATE_COMPILES_NOT_EXCLUSIVE_TIME',counters=json.loads(raw))

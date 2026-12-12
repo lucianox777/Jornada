@@ -45,7 +45,7 @@ public sealed class V9ControlledDevOperationalCandidateSourceTests
     }
 
     [Test]
-    public void Candidate_transport_batches_preserve_every_query_parameter_and_split_without_truncation()
+    public void Candidate_transport_keeps_stable_single_request_parameters_without_truncation()
     {
         var winner = V9FittedSnapshotTests.CompleteTf4OperationalWinner();
         var runtime = V9FittedSnapshotExecutionRuntime.Load(winner.SerializeUtf8(), winner.ContentSha256);
@@ -58,7 +58,7 @@ public sealed class V9ControlledDevOperationalCandidateSourceTests
         {
             var batch = V9OperationalCandidateBatch.Build(connection, null, runtime, observations, offset, false);
             using var command = batch.Command;
-            Assert.That(batch.Queries.Length, Is.InRange(1,16));
+            Assert.That(batch.Queries.Length, Is.EqualTo(1));
             Assert.That(command.Parameters.Count, Is.LessThanOrEqualTo(2100));
             for (var i = 0; i < batch.Queries.Length; i++)
             {
@@ -80,7 +80,7 @@ public sealed class V9ControlledDevOperationalCandidateSourceTests
             batches++;
         }
         Assert.That(offset, Is.EqualTo(37));
-        Assert.That(batches, Is.GreaterThanOrEqualTo(3));
+        Assert.That(batches, Is.EqualTo(observations.Length));
     }
 
     [Test]
