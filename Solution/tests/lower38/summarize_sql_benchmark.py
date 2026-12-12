@@ -34,6 +34,7 @@ def summarize(report):
                 parentPhaseSeconds=dict(parent),internalPhaseSeconds={k:v/1000 for k,v in internal.items()},
                 sqlCompleteCutsByPhase=dict(complete_sql),
                 sqlReadsFromCompleteDeltasOnly=dict(sql),
+                sqlCompilation=arm.get('sqlCompilation'),
                 physicalLayoutSetup=arm['physicalLayoutSetup'],physicalLayoutAudit=arm['physicalLayoutAudit'],
                 resources=arm['resources'],cuts=cuts))
         results.append(dict(population=sample['population'],complete=sample.get('complete',False),

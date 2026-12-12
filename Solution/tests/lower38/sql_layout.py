@@ -17,6 +17,19 @@ CONTENT = """
 def apply(sql,database,attempt,layout):
     require(layout in LAYOUTS,'ENGINEERING_LAYOUT_SCOPE')
     sql(database,f"EXEC runner_dev.assert_attempt '{attempt}';")
+    def index_stats():
+        raw=sql(database,"""
+        SELECT (SELECT OBJECT_SCHEMA_NAME(i.object_id)+'.'+OBJECT_NAME(i.object_id) AS tableName,
+          i.name,p.data_compression_desc,s.row_count AS physicalIndexRows,
+          s.used_page_count,s.reserved_page_count FOR JSON PATH,WITHOUT_ARRAY_WRAPPER)
+        FROM sys.indexes i JOIN sys.partitions p ON p.object_id=i.object_id AND p.index_id=i.index_id
+        JOIN sys.dm_db_partition_stats s ON s.partition_id=p.partition_id
+        WHERE i.object_id=OBJECT_ID('identidade.blocking_chave_v9')
+           OR (i.object_id=OBJECT_ID('gold.pessoa') AND i.name='IX_gold_pessoa_referencia_candidatos')
+        ORDER BY i.object_id,i.index_id;
+    """,json_rows=True)
+        return [json.loads(line) for line in raw.splitlines() if line.strip()]
+    indexes_before=index_stats()
     before=sql(database,CONTENT)
     started=time.monotonic()
     if layout != 'none':
@@ -45,16 +58,9 @@ def apply(sql,database,attempt,layout):
              + (SELECT COUNT_BIG(*) FROM sys.check_constraints
                  WHERE parent_object_id=OBJECT_ID('identidade.blocking_chave_v9') AND (is_disabled=1 OR is_not_trusted=1));
     """)=="0",'ENGINEERING_LAYOUT_CONSTRAINTS')
-    raw=sql(database,"""
-        SELECT (SELECT i.name,p.data_compression_desc,s.row_count AS physicalIndexRows,
-          s.used_page_count,s.reserved_page_count FOR JSON PATH,WITHOUT_ARRAY_WRAPPER)
-        FROM sys.indexes i JOIN sys.partitions p ON p.object_id=i.object_id AND p.index_id=i.index_id
-        JOIN sys.dm_db_partition_stats s ON s.partition_id=p.partition_id
-        WHERE i.object_id=OBJECT_ID('identidade.blocking_chave_v9') ORDER BY i.index_id;
-    """,json_rows=True)
     return dict(scope='ENGINEERING_B_PHYSICAL_LAYOUT_NO_BUSINESS_DATA_CHANGE',layout=layout,
                 ddlSeconds=elapsed,physicalContentSha256=before,
-                indexes=[json.loads(line) for line in raw.splitlines() if line.strip()],
+                indexesBefore=indexes_before,indexes=index_stats(),
                 blockingReceiptJsonBytes=int(sql(database,"""
                   SELECT DATALENGTH(COALESCE((
                     SELECT blocking_chave_id,pessoa_uuid,normalizacao_versao,projection_schema_version,
