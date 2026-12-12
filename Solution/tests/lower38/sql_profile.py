@@ -212,3 +212,44 @@ def compilation_counters(sql,database):
         FOR JSON PATH,WITHOUT_ARRAY_WRAPPER;
     """,json_rows=True,timeout=15)
     return dict(scope='RETAINED_QUERY_STORE_CANDIDATE_COMPILES_NOT_EXCLUSIVE_TIME',counters=json.loads(raw))
+
+
+def publication_statements(sql,database):
+    """Instruction locator for the local engineering case; never export SQL text."""
+    from pathlib import Path
+    source=(Path(__file__).resolve().parents[2]/'database/dev/RunnerThresholdGrant.sql').read_text()
+    normal_source=re.sub(r'\s+',' ',source)
+    raw=sql(database,"""
+        EXEC sys.sp_query_store_flush_db;
+        SELECT (SELECT CONVERT(varchar(16),q.query_hash,2) hash,
+          OBJECT_SCHEMA_NAME(q.object_id)+'.'+OBJECT_NAME(q.object_id) module,
+          t.query_sql_text template,SUM(r.count_executions) executions,
+          SUM(r.avg_logical_io_reads*r.count_executions) logicalReads,
+          SUM(r.avg_cpu_time*r.count_executions) cpuUs,
+          SUM(r.avg_duration*r.count_executions) durationUs
+          FOR JSON PATH,WITHOUT_ARRAY_WRAPPER)
+        FROM sys.query_store_query q JOIN sys.query_store_query_text t ON t.query_text_id=q.query_text_id
+        JOIN sys.query_store_plan p ON p.query_id=q.query_id
+        JOIN sys.query_store_runtime_stats r ON r.plan_id=p.plan_id
+        WHERE t.query_sql_text NOT LIKE '%query_store%' AND
+          (q.object_id=OBJECT_ID(N'runner_dev.publish_thresholds') OR
+           t.query_sql_text LIKE '%#runner_evidence%' OR t.query_sql_text LIKE '%#runner_proposal%')
+        GROUP BY q.query_hash,q.object_id,t.query_sql_text;
+    """,json_rows=True)
+    result=[]
+    for line in raw.splitlines():
+        if not line.strip():continue
+        row=json.loads(line);text=row.pop('template');text=re.sub(r'\s+',' ',text).strip().rstrip(';')
+        # Match only a literal statement prefix. No private SQL/parameters enter the receipt.
+        prefix=text[:min(len(text),160)]
+        match=re.search(r'\s+'.join(re.escape(token) for token in prefix.split()),source)
+        row['sourceLine']=None if match is None else source[:match.start()].count('\n')+1
+        low=text.lower()
+        row['operation']=next((name for token,name in (
+            ('isjson(', 'model-json-guard'),('json_value(', 'model-json-guard'),
+            ('#runner_evidence','lower-evidence'),('#runner_members','current-version-consensus'),
+            ('#vigencia','vigency'),('insert identidade.pessoa_origem_progressiva_evento','origin-event'),
+            ('update p set','origin-update'),('#dt10_rows','publication-rows'),
+            ('#dt10_leaders','publication-leaders')) if token in low),'other')
+        result.append(row)
+    return dict(scope='LOCAL_QUERY_STORE_CUMULATIVE_TWO_CUTS_NOT_EXCLUSIVE_PHASE',statements=result)

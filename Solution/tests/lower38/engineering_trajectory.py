@@ -22,9 +22,12 @@ def require(value, code):
         raise RuntimeError(code)
 
 
-def trajectory(build, root, stage, prior=None, controls=False, positive_rollback=False, custody=None, combined_check=False, on_cut=None, on_phase=None, profile_input=None, profile_layout="none", budget_history=None, on_diagnostic=None, diagnostic_fault=None, publication_sql_failure=False):
+def trajectory(build, root, stage, prior=None, controls=False, positive_rollback=False, custody=None, combined_check=False, on_cut=None, on_phase=None, profile_input=None, profile_layout="none", budget_history=None, on_diagnostic=None, diagnostic_fault=None, publication_sql_failure=False, engineering_stop_after=None):
     require(stage in (3,4), "ENGINEERING_STAGE")
     hosted = custody is not None
+    require(engineering_stop_after is None or not hosted and stage==4 and profile_input is not None
+            and combined_check and not controls and not positive_rollback and engineering_stop_after==2,
+            "ENGINEERING_PARTIAL_MEASUREMENT_SCOPE")
     scale = hosted and os.environ.get("JORNADA_P3_TARGET_ORDER") == "lower38-20k"
     require(not publication_sql_failure or positive_rollback and not hosted,
             "ENGINEERING_PUBLICATION_FAULT_SCOPE")
@@ -567,6 +570,16 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             full_window = cut_timer.receipt()
             cut_durations.append(full_window["cutSeconds"])
             print(f"stage={stage} cut={i} published totalSeconds={full_window['cutSeconds']:.6f}",flush=True)
+
+            if engineering_stop_after==i:
+                (root/"publication-statements.json").write_text(json.dumps(sql_profile.publication_statements(sql,db)))
+                (root/"sql-plan-operators.json").write_text(json.dumps(sql_profile.plan_operators(sql,db)))
+                (root/"sql-compilation.json").write_text(json.dumps(sql_profile.compilation_counters(sql,db)))
+                (root/"engineering-measurement.json").write_text(json.dumps(dict(
+                    scope="PARTIAL_ENGINEERING_MEASUREMENT_NOT_STAGE_ACCEPTANCE",cuts=i,
+                    createsObserved=creations,acceptanceEvaluated=False)))
+                return
+
         if profile_input is not None:
             (root/"sql-plan-operators.json").write_text(json.dumps(sql_profile.plan_operators(sql,db)))
             (root/"sql-compilation.json").write_text(json.dumps(sql_profile.compilation_counters(sql,db)))
