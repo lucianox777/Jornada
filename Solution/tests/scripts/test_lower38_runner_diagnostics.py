@@ -19,6 +19,20 @@ def raw(*rows):
 
 
 class RunnerDiagnosticTests(unittest.TestCase):
+    def test_public_sql_codes_are_kept_without_admitting_unknown_numbers_or_messages(self):
+        for number in (229,547,5304,51830,51957,51965):
+            error={**row(100,"publish-progressive"),"Category":"sql_other","Code":"SQL_ERROR","SqlNumber":number}
+            self.assertEqual(summarize(raw(row(),error),4,14,.2,failed=True)["sqlNumber"],number)
+        error={**row(100),"Category":"sql_other","Code":"SQL_ERROR","SqlNumber":123456789}
+        with self.assertRaises(ValueError):summarize(raw(error),4,14,.2,failed=True)
+
+    def test_sql_clock_jump_beyond_parent_is_inconclusive_not_a_sql_duration(self):
+        line={**row(100,"publish-sql-end"),"Schema":2,"ServerUs":999_000_000}
+        result=summarize((json.dumps(line)+"\n").encode(),4,14,1)
+        self.assertEqual(result["sqlServer"]["status"],"CLOCK_INVALID")
+        self.assertIsNone(result["sqlServer"]["phaseUs"])
+        self.assertFalse(result["sqlServer"]["complete"])
+
     def test_failure_without_a_final_receipt_preserves_last_phase_and_balances_observed_time(self):
         result=summarize(raw(row(),row(100,"read-gold-independent"),row(250,"read-gold-hydrate")),4,14,.4,failed=True)
         self.assertEqual(result["lastOperation"],"read-gold-hydrate")

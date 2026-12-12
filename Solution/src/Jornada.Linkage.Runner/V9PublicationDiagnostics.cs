@@ -63,22 +63,48 @@ internal static class V9PublicationDiagnostics
         return true;
     }
 
-    internal static IDisposable Listen(SqlConnection connection, Action<string>? observer)
+    internal static Subscription Listen(SqlConnection connection, Action<string>? observer) => new(connection,observer);
+
+    internal sealed class Subscription : IDisposable
     {
-        if (observer is null) return new Subscription(()=>{});
-        void Message(object sender, SqlInfoMessageEventArgs args)
+        private readonly SqlConnection connection;
+        private readonly Action<string>? observer;
+        private readonly HashSet<(string Phase,long Elapsed)> seen = [];
+        private readonly object gate = new();
+
+        internal Subscription(SqlConnection connection,Action<string>? observer)
         {
-            foreach (SqlError error in args.Errors)
-                if (ServerPhase(error.Message,out var phase,out var elapsed))
-                    try { observer("sql-trace|"+phase+"|"+elapsed.ToString(System.Globalization.CultureInfo.InvariantCulture)); }
-                    catch { /* Diagnostics cannot change SQL publication. */ }
+            this.connection=connection;
+            this.observer=observer;
+            if (observer is not null) connection.InfoMessage+=Message;
         }
-        SqlInfoMessageEventHandler handler=Message;
-        connection.InfoMessage+=handler;
-        return new Subscription(()=>connection.InfoMessage-=handler);
-    }
-    private sealed class Subscription(Action dispose) : IDisposable
-    {
-        public void Dispose()=>dispose();
+        private void Message(object sender,SqlInfoMessageEventArgs args)
+        {
+            foreach (SqlError error in args.Errors) ObserveMessage(error.Class,error.Message);
+        }
+        internal void ObserveError(SqlException exception)
+        {
+            // SqlClient can retain informational messages in Errors when a later
+            // statement fails. Keep severity-0 markers; rethrow the SQL error.
+            if (observer is null) return;
+            foreach (SqlError error in exception.Errors) ObserveMessage(error.Class,error.Message);
+        }
+        internal void ObserveMessage(byte severity,string message)
+        {
+            try
+            {
+                if (observer is null || severity!=0 || !ServerPhase(message,out var phase,out var elapsed)) return;
+                lock(gate)
+                {
+                    if (!seen.Add((phase,elapsed))) return;
+                    observer("sql-trace|"+phase+"|"+elapsed.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                }
+            }
+            catch { /* Diagnostics cannot change SQL publication. */ }
+        }
+        public void Dispose()
+        {
+            if (observer is not null) connection.InfoMessage-=Message;
+        }
     }
 }

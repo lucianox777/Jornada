@@ -18,8 +18,13 @@ RUNNER_V9_DEV_CANDIDATE_SET_MISMATCH RUNNER_V9_CANDIDATE_RESULT_SET_MISMATCH
 RUNNER_V9_DEV_GOLD_REFERENCE_MISSING RUNNER_V9_DEV_GOLD_REFERENCE_STALE
 RUNNER_V9_DEV_FROZEN_UNIVERSE_INVALID ENGINEERING_INJECT_BEFORE_COMMIT
 ENGINEERING_POSITIVE_BEFORE_COMMIT ENGINEERING_AFTER_COMMIT_BEFORE_RECEIPT RUNNER_V9_DIAGNOSTIC_SQL_SHAPE""".split())
-SQL_NUMBERS = {-2,1205,1222,8645,701,1101,1105,9002,51104,51105,51106,51835,51957,51960,
-               52980,52981,52982,52983,52984,52985,53005}
+SQL_NUMBERS = {-2, 102, 156, 207, 208, 229, 245, 515, 547, 701, 1101, 1105,
+    1205, 1222, 2601, 2627, 2628, 3930, 3960, 5304, 8115, 8152, 8645, 9002,
+    51100, 51101, 51103, 51104, 51105, 51106, 51107, 51108, 51109, 51110, 51801, 51803,
+    51804, 51805, 51806, 51807, 51808, 51809, 51810, 51811, 51812, 51813, 51814, 51815,
+    51816, 51817, 51818, 51819, 51820, 51821, 51822, 51825, 51826, 51830, 51831, 51832,
+    51835, 51940, 51941, 51956, 51957, 51960, 51965, 52980, 52981, 52982, 52983, 52984,
+    52985, 52990, 53005}
 CATEGORIES = {"ok","sql_timeout","deadlock","memory","disk","instrument_assertion","other",
               "sql_other","cancelled","timeout"}
 CODES = {"OK","GUARD_REJECTED","SQL_TIMEOUT","SQL_DEADLOCK","CANCELLED","TIMEOUT",
@@ -82,7 +87,7 @@ def summarize(raw, arm, cut, parent_seconds, *, failed=False, timed_out=False, s
             value=row["ServerUs"]
             if type(value) is not int or row["Operation"] not in SQL_PHASES:
                 raise ValueError("RUNNER_DIAGNOSTIC_INVALID")
-            sql_invalid |= value<0 or sql_prior is not None and value<sql_prior["ServerUs"]
+            sql_invalid |= value<0 or value>parent_seconds*1_000_000+1000 or sql_prior is not None and value<sql_prior["ServerUs"]
             if sql_prior and not sql_invalid:sql_phases[sql_prior["Operation"]]+=value-sql_prior["ServerUs"]
             sql_prior=row
         if prior:

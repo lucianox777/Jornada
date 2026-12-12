@@ -33,8 +33,15 @@ internal sealed class ThresholdCutDiagnostics : IDisposable
         "ENGINEERING_POSITIVE_BEFORE_COMMIT", "ENGINEERING_AFTER_COMMIT_BEFORE_RECEIPT",
         "RUNNER_V9_DIAGNOSTIC_SQL_SHAPE"
     };
-    internal static readonly HashSet<int> SqlNumbers = [-2, 1205, 1222, 8645, 701, 1101, 1105, 9002,
-        51104, 51105, 51106, 51835, 51957, 51960, 52980, 52981, 52982, 52983, 52984, 52985, 53005];
+    // Fixed public SQL diagnostics and guards inventoried in the versioned publication flow.
+    // Unknown numbers stay null; raw messages are never serialized.
+    internal static readonly HashSet<int> SqlNumbers = [-2, 102, 156, 207, 208, 229, 245, 515, 547, 701, 1101, 1105,
+        1205, 1222, 2601, 2627, 2628, 3930, 3960, 5304, 8115, 8152, 8645, 9002,
+        51100, 51101, 51103, 51104, 51105, 51106, 51107, 51108, 51109, 51110, 51801, 51803,
+        51804, 51805, 51806, 51807, 51808, 51809, 51810, 51811, 51812, 51813, 51814, 51815,
+        51816, 51817, 51818, 51819, 51820, 51821, 51822, 51825, 51826, 51830, 51831, 51832,
+        51835, 51940, 51941, 51956, 51957, 51960, 51965, 52980, 52981, 52982, 52983, 52984,
+        52985, 52990, 53005];
     internal sealed record Entry(int Schema, int Arm, int Cut, int Sequence, long ElapsedMs, string Operation,
         string Category, string Code, int? SqlNumber, string? Guard, string Transaction, string Publication, long? ServerUs);
 

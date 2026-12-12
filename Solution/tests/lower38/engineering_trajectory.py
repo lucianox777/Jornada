@@ -22,10 +22,12 @@ def require(value, code):
         raise RuntimeError(code)
 
 
-def trajectory(build, root, stage, prior=None, controls=False, positive_rollback=False, custody=None, combined_check=False, on_cut=None, on_phase=None, profile_input=None, profile_layout="none", budget_history=None, on_diagnostic=None, diagnostic_fault=None):
+def trajectory(build, root, stage, prior=None, controls=False, positive_rollback=False, custody=None, combined_check=False, on_cut=None, on_phase=None, profile_input=None, profile_layout="none", budget_history=None, on_diagnostic=None, diagnostic_fault=None, publication_sql_failure=False):
     require(stage in (3,4), "ENGINEERING_STAGE")
     hosted = custody is not None
     scale = hosted and os.environ.get("JORNADA_P3_TARGET_ORDER") == "lower38-20k"
+    require(not publication_sql_failure or positive_rollback and not hosted,
+            "ENGINEERING_PUBLICATION_FAULT_SCOPE")
     require(diagnostic_fault is None or not hosted and diagnostic_fault in
             {"sql-timeout","sql-error","cancel","child-exit","after-commit-before-receipt"},
             "ENGINEERING_DIAGNOSTIC_FAULT_SCOPE")
@@ -248,7 +250,24 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             require(stage == 4 and not controls, "POSITIVE_ROLLBACK_SCOPE")
             # The last queue write occurs inside the canonical publication transaction.
             # Only an actual persisted lower creation can trip this test-only fault.
-            sql(db,"""GO
+            if publication_sql_failure:
+                # Fail inside the instrumented batch, after its semantic ledger
+                # and before its end marker. This is a disposable installer fault,
+                # never an additional permission or a runtime feature.
+                sql(db,"""GO
+                CREATE TRIGGER identidade.eng_positive_rollback ON identidade.linkage_run AFTER UPDATE AS
+                BEGIN
+                    IF EXISTS(SELECT 1 FROM inserted h JOIN deleted old ON old.linkage_run_id=h.linkage_run_id
+                       JOIN identidade.linkage_resultado r ON r.linkage_run_id=h.linkage_run_id
+                       WHERE h.status='PUBLICADO' AND old.status<>'PUBLICADO'
+                         AND r.motivo_publicacao='NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO'
+                         AND r.resultado_publicacao='NOVA_IDENTIDADE' AND r.motivo='ABAIXO_T_LINKAGE'
+                         AND EXISTS(SELECT 1 FROM identidade.linkage_transicao_semantica t
+                             WHERE t.linkage_run_id=h.linkage_run_id AND t.pessoa_observacao_id=r.pessoa_observacao_id))
+                       THROW 53005,'ENGINEERING_POSITIVE_BEFORE_COMMIT',1;
+                END""")
+            else:
+                sql(db,"""GO
                 CREATE TRIGGER ingestao.eng_positive_rollback ON ingestao.v9_fila_entrega AFTER UPDATE AS
                 BEGIN
                     IF EXISTS(SELECT 1 FROM inserted q JOIN identidade.linkage_resultado r ON r.linkage_run_id=q.run_id

@@ -51,6 +51,20 @@ public sealed class V9PublicationDiagnosticsTests
     }
 
     [Test]
+    public void Failed_batches_keep_only_closed_informational_markers_without_duplicates_or_error_conversion()
+    {
+        using var connection = new SqlConnection();
+        var messages = new List<string>();
+        using var listener = V9PublicationDiagnostics.Listen(connection,messages.Add);
+        listener.ObserveMessage(16,"JORNADA_DIAGNOSTIC|publish-lock|123");
+        listener.ObserveMessage(0,"private SQL or parameters");
+        listener.ObserveMessage(0,"JORNADA_DIAGNOSTIC|publish-lock|123");
+        listener.ObserveMessage(0,"JORNADA_DIAGNOSTIC|publish-lock|123");
+        Assert.That(messages,Is.EqualTo(new[]{"sql-trace|publish-lock|123"}));
+        Assert.That(connection.FireInfoMessageEventOnUserErrors,Is.False);
+    }
+
+    [Test]
     public void Changed_or_duplicated_sql_shape_is_rejected_before_execution()
     {
         foreach(var changed in new[]{Sql.Replace("DECLARE @lock_result INT;",""),Sql+Sql})
