@@ -38,10 +38,24 @@ class PublicationCasesTests(unittest.TestCase):
                         rows=[json.loads(x) for x in z.read('pessoas.jsonl').splitlines()]
                         self.assertTrue(all('base_person_id' not in r for r in rows))
                         self.assertEqual(len(rows),cut['versions'])
+                        if name=='U32' and cut['ordinal']<=2:
+                            expected='BEAXZZ ROCHA' if cut['ordinal']==2 else 'BEAXZZ ALMEIDA FERREIRA'
+                            self.assertTrue(all(r['nomeCompleto']==expected for r in (rows if cut['ordinal']==2 else rows[1:])))
                         self.assertEqual(set(cut['origins']),{r['codigoPessoaOrigem'] for r in rows})
                     all_bases.update(cut['origins'].values())
                 self.assertEqual(len(all_bases),1000)
                 self.assertEqual(meta['parameters']['unscoreable'],unscoreable)
+
+    def test_incomplete_guard_does_not_confuse_later_complete_eligibility(self):
+        from publication_benchmark import incomplete_summary
+        def row(region,people,complete):
+            return dict(Region=region,CompleteEvidence=complete,Census=dict(CandidatePeople=people))
+        cuts=[dict(observations=[row('INDEFINIDA',33,False)]),
+              dict(observations=[row('ELEGIVEL_NOVA_IDENTIDADE',1,True),row('SEM_CANDIDATO',0,False)])]
+        result=incomplete_summary(cuts)
+        self.assertEqual(result,dict(eligibleLower=1,incompleteObservations=1,incompleteEligibleLower=0,lowerByCut=[0,1]))
+        cuts[0]['observations'][0]['Region']='ELEGIVEL_NOVA_IDENTIDADE'
+        self.assertEqual(incomplete_summary(cuts)['incompleteEligibleLower'],1)
 
     def test_unknown_case_or_template_is_rejected_before_input_access(self):
         for case,template in (('unknown',8),('P8',9)):

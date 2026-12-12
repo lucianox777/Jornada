@@ -15,6 +15,15 @@ from publication_cases import materialize
 from engineering_trajectory import trajectory
 
 
+def incomplete_summary(reference_rows):
+    rows=[o for r in reference_rows for o in r['observations']]
+    incomplete=[o for o in rows if o['Census']['CandidatePeople']>0 and not o['CompleteEvidence']]
+    return dict(eligibleLower=sum(o['Region']=='ELEGIVEL_NOVA_IDENTIDADE' for o in rows),
+                incompleteObservations=len(incomplete),
+                incompleteEligibleLower=sum(o['Region']=='ELEGIVEL_NOVA_IDENTIDADE' for o in incomplete),
+                lowerByCut=[sum(o['Region']=='ELEGIVEL_NOVA_IDENTIDADE' for o in r['observations']) for r in reference_rows])
+
+
 def run(args):
     if os.environ.get('GITHUB_ACTIONS') is not None:raise ValueError('PUBLICATION_ENGINEERING_LOCAL_ONLY')
     os.chdir(SOLUTION);os.umask(0o077)
@@ -42,12 +51,14 @@ def run(args):
         report['referenceCuts']=16;save()
         if args.case=='U32':
             reference_rows=[json.loads((previous/'round-2'/f'threshold-{i}.json').read_bytes()) for i in range(1,17)]
-            lower=sum(o['Region']=='ELEGIVEL_NOVA_IDENTIDADE' for r in reference_rows for o in r['observations'])
-            if lower!=0:raise ValueError('PUBLICATION_UNSCOREABLE_EXPECTED_NEGATIVE')
-            report['goldNegative']=dict(eligibleLower=lower,stage4Admitted=False,
-                reason='Existing stage-3 coverage requires actual eligible lower observations; do not bypass it.',
+            report['goldNegative']=dict(stage4Admitted=False,
+                reason='Reference-only evidence-incompleteness control; no experimental admission.',
                 quality=json.loads((previous/'quality-2.json').read_bytes()),
                 diagnostic=next(json.loads(p.read_bytes()) for p in previous.glob('diagnostic-2-*.json')))
+            save()
+            report['goldNegative'].update(incomplete_summary(reference_rows));save()
+            if report['goldNegative']['incompleteEligibleLower']:
+                raise ValueError('PUBLICATION_UNSCOREABLE_INCOMPLETE_LOWER')
         variants=[] if args.case=='U32' else [('A1',args.build)] if args.candidate is None else [
             ('A1',args.build),('B1',args.candidate),('B2',args.candidate),('A2',args.build)]
         report['order']=[name for name,_ in variants]

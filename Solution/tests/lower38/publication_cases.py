@@ -44,7 +44,8 @@ def materialize(solution,root,case,template=8):
             is_query=ordinal==2
             values=list(QUERIES[template] if is_query else SINGLE if ordinal==1 and j==0 else TWIN)
             if is_query:values[2]=(datetime.date(1950,1,1)+datetime.timedelta(days=j)).isoformat()
-            if ordinal==1 and 0<j<=unscoreable:values[0]='BEAXZZ ROCHA';values[1]='HELENA NUNES'
+            if ordinal==1 and 0<j<=unscoreable:values[0]='BEAXZZ ALMEIDA FERREIRA';values[1]='HELENA NUNES'
+            if is_query and case=='U32':values[0]='BEAXZZ ROCHA'
             row.update(zip(FIELDS,values,strict=True))
             row['cpf']=None if is_query else cpf(number+1,31709)
             if not is_query:row['cpfAusenteMotivo']=None
@@ -60,7 +61,7 @@ def materialize(solution,root,case,template=8):
                          origins=origins,profile=profile,stock=admitted,completePeople=admitted,
                          **write_zip(root/'packages',manager,manifest,rows)))
     assert admitted==1000
-    proof=dict(schema='ENGINEERING_PUBLICATION_CASE_V1',case=case,seed=31709,template=template,
+    proof=dict(schema='ENGINEERING_PUBLICATION_CASE_V2' if case=='U32' else 'ENGINEERING_PUBLICATION_CASE_V1',case=case,seed=31709,template=template,
                parameters=dict(stock=stock,queries=queries,unscoreable=unscoreable),orderedPackages=[c['sha'] for c in cuts])
     sealed=dict(scope='ENGINEERING_B_SQL_GROWTH',seed=31709,people=1000,cuts=cuts,proof=proof)
     (root/'sealed.json').write_text(json.dumps(sealed))

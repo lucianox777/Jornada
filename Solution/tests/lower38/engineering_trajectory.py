@@ -201,7 +201,17 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             sql("master",f"CREATE LOGIN [{user}] WITH PASSWORD='{secret}'")
             sql(db,f"CREATE USER [{user}] FOR LOGIN [{user}]")
             principals[user]=(user,secret)
-        sql(db,((SOLUTION/"database/dev/RunnerThresholdGrant.sql") if hosted else (build/"Solution/EngineeringGrant.sql")).read_text())
+        publisher_sql=((SOLUTION/"database/dev/RunnerThresholdGrant.sql") if hosted else (build/"Solution/EngineeringGrant.sql")).read_text()
+        injected_publisher_sha=None
+        if policy_snapshot_fault:
+            # Installer-only fault in this disposable test. The former trigger
+            # fired before #runner_policy existed and could not arm the fault.
+            marker="        -- Snapshot bytes and metadata are invariant per policy row"
+            require(publisher_sql.count(marker)==1,"POLICY_FAULT_INSTALLER_CONTRACT")
+            publisher_sql=publisher_sql.replace(marker,
+                "        UPDATE #runner_policy SET snapshot_bytes=snapshot_bytes+0x20;\n"+marker)
+            injected_publisher_sha=hashlib.sha256(publisher_sql.encode()).hexdigest()
+        sql(db,publisher_sql)
         sql(db,"ALTER ROLE runner_threshold_operator ADD MEMBER eng_operator; ALTER ROLE runner_threshold_consumer ADD MEMBER eng_runner;")
         for schema in ("ingestao","identidade","silver","gold","auditoria","serving","bronze","staging","catalogo","monitor"):
             for user in ("eng_services","eng_runner"):
@@ -251,16 +261,6 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                 raise RuntimeError("ENGINEERING_SERVICES_EXIT")
             return False
         local["wait"](ready,90)
-        if policy_snapshot_fault:
-            sql(db,"""GO
-                CREATE TRIGGER identidade.eng_policy_snapshot_fault ON identidade.linkage_run_decisao_origem AFTER INSERT AS
-                BEGIN
-                  IF OBJECT_ID('tempdb..#runner_policy') IS NOT NULL AND EXISTS(
-                    SELECT 1 FROM inserted d JOIN identidade.linkage_resultado r ON r.linkage_run_id=d.linkage_run_id
-                     WHERE r.motivo_publicacao='NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO'
-                       AND r.resultado_publicacao='NOVA_IDENTIDADE')
-                    UPDATE #runner_policy SET snapshot_bytes=snapshot_bytes+0x20;
-                END""")
         if positive_rollback:
             require(stage == 4 and not controls, "POSITIVE_ROLLBACK_SCOPE")
             # The last queue write occurs inside the canonical publication transaction.
@@ -425,7 +425,8 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                          ON t.linkage_run_id=h.linkage_run_id WHERE h.correlation_id='{delivery}')""")=="1","POLICY_GUARD_ROLLBACK")
                     sql(db,"EXEC identidade.sp_conferir_vinculo_vigente;")
                     (root/"policy-fault.json").write_text(json.dumps(dict(verified=True,cut=i,sqlNumber=51830,
-                        transaction="ROLLBACK_CONFIRMADO",grantConsumed=False,ledgerCommitted=False,diagnostic=last_diagnostic)))
+                        transaction="ROLLBACK_CONFIRMADO",grantConsumed=False,ledgerCommitted=False,diagnostic=last_diagnostic,
+                        injectedPublisherSha256=injected_publisher_sha,injection="LOCAL_INSTALLER_POLICY_SNAPSHOT_BYTES")))
                     print("POLICY_GUARD_ROLLBACK_PASS",flush=True)
                     return
                 if positive_rollback and "ENGINEERING_POSITIVE_BEFORE_COMMIT" in error:
