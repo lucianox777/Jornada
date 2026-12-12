@@ -558,7 +558,7 @@ class IntegralDevWorkflowTests(unittest.TestCase):
             pilot = order.startswith("p5-") or panel or proof or parity or scale
             stage = "threshold_contrast" if scale else "threshold_parity" if parity else "lower_proof" if proof else "lower_panel" if panel else "group_study" if groups else "contrast" if contrast else "p5"
             flags.update(incremental_10k_orders=not pilot, p3_causal=not pilot, causal_order=order)
-            for failure in (None, stage if pilot else "target_p3"):
+            for failure in ((None, stage, "threshold_budget") if scale else (None, stage if pilot else "target_p3")):
                 outcomes, selected = {}, []
                 with closing(sqlite3.connect(":memory:")) as db:
                     for step in self.steps:
@@ -598,7 +598,9 @@ class IntegralDevWorkflowTests(unittest.TestCase):
                 if parity:
                     planned = expected[:6] + [stage, "Publicar recibo agregado das etapas 3 e 4", "Descartar a cópia privada da tentativa"]
                 if scale:
-                    planned = expected[:6] + [stage, "Publicar recibo agregado do confronto 20k", "Descartar a cópia privada da tentativa"]
+                    planned = expected[:6] + ["threshold_budget", stage, "Publicar recibo agregado do confronto 20k", "Descartar a cópia privada da tentativa"]
+                    if failure == "threshold_budget":
+                        planned = expected[:6] + ["threshold_budget", "Descartar a cópia privada da tentativa"]
                 self.assertEqual(selected, planned, (order, failure))
         prepare = next(s for s in self.steps if s.get("id") == "target_prepare")
         self.assertLess(prepare["run"].index("bash scripts/incremental-admitted-build.sh"),

@@ -36,7 +36,8 @@ def main():
     dest = root.parent/"threshold-contrast.json"
     runtime = subprocess.check_output(["git","rev-parse","HEAD:Solution/src"],text=True).strip()
     report = dict(runtime=runtime, configuration=hashlib.sha256((SOLUTION/"docs/evidence/V9_Limiar_Inferior_38/calibrator-thresholds-v1.json").read_bytes()).hexdigest(), schema="RUNNER_THRESHOLD_CONTRAST_V1", sha=env["GITHUB_SHA"], run=env["GITHUB_RUN_ID"],
-                  attempt=env["GITHUB_RUN_ATTEMPT"], winner=WINNER, seed=41709, stages={}, phase="prepare")
+                  attempt=env["GITHUB_RUN_ATTEMPT"], winner=WINNER, seed=41709, stages={}, phase="prepare",
+                  jobStartedAt=env["JORNADA_P5_JOB_STARTED_AT"], jobLimitMinutes=234, closureMinutes=15)
     save(report,dest)
     try:
         cuts, proof = runpy.run_path("scripts/incremental-p5-groups.py")["materialize_threshold_contrast"](root)
@@ -44,6 +45,7 @@ def main():
         report.update(seal=aggregate_digest(proof), expectedPeople=20000, lower="0.05")
         require(time.monotonic()-start < 45*60, "CONTRAST_PREPARATION_WINDOW")
         previous = None
+        budget_history = []
         for stage in (3,4):
             require(stage == 3 or report["stages"]["3"]["complete"],"CONTRAST_ADMISSION")
             folder=root/f"stage-{stage}"
@@ -62,7 +64,8 @@ def main():
                 progress["resourcesPartial"] = resources.receipt(sum(c["versions"] for c in cuts[:len(progress["cuts"])]))
                 save(report,dest)
             with ResourceWindow(root) as resources:
-                trajectory(None,folder,stage,prior=previous,custody=root,on_cut=record_cut,on_phase=record_phase)
+                trajectory(None,folder,stage,prior=previous,custody=root,on_cut=record_cut,on_phase=record_phase,
+                           budget_history=budget_history)
             rows = [json.loads(line) for line in (folder/"aggregate.jsonl").read_text().splitlines()]
             require([r["cut"] for r in rows]==list(range(1,17)) and all(set(r)=={"cut","evaluated","lowerPublications","grantConsumed","stockDigests"}
                     and set(r["stockDigests"])=={"versions","origins","gold","facts","index"}

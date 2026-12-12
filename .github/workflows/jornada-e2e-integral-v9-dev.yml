@@ -596,10 +596,17 @@ jobs:
           path: ${{ runner.temp }}/threshold-parity.json
           if-no-files-found: error
           retention-days: 30
+      - name: Vincular o orçamento 20k ao início efetivo do job
+        id: threshold_budget
+        if: success() && inputs.causal_order == 'lower38-20k' && steps.custody.outcome == 'success'
+        timeout-minutes: 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 Solution/scripts/lower38_job_budget.py
       - name: Confrontar 20k pareado com inferior 0,05
         id: threshold_contrast
         if: success() && inputs.causal_order == 'lower38-20k' && steps.custody.outcome == 'success'
-        timeout-minutes: 220
+        timeout-minutes: ${{ fromJSON(steps.threshold_budget.outputs.work_minutes) }}
         working-directory: Solution
         run: |
           set -euo pipefail
