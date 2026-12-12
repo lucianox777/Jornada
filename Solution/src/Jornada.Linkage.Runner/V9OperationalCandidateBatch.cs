@@ -1,7 +1,9 @@
 using System.Data;
+using System.Data.Common;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Jornada.Contracts;
 using Microsoft.Data.SqlClient;
@@ -9,9 +11,9 @@ using Microsoft.Data.SqlClient;
 namespace Jornada.Linkage.Runner;
 
 /// <summary>
-/// Batches transport only. UUID stream, independent COUNT_BIG and full LEFT JOIN
-/// hydration still re-execute the unmodified planner query under one SNAPSHOT.
-/// No candidate result, count or membership proof is shared between queries.
+/// Snapshot-scoped candidate reads. Stream and independent COUNT_BIG/window
+/// membership proof re-execute the unmodified planner union. Hydration reuses
+/// only proven UUIDs, with exact set/state checks and immutable attributes.
 /// </summary>
 internal static class V9OperationalCandidateBatch
 {
@@ -76,11 +78,21 @@ internal static class V9OperationalCandidateBatch
             || snapshot.IsolationLevel != IsolationLevel.Snapshot)
             throw new InvalidOperationException("RUNNER_V9_OPERATIONAL_SNAPSHOT_REQUIRED");
         var requests = DistinctRequests(observations,ct);
-        var frames = new List<Frame>(requests.Unique.Length);
-        await foreach (var frame in ReadDistinctAsync(connection,snapshot,runtime,requests.Unique,maximumCandidates,isolated,ct))
-            frames.Add(frame);
-        if (frames.Count != requests.Unique.Length)
+        var receipts = new List<V9OperationalCandidateRead.Receipt>(requests.Unique.Length);
+        await foreach (var receipt in ReadDistinctAsync(connection,snapshot,runtime,requests.Unique,maximumCandidates,isolated,ct))
+            receipts.Add(receipt);
+        if (receipts.Count != requests.Unique.Length)
             throw new InvalidDataException("RUNNER_V9_CANDIDATE_RESULT_SET_MISMATCH");
+        // The independent query has already checked the complete per-request
+        // UUID set and server count. Hydrate each authenticated person once;
+        // never derive the independent proof from this shared dictionary.
+        var people = await HydrateAsync(connection,snapshot,
+            receipts.SelectMany(receipt => receipt.CandidateUuids).ToHashSet(),ct);
+        var frames = receipts.Select(receipt => {
+            var candidates = receipt.CandidateUuids.Select(id => people[id]).ToArray();
+            V9ControlledDevOperationalCandidateSource.VerifyCanonicalCandidateMembership(receipt.CandidateUuids,candidates);
+            return new Frame(receipt,Array.AsReadOnly(candidates));
+        }).ToArray();
         foreach (var slot in requests.Slots)
         {
             ct.ThrowIfCancellationRequested();
@@ -125,7 +137,7 @@ internal static class V9OperationalCandidateBatch
         catch { command.Dispose(); throw; }
     }
 
-    private static async IAsyncEnumerable<Frame> ReadDistinctAsync(SqlConnection connection, SqlTransaction snapshot,
+    private static async IAsyncEnumerable<V9OperationalCandidateRead.Receipt> ReadDistinctAsync(SqlConnection connection, SqlTransaction snapshot,
         V9FittedSnapshotExecutionRuntime runtime, IReadOnlyList<IdentityObservation> observations,
         int maximumCandidates, bool isolated, [EnumeratorCancellation] CancellationToken ct)
     {
@@ -164,59 +176,95 @@ internal static class V9OperationalCandidateBatch
                     await NextResult(reader, i + 1 < evidence.Length, ct);
                 }
             }
-            // Independent evaluation of every complete union, not a count of
-            // the streamed list or a cached relation populated by that reader.
-            command.CommandText = string.Join("\n", batch.Queries.Select(query =>
-                "SELECT COUNT_BIG(*) FROM (SELECT g.pessoa_uuid" + Reference(query) + ") all_candidates;"));
-            await using (var reader = await command.ExecuteReaderAsync(ct))
-            {
-                for (var i = 0; i < evidence.Length; i++)
-                {
-                    if (!await reader.ReadAsync(ct) || reader.IsDBNull(0)
-                        || reader.GetInt64(0) != evidence[i].CandidateCount || await reader.ReadAsync(ct))
-                        throw new InvalidDataException("RUNNER_V9_CANDIDATE_COUNT_MISMATCH");
-                    if (evidence[i].CandidateCount > maximumCandidates)
-                        throw new InvalidDataException("RUNNER_V9_DEV_CANDIDATE_GRAPH_TRUNCATED");
-                    await NextResult(reader, i + 1 < evidence.Length, ct);
-                }
-            }
-            command.CommandTimeout = 120;
+            // Independently RE-EVALUATE the complete original union. The
+            // window count is computed by SQL, not from the producer's list.
+            // Return every UUID as well: equal counts cannot hide a swapped
+            // candidate. LEFT JOIN preserves missing/non-reference guards.
             command.CommandText = string.Join("\n", batch.Queries.Select(query => """
-                SELECT c.pessoa_uuid,g.nome_completo,g.data_nascimento,g.nome_mae,g.estado_identidade
-                FROM (
+                SELECT verified.pessoa_uuid,
+                  COUNT_BIG(CASE WHEN verified.estado_identidade=N'REFERENCIA'
+                                 THEN verified.pessoa_uuid END) OVER(),verified.estado_identidade
+                FROM (VALUES(1)) seed(n)
+                LEFT JOIN (
+                  SELECT c.pessoa_uuid,g.estado_identidade FROM (
                 """ + query + """
-                ) c LEFT JOIN gold.pessoa g ON g.pessoa_uuid=c.pessoa_uuid ORDER BY c.pessoa_uuid;
+                  ) c LEFT JOIN gold.pessoa g ON g.pessoa_uuid=c.pessoa_uuid
+                ) verified ON 1=1 ORDER BY verified.pessoa_uuid;
                 """));
-            var frames = new List<Frame>(evidence.Length);
             await using (var reader = await command.ExecuteReaderAsync(ct))
             {
                 for (var i = 0; i < evidence.Length; i++)
                 {
-                    var candidates = new List<V9ControlledDevOperationalCandidateSource.GoldCandidate>();
-                    var seen = new HashSet<Guid>();
-                    while (await reader.ReadAsync(ct))
-                    {
-                        if (reader.IsDBNull(0) || reader.IsDBNull(4))
-                            throw new InvalidDataException("RUNNER_V9_DEV_GOLD_REFERENCE_MISSING");
-                        var id = reader.GetGuid(0);
-                        if (id == Guid.Empty || !seen.Add(id))
-                            throw new InvalidDataException("RUNNER_V9_DEV_GOLD_CANDIDATE_DUPLICATE");
-                        if (candidates.Count >= maximumCandidates)
-                            throw new InvalidDataException("RUNNER_V9_DEV_CANDIDATE_GRAPH_TRUNCATED");
-                        candidates.Add(V9ControlledDevOperationalCandidateSource.PreserveReferenceEvidence(
-                            id, reader.GetString(4), reader.IsDBNull(1) ? null : reader.GetString(1),
-                            reader.IsDBNull(2) ? null : DateOnly.FromDateTime(reader.GetDateTime(2)),
-                            reader.IsDBNull(3) ? null : reader.GetString(3)));
-                    }
-                    V9ControlledDevOperationalCandidateSource.VerifyCanonicalCandidateMembership(
-                        evidence[i].CandidateUuids, candidates);
-                    frames.Add(new(evidence[i], candidates.AsReadOnly()));
-                    await NextResult(reader, i + 1 < evidence.Length, ct);
+                    await VerifyIndependentAsync(reader,evidence[i],ct);
+                    await NextResult(reader,i + 1 < evidence.Length,ct);
                 }
             }
-            foreach (var frame in frames) yield return frame;
+            foreach (var receipt in evidence) yield return receipt;
             offset += evidence.Length;
         }
+    }
+
+    internal static async Task VerifyIndependentAsync(DbDataReader reader,
+        V9OperationalCandidateRead.Receipt expected, CancellationToken ct)
+    {
+        if (expected.CandidateUuids.Count != expected.CandidateCount)
+            throw new InvalidDataException("RUNNER_V9_CANDIDATE_COUNT_MISMATCH");
+        var index = 0;
+        var emptySentinel = false;
+        while (await reader.ReadAsync(ct))
+        {
+            ct.ThrowIfCancellationRequested();
+            if (reader.IsDBNull(1) || reader.GetInt64(1) != expected.CandidateCount)
+                throw new InvalidDataException("RUNNER_V9_CANDIDATE_COUNT_MISMATCH");
+            if (reader.IsDBNull(0))
+            {
+                if (expected.CandidateCount != 0 || emptySentinel || index != 0 || !reader.IsDBNull(2))
+                    throw new InvalidDataException("RUNNER_V9_DEV_CANDIDATE_SET_MISMATCH");
+                emptySentinel = true;
+                continue;
+            }
+            if (reader.IsDBNull(2))
+                throw new InvalidDataException("RUNNER_V9_DEV_GOLD_REFERENCE_MISSING");
+            if (reader.GetString(2) != "REFERENCIA")
+                throw new InvalidDataException("RUNNER_V9_DEV_GOLD_REFERENCE_STALE");
+            var id = reader.GetGuid(0);
+            if (id == Guid.Empty)
+                throw new InvalidDataException("RUNNER_V9_DEV_GOLD_CANDIDATE_DUPLICATE");
+            if (emptySentinel || index >= expected.CandidateCount || id != expected.CandidateUuids[index++])
+                throw new InvalidDataException("RUNNER_V9_DEV_CANDIDATE_SET_MISMATCH");
+        }
+        if (index != expected.CandidateCount || (index == 0 && !emptySentinel))
+            throw new InvalidDataException("RUNNER_V9_DEV_CANDIDATE_SET_MISMATCH");
+    }
+
+    private static async Task<IReadOnlyDictionary<Guid,V9ControlledDevOperationalCandidateSource.GoldCandidate>> HydrateAsync(
+        SqlConnection connection, SqlTransaction snapshot, HashSet<Guid> ids, CancellationToken ct)
+    {
+        var result = new Dictionary<Guid,V9ControlledDevOperationalCandidateSource.GoldCandidate>(ids.Count);
+        if (ids.Count == 0) return result;
+        await using var command = new SqlCommand("""
+            SELECT requested.pessoa_uuid,g.nome_completo,g.data_nascimento,g.nome_mae,g.estado_identidade
+            FROM OPENJSON(@ids) WITH(pessoa_uuid uniqueidentifier '$') requested
+            LEFT JOIN gold.pessoa g ON g.pessoa_uuid=requested.pessoa_uuid
+            ORDER BY requested.pessoa_uuid;
+            """,connection,snapshot) { CommandTimeout=120 };
+        command.Parameters.Add("@ids",SqlDbType.NVarChar,-1).Value=JsonSerializer.Serialize(ids);
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        while (await reader.ReadAsync(ct))
+        {
+            if (reader.IsDBNull(0) || reader.IsDBNull(4))
+                throw new InvalidDataException("RUNNER_V9_DEV_GOLD_REFERENCE_MISSING");
+            var id=reader.GetGuid(0);
+            if (id==Guid.Empty || !ids.Contains(id) || result.ContainsKey(id))
+                throw new InvalidDataException("RUNNER_V9_DEV_GOLD_CANDIDATE_DUPLICATE");
+            result.Add(id,V9ControlledDevOperationalCandidateSource.PreserveReferenceEvidence(id,reader.GetString(4),
+                reader.IsDBNull(1)?null:reader.GetString(1),
+                reader.IsDBNull(2)?null:DateOnly.FromDateTime(reader.GetDateTime(2)),
+                reader.IsDBNull(3)?null:reader.GetString(3)));
+        }
+        if (result.Count!=ids.Count || await reader.NextResultAsync(ct))
+            throw new InvalidDataException("RUNNER_V9_DEV_CANDIDATE_SET_MISMATCH");
+        return result;
     }
 
     private static async Task NextResult(SqlDataReader reader, bool expected, CancellationToken ct)

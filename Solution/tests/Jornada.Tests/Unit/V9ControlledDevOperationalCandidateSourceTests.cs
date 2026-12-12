@@ -1,3 +1,4 @@
+using System.Data;
 using Jornada.Contracts;
 using Jornada.Linkage.Runner;
 using Microsoft.Data.SqlClient;
@@ -42,6 +43,42 @@ public sealed class V9ControlledDevOperationalCandidateSourceTests
         using var cancelled = new CancellationTokenSource(); cancelled.Cancel();
         Assert.Throws<OperationCanceledException>((Action)(() =>
             V9OperationalCandidateBatch.DistinctRequests([first],cancelled.Token)));
+    }
+
+    [Test]
+    public async Task Independent_SQL_count_and_UUID_set_reject_equal_count_substitution_and_invalid_states()
+    {
+        var a=Guid.Parse("11111111-1111-4111-8111-111111111111");
+        var b=Guid.Parse("22222222-2222-4222-8222-222222222222");
+        var c=Guid.Parse("33333333-3333-4333-8333-333333333333");
+        static async Task Verify(Guid[] expected, params object?[][] rows)
+        {
+            using var table=new DataTable();
+            table.Columns.Add("uuid",typeof(Guid));table.Columns.Add("count",typeof(long));
+            table.Columns.Add("state",typeof(string));
+            foreach (var row in rows) table.Rows.Add(row.Select(value=>value??DBNull.Value).ToArray());
+            using var reader=table.CreateDataReader();
+            await V9OperationalCandidateBatch.VerifyIndependentAsync(reader,
+                new(expected.Length,new string('a',64),Array.AsReadOnly(expected)),default);
+        }
+        await Verify([], [null,0L,null]);
+        await Verify([a,b], [a,2L,"REFERENCIA"],[b,2L,"REFERENCIA"]);
+        var cases=new (Guid[] Expected,object?[][] Rows,string Code)[] {
+            ([a,b], [[a,2L,"REFERENCIA"],[c,2L,"REFERENCIA"]],"RUNNER_V9_DEV_CANDIDATE_SET_MISMATCH"),
+            ([a,b], [[a,2L,"REFERENCIA"],[a,2L,"REFERENCIA"]],"RUNNER_V9_DEV_CANDIDATE_SET_MISMATCH"),
+            ([a,b], [[a,2L,"REFERENCIA"]],"RUNNER_V9_DEV_CANDIDATE_SET_MISMATCH"),
+            ([a,b], [[a,2L,"REFERENCIA"],[b,1L,"REFERENCIA"]],"RUNNER_V9_CANDIDATE_COUNT_MISMATCH"),
+            ([a], [[a,-1L,"REFERENCIA"]],"RUNNER_V9_CANDIDATE_COUNT_MISMATCH"),
+            ([a], [[a,null,"REFERENCIA"]],"RUNNER_V9_CANDIDATE_COUNT_MISMATCH"),
+            ([], [],"RUNNER_V9_DEV_CANDIDATE_SET_MISMATCH"),
+            ([], [[null,0L,null],[null,0L,null]],"RUNNER_V9_DEV_CANDIDATE_SET_MISMATCH"),
+            ([], [[a,0L,"INDEFINIDA"]],"RUNNER_V9_DEV_GOLD_REFERENCE_STALE"),
+            ([], [[a,0L,null]],"RUNNER_V9_DEV_GOLD_REFERENCE_MISSING"),
+            ([Guid.Empty], [[Guid.Empty,1L,"REFERENCIA"]],"RUNNER_V9_DEV_GOLD_CANDIDATE_DUPLICATE")
+        };
+        foreach (var test in cases)
+            Assert.That(Assert.ThrowsAsync<InvalidDataException>((Func<Task>)(()=>Verify(test.Expected,test.Rows)))!.Message,
+                Is.EqualTo(test.Code));
     }
 
     [Test]
