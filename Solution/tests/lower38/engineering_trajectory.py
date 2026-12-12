@@ -22,7 +22,7 @@ def require(value, code):
         raise RuntimeError(code)
 
 
-def trajectory(build, root, stage, prior=None, controls=False, positive_rollback=False, custody=None, combined_check=False, on_cut=None, on_phase=None, profile_input=None):
+def trajectory(build, root, stage, prior=None, controls=False, positive_rollback=False, custody=None, combined_check=False, on_cut=None, on_phase=None, profile_input=None, profile_layout="none"):
     require(stage in (3,4), "ENGINEERING_STAGE")
     hosted = custody is not None
     scale = hosted and os.environ.get("JORNADA_P3_TARGET_ORDER") == "lower38-20k"
@@ -44,6 +44,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
         winner = input_dir.parent/"abstain-control"/(winner_sha+".operational.json")
         report = SOLUTION/"tests/lower38/engineering-threshold-receipt.json"
         command = "threshold-engineering"
+    require(profile_input is not None or profile_layout=="none","ENGINEERING_LAYOUT_SCOPE")
     if profile_input is not None:
         require(not hosted and stage in (3,4) and combined_check and not controls and not positive_rollback,
                 "ENGINEERING_PROFILE_SCOPE")
@@ -186,7 +187,8 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                 SELECT 'ADMIN_ROLE'; REVERT;""")
         require(not audit, "ENGINEERING_PERMISSION_INVENTORY " + audit)
         if profile_input is not None:
-            import sql_profile
+            import sql_profile,sql_layout
+            (root/"physical-layout-setup.json").write_text(json.dumps(sql_layout.apply(sql,db,attempt,profile_layout)))
             sql_profile.install(sql,db,attempt)
         print(f"stage={stage} permissionChecks={len(checks)} missing=0",flush=True)
         # Start ordinary receiver and Processor only, after administrative installation.
@@ -377,14 +379,26 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                     from decimal import Decimal
                     detailed = json.loads((folder/f"threshold-{i}.json").read_bytes(), parse_float=Decimal)
                     canonical = []
+                    from collections import defaultdict
+                    ranks_by_source=defaultdict(list)
+                    for rank in detailed.get("rankWitnesses",[]): ranks_by_source[rank["Source"]].append(rank)
+                    members_by_group=defaultdict(list)
+                    for key,value in detailed.get("groupWitnesses",{}).items(): members_by_group[value].append(int(key))
                     fields = ("CandidatePeople","SecureRecords","ComparedRecords","ScoreableRecords","PeopleWithoutScoreableEvidence")
                     for observation in detailed["observations"]:
                         item = {key:observation[key] for key in ("ObservationId","Region","CompleteEvidence","IdentifiedBlockingLoss","CpfReview")}
                         item["Census"] = {key:observation["Census"][key] for key in fields}
-                        own = [rank for rank in detailed.get("rankWitnesses",[]) if rank["Source"] == observation["ObservationId"]]
+                        own = ranks_by_source[observation["ObservationId"]]
                         item["RankWitnesses"] = sorted([dict(rank,Person=names[rank["Person"].lower()]) for rank in own],key=lambda rank:rank["Person"])
+                        ranked = sorted(sorted([rank for rank in own if rank["LogOdds"] is not None],
+                            key=lambda rank:rank["Person"].lower()),key=lambda rank:rank["LogOdds"],reverse=True)
+                        pair=[rank["Person"].lower() for rank in ranked[:2]]
+                        pair += [None]*(2-len(pair))
+                        raw_pair=[observation["Raw"][field].lower() if observation["Raw"][field] is not None else None
+                                  for field in ("MelhorCandidatoUuid","SegundoCandidatoUuid")]
+                        item["RawRankAligned"] = pair==raw_pair
                         group_id=detailed.get("groupWitnesses",{}).get(str(observation["ObservationId"]))
-                        item["GroupMembers"] = sorted(int(key) for key,value in detailed.get("groupWitnesses",{}).items() if value==group_id)
+                        item["GroupMembers"] = sorted(members_by_group[group_id])
                         for kind in ("Raw","Translated"):
                             item[kind] = dict(observation[kind])
                             for field in ("PessoaUuidResolvido","MelhorCandidatoUuid","SegundoCandidatoUuid"):
@@ -453,6 +467,9 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             print(f"stage={stage} cut={i} published totalSeconds={full_window['cutSeconds']:.6f}",flush=True)
         if profile_input is not None:
             (root/"sql-plan-operators.json").write_text(json.dumps(sql_profile.plan_operators(sql,db)))
+            # Rebuild nonempty indexes and prove every physical data field and
+            # stored receipt remains identical, independently of UUID/time normalization.
+            (root/"physical-layout-audit.json").write_text(json.dumps(sql_layout.apply(sql,db,attempt,profile_layout)))
         require(not positive_rollback,"POSITIVE_ROLLBACK_NOT_OBSERVED")
         if stage==4:
             require(creations>0,"NO_POSITIVE_CREATION")

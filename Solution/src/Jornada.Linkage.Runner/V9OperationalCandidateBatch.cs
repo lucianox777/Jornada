@@ -19,6 +19,70 @@ internal static class V9OperationalCandidateBatch
         IReadOnlyList<V9ControlledDevOperationalCandidateSource.GoldCandidate> Candidates);
     internal sealed record Batch(SqlCommand Command, string[] Queries);
 
+    private sealed record RequestKey(IdentityObservation Scalar, string Attributes);
+
+    internal static (IdentityObservation[] Unique, int[] Slots) DistinctRequests(
+        IReadOnlyList<IdentityObservation> observations, CancellationToken ct)
+    {
+        var keys = new Dictionary<RequestKey,int>();
+        var unique = new List<IdentityObservation>();
+        var slots = new int[observations.Count];
+        static void Part(StringBuilder key, string? value)
+        {
+            if (value is null) key.Append("N;");
+            else key.Append(value.Length.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                    .Append(':').Append(value);
+        }
+        for (var i = 0; i < observations.Count; i++)
+        {
+            ct.ThrowIfCancellationRequested();
+            var observation = observations[i];
+            var attributes = observation.ResolutionAttributes?.ToArray();
+            var frozen = observation with { ResolutionAttributes = attributes };
+            var signature = new StringBuilder(attributes is null ? "N" : "A");
+            if (attributes is not null)
+                foreach (var attribute in attributes)
+                {
+                    signature.Append(attribute is null ? 'N' : 'A');
+                    if (attribute is not null) { Part(signature,attribute.AttributeCode); Part(signature,attribute.Value); }
+                }
+            var key = new RequestKey(frozen with { ResolutionAttributes = null },signature.ToString());
+            if (!keys.TryGetValue(key,out var slot))
+            {
+                slot = unique.Count;
+                keys.Add(key,slot);
+                unique.Add(frozen);
+            }
+            slots[i] = slot;
+        }
+        return (unique.ToArray(),slots);
+    }
+
+    // Reuse a fully verified immutable frame ONLY for bit-identical inputs in
+    // this one read-only SNAPSHOT and pinned runtime. Every distinct request
+    // still performs stream, independent COUNT_BIG and complete LEFT JOIN.
+    // The reusable cache is discarded at return; observations and their original
+    // membership receipts remain distinct entries in the caller's run census.
+    internal static async IAsyncEnumerable<Frame> ReadAsync(SqlConnection connection, SqlTransaction snapshot,
+        V9FittedSnapshotExecutionRuntime runtime, IReadOnlyList<IdentityObservation> observations,
+        int maximumCandidates, bool isolated, [EnumeratorCancellation] CancellationToken ct)
+    {
+        if (connection.State != ConnectionState.Open || !ReferenceEquals(snapshot.Connection, connection)
+            || snapshot.IsolationLevel != IsolationLevel.Snapshot)
+            throw new InvalidOperationException("RUNNER_V9_OPERATIONAL_SNAPSHOT_REQUIRED");
+        var requests = DistinctRequests(observations,ct);
+        var frames = new List<Frame>(requests.Unique.Length);
+        await foreach (var frame in ReadDistinctAsync(connection,snapshot,runtime,requests.Unique,maximumCandidates,isolated,ct))
+            frames.Add(frame);
+        if (frames.Count != requests.Unique.Length)
+            throw new InvalidDataException("RUNNER_V9_CANDIDATE_RESULT_SET_MISMATCH");
+        foreach (var slot in requests.Slots)
+        {
+            ct.ThrowIfCancellationRequested();
+            yield return frames[slot];
+        }
+    }
+
     internal static Batch Build(SqlConnection connection, SqlTransaction? snapshot,
         V9FittedSnapshotExecutionRuntime runtime, IReadOnlyList<IdentityObservation> observations,
         int offset, bool isolated)
@@ -56,7 +120,7 @@ internal static class V9OperationalCandidateBatch
         catch { command.Dispose(); throw; }
     }
 
-    internal static async IAsyncEnumerable<Frame> ReadAsync(SqlConnection connection, SqlTransaction snapshot,
+    private static async IAsyncEnumerable<Frame> ReadDistinctAsync(SqlConnection connection, SqlTransaction snapshot,
         V9FittedSnapshotExecutionRuntime runtime, IReadOnlyList<IdentityObservation> observations,
         int maximumCandidates, bool isolated, [EnumeratorCancellation] CancellationToken ct)
     {

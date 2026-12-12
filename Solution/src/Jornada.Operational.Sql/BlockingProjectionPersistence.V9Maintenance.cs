@@ -329,16 +329,22 @@ public static partial class BlockingProjectionPersistence
         SqlTransaction transaction, string fingerprint, HashSet<V9ProjectionEntry> expected,
         Dictionary<V9ProjectionEntry, long> actual, CancellationToken ct)
     {
-        foreach (var pair in actual.Where(pair => !expected.Contains(pair.Key)))
+        foreach (var chunk in actual.Where(pair => !expected.Contains(pair.Key)).Chunk(1024))
         {
-            await using var remove = new SqlCommand("""
-                DELETE FROM identidade.blocking_chave_v9
-                 WHERE blocking_chave_id=@id AND normalizacao_versao=@normalization
-                   AND projection_schema_version=@schema AND projection_fingerprint_sha256=@fingerprint;
-                """, connection, transaction);
+            await using var remove = new SqlCommand { Connection = connection, Transaction = transaction };
             AddV9ProjectionParameters(remove, fingerprint);
-            remove.Parameters.Add("@id", SqlDbType.BigInt).Value = pair.Value;
-            if (await remove.ExecuteNonQueryAsync(ct) != 1)
+            var ids = new string[chunk.Length];
+            for (var i = 0; i < chunk.Length; i++)
+            {
+                ids[i] = "@id" + i;
+                remove.Parameters.Add(ids[i], SqlDbType.BigInt).Value = chunk[i].Value;
+            }
+            remove.CommandText = """
+                DELETE FROM identidade.blocking_chave_v9
+                 WHERE normalizacao_versao=@normalization AND projection_schema_version=@schema
+                   AND projection_fingerprint_sha256=@fingerprint AND blocking_chave_id IN (
+                """ + string.Join(",",ids) + ");";
+            if (await remove.ExecuteNonQueryAsync(ct) != chunk.Length)
                 throw new InvalidDataException("RUNNER_V9_BLOCKING_INVALIDATION_MISMATCH");
         }
         // The same INSERTs and defaults, in bounded TDS batches. Preserve the

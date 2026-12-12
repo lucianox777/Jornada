@@ -191,10 +191,11 @@ internal static class ThresholdEngineeringCut
                 var records = scores.ToLookup(r => r.Source);
                 if (privateRanks)
                 {
+                    var privateRecords = ids.ToDictionary(id => id, id => records[id].ToLookup(r => r.Person));
                     foreach (var id in ids)
                     foreach (var person in candidates[id])
                     {
-                        var own = records[id].Where(r => r.Person == person.PessoaUuid).ToArray();
+                        var own = privateRecords[id][person.PessoaUuid].ToArray();
                         var scored = own.Where(r => r.Posterior is not null).ToArray();
                         if (scored.Any(r => r.LogOdds is null))
                             throw new InvalidDataException("ENGINEERING_PRIVATE_RANK_MISSING_LOGODDS");

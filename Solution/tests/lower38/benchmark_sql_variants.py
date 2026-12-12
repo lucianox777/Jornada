@@ -21,14 +21,15 @@ from e2e_http_resources import ResourceWindow
 def run(args):
     os.umask(0o077)
     os.chdir(SOLUTION)
-    variants = [("reference",args.reference.resolve()),("optimized",args.optimized.resolve())]
+    variants = [("reference",args.reference.resolve(),"none")] + [
+        ("optimized-"+layout,args.optimized.resolve(),layout) for layout in args.layouts]
     # Bind both compiled runtimes before any input is observed.
     pins = {name:{file:hashlib.sha256((root/"Solution/src/Jornada.Linkage.Runner/bin/Release/net10.0"/file).read_bytes()).hexdigest()
                   for file in ("Jornada.Linkage.Runner.dll","Jornada.Operational.Sql.dll")}
-            for name,root in variants}
+            for name,root,layout in variants}
     report = dict(scope="ENGINEERING_B_PAIRED_CONTROL_WINNER_NOT_SCIENTIFIC_ACCEPTANCE", seed=31709,
                   baseline="949eb43395f7f77da7f7b0d76fcb269adb8caeb7",runtimePins=pins,
-                  plannedPopulations=args.populations,variantOrder=[name for name,_ in variants],results=[])
+                  plannedPopulations=args.populations,variantOrder=[name for name,_,_ in variants],results=[])
     args.output.write_text(json.dumps(report,indent=2))
     for population in args.populations:
         with tempfile.TemporaryDirectory(prefix="sql-paired-31709-",dir="/tmp") as name:
@@ -50,12 +51,12 @@ def run(args):
             sample=dict(population=population,sealedInputSha256=hashlib.sha256((inputs/"sealed.json").read_bytes()).hexdigest(),arms=[])
             report["results"].append(sample)
             reference=[]
-            for variant,build in variants:
+            for variant,build,layout in variants:
                 previous=None
                 for stage in (3,4):
                     out=root/f"{variant}-{stage}";out.mkdir(mode=0o700)
                     # Audit is proof work, separate from speed measurements.
-                    audit = population==160 and variant=="optimized"
+                    audit = population==160 and variant!="reference"
                     os.environ["JORNADA_ENGINEERING_SQL_AUDIT"]="1" if audit else "0"
                     started=time.monotonic()
                     def progress(cut):
@@ -66,7 +67,7 @@ def run(args):
                     try:
                         with ResourceWindow(root) as resources:
                             trajectory(build,out,stage,prior=previous,combined_check=True,
-                                       profile_input=inputs,on_cut=progress)
+                                       profile_input=inputs,on_cut=progress,profile_layout=layout)
                     except Exception as exc:
                         report["failure"] = dict(population=population,variant=variant,stage=stage,
                             elapsedSeconds=time.monotonic()-started,
@@ -81,7 +82,9 @@ def run(args):
                         includesCandidateAudit=audit,quality=quality,cuts=aggregate,creationMetrics=creations,
                         individualDecisionDigests=[hashlib.sha256(data).hexdigest() for data in decisions],
                         resources=resources.receipt(sum(cut["versions"] for cut in sealed["cuts"])),
-                        plans=json.loads((out/"sql-plan-operators.json").read_bytes()))
+                        plans=json.loads((out/"sql-plan-operators.json").read_bytes()),
+                        physicalLayoutSetup=json.loads((out/"physical-layout-setup.json").read_bytes()),
+                        physicalLayoutAudit=json.loads((out/"physical-layout-audit.json").read_bytes()))
                     sample["arms"].append(observed)
                     observed["equivalenceStatus"] = "REFERENCE" if variant=="reference" else "PENDING"
                     args.output.write_text(json.dumps(report,indent=2))
@@ -92,12 +95,16 @@ def run(args):
                         if aggregate!=expected[0] or creations!=expected[2]:
                             raise ValueError("ENGINEERING_PAIRED_STOCK_OR_METRIC_DIFFERENCE")
                         if decisions!=expected[1]:
-                            from compare_engineering_decisions import diagnose
+                            from compare_engineering_decisions import diagnose,equivalent
                             observed["decisionDifferences"] = diagnose(expected[1],decisions)
-                            observed["equivalenceStatus"] = "INDIVIDUAL_DIFFERENCE_REQUIRES_DIAGNOSIS"
-                            report["failure"] = dict(code="ENGINEERING_PAIRED_INDIVIDUAL_DECISION_DIFFERENCE",population=population,stage=stage)
-                            args.output.write_text(json.dumps(report,indent=2))
-                            raise ValueError("ENGINEERING_PAIRED_INDIVIDUAL_DECISION_DIFFERENCE")
+                            if equivalent(expected[1],decisions):
+                                observed["literalDecisionEquality"] = False
+                                observed["approvedExactTieEquivalence"] = True
+                            else:
+                                observed["equivalenceStatus"] = "INDIVIDUAL_DIFFERENCE_REQUIRES_DIAGNOSIS"
+                                report["failure"] = dict(code="ENGINEERING_PAIRED_INDIVIDUAL_DECISION_DIFFERENCE",population=population,stage=stage)
+                                args.output.write_text(json.dumps(report,indent=2))
+                                raise ValueError("ENGINEERING_PAIRED_INDIVIDUAL_DECISION_DIFFERENCE")
                         def semantics(row):
                             return {key:value for key,value in row.items() if key not in
                                 {"timing","historicalTimingWindowSeconds","processorInternal","sqlProfile",
@@ -118,7 +125,9 @@ if __name__=="__main__":
     parser.add_argument("--optimized",type=Path,required=True)
     parser.add_argument("--output",type=Path,required=True)
     parser.add_argument("--populations",type=int,nargs="+",default=[160,1000,4000])
+    parser.add_argument("--layouts",nargs="+",choices=('none','page-v9','page-v9-gold-ref'),default=['none'])
     args=parser.parse_args()
+    if len(set(args.layouts))!=len(args.layouts): raise ValueError("ENGINEERING_LAYOUT_SCOPE")
     if not args.populations or any(n not in (160,1000,4000,8000) for n in args.populations):
         raise ValueError("ENGINEERING_PROFILE_POPULATION")
     run(args)

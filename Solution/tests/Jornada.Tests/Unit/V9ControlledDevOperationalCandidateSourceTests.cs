@@ -21,6 +21,30 @@ public sealed class V9ControlledDevOperationalCandidateSourceTests
             "ANA PAULA SILVA", new DateOnly(1990, 1, 1), "MARIA SILVA"));
 
     [Test]
+    public void Snapshot_request_reuse_keeps_all_scalar_and_attribute_values_and_multiplicities()
+    {
+        var first = Row(1).Observation;
+        IdentityResolutionAttributeValue[] attributes = [new("PHONE","111"),new("EMAIL","a@b")];
+        var rich = first with { ResolutionAttributes = attributes };
+        var distinct = V9OperationalCandidateBatch.DistinctRequests([
+            first, first with {}, rich,
+            rich with { ResolutionAttributes = attributes.ToArray() },
+            first with { NomeCompleto = "Ana Paula Silva" },
+            first with { DataNascimento = new DateOnly(1990,1,2) },
+            rich with { ResolutionAttributes = [new("PHONE","222"),new("EMAIL","a@b")] },
+            first with { ResolutionAttributes = [] }], default);
+        Assert.That(distinct.Slots, Is.EqualTo(new[]{0,0,1,1,2,3,4,5}));
+        Assert.That(distinct.Unique, Has.Length.EqualTo(6));
+        attributes[0] = new("PHONE","changed-after-freeze");
+        Assert.That(distinct.Unique[1].ResolutionAttributes![0].Value, Is.EqualTo("111"));
+        Assert.That(distinct.Unique[0].ResolutionAttributes, Is.Null);
+        Assert.That(distinct.Unique[5].ResolutionAttributes, Is.Empty);
+        using var cancelled = new CancellationTokenSource(); cancelled.Cancel();
+        Assert.Throws<OperationCanceledException>((Action)(() =>
+            V9OperationalCandidateBatch.DistinctRequests([first],cancelled.Token)));
+    }
+
+    [Test]
     public void Candidate_transport_batches_preserve_every_query_parameter_and_split_without_truncation()
     {
         var winner = V9FittedSnapshotTests.CompleteTf4OperationalWinner();
