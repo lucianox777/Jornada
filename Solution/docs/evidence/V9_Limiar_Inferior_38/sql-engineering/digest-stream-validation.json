@@ -1,0 +1,64 @@
+{
+  "scope": "ENGINEERING_B_NO_SCIENTIFIC_ACCEPTANCE",
+  "measurementAP5Seconds": 0,
+  "fixtureFailure": {
+    "cause": "DataTableReader.GetChars requires char[] storage; SQL reader accepts nvarchar",
+    "failedTests": 3,
+    "corrected": "Use char[] backing in the unit double; retain boundaries, malformed and surrogate assertions"
+  },
+  "physical": {
+    "scope": "ENGINEERING_B_EXISTING_RF1936_PLUS_INSERT_TRIGGER_ROLLBACK",
+    "exitCode": 0,
+    "counters": [
+      {
+        "total": "1",
+        "executed": "1",
+        "passed": "1",
+        "failed": "0",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      }
+    ],
+    "elapsedSeconds": 19.620548624003277,
+    "scientific": false,
+    "measurementAP5Seconds": 0
+  },
+  "digestMicro": {
+    "scope": "ENGINEERING_B_PROGRESSIVE_JSON_KEYS_NOT_POPULATION",
+    "exitCode": 0,
+    "counters": [
+      {
+        "total": "1",
+        "executed": "1",
+        "passed": "1",
+        "failed": "0",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      }
+    ],
+    "elapsedSeconds": 38.14477129000079,
+    "scientific": false,
+    "measurementAP5Seconds": 0
+  },
+  "limitation": "Client CPU rises; elapsed time is not exclusive SQL CPU or a claim of lower total computation. Shared host, possible compilation overlap; full-trajectory check pending."
+}

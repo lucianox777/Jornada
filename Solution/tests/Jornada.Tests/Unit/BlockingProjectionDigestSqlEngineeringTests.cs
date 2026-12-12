@@ -1,5 +1,6 @@
 using System.Data;
 using System.Diagnostics;
+using System.Globalization;
 using System.Reflection;
 using System.Text.Json;
 using Jornada.Operational.Sql;
@@ -51,6 +52,12 @@ public sealed class BlockingProjectionDigestSqlEngineeringTests
             await using var reader=await command.ExecuteReaderAsync(CommandBehavior.SequentialAccess);
             return await (Task<string>)hash.Invoke(null,[reader,CancellationToken.None])!;
         }
+        async Task<(long Reads,long CpuMs)> Session()
+        {
+            await using var command=new SqlCommand("SELECT logical_reads,cpu_time FROM sys.dm_exec_sessions WHERE session_id=@@SPID;",db);
+            await using var row=await command.ExecuteReaderAsync();Assert.That(await row.ReadAsync(),Is.True);
+            return (Convert.ToInt64(row.GetValue(0),CultureInfo.InvariantCulture),Convert.ToInt64(row.GetValue(1),CultureInfo.InvariantCulture));
+        }
         var started=Stopwatch.StartNew();var results=new List<object>();
         // Synthetic KEY rows, not people, versions or a scientific population.
         // Same rows for both methods; fixed sizes and alternating timing order.
@@ -80,17 +87,29 @@ public sealed class BlockingProjectionDigestSqlEngineeringTests
             }
             long jsonBytes;
             await using (var size=new SqlCommand("SELECT DATALENGTH(COALESCE(("+payload+"),N'[]'));",db)
-                { CommandTimeout=120 }) jsonBytes=Convert.ToInt64(await size.ExecuteScalarAsync());
+                { CommandTimeout=120 }) jsonBytes=Convert.ToInt64(await size.ExecuteScalarAsync(),CultureInfo.InvariantCulture);
             var expected=await Original();Assert.That(await Stream(),Is.EqualTo(expected)); // warm both
             var originalSeconds=new List<double>();var streamSeconds=new List<double>();
+            var originalReads=new List<long>();var streamReads=new List<long>();
+            var originalSqlCpuMs=new List<long>();var streamSqlCpuMs=new List<long>();
+            var originalClientCpuSeconds=new List<double>();var streamClientCpuSeconds=new List<double>();
             for (var repetition=0;repetition<3;repetition++)
                 foreach (var stream in repetition%2==0?new[]{false,true}:new[]{true,false})
                 {
+                    var before=await Session();using var process=Process.GetCurrentProcess();
+                    var clientBefore=process.TotalProcessorTime;
                     var clock=Stopwatch.StartNew();var actual=stream?await Stream():await Original();
-                    var elapsed=clock.Elapsed.TotalSeconds;Assert.That(actual,Is.EqualTo(expected));
+                    var elapsed=clock.Elapsed.TotalSeconds;var clientSeconds=(process.TotalProcessorTime-clientBefore).TotalSeconds;
+                    var after=await Session();Assert.That(actual,Is.EqualTo(expected));
+                    Assert.That(after.Reads,Is.GreaterThanOrEqualTo(before.Reads));
+                    Assert.That(after.CpuMs,Is.GreaterThanOrEqualTo(before.CpuMs));
                     (stream?streamSeconds:originalSeconds).Add(elapsed);
+                    (stream?streamReads:originalReads).Add(after.Reads-before.Reads);
+                    (stream?streamSqlCpuMs:originalSqlCpuMs).Add(after.CpuMs-before.CpuMs);
+                    (stream?streamClientCpuSeconds:originalClientCpuSeconds).Add(clientSeconds);
                 }
-            results.Add(new { keyRows=count,jsonBytes,sha256=expected,originalSeconds,streamSeconds });
+            results.Add(new { keyRows=count,jsonBytes,sha256=expected,originalSeconds,streamSeconds,
+                originalReads,streamReads,originalSqlCpuMs,streamSqlCpuMs,originalClientCpuSeconds,streamClientCpuSeconds });
         }
         var report=new { scope="ENGINEERING_B_SQL_JSON_KEYS_NOT_POPULATION_OR_SCIENTIFIC_ACCEPTANCE",
             measurementAP5Seconds=0,elapsedSeconds=started.Elapsed.TotalSeconds,results };

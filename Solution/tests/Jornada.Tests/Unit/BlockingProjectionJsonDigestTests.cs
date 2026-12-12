@@ -18,8 +18,8 @@ public sealed class BlockingProjectionJsonDigestTests
 
     private static async Task<string> HashChunks(params string?[] chunks)
     {
-        using var table=new DataTable();table.Columns.Add("json",typeof(string));
-        foreach (var chunk in chunks) table.Rows.Add((object?)chunk??DBNull.Value);
+        using var table=new DataTable();table.Columns.Add("json",typeof(char[]));
+        foreach (var chunk in chunks) table.Rows.Add((object?)chunk?.ToCharArray()??DBNull.Value);
         using var reader=table.CreateDataReader();return await Hash(reader);
     }
 
@@ -52,7 +52,7 @@ public sealed class BlockingProjectionJsonDigestTests
             Convert.ToHexString(SHA256.HashData(Encoding.Unicode.GetBytes("[]")))));
         Assert.ThrowsAsync<InvalidDataException>((Func<Task>)(()=>HashChunks((string?)null)));
         Assert.ThrowsAsync<InvalidDataException>((Func<Task>)(()=>HashChunks("")));
-        using var first=new DataTable();first.Columns.Add("json",typeof(string));first.Rows.Add("[]");
+        using var first=new DataTable();first.Columns.Add("json",typeof(char[]));first.Rows.Add((object)"[]".ToCharArray());
         using var extra=first.Copy();
         using var reader=new DataTableReader([first,extra]);
         Assert.ThrowsAsync<InvalidDataException>((Func<Task>)(()=>Hash(reader)));

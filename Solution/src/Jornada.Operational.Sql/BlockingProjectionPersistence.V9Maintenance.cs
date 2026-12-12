@@ -174,6 +174,10 @@ public static partial class BlockingProjectionPersistence
              ORDER BY blocking_chave_id FOR JSON PATH, INCLUDE_NULL_VALUES;
             """, connection, transaction) { CommandTimeout = 120 };
         AddV9ProjectionParameters(query, fingerprint);
+        // GetChars copies bounded code units without allocating a TextReader
+        // and async read state for every small SQL FOR JSON transport row.
+        // Cancel the command as well as ReadAsync, including a blocking copy.
+        using var cancellation=ct.Register(static state=>((SqlCommand)state!).Cancel(),query);
         await using var reader=await query.ExecuteReaderAsync(CommandBehavior.SequentialAccess,ct);
         return await HashSqlJsonUtf16Async(reader,ct);
     }
@@ -196,10 +200,12 @@ public static partial class BlockingProjectionPersistence
                 any=true;
                 if (reader.FieldCount!=1 || reader.IsDBNull(0))
                     throw new InvalidDataException("RUNNER_V9_BLOCKING_COVERAGE_RECEIPT_MISSING");
-                using var text=reader.GetTextReader(0);
+                long offset=0;
                 int count;
-                while ((count=await text.ReadAsync(chars.AsMemory(0,8192),ct))>0)
+                while ((count=checked((int)reader.GetChars(0,offset,chars,0,8192)))>0)
                 {
+                    ct.ThrowIfCancellationRequested();
+                    offset+=count;
                     length+=count;
                     if (BitConverter.IsLittleEndian)
                         hash.AppendData(MemoryMarshal.AsBytes(chars.AsSpan(0,count)));
