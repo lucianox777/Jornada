@@ -33,7 +33,7 @@ def run(args):
                   plannedPopulations=args.populations,variantOrder=[name for name,_,_ in variants],results=[])
     args.output.write_text(json.dumps(report,indent=2))
     for population in args.populations:
-        with tempfile.TemporaryDirectory(prefix="sql-paired-31709-",dir="/tmp") as name:
+        with tempfile.TemporaryDirectory(prefix="sql-paired-31709-",dir=args.private_root) as name:
             root=Path(name);inputs=root/"input";inputs.mkdir(mode=0o700)
             if population == 160:
                 original=SOLUTION/".local/threshold-control-b/input"
@@ -128,9 +128,11 @@ if __name__=="__main__":
     parser.add_argument("--reference",type=Path,required=True)
     parser.add_argument("--optimized",type=Path,required=True)
     parser.add_argument("--output",type=Path,required=True)
+    parser.add_argument("--private-root",type=Path,default=Path("/tmp"))
     parser.add_argument("--populations",type=int,nargs="+",default=[160,1000,4000])
     parser.add_argument("--layouts",nargs="+",choices=LAYOUTS,default=['none'])
     args=parser.parse_args()
+    if not args.private_root.is_dir(): raise ValueError("ENGINEERING_PRIVATE_STORAGE_REQUIRED")
     if len(set(args.layouts))!=len(args.layouts): raise ValueError("ENGINEERING_LAYOUT_SCOPE")
     if not args.populations or any(n not in (160,1000,4000,8000) for n in args.populations):
         raise ValueError("ENGINEERING_PROFILE_POPULATION")
