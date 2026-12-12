@@ -1,4 +1,3 @@
-#if INCREMENTAL_RANK_PROBE
 using System.Diagnostics;
 using Microsoft.Data.SqlClient;
 
@@ -19,9 +18,14 @@ internal sealed class IncrementalDiagnosticPhases(string path)
             "full-freeze-universe" or "full-read-frozen" or "full-prepare" or "full-persist-batches" => "linkage",
             "read-snapshot-authentication" or "read-gold-candidates" or "read-secure-origins"
                 or "read-silver-graph" or "full-grouping" or "full-gold-scoring" or "full-translation" => "linkage",
+            "read-gold-plan" or "read-gold-open" or "read-gold-stream" or "read-gold-independent"
+                or "read-gold-hydrate" or "read-gold-membership-guard" or "read-gold-remount" => "linkage",
             "read-blocking-maintenance" => "index",
             "full-publication" or "publish-progressive-ledger" or "publish-recompose-gold"
                 or "publish-serving" or "publish-commit" => "publication",
+            "publish-lock" or "publish-counts" or "publish-integrity" or "publish-cpf-review"
+                or "publish-threshold-proposal" or "publish-progressive" or "publish-conflicts"
+                or "publish-transitions" or "publish-run-update" => "publication",
             "publish-blocking" or "publish-blocking-v9-maintenance" => "index",
             _ => throw new InvalidDataException("INCREMENTAL_PROBE_UNKNOWN_PHASE")
         };
@@ -53,4 +57,3 @@ internal sealed class IncrementalDiagnosticPhases(string path)
         return "other";
     }
 }
-#endif

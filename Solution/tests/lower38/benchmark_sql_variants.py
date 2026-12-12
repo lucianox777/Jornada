@@ -22,15 +22,17 @@ from e2e_http_resources import ResourceWindow
 def run(args):
     os.umask(0o077)
     os.chdir(SOLUTION)
-    variants = [("reference",args.reference.resolve(),"none")] + [
-        ("optimized-"+layout,args.optimized.resolve(),layout) for layout in args.layouts]
+    variants = [("reference",args.reference.resolve(),"none","1")] + [
+        ("optimized-"+layout,args.optimized.resolve(),layout,"1") for layout in args.layouts]
+    if args.include_diagnostics_off:
+        variants.append(("diagnostics-off",args.optimized.resolve(),"none","0"))
     # Bind both compiled runtimes before any input is observed.
     pins = {name:{file:hashlib.sha256((root/"Solution/src/Jornada.Linkage.Runner/bin/Release/net10.0"/file).read_bytes()).hexdigest()
                   for file in ("Jornada.Linkage.Runner.dll","Jornada.Operational.Sql.dll")}
-            for name,root,layout in variants}
+            for name,root,layout,trace in variants}
     report = dict(scope="ENGINEERING_B_PAIRED_CONTROL_WINNER_NOT_SCIENTIFIC_ACCEPTANCE", seed=31709,
-                  baseline="949eb43395f7f77da7f7b0d76fcb269adb8caeb7",runtimePins=pins,
-                  plannedPopulations=args.populations,variantOrder=[name for name,_,_ in variants],results=[])
+                  baseline=args.baseline,runtimePins=pins,
+                  plannedPopulations=args.populations,variantOrder=[name for name,_,_,_ in variants],results=[])
     args.output.write_text(json.dumps(report,indent=2))
     for population in args.populations:
         with tempfile.TemporaryDirectory(prefix="sql-paired-31709-",dir=args.private_root) as name:
@@ -52,13 +54,14 @@ def run(args):
             sample=dict(population=population,sealedInputSha256=hashlib.sha256((inputs/"sealed.json").read_bytes()).hexdigest(),arms=[])
             report["results"].append(sample)
             reference=[]
-            for variant,build,layout in variants:
+            for variant,build,layout,trace in variants:
                 previous=None
                 for stage in (3,4):
                     out=root/f"{variant}-{stage}";out.mkdir(mode=0o700)
                     # Audit is proof work, separate from speed measurements.
-                    audit = population==160 and variant!="reference"
+                    audit = args.candidate_audit=="small" and population==160 and variant!="reference"
                     os.environ["JORNADA_ENGINEERING_SQL_AUDIT"]="1" if audit else "0"
+                    os.environ["JORNADA_ENGINEERING_DIAGNOSTICS"]=trace
                     started=time.monotonic()
                     def progress(cut):
                         report["progress"] = dict(population=population,variant=variant,stage=stage,cut=cut,
@@ -79,8 +82,9 @@ def run(args):
                     aggregate=[json.loads(line) for line in (out/"aggregate.jsonl").read_text().splitlines()]
                     decisions=[(out/f"decisions-{cut}.private.json").read_bytes() for cut in range(1,17)]
                     creations=json.loads((out/"creation-metrics.json").read_bytes())
-                    observed=dict(variant=variant,stage=stage,elapsedSeconds=time.monotonic()-started,
+                    observed=dict(variant=variant,stage=stage,diagnosticsEnabled=trace=="1",elapsedSeconds=time.monotonic()-started,
                         includesCandidateAudit=audit,quality=quality,cuts=aggregate,creationMetrics=creations,
+                        childDiagnostics=[json.loads(p.read_bytes()) for p in sorted(out.glob("diagnostic-*.json"))],
                         individualDecisionDigests=[hashlib.sha256(data).hexdigest() for data in decisions],
                         resources=resources.receipt(sum(cut["versions"] for cut in sealed["cuts"])),
                         plans=json.loads((out/"sql-plan-operators.json").read_bytes()),
@@ -125,6 +129,9 @@ def run(args):
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
+    parser.add_argument("--include-diagnostics-off",action="store_true")
+    parser.add_argument("--candidate-audit",choices=("small","none"),default="small")
+    parser.add_argument("--baseline",default="949eb43395f7f77da7f7b0d76fcb269adb8caeb7")
     parser.add_argument("--reference",type=Path,required=True)
     parser.add_argument("--optimized",type=Path,required=True)
     parser.add_argument("--output",type=Path,required=True)

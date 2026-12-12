@@ -70,9 +70,40 @@ internal static class ThresholdEngineeringCut
 
     internal static async Task Execute(string[] args)
     {
+        // Diagnostic admission never weakens ExecuteCore's full custody/fixture checks.
+        using var journal = args.Length == 4 && args[1] is "3" or "4" or "rollback"
+            && int.TryParse(args[3], out var cut) && cut is >= 1 and <= 16
+            && int.TryParse(Environment.GetEnvironmentVariable("JORNADA_DIAGNOSTIC_SEQUENCE"), out var sequence) && sequence is >= 1 and <= 10000
+            && !(args[0] == "threshold-engineering" && Environment.GetEnvironmentVariable("JORNADA_ENGINEERING_DIAGNOSTICS") == "0")
+            ? new ThresholdCutDiagnostics($"/private/round-2/runner-diagnostic-{cut}-{sequence}.jsonl", args[1] == "3" ? 3 : 4, cut, sequence) : null;
+        try { await ExecuteCore(args, journal); }
+        catch (Exception error) { journal?.Failed(error); throw; }
+    }
+
+    private static async Task ExecuteCore(string[] args, ThresholdCutDiagnostics? journal)
+    {
         var phaseClock = System.Diagnostics.Stopwatch.StartNew();
         var phases = new List<object>();
-        void Phase(string phase) => phases.Add(new { phase, elapsedMs = phaseClock.ElapsedMilliseconds });
+        void Phase(string phase)
+        {
+            // SQL messages may arrive together. Their server-relative clock is
+            // a separate domain, never substituted for the client's stopwatch.
+            if (phase.StartsWith("sql-trace|",StringComparison.Ordinal))
+            {
+                var parts=phase.Split('|');
+                if (parts.Length==3 && parts[1].StartsWith("publish-",StringComparison.Ordinal)
+                    && ThresholdCutDiagnostics.Operations.Contains(parts[1])
+                    && long.TryParse(parts[2],System.Globalization.NumberStyles.AllowLeadingSign,
+                        System.Globalization.CultureInfo.InvariantCulture,out var us))
+                    journal?.SqlPhase(parts[1],us);
+                return;
+            }
+            lock(phases)
+            {
+                phases.Add(new { phase, elapsedMs = phaseClock.ElapsedMilliseconds });
+                journal?.Phase(phase);
+            }
+        }
         double independentReplayMs = 0;
         double candidateReadAuditMs = 0;
         var candidateReadAuditObservations = 0;
@@ -82,6 +113,11 @@ internal static class ThresholdEngineeringCut
         long parityTicks = 0;
         double censusVerificationMs = 0;
         var hosted = args[0] == "threshold-custody";
+        var diagnosticFault = Environment.GetEnvironmentVariable("JORNADA_ENGINEERING_DIAGNOSTIC_FAULT");
+        if (diagnosticFault is not null && (hosted || diagnosticFault is not
+            ("sql-timeout" or "sql-error" or "cancel" or "child-exit" or "after-commit-before-receipt")))
+            throw new InvalidDataException("ENGINEERING_DIAGNOSTIC_FAULT_SCOPE");
+        var traceEnabled = hosted || Environment.GetEnvironmentVariable("JORNADA_ENGINEERING_DIAGNOSTICS") != "0";
         var privateRanks = Environment.GetEnvironmentVariable("JORNADA_ENGINEERING_PRIVATE_RANKS") == "1";
         if (privateRanks && hosted) throw new InvalidDataException("ENGINEERING_PRIVATE_RANK_SCOPE");
         var rankWitnesses = new List<object>();
@@ -226,8 +262,8 @@ internal static class ThresholdEngineeringCut
         }
         var runner = V9DevRunnerSetup.CreateRunner(config, sql, scorer);
         var preparationMs = phaseClock.Elapsed.TotalMilliseconds;
-        scorer.DiagnosticPhaseObserver = Phase;
-        runner.DevPhaseObserver = Phase;
+        scorer.DiagnosticPhaseObserver = traceEnabled ? Phase : null;
+        runner.DevPhaseObserver = traceEnabled ? Phase : null;
         if (args[1] == "rollback")
         {
             if (cut != 1) throw new InvalidDataException("ENGINEERING_ROLLBACK_SCOPE");
@@ -237,11 +273,40 @@ internal static class ThresholdEngineeringCut
                 if (phase == "publish-commit") throw new InvalidOperationException("ENGINEERING_INJECT_BEFORE_COMMIT");
             };
         }
+        if (diagnosticFault is "sql-timeout" or "sql-error")
+        {
+            Phase("read-gold-open");
+            using var fault = new Microsoft.Data.SqlClient.SqlCommand(diagnosticFault == "sql-timeout"
+                ? "WAITFOR DELAY '00:00:03';" : "THROW 52982,'ENGINEERING_SYNTHETIC_PRIVATE_SENTINEL',1;",db)
+                {CommandTimeout=1};
+            await fault.ExecuteNonQueryAsync();
+            throw new InvalidDataException("ENGINEERING_FAULT_NOT_REACHED");
+        }
+        if (diagnosticFault == "cancel") throw new OperationCanceledException("ENGINEERING_SYNTHETIC_PRIVATE_SENTINEL");
+        if (diagnosticFault == "child-exit")
+        {
+            Phase("read-gold-open");
+            Environment.Exit(47);
+        }
         var result = await runner.RunV9ControlledDevAsync(new(LinkageRunType.INCREMENTAL, 9, null, null, null,
             100, 1, null, "V9_DEV_QUEUE", "PACKAGE_PROCESSED", delivery, true), attempt, default);
         if (result.Status != LinkageRunStatus.PUBLICADO || result.Elegiveis != result.Avaliados
             || auditDecisions && (result.Avaliados != observations.Count || observations.Values.Any(r => r.RunId != result.RunId)))
             throw new InvalidDataException("ENGINEERING_PUBLICATION");
+        journal?.PublicationReturned();
+        if (diagnosticFault == "after-commit-before-receipt")
+        {
+            using var positive = new Microsoft.Data.SqlClient.SqlCommand("""
+                SELECT COUNT_BIG(*) FROM identidade.linkage_resultado r JOIN identidade.linkage_run h
+                ON h.linkage_run_id=r.linkage_run_id WHERE h.correlation_id=@delivery
+                AND r.resultado_publicacao='NOVA_IDENTIDADE'
+                AND r.motivo_publicacao='NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO';
+                """,db);
+            positive.Parameters.AddWithValue("@delivery",delivery);
+            if (Convert.ToInt64(await positive.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture) < 1)
+                throw new InvalidDataException("ENGINEERING_FAULT_NO_POSITIVE_CREATION");
+            throw new InvalidDataException("ENGINEERING_AFTER_COMMIT_BEFORE_RECEIPT");
+        }
         using var stream = new FileStream($"/private/round-2/threshold-{cut}.json", FileMode.CreateNew);
         await JsonSerializer.SerializeAsync(stream, new { attempt, delivery, cut, result, grant = scorer.Grant?.Id,
             observations = observations.Values.OrderBy(r => r.ObservationId), phases, elapsedMs = phaseClock.ElapsedMilliseconds,
@@ -249,6 +314,7 @@ internal static class ThresholdEngineeringCut
                 preparationMs, independentReplayMs, censusVerificationMs, candidateReadAuditMs,
                 classificationParityMs = parityTicks*1000d/System.Diagnostics.Stopwatch.Frequency,
                 scope = "SUBSETS_OF_PHASE_INTERVALS_DO_NOT_ADD" } });
+        journal?.Phase("receipt-written");
     }
 }
 #endif

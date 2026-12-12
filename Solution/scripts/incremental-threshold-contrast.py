@@ -63,9 +63,12 @@ def main():
                 report["inFlight"] = dict(stage=stage,cut=i,phase=phase,timing=window)
                 progress["resourcesPartial"] = resources.receipt(sum(c["versions"] for c in cuts[:len(progress["cuts"])]))
                 save(report,dest)
+            def record_diagnostic(diagnostic):
+                report.setdefault("childDiagnostics", []).append(diagnostic)
+                save(report,dest)
             with ResourceWindow(root) as resources:
                 trajectory(None,folder,stage,prior=previous,custody=root,on_cut=record_cut,on_phase=record_phase,
-                           budget_history=budget_history)
+                           budget_history=budget_history,on_diagnostic=record_diagnostic)
             rows = [json.loads(line) for line in (folder/"aggregate.jsonl").read_text().splitlines()]
             require([r["cut"] for r in rows]==list(range(1,17)) and all(set(r)=={"cut","evaluated","lowerPublications","grantConsumed","stockDigests"}
                     and set(r["stockDigests"])=={"versions","origins","gold","facts","index"}

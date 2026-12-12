@@ -120,25 +120,33 @@ internal static class V9OperationalCandidateBatch
     // still performs stream, independent COUNT_BIG and complete LEFT JOIN.
     // The reusable cache is discarded at return; observations and their original
     // membership receipts remain distinct entries in the caller's run census.
+    internal static IAsyncEnumerable<Frame> ReadAsync(SqlConnection connection, SqlTransaction snapshot,
+        V9FittedSnapshotExecutionRuntime runtime, IReadOnlyList<IdentityObservation> observations,
+        int maximumCandidates, bool isolated, CancellationToken ct) =>
+        ReadAsync(connection,snapshot,runtime,observations,maximumCandidates,isolated,null,ct);
+
     internal static async IAsyncEnumerable<Frame> ReadAsync(SqlConnection connection, SqlTransaction snapshot,
         V9FittedSnapshotExecutionRuntime runtime, IReadOnlyList<IdentityObservation> observations,
-        int maximumCandidates, bool isolated, [EnumeratorCancellation] CancellationToken ct)
+        int maximumCandidates, bool isolated, Action<string>? diagnosticPhase, [EnumeratorCancellation] CancellationToken ct)
     {
         if (connection.State != ConnectionState.Open || !ReferenceEquals(snapshot.Connection, connection)
             || snapshot.IsolationLevel != IsolationLevel.Snapshot)
             throw new InvalidOperationException("RUNNER_V9_OPERATIONAL_SNAPSHOT_REQUIRED");
+        diagnosticPhase?.Invoke("read-gold-plan");
         var requests = DistinctRequests(observations,ct);
         var lookups=DistinctLookupRequests(runtime,requests.Unique,isolated,ct);
         var receipts = new List<V9OperationalCandidateRead.Receipt>(lookups.Unique.Length);
-        await foreach (var receipt in ReadDistinctAsync(connection,snapshot,runtime,lookups.Unique,maximumCandidates,isolated,ct))
+        await foreach (var receipt in ReadDistinctAsync(connection,snapshot,runtime,lookups.Unique,maximumCandidates,isolated,diagnosticPhase,ct))
             receipts.Add(receipt);
         if (receipts.Count != lookups.Unique.Length)
             throw new InvalidDataException("RUNNER_V9_CANDIDATE_RESULT_SET_MISMATCH");
         // The independent query has already checked the complete per-request
         // UUID set and server count. Hydrate each authenticated person once;
         // never derive the independent proof from this shared dictionary.
+        diagnosticPhase?.Invoke("read-gold-hydrate");
         var people = await HydrateAsync(connection,snapshot,
-            receipts.SelectMany(receipt => receipt.CandidateUuids).ToHashSet(),ct);
+            receipts.SelectMany(receipt => receipt.CandidateUuids).ToHashSet(),diagnosticPhase,ct);
+        diagnosticPhase?.Invoke("read-gold-remount");
         var frames = receipts.Select(receipt => {
             var candidates = receipt.CandidateUuids.Select(id => people[id]).ToArray();
             V9ControlledDevOperationalCandidateSource.VerifyCanonicalCandidateMembership(receipt.CandidateUuids,candidates);
@@ -190,7 +198,7 @@ internal static class V9OperationalCandidateBatch
 
     private static async IAsyncEnumerable<V9OperationalCandidateRead.Receipt> ReadDistinctAsync(SqlConnection connection, SqlTransaction snapshot,
         V9FittedSnapshotExecutionRuntime runtime, IReadOnlyList<IdentityObservation> observations,
-        int maximumCandidates, bool isolated, [EnumeratorCancellation] CancellationToken ct)
+        int maximumCandidates, bool isolated, Action<string>? diagnosticPhase, [EnumeratorCancellation] CancellationToken ct)
     {
         if (connection.State != ConnectionState.Open || !ReferenceEquals(snapshot.Connection, connection)
             || snapshot.IsolationLevel != IsolationLevel.Snapshot)
@@ -205,10 +213,12 @@ internal static class V9OperationalCandidateBatch
             // re-executes the original union; no producer IDs or counts feed it.
             // One-request parameter signatures remain stable across neighbors.
             command.CommandText = BuildReadSql(batch.Queries);
+            diagnosticPhase?.Invoke("read-gold-open");
             await using (var reader = await command.ExecuteReaderAsync(ct))
             {
                 for (var i = 0; i < evidence.Length; i++)
                 {
+                    diagnosticPhase?.Invoke("read-gold-stream");
                     var ids = new List<Guid>();
                     var unique = new HashSet<Guid>();
                     using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
@@ -224,6 +234,7 @@ internal static class V9OperationalCandidateBatch
                         sha.AppendData(Encoding.UTF8.GetBytes(id.ToString("D") + "\n"));
                     }
                     evidence[i] = new(ids.Count, Convert.ToHexStringLower(sha.GetHashAndReset()), ids.AsReadOnly());
+                    diagnosticPhase?.Invoke("read-gold-independent");
                     await NextResult(reader,true,ct);
                     await VerifyIndependentAsync(reader,evidence[i],ct);
                     await NextResult(reader,i + 1 < evidence.Length,ct);
@@ -284,7 +295,7 @@ internal static class V9OperationalCandidateBatch
     }
 
     private static async Task<IReadOnlyDictionary<Guid,V9ControlledDevOperationalCandidateSource.GoldCandidate>> HydrateAsync(
-        SqlConnection connection, SqlTransaction snapshot, HashSet<Guid> ids, CancellationToken ct)
+        SqlConnection connection, SqlTransaction snapshot, HashSet<Guid> ids, Action<string>? diagnosticPhase, CancellationToken ct)
     {
         var result = new Dictionary<Guid,V9ControlledDevOperationalCandidateSource.GoldCandidate>(ids.Count);
         if (ids.Count == 0) return result;
@@ -308,6 +319,7 @@ internal static class V9OperationalCandidateBatch
                 reader.IsDBNull(2)?null:DateOnly.FromDateTime(reader.GetDateTime(2)),
                 reader.IsDBNull(3)?null:reader.GetString(3)));
         }
+        diagnosticPhase?.Invoke("read-gold-membership-guard");
         if (result.Count!=ids.Count || await reader.NextResultAsync(ct))
             throw new InvalidDataException("RUNNER_V9_DEV_CANDIDATE_SET_MISMATCH");
         return result;

@@ -7,7 +7,7 @@ def install(sql, database, attempt):
     sql(database, f"""
         EXEC runner_dev.assert_attempt '{attempt}';
         ALTER DATABASE [{database}] SET QUERY_STORE=ON
-          (OPERATION_MODE=READ_WRITE,QUERY_CAPTURE_MODE=ALL,MAX_STORAGE_SIZE_MB=128);
+          (OPERATION_MODE=READ_WRITE,QUERY_CAPTURE_MODE=ALL,MAX_STORAGE_SIZE_MB=128,WAIT_STATS_CAPTURE_MODE=ON);
         IF EXISTS(SELECT 1 FROM sys.query_store_plan WHERE is_forced_plan=1)
           THROW 53006,'ENGINEERING_PROFILE_FORCED_PLAN',1;
     """)
@@ -22,7 +22,14 @@ def snapshot(sql, database):
     raw = sql(database, """
         WITH summary AS (
         SELECT CONVERT(varchar(16),q.query_hash,2) AS hash,
-          CASE WHEN t.query_sql_text LIKE '%blocking_chave_v9%' AND t.query_sql_text LIKE '%COUNT_BIG%'
+          CASE WHEN q.object_id=OBJECT_ID(N'runner_dev.consume_threshold_grant') THEN 'grant-consumption'
+               WHEN q.object_id=OBJECT_ID(N'qualidade.sp_registrar_conflitos_linkage_publicados') THEN 'conflicts'
+               WHEN q.object_id=OBJECT_ID(N'identidade.sp_registrar_transicoes_linkage_run') THEN 'semantic-transitions'
+               WHEN t.query_sql_text LIKE '%#runner_proposal%' THEN 'threshold-proposal'
+               WHEN t.query_sql_text LIKE '%#runner_evidence%' THEN 'threshold-evidence'
+               WHEN q.object_id=OBJECT_ID(N'runner_dev.publish_thresholds') THEN 'threshold-publication'
+               WHEN t.query_sql_text LIKE '%sp_getapplock%' THEN 'application-lock'
+               WHEN t.query_sql_text LIKE '%blocking_chave_v9%' AND t.query_sql_text LIKE '%COUNT_BIG%'
                  THEN 'candidate-count'
                WHEN t.query_sql_text LIKE '%blocking_chave_v9%' AND t.query_sql_text LIKE '%gold.pessoa%'
                  AND t.query_sql_text LIKE '%ORDER BY%' THEN 'candidate-read'
@@ -42,7 +49,14 @@ def snapshot(sql, database):
         JOIN sys.query_store_runtime_stats r ON r.plan_id=p.plan_id
         WHERE t.query_sql_text NOT LIKE '%query_store%'
         GROUP BY q.query_hash,
-          CASE WHEN t.query_sql_text LIKE '%blocking_chave_v9%' AND t.query_sql_text LIKE '%COUNT_BIG%'
+          CASE WHEN q.object_id=OBJECT_ID(N'runner_dev.consume_threshold_grant') THEN 'grant-consumption'
+               WHEN q.object_id=OBJECT_ID(N'qualidade.sp_registrar_conflitos_linkage_publicados') THEN 'conflicts'
+               WHEN q.object_id=OBJECT_ID(N'identidade.sp_registrar_transicoes_linkage_run') THEN 'semantic-transitions'
+               WHEN t.query_sql_text LIKE '%#runner_proposal%' THEN 'threshold-proposal'
+               WHEN t.query_sql_text LIKE '%#runner_evidence%' THEN 'threshold-evidence'
+               WHEN q.object_id=OBJECT_ID(N'runner_dev.publish_thresholds') THEN 'threshold-publication'
+               WHEN t.query_sql_text LIKE '%sp_getapplock%' THEN 'application-lock'
+               WHEN t.query_sql_text LIKE '%blocking_chave_v9%' AND t.query_sql_text LIKE '%COUNT_BIG%'
                  THEN 'candidate-count'
                WHEN t.query_sql_text LIKE '%blocking_chave_v9%' AND t.query_sql_text LIKE '%gold.pessoa%'
                  AND t.query_sql_text LIKE '%ORDER BY%' THEN 'candidate-read'
@@ -131,8 +145,7 @@ def observed_difference(sql, database, before, after):
             if not re.fullmatch(r"[0-9A-F]{16}",key[0]):
                 raise ValueError("ENGINEERING_PROFILE_HASH")
             raw = sql(database, """
-                SELECT (SELECT q.query_id,p.plan_id,r.execution_type,r.count_executions,
-                    LEFT(t.query_sql_text,4000) AS template,IIF(LEN(t.query_sql_text)>4000,1,0) AS templateTruncated
+                SELECT (SELECT q.query_id,p.plan_id,r.execution_type,r.count_executions
                     FOR JSON PATH,WITHOUT_ARRAY_WRAPPER)
                 FROM sys.query_store_query q JOIN sys.query_store_query_text t ON t.query_text_id=q.query_text_id
                 LEFT JOIN sys.query_store_plan p ON p.query_id=q.query_id
@@ -143,18 +156,44 @@ def observed_difference(sql, database, before, after):
                 if not line.strip():
                     continue
                 row=json.loads(line)
-                # Strip every literal and comment before retaining a SQL shape.
-                template=re.sub(r"N?'(?:''|[^'])*(?:'|$)", "'?'", row.pop("template"), flags=re.IGNORECASE)
-                template=re.sub(r'"(?:""|[^"])*(?:"|$)', '"?"', template)
-                template=re.sub(r"/\*.*?\*/|--[^\n]*", "", template, flags=re.DOTALL)
-                template=re.sub(r"\b[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}\b", "UUID", template)
-                template=re.sub(r"\b0x[0-9a-fA-F]+\b", "0x?", template)
-                template=re.sub(r"\b\d+(?:\.\d+)?\b", "?", template)
-                details.append(dict(hash=key[0],category=key[1],shape=" ".join(template.split()),**row))
+                # V2: no SQL shape or text leaves the disposable database.
+                row.pop("template",None)
+                details.append(dict(hash=key[0],category=key[1],**row))
         return dict(scope="QUERY_STORE_CUMULATIVE_STATEMENT_DELTA_APPROXIMATE",
                     status="INCOMPLETE_MUTABLE_QUERY_STORE",totals=None,queries=[],
                     missingQueries=[dict(hash=k[0],category=k[1]) for k in missing],
                     before=list(before.values()),after=list(after.values()),diagnostics=details)
+
+
+def wait_snapshot(sql,database):
+    raw=sql(database,"""
+        SELECT (SELECT CONVERT(varchar(16),q.query_hash,2) hash,w.wait_category category,
+                       SUM(w.total_query_wait_time_ms) waitMs
+                FOR JSON PATH,WITHOUT_ARRAY_WRAPPER)
+        FROM sys.query_store_query q JOIN sys.query_store_query_text t ON t.query_text_id=q.query_text_id
+        JOIN sys.query_store_plan p ON p.query_id=q.query_id
+        JOIN sys.query_store_wait_stats w ON w.plan_id=p.plan_id
+        WHERE t.query_sql_text NOT LIKE '%query_store%'
+        GROUP BY q.query_hash,w.wait_category;
+        """,json_rows=True)
+    rows=[json.loads(line) for line in raw.splitlines() if line.strip()]
+    if any(not re.fullmatch(r"[0-9A-F]{16}",r["hash"]) or type(r["category"]) is not int
+           or not 0<=r["category"]<=23 or r["waitMs"]<0 for r in rows):
+        raise ValueError("ENGINEERING_PROFILE_WAIT_SCHEMA")
+    return {(r["hash"],r["category"]):r for r in rows}
+
+
+def wait_difference(before,after):
+    missing=before.keys()-after.keys()
+    regressed=[key for key in before.keys()&after.keys() if after[key]["waitMs"]<before[key]["waitMs"]]
+    if missing or regressed:
+        return dict(status="INCOMPLETE_MUTABLE_QUERY_STORE",waitMs=None,queries=[],
+                    missingCounters=len(missing),regressedCounters=len(regressed))
+    rows=[dict(hash=row["hash"],category=row["category"],
+               waitMs=row["waitMs"]-before.get(key,dict(waitMs=0))["waitMs"])
+          for key,row in after.items()]
+    return dict(status="COMPLETE_OBSERVED_DELTA",waitMs=sum(r["waitMs"] for r in rows),queries=rows,
+                scope="QUERY_STORE_WAIT_INTERVAL_SUM_NOT_RUNNER_WALL_CLOCK")
 
 
 def compilation_counters(sql,database):

@@ -448,7 +448,7 @@ public static class V9ControlledDevOperationalCandidateSource
         var candidateIndex = 0;
         await foreach (var frame in V9OperationalCandidateBatch.ReadAsync(connection, snapshot, planner,
             frozenRows.Select(row => row.Observation).ToArray(), maximumCandidatesPerObservation,
-            useIsolatedProjection, cancellationToken))
+            useIsolatedProjection, diagnosticPhase, cancellationToken))
         {
             var row = frozenRows[candidateIndex++];
             if (planner.Plan(row.Observation).Count == 0)

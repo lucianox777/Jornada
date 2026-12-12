@@ -56,7 +56,10 @@ def main():
             folder.mkdir(mode=0o700)
             report["phase"]=f"stage-{stage}"
             save(report,dest)
-            trajectory(None,folder,stage,prior=previous,custody=root)
+            def record_diagnostic(diagnostic):
+                report.setdefault("childDiagnostics", []).append(diagnostic)
+                save(report,dest)
+            trajectory(None,folder,stage,prior=previous,custody=root,on_diagnostic=record_diagnostic)
             rows = [json.loads(line) for line in (folder/"aggregate.jsonl").read_text().splitlines()]
             require([r["cut"] for r in rows]==list(range(1,17)) and all(set(r)=={"cut","evaluated","lowerPublications","grantConsumed","stockDigests"}
                     and set(r["stockDigests"])=={"versions","origins","gold","facts","index"}
