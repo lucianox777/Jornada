@@ -1,4 +1,8 @@
+using System.Buffers;
 using System.Data;
+using System.Data.Common;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Globalization;
 using Jornada.Contracts;
 using Microsoft.Data.SqlClient;
@@ -161,18 +165,68 @@ public static partial class BlockingProjectionPersistence
         SqlTransaction transaction, string fingerprint, CancellationToken ct)
     {
         await using var query = new SqlCommand("""
-            SELECT CONVERT(char(64), HASHBYTES('SHA2_256', COALESCE((
-                SELECT blocking_chave_id,pessoa_uuid,normalizacao_versao,projection_schema_version,
-                       projection_fingerprint_sha256,atributo,valor_normalizado,semantica_temporal,
-                       vigencia_inicio,vigencia_fim,gerado_em
-                  FROM identidade.blocking_chave_v9
-                 WHERE normalizacao_versao=@normalization AND projection_schema_version=@schema
-                   AND projection_fingerprint_sha256=@fingerprint
-                 ORDER BY blocking_chave_id FOR JSON PATH, INCLUDE_NULL_VALUES),N'[]')),2);
+            SELECT blocking_chave_id,pessoa_uuid,normalizacao_versao,projection_schema_version,
+                   projection_fingerprint_sha256,atributo,valor_normalizado,semantica_temporal,
+                   vigencia_inicio,vigencia_fim,gerado_em
+              FROM identidade.blocking_chave_v9
+             WHERE normalizacao_versao=@normalization AND projection_schema_version=@schema
+               AND projection_fingerprint_sha256=@fingerprint
+             ORDER BY blocking_chave_id FOR JSON PATH, INCLUDE_NULL_VALUES;
             """, connection, transaction) { CommandTimeout = 120 };
         AddV9ProjectionParameters(query, fingerprint);
-        return (string?)await query.ExecuteScalarAsync(ct)
-            ?? throw new InvalidDataException("RUNNER_V9_BLOCKING_COVERAGE_RECEIPT_MISSING");
+        await using var reader=await query.ExecuteReaderAsync(CommandBehavior.SequentialAccess,ct);
+        return await HashSqlJsonUtf16Async(reader,ct);
+    }
+
+    // SQL HASHBYTES on nvarchar hashes raw UTF-16LE code units without BOM.
+    // FOR JSON may split a surrogate pair between rows/reads. Do not decode,
+    // normalize or re-encode each chunk: that would change historical hashes.
+    private static async Task<string> HashSqlJsonUtf16Async(DbDataReader reader,CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        using var hash=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        var chars=ArrayPool<char>.Shared.Rent(8192);
+        byte[]? swapped=null;
+        var any=false;
+        long length=0;
+        try
+        {
+            while (await reader.ReadAsync(ct))
+            {
+                any=true;
+                if (reader.FieldCount!=1 || reader.IsDBNull(0))
+                    throw new InvalidDataException("RUNNER_V9_BLOCKING_COVERAGE_RECEIPT_MISSING");
+                using var text=reader.GetTextReader(0);
+                int count;
+                while ((count=await text.ReadAsync(chars.AsMemory(0,8192),ct))>0)
+                {
+                    length+=count;
+                    if (BitConverter.IsLittleEndian)
+                        hash.AppendData(MemoryMarshal.AsBytes(chars.AsSpan(0,count)));
+                    else
+                    {
+                        swapped??=ArrayPool<byte>.Shared.Rent(16384);
+                        for (var i=0;i<count;i++)
+                        {
+                            swapped[i*2]=(byte)chars[i];
+                            swapped[i*2+1]=(byte)(chars[i]>>8);
+                        }
+                        hash.AppendData(swapped.AsSpan(0,count*2));
+                    }
+                }
+            }
+            if (!any) hash.AppendData(new byte[]{91,0,93,0}); // original COALESCE N'[]'
+            else if (length==0)
+                throw new InvalidDataException("RUNNER_V9_BLOCKING_COVERAGE_RECEIPT_MISSING");
+            if (await reader.NextResultAsync(ct))
+                throw new InvalidDataException("RUNNER_V9_BLOCKING_COVERAGE_RECEIPT_MISSING");
+            return Convert.ToHexString(hash.GetHashAndReset());
+        }
+        finally
+        {
+            ArrayPool<char>.Shared.Return(chars,clearArray:true);
+            if (swapped is not null) ArrayPool<byte>.Shared.Return(swapped,clearArray:true);
+        }
     }
 
     private static async Task VerifyV9StoredReceiptAsync(SqlConnection connection,

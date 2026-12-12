@@ -1,0 +1,104 @@
+using System.Data;
+using System.Diagnostics;
+using System.Reflection;
+using System.Text.Json;
+using Jornada.Operational.Sql;
+using Microsoft.Data.SqlClient;
+
+namespace Jornada.Tests.Unit;
+
+[TestFixture, Category("SQLSmoke")]
+public sealed class BlockingProjectionDigestSqlEngineeringTests
+{
+    [Test]
+    public async Task Original_SQL_digest_and_stream_match_at_progressive_synthetic_key_counts()
+    {
+        var source=Environment.GetEnvironmentVariable("JORNADA_V9_FULL_SCHEMA_NONPUBLISH_SQL");
+        var database=Environment.GetEnvironmentVariable("JORNADA_V9_DEV_ATTEMPT_DB");
+        const string prefix="JornadaV9Dev_";
+        if (string.IsNullOrWhiteSpace(source) || database is null || !database.StartsWith(prefix,StringComparison.Ordinal)
+            || !Guid.TryParseExact(database[prefix.Length..],"N",out var attempt) || attempt==Guid.Empty)
+            throw new InvalidOperationException("RUNNER_V9_DEV_SQL_MUST_BE_DISPOSABLE");
+        var config=new SqlConnectionStringBuilder(source) { InitialCatalog=database };
+        await using var db=new SqlConnection(config.ConnectionString);await db.OpenAsync();
+        await V9DisposableAttemptDatabase.VerifyAsync(db,attempt,default);
+        var hash=typeof(BlockingProjectionPersistence).GetMethod("HashSqlJsonUtf16Async",
+            BindingFlags.NonPublic|BindingFlags.Static)!;
+        const string payload="""
+            SELECT blocking_chave_id,pessoa_uuid,normalizacao_versao,projection_schema_version,
+              projection_fingerprint_sha256,atributo,valor_normalizado,semantica_temporal,
+              vigencia_inicio,vigencia_fim,gerado_em
+            FROM #digest_engineering ORDER BY blocking_chave_id FOR JSON PATH,INCLUDE_NULL_VALUES
+            """;
+        await using (var setup=new SqlCommand("""
+            CREATE TABLE #digest_engineering(
+              blocking_chave_id bigint NOT NULL PRIMARY KEY,pessoa_uuid uniqueidentifier NOT NULL,
+              normalizacao_versao nvarchar(80) NOT NULL,projection_schema_version nvarchar(120) NOT NULL,
+              projection_fingerprint_sha256 char(64) NOT NULL,atributo nvarchar(80) NOT NULL,
+              valor_normalizado nvarchar(500) NOT NULL,semantica_temporal nvarchar(30) NOT NULL,
+              vigencia_inicio datetimeoffset(7) NOT NULL,vigencia_fim datetimeoffset(7) NULL,
+              gerado_em datetimeoffset(7) NOT NULL);
+            """,db)) await setup.ExecuteNonQueryAsync();
+        async Task<string> Original()
+        {
+            await using var command=new SqlCommand("SELECT CONVERT(char(64),HASHBYTES('SHA2_256',COALESCE(("+
+                payload+"),N'[]')),2);",db) { CommandTimeout=120 };
+            return (string)(await command.ExecuteScalarAsync())!;
+        }
+        async Task<string> Stream()
+        {
+            await using var command=new SqlCommand(payload,db) { CommandTimeout=120 };
+            await using var reader=await command.ExecuteReaderAsync(CommandBehavior.SequentialAccess);
+            return await (Task<string>)hash.Invoke(null,[reader,CancellationToken.None])!;
+        }
+        var started=Stopwatch.StartNew();var results=new List<object>();
+        // Synthetic KEY rows, not people, versions or a scientific population.
+        // Same rows for both methods; fixed sizes and alternating timing order.
+        foreach (var count in new[]{0,1000,4000,16000,64000,128000})
+        {
+            await using (var fill=new SqlCommand("""
+                TRUNCATE TABLE #digest_engineering;
+                WITH numbers AS (
+                  SELECT TOP(@rows) CONVERT(bigint,ROW_NUMBER() OVER(ORDER BY a.object_id,b.object_id)) n
+                  FROM sys.all_objects a CROSS JOIN sys.all_objects b)
+                INSERT #digest_engineering
+                SELECT n,CONVERT(uniqueidentifier,CONVERT(binary(16),HASHBYTES('SHA2_256',CONVERT(varbinary(8),n)))),
+                  @normalization,@schema,REPLICATE('a',64),N'name_prefix_4',
+                  CASE n%3 WHEN 0 THEN N'Á東京'+NCHAR(0xD83D)+NCHAR(0xDE00)
+                    WHEN 1 THEN N'ASPAS"BARRA\'+NCHAR(10) ELSE N'ALFA' END,
+                  N'VERSIONED_ALIAS',
+                  DATEADD(second,CONVERT(int,n%86400),CONVERT(datetimeoffset(7),'2026-12-01T00:00:00.1234567+03:00')),
+                  CASE WHEN n%3=0 THEN CONVERT(datetimeoffset(7),'2026-12-02T00:00:00.7654321-03:00') END,
+                  CONVERT(datetimeoffset(7),'2026-12-03T00:00:00.1234567+00:00') FROM numbers;
+                """,db) { CommandTimeout=120 })
+            {
+                fill.Parameters.Add("@rows",SqlDbType.Int).Value=count;
+                fill.Parameters.Add("@normalization",SqlDbType.NVarChar,80).Value=Jornada.Contracts.IdentityComparison.NormalizationVersion;
+                fill.Parameters.Add("@schema",SqlDbType.NVarChar,120).Value=Jornada.Contracts.V9CalibrationBlockingProjection.SchemaVersion;
+                await fill.ExecuteNonQueryAsync();
+            }
+            long jsonBytes;
+            await using (var size=new SqlCommand("SELECT DATALENGTH(COALESCE(("+payload+"),N'[]'));",db)
+                { CommandTimeout=120 }) jsonBytes=Convert.ToInt64(await size.ExecuteScalarAsync());
+            var expected=await Original();Assert.That(await Stream(),Is.EqualTo(expected)); // warm both
+            var originalSeconds=new List<double>();var streamSeconds=new List<double>();
+            for (var repetition=0;repetition<3;repetition++)
+                foreach (var stream in repetition%2==0?new[]{false,true}:new[]{true,false})
+                {
+                    var clock=Stopwatch.StartNew();var actual=stream?await Stream():await Original();
+                    var elapsed=clock.Elapsed.TotalSeconds;Assert.That(actual,Is.EqualTo(expected));
+                    (stream?streamSeconds:originalSeconds).Add(elapsed);
+                }
+            results.Add(new { keyRows=count,jsonBytes,sha256=expected,originalSeconds,streamSeconds });
+        }
+        var report=new { scope="ENGINEERING_B_SQL_JSON_KEYS_NOT_POPULATION_OR_SCIENTIFIC_ACCEPTANCE",
+            measurementAP5Seconds=0,elapsedSeconds=started.Elapsed.TotalSeconds,results };
+        var output=Environment.GetEnvironmentVariable("JORNADA_V9_GOLD_PR1_OUTPUT");
+        if (!string.IsNullOrWhiteSpace(output))
+        {
+            Directory.CreateDirectory(output);await File.WriteAllTextAsync(Path.Combine(output,"json-digest-engineering.json"),
+                JsonSerializer.Serialize(report));
+        }
+        Console.WriteLine("V9_JSON_DIGEST_ENGINEERING_PASS "+JsonSerializer.Serialize(report));
+    }
+}
