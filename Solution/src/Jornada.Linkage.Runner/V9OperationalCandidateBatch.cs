@@ -21,14 +21,10 @@ internal static class V9OperationalCandidateBatch
         IReadOnlyList<V9ControlledDevOperationalCandidateSource.GoldCandidate> Candidates);
     internal sealed record Batch(SqlCommand Command, string[] Queries);
 
-    // Batch only consecutive requests with IDENTICAL planner text and parameter
-    // declarations. This bounds plan shapes by template and batch length, rather
-    // than combinatorial mixtures of heterogeneous neighboring observations.
-    internal const int MaximumRequestsPerCommand = 4;
-
-    private sealed record ParameterShape(string Name,SqlDbType Type,int Size,byte Precision,byte Scale,
-        ParameterDirection Direction,bool Nullable,string TypeName,string UdtTypeName,int LocaleId,
-        System.Data.SqlTypes.SqlCompareOptions CompareInfo);
+    // Keep each sp_executesql parameter signature independent of neighboring
+    // observations. Heterogeneous concatenated batches caused repeated SQL
+    // compilations. Input reuse remains scoped to this single SNAPSHOT.
+    internal const int MaximumRequestsPerCommand = 1;
 
     private sealed record RequestKey(IdentityObservation Scalar, string Attributes);
 
@@ -69,8 +65,58 @@ internal static class V9OperationalCandidateBatch
         return (unique.ToArray(),slots);
     }
 
-    // Reuse a fully verified immutable frame ONLY for bit-identical inputs in
-    // this one read-only SNAPSHOT and pinned runtime. Every distinct request
+    // Candidate lookup equivalence is narrower than SQL semantic equivalence:
+    // identical original SQL and every typed string binding in this snapshot.
+    // Unknown CLR parameter kinds deliberately disable reuse.
+    internal static string? LookupKey(string query,SqlCommand command)
+    {
+        var key=new StringBuilder();
+        static void Part(StringBuilder target,string value) => target
+            .Append(value.Length.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append(':').Append(value);
+        Part(key,query);
+        key.Append(command.Parameters.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append(';');
+        foreach (SqlParameter p in command.Parameters)
+        {
+            if (p.SqlDbType is not (SqlDbType.NVarChar or SqlDbType.VarChar or SqlDbType.NChar or SqlDbType.Char)
+                || p.Direction!=ParameterDirection.Input || p.Offset!=0 || p.ForceColumnEncryption)
+                return null;
+            Part(key,p.ParameterName);
+            Part(key,FormattableString.Invariant($"{(int)p.SqlDbType};{p.Size};{p.Precision};{p.Scale};{(int)p.Direction};{p.IsNullable};{p.LocaleId};{(int)p.CompareInfo}"));
+            Part(key,p.TypeName);Part(key,p.UdtTypeName);
+            if (p.Value is string text) { key.Append('S');Part(key,text); }
+            else if (p.Value is null) key.Append('N');
+            else if (p.Value is DBNull) key.Append('D');
+            else return null;
+        }
+        return key.ToString();
+    }
+
+    internal static (IdentityObservation[] Unique,int[] Slots) DistinctLookupRequests(
+        V9FittedSnapshotExecutionRuntime runtime,IReadOnlyList<IdentityObservation> observations,
+        bool isolated,CancellationToken ct)
+    {
+        var keys=new Dictionary<string,int>(StringComparer.Ordinal);
+        var unique=new List<IdentityObservation>();var slots=new int[observations.Count];
+        for (var i=0;i<observations.Count;i++)
+        {
+            ct.ThrowIfCancellationRequested();using var command=new SqlCommand();
+            var query=isolated?runtime.BuildIsolatedCandidateUuidQuery(command,observations[i]):
+                runtime.BuildCandidateUuidQuery(command,observations[i],runtime.ProjectionSchemaVersion,
+                    runtime.ProjectionFingerprintSha256);
+            var key=LookupKey(query,command);
+            if (key is not null && keys.TryGetValue(key,out var previous)) slots[i]=previous;
+            else
+            {
+                slots[i]=unique.Count;if (key is not null) keys.Add(key,unique.Count);
+                unique.Add(observations[i]);
+            }
+        }
+        return (unique.ToArray(),slots);
+    }
+
+    // Reuse a verified frame only for identical typed lookup queries in this
+    // read-only SNAPSHOT and pinned runtime. Raw observations are never replaced
+    // in scoring/classification or their census. Every distinct lookup
     // still performs stream, independent COUNT_BIG and complete LEFT JOIN.
     // The reusable cache is discarded at return; observations and their original
     // membership receipts remain distinct entries in the caller's run census.
@@ -82,10 +128,11 @@ internal static class V9OperationalCandidateBatch
             || snapshot.IsolationLevel != IsolationLevel.Snapshot)
             throw new InvalidOperationException("RUNNER_V9_OPERATIONAL_SNAPSHOT_REQUIRED");
         var requests = DistinctRequests(observations,ct);
-        var receipts = new List<V9OperationalCandidateRead.Receipt>(requests.Unique.Length);
-        await foreach (var receipt in ReadDistinctAsync(connection,snapshot,runtime,requests.Unique,maximumCandidates,isolated,ct))
+        var lookups=DistinctLookupRequests(runtime,requests.Unique,isolated,ct);
+        var receipts = new List<V9OperationalCandidateRead.Receipt>(lookups.Unique.Length);
+        await foreach (var receipt in ReadDistinctAsync(connection,snapshot,runtime,lookups.Unique,maximumCandidates,isolated,ct))
             receipts.Add(receipt);
-        if (receipts.Count != requests.Unique.Length)
+        if (receipts.Count != lookups.Unique.Length)
             throw new InvalidDataException("RUNNER_V9_CANDIDATE_RESULT_SET_MISMATCH");
         // The independent query has already checked the complete per-request
         // UUID set and server count. Hydrate each authenticated person once;
@@ -100,7 +147,7 @@ internal static class V9OperationalCandidateBatch
         foreach (var slot in requests.Slots)
         {
             ct.ThrowIfCancellationRequested();
-            yield return frames[slot];
+            yield return frames[lookups.Slots[slot]];
         }
     }
 
@@ -112,25 +159,16 @@ internal static class V9OperationalCandidateBatch
         try
         {
             var queries = new List<string>();
-            string? template = null;
-            ParameterShape[]? declaration = null;
             for (var i = offset; i < observations.Count && queries.Count < MaximumRequestsPerCommand; i++)
             {
                 using var source = new SqlCommand();
                 var query = isolated ? runtime.BuildIsolatedCandidateUuidQuery(source, observations[i])
                     : runtime.BuildCandidateUuidQuery(source, observations[i],
                         runtime.ProjectionSchemaVersion, runtime.ProjectionFingerprintSha256);
-                var shape=source.Parameters.Cast<SqlParameter>().Select(p=>new ParameterShape(
-                    p.ParameterName,p.SqlDbType,p.Size,p.Precision,p.Scale,p.Direction,p.IsNullable,
-                    p.TypeName,p.UdtTypeName,p.LocaleId,p.CompareInfo)).ToArray();
-                // Never mix templates/declarations, truncate an original union
-                // or exceed the transport parameter budget.
-                if (queries.Count > 0 && (command.Parameters.Count + source.Parameters.Count > 1800
-                    || !string.Equals(template,query,StringComparison.Ordinal)
-                    || !declaration!.SequenceEqual(shape)))
+                // Split transport before the SQL Server parameter limit, never
+                // truncate a candidate union or impose a new graph limit.
+                if (queries.Count > 0 && command.Parameters.Count + source.Parameters.Count > 1800)
                     break;
-                template=query;
-                declaration=shape;
                 var names = source.Parameters.Cast<SqlParameter>().ToDictionary(p => p.ParameterName,
                     p => "@o" + queries.Count + "_" + p.ParameterName[1..], StringComparer.Ordinal);
                 query = Regex.Replace(query, @"(?<![\w@])@[A-Za-z_][A-Za-z0-9_]*", token =>
@@ -165,7 +203,7 @@ internal static class V9OperationalCandidateBatch
             var evidence = new V9OperationalCandidateRead.Receipt[batch.Queries.Length];
             // Two independent SELECT statements in one RPC. The verifier still
             // re-executes the original union; no producer IDs or counts feed it.
-            // Homogeneous parameter signatures remain stable across neighbors.
+            // One-request parameter signatures remain stable across neighbors.
             command.CommandText = BuildReadSql(batch.Queries);
             await using (var reader = await command.ExecuteReaderAsync(ct))
             {

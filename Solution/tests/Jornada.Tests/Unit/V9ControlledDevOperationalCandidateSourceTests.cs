@@ -46,6 +46,42 @@ public sealed class V9ControlledDevOperationalCandidateSourceTests
     }
 
     [Test]
+    public void Lookup_reuse_keeps_every_observation_slot_without_replacing_raw_scoring_inputs()
+    {
+        var winner=V9FittedSnapshotTests.CompleteTf4OperationalWinner();
+        var runtime=V9FittedSnapshotExecutionRuntime.Load(winner.SerializeUtf8(),winner.ContentSha256);
+        var first=Row(1).Observation;var folded=first with { NomeCompleto="ana paula silva" };
+        var changed=first with { NomeCompleto="BEATRIZ PAULA SILVA" };
+        var observations=new[]{first,folded,changed,folded};
+        var grouped=V9OperationalCandidateBatch.DistinctLookupRequests(runtime,observations,false,default);
+        Assert.That(grouped.Slots,Is.EqualTo(new[]{0,0,1,0}));
+        Assert.That(grouped.Unique,Has.Length.EqualTo(2));
+        Assert.That(observations[1].NomeCompleto,Is.EqualTo("ana paula silva"));
+        Assert.That(observations,Has.Length.EqualTo(4));
+        Assert.Throws<InvalidOperationException>((Action)(()=>
+            V9OperationalCandidateBatch.DistinctLookupRequests(runtime,[Row(1,"12345678901").Observation],false,default)));
+    }
+
+    [Test]
+    public void Lookup_key_preserves_SQL_bindings_nulls_unicode_and_parameter_declarations()
+    {
+        static string? Key(object? value,SqlDbType type=SqlDbType.NVarChar,int size=40,string sql="SELECT @v")
+        {
+            using var command=new SqlCommand();command.Parameters.Add("@v",type,size).Value=value!;
+            return V9OperationalCandidateBatch.LookupKey(sql,command);
+        }
+        Assert.That(Key("same"),Is.EqualTo(Key("same")));
+        Assert.That(Key("same"),Is.Not.EqualTo(Key("SAME")));
+        Assert.That(Key("same"),Is.Not.EqualTo(Key("same",SqlDbType.VarChar)));
+        Assert.That(Key("same"),Is.Not.EqualTo(Key("same",size:41)));
+        Assert.That(Key("same"),Is.Not.EqualTo(Key("same",sql:"SELECT @v WHERE 1=0")));
+        Assert.That(Key(null),Is.Not.EqualTo(Key(DBNull.Value)));
+        Assert.That(Key("a:1;b"),Is.Not.EqualTo(Key("a:1;b;")));
+        Assert.That(Key("\uD800"),Is.Not.EqualTo(Key("\uFFFD")));
+        Assert.That(Key(5,SqlDbType.Int),Is.Null); // unsupported: retain original independent lookup
+    }
+
+    [Test]
     public async Task Independent_SQL_count_and_UUID_set_reject_equal_count_substitution_and_invalid_states()
     {
         var a=Guid.Parse("11111111-1111-4111-8111-111111111111");
@@ -82,7 +118,7 @@ public sealed class V9ControlledDevOperationalCandidateSourceTests
     }
 
     [Test]
-    public void Candidate_transport_never_mixes_neighboring_query_shapes_or_truncates_parameters()
+    public void Candidate_transport_keeps_stable_single_request_parameters_without_truncation()
     {
         var winner = V9FittedSnapshotTests.CompleteTf4OperationalWinner();
         var runtime = V9FittedSnapshotExecutionRuntime.Load(winner.SerializeUtf8(), winner.ContentSha256);
@@ -118,42 +154,6 @@ public sealed class V9ControlledDevOperationalCandidateSourceTests
         }
         Assert.That(offset, Is.EqualTo(37));
         Assert.That(batches, Is.EqualTo(observations.Length));
-    }
-
-    [Test]
-    public void Homogeneous_transport_preserves_all_original_queries_parameters_and_result_slots()
-    {
-        var winner=V9FittedSnapshotTests.CompleteTf4OperationalWinner();
-        var runtime=V9FittedSnapshotExecutionRuntime.Load(winner.SerializeUtf8(),winner.ContentSha256);
-        var observations=Enumerable.Range(0,37).Select(i=>Row(i+1).Observation with {
-            DataNascimento=new DateOnly(1980,1,1).AddDays(i) }).ToArray();
-        using var connection=new SqlConnection();
-        var offset=0;var lengths=new List<int>();
-        while (offset<observations.Length)
-        {
-            var batch=V9OperationalCandidateBatch.Build(connection,null,runtime,observations,offset,false);
-            using var command=batch.Command;
-            lengths.Add(batch.Queries.Length);
-            Assert.That(command.Parameters.Count,Is.LessThanOrEqualTo(2100));
-            for (var i=0;i<batch.Queries.Length;i++)
-            {
-                using var original=new SqlCommand();
-                var query=runtime.BuildCandidateUuidQuery(original,observations[offset+i],
-                    runtime.ProjectionSchemaVersion,runtime.ProjectionFingerprintSha256);
-                Assert.That(System.Text.RegularExpressions.Regex.Replace(batch.Queries[i],
-                    "@o"+i+"_","@"),Is.EqualTo(query));
-                foreach (SqlParameter p in original.Parameters)
-                {
-                    var actual=command.Parameters["@o"+i+"_"+p.ParameterName[1..]];
-                    Assert.That((actual.DbType,actual.Size,actual.Value),Is.EqualTo((p.DbType,p.Size,p.Value)));
-                }
-                Assert.That(V9OperationalCandidateBatch.BuildReadSql(batch.Queries).Split(
-                    batch.Queries[i],StringSplitOptions.None),Has.Length.EqualTo(3));
-            }
-            offset+=batch.Queries.Length;
-        }
-        Assert.That(lengths,Is.EqualTo(new[]{4,4,4,4,4,4,4,4,4,1}));
-        Assert.That(offset,Is.EqualTo(observations.Length));
     }
 
     [Test]
