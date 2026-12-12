@@ -1,0 +1,85 @@
+{
+  "scope": "ENGINEERING_B_LOCAL_CONTROLLER_WALL_NOT_CPU_OR_HOSTED",
+  "startedUtc": "2026-12-12T22:13:46.816507+00:00",
+  "localWallThroughLastCaseSeconds": 4004.9184399460064,
+  "controllerSeconds": 3278.640352602044,
+  "receipts": [
+    {
+      "receipt": "publication-P8-t8",
+      "seconds": 226.46586523800215,
+      "complete": true,
+      "accountAP5Seconds": 0
+    },
+    {
+      "receipt": "publication-P64-t8",
+      "seconds": 226.25344425400544,
+      "complete": true,
+      "accountAP5Seconds": 0
+    },
+    {
+      "receipt": "publication-P760-t8",
+      "seconds": 277.00094128500496,
+      "complete": true,
+      "accountAP5Seconds": 0
+    },
+    {
+      "receipt": "publication-P64-paired",
+      "seconds": 351.8626060940005,
+      "complete": true,
+      "accountAP5Seconds": 0
+    },
+    {
+      "receipt": "publication-P760-paired",
+      "seconds": 471.3418086370075,
+      "complete": true,
+      "accountAP5Seconds": 0
+    },
+    {
+      "receipt": "publication-S512-paired",
+      "seconds": 528.8473154110106,
+      "complete": true,
+      "accountAP5Seconds": 0
+    },
+    {
+      "receipt": "publication-U32-instrument-fail",
+      "seconds": 194.5381245669996,
+      "complete": false,
+      "accountAP5Seconds": 0
+    },
+    {
+      "receipt": "publication-U32-field-fail",
+      "seconds": 197.2709654729988,
+      "complete": false,
+      "accountAP5Seconds": 0
+    },
+    {
+      "receipt": "publication-U32-v1-no-abstentions",
+      "seconds": 198.8976886580058,
+      "complete": true,
+      "accountAP5Seconds": 0
+    },
+    {
+      "receipt": "publication-U32-v2",
+      "seconds": 195.9481886470021,
+      "complete": true,
+      "accountAP5Seconds": 0
+    },
+    {
+      "receipt": "publication-failure-controls-instrument-fail",
+      "seconds": 218.62580919799802,
+      "complete": false,
+      "accountAP5Seconds": 0
+    },
+    {
+      "receipt": "publication-failure-controls",
+      "seconds": 191.5875951400085,
+      "complete": true,
+      "accountAP5Seconds": 0
+    }
+  ],
+  "measuredTwoCutTrajectories": 15,
+  "preparationAndUnmeasuredWorkSeconds": 726.2780873439624,
+  "unmeasuredPreparation": "Initial P8 preparation and utility compilation have no separate reliable duration; included only in overall local wall.",
+  "privateMaterialsDiscarded": true,
+  "accountAP5Seconds": 0
+}

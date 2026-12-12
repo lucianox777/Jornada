@@ -1,0 +1,12 @@
+using Jornada.Contracts;
+using Jornada.Linkage.Runner;
+using Jornada.Linkage.Parameters.Worker;
+using System.Security.Cryptography;
+var bytes=File.ReadAllBytes(args[0]);
+if(Convert.ToHexStringLower(SHA256.HashData(bytes))!="eb07231bad9e5fe065b83541e0d526ba235d3deb5e562ed35e66fd1e5492aa09")throw new InvalidDataException("FIXTURE_DIGEST");
+var fit=V9FittedSnapshot.Load(bytes,Convert.ToHexStringLower(SHA256.HashData(bytes)));
+var obs=new IdentityObservation(null,"SEM_CPF","BEAXZZ ROCHA",new DateOnly(1950,1,1),"HELENA NUNES");
+var unknown=new V9SnapshotCandidate(Guid.NewGuid(),"BEAXZZ ALMEIDA FERREIRA",new DateOnly(1982,5,21),"HELENA NUNES");
+var known=new V9SnapshotCandidate(Guid.NewGuid(),"BEATRIZ ALMEIDA FERREIRA",new DateOnly(1982,5,21),"HELENA PEREIRA SANTOS");
+if(fit.RankPreview(obs,[unknown]).Count!=0 || fit.RankPreview(obs,[known]).Count!=1 || fit.RankPreview(obs,[unknown,known]).Count!=1)throw new InvalidDataException("U32_TF_PREFLIGHT_FAILED");
+Console.WriteLine("U32_TF_PREFLIGHT_PASS unknown=abstained known=scored mixed=1of2");

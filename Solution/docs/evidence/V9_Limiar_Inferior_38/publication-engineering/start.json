@@ -1,0 +1,7 @@
+{
+  "startedUtc": "2026-12-12T22:13:46.816507+00:00",
+  "maxWallSeconds": 21600,
+  "maxMeasuredTrajectories": 16,
+  "scope": "ENGINEERING_B_ONLY",
+  "baseline": "4bf1d7fb2c105f75fbd226f4879802cdd3c16bab"
+}

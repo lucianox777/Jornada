@@ -1,0 +1,12 @@
+{
+  "scope": "ENGINEERING_B_CONTROL_FIXTURE_ONLY_NO_PUBLICATION",
+  "fixture": "eb07231bad9e5fe065b83541e0d526ba235d3deb5e562ed35e66fd1e5492aa09",
+  "sourceSha256": "3074d52e7f1a0d35d4a00f267b4d255a0cf46985ad105f9e065ff05eeb3144e8",
+  "runnerAssemblySha256": "e3a821344c16d984acc0ed7a9953542921cc81f657d2260862ecc86d624c87eb",
+  "unknownRankCount": 0,
+  "knownRankCount": 1,
+  "mixedRankCount": 1,
+  "compiled": true,
+  "passed": true,
+  "accountAP5Seconds": 0
+}
