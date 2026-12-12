@@ -341,24 +341,54 @@ public static partial class BlockingProjectionPersistence
             if (await remove.ExecuteNonQueryAsync(ct) != 1)
                 throw new InvalidDataException("RUNNER_V9_BLOCKING_INVALIDATION_MISMATCH");
         }
+        // The same INSERTs and defaults, in bounded TDS batches. Preserve the
+        // caller's transaction, constraints, triggers and independent census.
+        using var rows = new DataTable();
+        rows.Columns.Add("pessoa_uuid", typeof(Guid));
+        rows.Columns.Add("normalizacao_versao", typeof(string));
+        rows.Columns.Add("projection_schema_version", typeof(string));
+        rows.Columns.Add("projection_fingerprint_sha256", typeof(string));
+        rows.Columns.Add("atributo", typeof(string));
+        rows.Columns.Add("valor_normalizado", typeof(string));
+        rows.Columns.Add("semantica_temporal", typeof(string));
+        rows.Columns.Add("vigencia_inicio", typeof(DateTimeOffset));
+        rows.Columns.Add("vigencia_fim", typeof(DateTimeOffset));
+        using var bulk = new SqlBulkCopy(connection,
+            SqlBulkCopyOptions.CheckConstraints | SqlBulkCopyOptions.FireTriggers, transaction)
+        {
+            DestinationTableName = "identidade.blocking_chave_v9",
+            BatchSize = 1024,
+            BulkCopyTimeout = 30
+        };
+        foreach (DataColumn column in rows.Columns)
+            bulk.ColumnMappings.Add(column.ColumnName, column.ColumnName);
+        var inserted = 0;
         foreach (var entry in expected.Where(entry => !actual.ContainsKey(entry)))
         {
+            ct.ThrowIfCancellationRequested();
             var row = entry.Key;
-            await using var insert = new SqlCommand("""
-                INSERT identidade.blocking_chave_v9(
-                    pessoa_uuid,normalizacao_versao,projection_schema_version,
-                    projection_fingerprint_sha256,atributo,valor_normalizado,
-                    semantica_temporal,vigencia_inicio,vigencia_fim)
-                VALUES(@person,@normalization,@schema,@fingerprint,@feature,@value,@temporal,@from,@to);
+            rows.Rows.Add(entry.PersonUuid, IdentityComparison.NormalizationVersion,
+                V9CalibrationBlockingProjection.SchemaVersion, fingerprint, row.Feature, row.Value,
+                row.TemporalSemantics, row.ValidFrom, (object?)row.ValidTo ?? DBNull.Value);
+            inserted++;
+            if (rows.Rows.Count == bulk.BatchSize)
+            {
+                await bulk.WriteToServerAsync(rows, ct);
+                rows.Clear();
+            }
+        }
+        if (rows.Rows.Count > 0)
+            await bulk.WriteToServerAsync(rows, ct);
+        if (inserted > 0)
+        {
+            await using var count = new SqlCommand("""
+                SELECT COUNT_BIG(*) FROM identidade.blocking_chave_v9
+                 WHERE normalizacao_versao=@normalization AND projection_schema_version=@schema
+                   AND projection_fingerprint_sha256=@fingerprint;
                 """, connection, transaction);
-            AddV9ProjectionParameters(insert, fingerprint);
-            insert.Parameters.Add("@person", SqlDbType.UniqueIdentifier).Value = entry.PersonUuid;
-            insert.Parameters.Add("@feature", SqlDbType.NVarChar, 80).Value = row.Feature;
-            insert.Parameters.Add("@value", SqlDbType.NVarChar, 500).Value = row.Value;
-            insert.Parameters.Add("@temporal", SqlDbType.NVarChar, 30).Value = row.TemporalSemantics;
-            insert.Parameters.Add("@from", SqlDbType.DateTimeOffset).Value = row.ValidFrom;
-            insert.Parameters.Add("@to", SqlDbType.DateTimeOffset).Value = (object?)row.ValidTo ?? DBNull.Value;
-            if (await insert.ExecuteNonQueryAsync(ct) != 1)
+            AddV9ProjectionParameters(count, fingerprint);
+            var retained = actual.Keys.Count(expected.Contains);
+            if (Convert.ToInt64(await count.ExecuteScalarAsync(ct), CultureInfo.InvariantCulture) != retained + inserted)
                 throw new InvalidDataException("RUNNER_V9_BLOCKING_INSERT_MISMATCH");
         }
     }

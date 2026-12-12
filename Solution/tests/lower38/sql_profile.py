@@ -6,14 +6,18 @@ def install(sql, database, attempt):
     sql(database, f"""
         EXEC runner_dev.assert_attempt '{attempt}';
         ALTER DATABASE [{database}] SET QUERY_STORE=ON
-          (OPERATION_MODE=READ_WRITE,QUERY_CAPTURE_MODE=ALL,MAX_STORAGE_SIZE_MB=64);
+          (OPERATION_MODE=READ_WRITE,QUERY_CAPTURE_MODE=ALL,MAX_STORAGE_SIZE_MB=128);
         IF EXISTS(SELECT 1 FROM sys.query_store_plan WHERE is_forced_plan=1)
           THROW 53006,'ENGINEERING_PROFILE_FORCED_PLAN',1;
     """)
 
 
 def snapshot(sql, database):
-    sql(database, "EXEC sys.sp_query_store_flush_db;")
+    sql(database, """
+        IF EXISTS(SELECT 1 FROM sys.database_query_store_options WHERE actual_state_desc<>'READ_WRITE')
+          THROW 53007,'ENGINEERING_PROFILE_QUERY_STORE_INCOMPLETE',1;
+        EXEC sys.sp_query_store_flush_db;
+    """)
     raw = sql(database, """
         WITH summary AS (
         SELECT CONVERT(varchar(16),q.query_hash,2) AS hash,
@@ -77,13 +81,23 @@ def plan_operators(sql, database):
     raw = sql(database, """
         WITH operators AS (
           SELECT CONVERT(varchar(16),q.query_hash,2) hash,
-            op.node.value('@PhysicalOp','nvarchar(80)') AS physicalOperator
+            op.node.value('@PhysicalOp','nvarchar(80)') AS physicalOperator,
+            op.node.value('(./*/Object/@Schema)[1]','nvarchar(128)') AS schemaName,
+            op.node.value('(./*/Object/@Table)[1]','nvarchar(128)') AS tableName,
+            op.node.value('(./*/Object/@Index)[1]','nvarchar(128)') AS indexName,
+            op.node.value('@EstimateRows','nvarchar(80)') AS estimatedRows,
+            op.node.value('(@EstimatedRowsRead)[1]','nvarchar(80)') AS estimatedRowsRead
           FROM sys.query_store_query q JOIN sys.query_store_plan p ON p.query_id=q.query_id
           CROSS APPLY (SELECT TRY_CONVERT(xml,p.query_plan) AS plan_xml) parsed
           CROSS APPLY parsed.plan_xml.nodes(
             'declare default element namespace "http://schemas.microsoft.com/sqlserver/2004/07/showplan"; //RelOp') op(node))
-        SELECT (SELECT hash,physicalOperator,COUNT_BIG(*) AS estimatedPlanOccurrences
+        SELECT (SELECT hash,physicalOperator,schemaName,
+                  IIF(tableName LIKE '[[]#%',N'TEMP_TABLE',tableName) AS tableName,
+                  IIF(tableName LIKE '[[]#%',N'TEMP_INDEX',indexName) AS indexName,
+                  estimatedRows,estimatedRowsRead,COUNT_BIG(*) AS estimatedPlanOccurrences
                 FOR JSON PATH,WITHOUT_ARRAY_WRAPPER)
-        FROM operators GROUP BY hash,physicalOperator;
+        FROM operators GROUP BY hash,physicalOperator,schemaName,
+                  IIF(tableName LIKE '[[]#%',N'TEMP_TABLE',tableName),
+                  IIF(tableName LIKE '[[]#%',N'TEMP_INDEX',indexName),estimatedRows,estimatedRowsRead;
     """, json_rows=True)
     return [json.loads(line) for line in raw.splitlines() if line.strip()]

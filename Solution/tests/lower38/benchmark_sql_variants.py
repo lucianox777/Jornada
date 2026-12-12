@@ -1,0 +1,104 @@
+"""Paired engineering runtime comparison, private prospective inputs, no #38 or A/P5."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import runpy
+import shutil
+import sys
+import tempfile
+import time
+
+SOLUTION = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(SOLUTION/"scripts"), str(SOLUTION/"tests/lower38")]
+from engineering_trajectory import trajectory
+from incremental_p5_corpus import _packages, aggregate_digest
+from incremental_p5_input_witness import witness
+from e2e_http_resources import ResourceWindow
+
+
+def run(args):
+    os.umask(0o077)
+    os.chdir(SOLUTION)
+    variants = [("reference",args.reference.resolve()),("optimized",args.optimized.resolve())]
+    # Bind both compiled runtimes before any input is observed.
+    pins = {name:{file:hashlib.sha256((root/"Solution/src/Jornada.Linkage.Runner/bin/Release/net10.0"/file).read_bytes()).hexdigest()
+                  for file in ("Jornada.Linkage.Runner.dll","Jornada.Operational.Sql.dll")}
+            for name,root in variants}
+    report = dict(scope="ENGINEERING_B_PAIRED_CONTROL_WINNER_NOT_SCIENTIFIC_ACCEPTANCE", seed=31709,
+                  baseline="949eb43395f7f77da7f7b0d76fcb269adb8caeb7",runtimePins=pins,
+                  plannedPopulations=args.populations,variantOrder=[name for name,_ in variants],results=[])
+    args.output.write_text(json.dumps(report,indent=2))
+    for population in args.populations:
+        with tempfile.TemporaryDirectory(prefix="sql-paired-31709-",dir="/tmp") as name:
+            root=Path(name);inputs=root/"input";inputs.mkdir(mode=0o700)
+            if population == 160:
+                original=SOLUTION/".local/threshold-control-b/input"
+                shutil.copytree(original/"packages",inputs/"packages")
+                sealed=json.loads((original/"sealed.json").read_bytes())
+                sealed.update(scope="ENGINEERING_B_SQL_GROWTH",seed=31709,people=160)
+            else:
+                source=runpy.run_path("scripts/e2e-http-cohort-driver.py")["generate_waves"](inputs,31709,people=population)
+                fixture=inputs/"fixture"
+                runpy.run_path("scripts/v9_prepare_cadastral_corpus.py")["materialize"](source,fixture)
+                cuts=_packages(fixture,inputs/"packages",31709,population,population//2)
+                proofs=[witness(fixture,population//2,offset=offset) for offset in (0,population//2)]
+                sealed=dict(scope="ENGINEERING_B_SQL_GROWTH",seed=31709,people=population,cuts=cuts,
+                            proof=dict(proofs=proofs,orderedPackages=[cut["sha"] for cut in cuts]))
+            (inputs/"sealed.json").write_text(json.dumps(sealed))
+            sample=dict(population=population,sealedInputSha256=hashlib.sha256((inputs/"sealed.json").read_bytes()).hexdigest(),arms=[])
+            report["results"].append(sample)
+            reference=[]
+            for variant,build in variants:
+                previous=None
+                for stage in (3,4):
+                    out=root/f"{variant}-{stage}";out.mkdir(mode=0o700)
+                    # Audit is proof work, separate from speed measurements.
+                    audit = population==160 and variant=="optimized"
+                    os.environ["JORNADA_ENGINEERING_SQL_AUDIT"]="1" if audit else "0"
+                    started=time.monotonic()
+                    with ResourceWindow(root) as resources:
+                        trajectory(build,out,stage,prior=previous,combined_check=True,profile_input=inputs)
+                    quality=[json.loads((out/f"quality-{cut}.json").read_bytes()) for cut in range(1,17)]
+                    aggregate=[json.loads(line) for line in (out/"aggregate.jsonl").read_text().splitlines()]
+                    decisions=[(out/f"decisions-{cut}.private.json").read_bytes() for cut in range(1,17)]
+                    creations=json.loads((out/"creation-metrics.json").read_bytes())
+                    observed=dict(variant=variant,stage=stage,elapsedSeconds=time.monotonic()-started,
+                        includesCandidateAudit=audit,quality=quality,cuts=aggregate,creationMetrics=creations,
+                        individualDecisionDigests=[hashlib.sha256(data).hexdigest() for data in decisions],
+                        resources=resources.receipt(sum(cut["versions"] for cut in sealed["cuts"])),
+                        plans=json.loads((out/"sql-plan-operators.json").read_bytes()))
+                    sample["arms"].append(observed)
+                    if variant=="reference":
+                        reference.append((aggregate,decisions,creations,quality))
+                    else:
+                        expected=reference[stage-3]
+                        if aggregate!=expected[0] or creations!=expected[2]:
+                            raise ValueError("ENGINEERING_PAIRED_STOCK_OR_METRIC_DIFFERENCE")
+                        if decisions!=expected[1]:
+                            raise ValueError("ENGINEERING_PAIRED_INDIVIDUAL_DECISION_DIFFERENCE")
+                        def semantics(row):
+                            return {key:value for key,value in row.items() if key not in
+                                {"timing","historicalTimingWindowSeconds","processorInternal","sqlProfile",
+                                 "observerMilliseconds","candidateReadAuditObservations"}}
+                        if [semantics(q) for q in quality]!=[semantics(q) for q in expected[3]]:
+                            raise ValueError("ENGINEERING_PAIRED_QUALITY_DIFFERENCE")
+                        observed["equivalentToReference"]=True
+                    args.output.write_text(json.dumps(report,indent=2))
+                    print(f"PAIRED_COMPLETE population={population} variant={variant} stage={stage}",flush=True)
+                    previous=out
+            sample["complete"]=True
+            args.output.write_text(json.dumps(report,indent=2))
+
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--reference",type=Path,required=True)
+    parser.add_argument("--optimized",type=Path,required=True)
+    parser.add_argument("--output",type=Path,required=True)
+    parser.add_argument("--populations",type=int,nargs="+",default=[160,1000,4000])
+    args=parser.parse_args()
+    if not args.populations or any(n not in (160,1000,4000,8000) for n in args.populations):
+        raise ValueError("ENGINEERING_PROFILE_POPULATION")
+    run(args)

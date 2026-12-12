@@ -45,7 +45,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
         report = SOLUTION/"tests/lower38/engineering-threshold-receipt.json"
         command = "threshold-engineering"
     if profile_input is not None:
-        require(not hosted and stage == 3 and combined_check and not controls and not positive_rollback,
+        require(not hosted and stage in (3,4) and combined_check and not controls and not positive_rollback,
                 "ENGINEERING_PROFILE_SCOPE")
         require(profile_input == profile_input.resolve() and profile_input.stat().st_mode & 0o077 == 0,
                 "ENGINEERING_PROFILE_INPUT")
@@ -64,7 +64,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
         runpy.run_path("scripts/incremental-p5-groups.py")["verify_threshold_population"](cuts, sealed["proof"])
     elif profile_input is not None:
         require(sealed.get("scope") == "ENGINEERING_B_SQL_GROWTH" and sealed.get("seed") == 31709
-                and sealed.get("people") in (160,1000)
+                and sealed.get("people") in (160,1000,4000,8000)
                 and [c["ordinal"] for c in cuts] == list(range(1,17))
                 and cuts[-1]["completePeople"] == sealed["people"], "ENGINEERING_PROFILE_POPULATION")
     else:
@@ -122,9 +122,17 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                 (sdk,"/dotnet",True),(packages,"/transport",True),(selection,"/private/selection",True),(folder,"/private/round-2",False)]
         if combined_check or hosted:
             config["JORNADA_THRESHOLD_PARITY_AUDIT"]="1"
+        if not hosted and os.environ.get("JORNADA_ENGINEERING_SQL_AUDIT") == "1":
+            config["JORNADA_ENGINEERING_SQL_AUDIT"]="1"
         if not hosted:
             stagebin = build/"Solution"/binary
             mounts.extend([(stagebin,SOLUTION/binary,True),(stagebin/"Jornada.Linkage.Runner.dll",SOLUTION/probe/"Jornada.Linkage.Runner.dll",True)])
+            # Every runtime consumer sees the selected variant of the SQL writer.
+            # Runner already mounts its full staged bin directory above.
+            for destination in (probe,"src/Jornada.Api/bin/Release/net10.0",
+                                "src/Jornada.Processor.Worker/bin/Release/net10.0"):
+                mounts.append((stagebin/"Jornada.Operational.Sql.dll",
+                               SOLUTION/destination/"Jornada.Operational.Sql.dll",True))
         flags=[v for src,dst,ro in mounts for v in ("--mount",f"type=bind,src={src},dst={dst}"+(",readonly" if ro else ""))]
         app_labels = ["--label", "jornada.threshold-contrast=" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]] if scale else []
         local["output"]("docker","run","-d","--name",app,*app_labels,"--network","container:"+sid,"--cap-drop","ALL",
@@ -363,6 +371,25 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                                for k,v in row.items()} for row in rows[dataset]]
                     return aggregate_digest(sorted(aggregate_digest(v) for v in values))
                 state = {k:normalized(k) for k in ("versions","origins","gold","facts","index")}
+                if profile_input is not None:
+                    from decimal import Decimal
+                    detailed = json.loads((folder/f"threshold-{i}.json").read_bytes(), parse_float=Decimal)
+                    canonical = []
+                    fields = ("CandidatePeople","SecureRecords","ComparedRecords","ScoreableRecords","PeopleWithoutScoreableEvidence")
+                    for observation in detailed["observations"]:
+                        item = {key:observation[key] for key in ("ObservationId","Region","CompleteEvidence","IdentifiedBlockingLoss","CpfReview")}
+                        item["Census"] = {key:observation["Census"][key] for key in fields}
+                        for kind in ("Raw","Translated"):
+                            item[kind] = dict(observation[kind])
+                            for field in ("PessoaUuidResolvido","MelhorCandidatoUuid","SegundoCandidatoUuid"):
+                                value = item[kind][field]
+                                if value is not None:
+                                    require(value.lower() in names,"ENGINEERING_DECISION_UUID_UNMAPPED")
+                                    item[kind][field] = names[value.lower()]
+                        canonical.append(item)
+                    encoded = json.dumps(canonical,sort_keys=True,separators=(",",":"),
+                        default=lambda value: format(value,"f") if isinstance(value,Decimal) else value)
+                    (root/f"decisions-{i}.private.json").write_text(encoded)
                 if scale or combined_check:
                     from incremental_threshold_stock import stock_quality, phase_intervals
                     phase("quality")
@@ -370,6 +397,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                     quality["sourceVersions"] = history.observe(i, rows)
                     quality["processorInternal"] = processor_internal
                     if profile_input is not None:
+                        quality["candidateReadAuditObservations"] = receipt.get("candidateReadAuditObservations",0)
                         quality["sqlProfile"] = dict(
                             httpProcessor=sql_profile.difference(sql_before,sql_processor),
                             runner=sql_profile.difference(sql_processor,sql_runner))

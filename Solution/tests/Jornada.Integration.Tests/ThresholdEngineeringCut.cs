@@ -74,6 +74,11 @@ internal static class ThresholdEngineeringCut
         var phases = new List<object>();
         void Phase(string phase) => phases.Add(new { phase, elapsedMs = phaseClock.ElapsedMilliseconds });
         double independentReplayMs = 0;
+        double candidateReadAuditMs = 0;
+        var candidateReadAuditObservations = 0;
+        var candidateAudit = Environment.GetEnvironmentVariable("JORNADA_ENGINEERING_SQL_AUDIT") == "1";
+        if (candidateAudit && args[0] != "threshold-engineering")
+            throw new InvalidDataException("ENGINEERING_CANDIDATE_AUDIT_SCOPE");
         long parityTicks = 0;
         double censusVerificationMs = 0;
         var hosted = args[0] == "threshold-custody";
@@ -105,6 +110,16 @@ internal static class ThresholdEngineeringCut
             Phase("runner-prepare");
             var expected = new Dictionary<long, (ProbabilisticLinkageDecision Raw, ProbabilisticLinkageDecision Translated)>();
             scorer.ThresholdInputObserver = (state, frozen) => {
+                if (candidateAudit)
+                {
+                    Phase("candidate-reference-audit");
+                    var auditClock = System.Diagnostics.Stopwatch.StartNew();
+                    CandidateBatchAudit.VerifyAsync(config.GetConnectionString("Jornada")!, attempt, state, frozen)
+                        .GetAwaiter().GetResult();
+                    candidateReadAuditMs += auditClock.Elapsed.TotalMilliseconds;
+                    candidateReadAuditObservations += frozen.Count;
+                    Phase("runner-post-candidate-audit");
+                }
                 Phase("calibrator-replay");
                 var replayClock = System.Diagnostics.Stopwatch.StartNew();
                 var ids = frozen.Select(row => row.PessoaObservacaoId).ToArray();
@@ -209,8 +224,8 @@ internal static class ThresholdEngineeringCut
         using var stream = new FileStream($"/private/round-2/threshold-{cut}.json", FileMode.CreateNew);
         await JsonSerializer.SerializeAsync(stream, new { attempt, delivery, cut, result, grant = scorer.Grant?.Id,
             observations = observations.Values.OrderBy(r => r.ObservationId), phases, elapsedMs = phaseClock.ElapsedMilliseconds,
-            timingSchema = 2, observerMilliseconds = new {
-                preparationMs, independentReplayMs, censusVerificationMs,
+            timingSchema = 2, candidateReadAuditObservations, observerMilliseconds = new {
+                preparationMs, independentReplayMs, censusVerificationMs, candidateReadAuditMs,
                 classificationParityMs = parityTicks*1000d/System.Diagnostics.Stopwatch.Frequency,
                 scope = "SUBSETS_OF_PHASE_INTERVALS_DO_NOT_ADD" } });
     }

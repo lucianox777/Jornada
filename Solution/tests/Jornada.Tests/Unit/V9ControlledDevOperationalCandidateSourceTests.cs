@@ -21,6 +21,45 @@ public sealed class V9ControlledDevOperationalCandidateSourceTests
             "ANA PAULA SILVA", new DateOnly(1990, 1, 1), "MARIA SILVA"));
 
     [Test]
+    public void Candidate_transport_batches_preserve_every_query_parameter_and_split_without_truncation()
+    {
+        var winner = V9FittedSnapshotTests.CompleteTf4OperationalWinner();
+        var runtime = V9FittedSnapshotExecutionRuntime.Load(winner.SerializeUtf8(), winner.ContentSha256);
+        var observations = Enumerable.Range(0, 37).Select(i => Row(i+1).Observation with
+            { NomeCompleto = i%2 == 0 ? "ANA PAULA SILVA" : null }).ToArray();
+        using var connection = new SqlConnection();
+        var offset = 0;
+        var batches = 0;
+        while (offset < observations.Length)
+        {
+            var batch = V9OperationalCandidateBatch.Build(connection, null, runtime, observations, offset, false);
+            using var command = batch.Command;
+            Assert.That(batch.Queries.Length, Is.InRange(1,16));
+            Assert.That(command.Parameters.Count, Is.LessThanOrEqualTo(2100));
+            for (var i = 0; i < batch.Queries.Length; i++)
+            {
+                using var original = new SqlCommand();
+                var sql = runtime.BuildCandidateUuidQuery(original, observations[offset+i],
+                    runtime.ProjectionSchemaVersion, runtime.ProjectionFingerprintSha256);
+                Assert.That(System.Text.RegularExpressions.Regex.Replace(batch.Queries[i],
+                    "@o" + i + "_", "@"), Is.EqualTo(sql));
+                foreach (SqlParameter parameter in original.Parameters)
+                {
+                    var copy = command.Parameters["@o" + i + "_" + parameter.ParameterName[1..]];
+                    Assert.That((copy.DbType,copy.Size,copy.Value),
+                        Is.EqualTo((parameter.DbType,parameter.Size,parameter.Value)));
+                }
+            }
+            Assert.That(command.Parameters.Cast<SqlParameter>().Select(p => p.ParameterName).Distinct().Count(),
+                Is.EqualTo(command.Parameters.Count));
+            offset += batch.Queries.Length;
+            batches++;
+        }
+        Assert.That(offset, Is.EqualTo(37));
+        Assert.That(batches, Is.GreaterThanOrEqualTo(3));
+    }
+
+    [Test]
     public void Gold_REFERENCIA_with_PARCIAL_core_preserves_null_evidence_without_repair()
     {
         var id = Guid.Parse("11111111-1111-4111-8111-111111111111");
