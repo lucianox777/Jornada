@@ -122,6 +122,8 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                 (sdk,"/dotnet",True),(packages,"/transport",True),(selection,"/private/selection",True),(folder,"/private/round-2",False)]
         if combined_check or hosted:
             config["JORNADA_THRESHOLD_PARITY_AUDIT"]="1"
+        if profile_input is not None:
+            config["JORNADA_ENGINEERING_PRIVATE_RANKS"]="1"
         if not hosted and os.environ.get("JORNADA_ENGINEERING_SQL_AUDIT") == "1":
             config["JORNADA_ENGINEERING_SQL_AUDIT"]="1"
         if not hosted:
@@ -379,6 +381,10 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                     for observation in detailed["observations"]:
                         item = {key:observation[key] for key in ("ObservationId","Region","CompleteEvidence","IdentifiedBlockingLoss","CpfReview")}
                         item["Census"] = {key:observation["Census"][key] for key in fields}
+                        own = [rank for rank in detailed.get("rankWitnesses",[]) if rank["Source"] == observation["ObservationId"]]
+                        item["RankWitnesses"] = sorted([dict(rank,Person=names[rank["Person"].lower()]) for rank in own],key=lambda rank:rank["Person"])
+                        group_id=detailed.get("groupWitnesses",{}).get(str(observation["ObservationId"]))
+                        item["GroupMembers"] = sorted(int(key) for key,value in detailed.get("groupWitnesses",{}).items() if value==group_id)
                         for kind in ("Raw","Translated"):
                             item[kind] = dict(observation[kind])
                             for field in ("PessoaUuidResolvido","MelhorCandidatoUuid","SegundoCandidatoUuid"):
@@ -399,8 +405,8 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                     if profile_input is not None:
                         quality["candidateReadAuditObservations"] = receipt.get("candidateReadAuditObservations",0)
                         quality["sqlProfile"] = dict(
-                            httpProcessor=sql_profile.difference(sql_before,sql_processor),
-                            runner=sql_profile.difference(sql_processor,sql_runner))
+                            httpProcessor=sql_profile.observed_difference(sql,db,sql_before,sql_processor),
+                            runner=sql_profile.observed_difference(sql,db,sql_processor,sql_runner))
                     fields = ("CandidatePeople","SecureRecords","ComparedRecords","ScoreableRecords","PeopleWithoutScoreableEvidence")
                     quality["census"] = {key:sum(row["Census"][key] for row in receipt["observations"]) for key in fields}
                     quality["observerMilliseconds"] = receipt["observerMilliseconds"]

@@ -58,8 +58,21 @@ def run(args):
                     audit = population==160 and variant=="optimized"
                     os.environ["JORNADA_ENGINEERING_SQL_AUDIT"]="1" if audit else "0"
                     started=time.monotonic()
-                    with ResourceWindow(root) as resources:
-                        trajectory(build,out,stage,prior=previous,combined_check=True,profile_input=inputs)
+                    def progress(cut):
+                        report["progress"] = dict(population=population,variant=variant,stage=stage,cut=cut,
+                            elapsedSeconds=time.monotonic()-started,
+                            quality=json.loads((out/f"quality-{cut}.json").read_bytes()))
+                        args.output.write_text(json.dumps(report,indent=2))
+                    try:
+                        with ResourceWindow(root) as resources:
+                            trajectory(build,out,stage,prior=previous,combined_check=True,
+                                       profile_input=inputs,on_cut=progress)
+                    except Exception as exc:
+                        report["failure"] = dict(population=population,variant=variant,stage=stage,
+                            elapsedSeconds=time.monotonic()-started,
+                            code=str(exc).split(" ",1)[0] if str(exc).startswith("ENGINEERING_") else "LOCAL_INSTRUMENT_FAILURE")
+                        args.output.write_text(json.dumps(report,indent=2))
+                        raise
                     quality=[json.loads((out/f"quality-{cut}.json").read_bytes()) for cut in range(1,17)]
                     aggregate=[json.loads(line) for line in (out/"aggregate.jsonl").read_text().splitlines()]
                     decisions=[(out/f"decisions-{cut}.private.json").read_bytes() for cut in range(1,17)]
@@ -70,6 +83,8 @@ def run(args):
                         resources=resources.receipt(sum(cut["versions"] for cut in sealed["cuts"])),
                         plans=json.loads((out/"sql-plan-operators.json").read_bytes()))
                     sample["arms"].append(observed)
+                    observed["equivalenceStatus"] = "REFERENCE" if variant=="reference" else "PENDING"
+                    args.output.write_text(json.dumps(report,indent=2))
                     if variant=="reference":
                         reference.append((aggregate,decisions,creations,quality))
                     else:
@@ -77,6 +92,11 @@ def run(args):
                         if aggregate!=expected[0] or creations!=expected[2]:
                             raise ValueError("ENGINEERING_PAIRED_STOCK_OR_METRIC_DIFFERENCE")
                         if decisions!=expected[1]:
+                            from compare_engineering_decisions import diagnose
+                            observed["decisionDifferences"] = diagnose(expected[1],decisions)
+                            observed["equivalenceStatus"] = "INDIVIDUAL_DIFFERENCE_REQUIRES_DIAGNOSIS"
+                            report["failure"] = dict(code="ENGINEERING_PAIRED_INDIVIDUAL_DECISION_DIFFERENCE",population=population,stage=stage)
+                            args.output.write_text(json.dumps(report,indent=2))
                             raise ValueError("ENGINEERING_PAIRED_INDIVIDUAL_DECISION_DIFFERENCE")
                         def semantics(row):
                             return {key:value for key,value in row.items() if key not in

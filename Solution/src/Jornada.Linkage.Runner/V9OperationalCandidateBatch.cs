@@ -86,6 +86,8 @@ internal static class V9OperationalCandidateBatch
                         if (reader.IsDBNull(0)) throw new InvalidDataException("RUNNER_V9_CANDIDATE_NULL_UUID");
                         var id = reader.GetGuid(0);
                         if (!unique.Add(id)) throw new InvalidDataException("RUNNER_V9_CANDIDATE_DUPLICATE");
+                        if (ids.Count >= maximumCandidates)
+                            throw new InvalidDataException("RUNNER_V9_DEV_CANDIDATE_GRAPH_TRUNCATED");
                         ids.Add(id);
                         sha.AppendData(Encoding.UTF8.GetBytes(id.ToString("D") + "\n"));
                     }

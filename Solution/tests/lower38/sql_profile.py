@@ -1,5 +1,6 @@
 """Read-only aggregate query diagnostics in an explicitly disposable engineering database."""
 import json
+import re
 
 
 def install(sql, database, attempt):
@@ -60,6 +61,9 @@ def snapshot(sql, database):
 
 def difference(before, after):
     if before.keys() - after.keys():
+        print("ENGINEERING_PROFILE_QUERY_STORE_RESET " + json.dumps(dict(
+            beforeQueries=len(before),afterQueries=len(after),
+            missing=[before[key] for key in sorted(before.keys()-after.keys())])),flush=True)
         raise ValueError("ENGINEERING_PROFILE_QUERY_STORE_RESET")
     rows = []
     for key, row in after.items():
@@ -79,17 +83,22 @@ def difference(before, after):
 
 def plan_operators(sql, database):
     raw = sql(database, """
+        DECLARE @plans TABLE(hash varchar(16),plan_xml xml);
+        INSERT @plans(hash,plan_xml)
+        SELECT CONVERT(varchar(16),q.query_hash,2),TRY_CONVERT(xml,p.query_plan)
+        FROM sys.query_store_query q JOIN sys.query_store_plan p ON p.query_id=q.query_id
+        JOIN sys.query_store_query_text t ON t.query_text_id=q.query_text_id
+        WHERE t.query_sql_text NOT LIKE '%query_store%';
         WITH operators AS (
-          SELECT CONVERT(varchar(16),q.query_hash,2) hash,
+          SELECT p.hash,
             op.node.value('@PhysicalOp','nvarchar(80)') AS physicalOperator,
-            op.node.value('(./*/Object/@Schema)[1]','nvarchar(128)') AS schemaName,
-            op.node.value('(./*/Object/@Table)[1]','nvarchar(128)') AS tableName,
-            op.node.value('(./*/Object/@Index)[1]','nvarchar(128)') AS indexName,
+            op.node.value('declare default element namespace "http://schemas.microsoft.com/sqlserver/2004/07/showplan"; (./*/Object/@Schema)[1]','nvarchar(128)') AS schemaName,
+            op.node.value('declare default element namespace "http://schemas.microsoft.com/sqlserver/2004/07/showplan"; (./*/Object/@Table)[1]','nvarchar(128)') AS tableName,
+            op.node.value('declare default element namespace "http://schemas.microsoft.com/sqlserver/2004/07/showplan"; (./*/Object/@Index)[1]','nvarchar(128)') AS indexName,
             op.node.value('@EstimateRows','nvarchar(80)') AS estimatedRows,
             op.node.value('(@EstimatedRowsRead)[1]','nvarchar(80)') AS estimatedRowsRead
-          FROM sys.query_store_query q JOIN sys.query_store_plan p ON p.query_id=q.query_id
-          CROSS APPLY (SELECT TRY_CONVERT(xml,p.query_plan) AS plan_xml) parsed
-          CROSS APPLY parsed.plan_xml.nodes(
+          FROM @plans p
+          CROSS APPLY p.plan_xml.nodes(
             'declare default element namespace "http://schemas.microsoft.com/sqlserver/2004/07/showplan"; //RelOp') op(node))
         SELECT (SELECT hash,physicalOperator,schemaName,
                   IIF(tableName LIKE '[[]#%',N'TEMP_TABLE',tableName) AS tableName,
@@ -99,5 +108,50 @@ def plan_operators(sql, database):
         FROM operators GROUP BY hash,physicalOperator,schemaName,
                   IIF(tableName LIKE '[[]#%',N'TEMP_TABLE',tableName),
                   IIF(tableName LIKE '[[]#%',N'TEMP_INDEX',indexName),estimatedRows,estimatedRowsRead;
-    """, json_rows=True)
+    """, json_rows=True,timeout=30)
     return [json.loads(line) for line in raw.splitlines() if line.strip()]
+
+
+def observed_difference(sql, database, before, after):
+    """Query Store is advisory. Never report incomplete deltas as complete IO.
+
+    Functional/census guards are independent and remain fail-closed. A missing
+    diagnostic row is preserved explicitly, not counted as zero or discarded.
+    """
+    try:
+        result = difference(before,after)
+        result["status"] = "COMPLETE_OBSERVED_DELTA"
+        return result
+    except ValueError as exc:
+        if str(exc) != "ENGINEERING_PROFILE_QUERY_STORE_RESET":
+            raise
+        missing = sorted(before.keys()-after.keys())
+        details = []
+        for key in missing:
+            if not re.fullmatch(r"[0-9A-F]{16}",key[0]):
+                raise ValueError("ENGINEERING_PROFILE_HASH")
+            raw = sql(database, """
+                SELECT (SELECT q.query_id,p.plan_id,r.execution_type,r.count_executions,
+                    LEFT(t.query_sql_text,4000) AS template,IIF(LEN(t.query_sql_text)>4000,1,0) AS templateTruncated
+                    FOR JSON PATH,WITHOUT_ARRAY_WRAPPER)
+                FROM sys.query_store_query q JOIN sys.query_store_query_text t ON t.query_text_id=q.query_text_id
+                LEFT JOIN sys.query_store_plan p ON p.query_id=q.query_id
+                LEFT JOIN sys.query_store_runtime_stats r ON r.plan_id=p.plan_id
+                WHERE q.query_hash=CONVERT(binary(8),'"""+key[0]+"""',2);
+            """,json_rows=True)
+            for line in raw.splitlines():
+                if not line.strip():
+                    continue
+                row=json.loads(line)
+                # Strip every literal and comment before retaining a SQL shape.
+                template=re.sub(r"N?'(?:''|[^'])*(?:'|$)", "'?'", row.pop("template"), flags=re.IGNORECASE)
+                template=re.sub(r'"(?:""|[^"])*(?:"|$)', '"?"', template)
+                template=re.sub(r"/\*.*?\*/|--[^\n]*", "", template, flags=re.DOTALL)
+                template=re.sub(r"\b[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}\b", "UUID", template)
+                template=re.sub(r"\b0x[0-9a-fA-F]+\b", "0x?", template)
+                template=re.sub(r"\b\d+(?:\.\d+)?\b", "?", template)
+                details.append(dict(hash=key[0],category=key[1],shape=" ".join(template.split()),**row))
+        return dict(scope="QUERY_STORE_CUMULATIVE_STATEMENT_DELTA_APPROXIMATE",
+                    status="INCOMPLETE_MUTABLE_QUERY_STORE",totals=None,queries=[],
+                    missingQueries=[dict(hash=k[0],category=k[1]) for k in missing],
+                    before=list(before.values()),after=list(after.values()),diagnostics=details)
