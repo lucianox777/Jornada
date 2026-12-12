@@ -1,0 +1,141 @@
+{
+  "schema": "LOWER38_20K_PARTIAL_AUTHENTICATION_V1",
+  "run": 48993654671,
+  "attempt": 1,
+  "sha": "ed741053620cc7b6bc967cc12d2c28ac60b64c4c",
+  "runtime": "95b24dc43f297d0a4f726c75d00112948a485e98",
+  "winner": "6655a82cdda7f46f95896ce0a9abe26cc17ff290665a8347adb1a13683ec68ee",
+  "configuration": "091f48097072fd396a9c66f1acce08a5554cfb3e53ab2fb8e9d9706ee7358cb0",
+  "seed": 41709,
+  "seal": "03bed91255425f1a2c0875d92a5b1f90d9f8e236ab60562f77d2313aa61ab7fe",
+  "artifact": {
+    "digest": "sha256:189a107f048ea20431f853d18ee931e43853cead2289cac48be8d27db5c1315a",
+    "expired": false,
+    "id": 16629390867,
+    "name": "threshold-contrast-ed741053620cc7b6bc967cc12d2c28ac60b64c4c-48993654671-1",
+    "workflow_run": {
+      "head_branch": "master",
+      "head_repository_id": 1355404119,
+      "head_sha": "ed741053620cc7b6bc967cc12d2c28ac60b64c4c",
+      "id": 48993654671,
+      "repository_id": 1355404119
+    }
+  },
+  "job": {
+    "id": 150693707444,
+    "startedAt": "2026-12-12T15:48:37Z",
+    "completedAt": "2026-12-12T17:19:02Z",
+    "conclusion": "failure"
+  },
+  "completedCuts": {
+    "reference": 16,
+    "experimental": 13
+  },
+  "verifiedStockDigests": 145,
+  "failure": {
+    "code": "ENGINEERING_CHILD_FAILED",
+    "stage": 4,
+    "cut": 14,
+    "phase": "runner",
+    "specificCause": "UNDETERMINED_NO_PRESERVED_CHILD_DIAGNOSTIC",
+    "rollbackOfFailedCut": "NOT_PROVEN"
+  },
+  "budget": {
+    "account": "A/P5, subset charged once",
+    "beforeASeconds": 104953,
+    "beforeGlobalAvailableSeconds": 67847,
+    "beforeP5AvailableSeconds": 14040,
+    "reservationSeconds": 14040,
+    "actualSeconds": 5425,
+    "afterASeconds": 110378,
+    "afterGlobalAvailableSeconds": 62422,
+    "afterP5AvailableSeconds": 8615,
+    "releaseSeconds": 8615,
+    "activeReservationSeconds": 0
+  },
+  "timing": {
+    "completedCutPhasesSeconds": {
+      "3": {
+        "authorization": 0.015968855999545895,
+        "canonicalization": 43.994683169999604,
+        "creation-metrics": 4.514711435999942,
+        "http": 1.9675650579996216,
+        "integrity": 1.0134183019999057,
+        "processor": 431.2783759480004,
+        "processor-diagnostics": 0.7953373519999616,
+        "publication-validation": 53.16334982700016,
+        "quality": 11.8820395110005,
+        "receipts": 0.01625742899989291,
+        "runner": 866.323317222,
+        "snapshot": 89.39758265500015
+      },
+      "4": {
+        "authorization": 0.7452123550001488,
+        "canonicalization": 35.17981782000061,
+        "creation-metrics": 2.966689133000955,
+        "http": 1.7382227309990412,
+        "integrity": 0.7894527600001311,
+        "processor": 355.47872608300145,
+        "processor-diagnostics": 0.6734606970001096,
+        "publication-validation": 37.94688923400031,
+        "quality": 8.51876653599993,
+        "receipts": 0.024973831998067908,
+        "runner": 3138.1496241239997,
+        "snapshot": 68.47734674799904
+      }
+    },
+    "completedCutSeconds": 5155.051788818999,
+    "failedCutMeasuredPrefixSeconds": 15.393136859999686,
+    "remainingJobWindowSeconds": 254.55507432100148,
+    "remainingScope": "preparation, setup/teardown, failed child after last phase, final flush/upload/cleanup; not all assigned to SQL"
+  },
+  "cleanupSteps": [
+    {
+      "number": 5,
+      "name": "Recuperar e verificar a c\u00f3pia de cust\u00f3dia do vencedor",
+      "conclusion": "success"
+    },
+    {
+      "number": 47,
+      "name": "Vincular o or\u00e7amento 20k ao in\u00edcio efetivo do job",
+      "conclusion": "success"
+    },
+    {
+      "number": 48,
+      "name": "Confrontar 20k pareado com inferior 0,05",
+      "conclusion": "failure"
+    },
+    {
+      "number": 49,
+      "name": "Publicar recibo agregado do confronto 20k",
+      "conclusion": "success"
+    },
+    {
+      "number": 50,
+      "name": "Descartar a c\u00f3pia privada da tentativa",
+      "conclusion": "success"
+    }
+  ],
+  "files": [
+    {
+      "file": "48993654671-1.zip",
+      "sha256": "189a107f048ea20431f853d18ee931e43853cead2289cac48be8d27db5c1315a"
+    },
+    {
+      "file": "48991323757-1.zip",
+      "sha256": "cc33603a23f4f234acd5509d2bae18498874b3339a948371af9a0d6f3b588e3a"
+    },
+    {
+      "file": "engineering-ci-2074.json",
+      "sha256": "83bb3de309c85f97243421febd1f92b1c5a2ecef640ed31919a752290e3e2b2a"
+    },
+    {
+      "file": "48993654671-cuts.csv",
+      "sha256": "c377a896b8920104fbeefdd0c2b309955a8d00ba99c5a405dcb0a032fde8bf27"
+    },
+    {
+      "file": "48993654671-paired-differences.json.gz",
+      "sha256": "8ce91c8db390574a3b632b5b747f18c5a1e6e8e21395f7f7433d3fc2aa7b55d8"
+    }
+  ]
+}
