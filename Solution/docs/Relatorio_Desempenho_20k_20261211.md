@@ -82,3 +82,26 @@ Esses valores são sensibilidades condicionais, não intervalos de confiança, l
 Regressões locais focadas preservam o estoque, contagens, recursos, reconciliação temporal e referência histórica. A sonda opt-in compilou sem avisos. Os 32 cortes físicos locais concluídos sustentam a instrumentação e a coleta agregada em engenharia. Os gates da candidata e pós-merge/Diagnostics completam a integração protegida e devem ser vinculados no checkpoint #1851.
 
 Os aceites das etapas 3 e 4 continuam preservados. TEST lacrado. Nenhuma nova medição A/P5 ou execução científica 20k. A barreira estatística parcial continua indeterminada. Nova medição para quantificar a duração efetiva exige decisão do PO e reconciliação de orçamento; a engenharia equivalente permitida não autoriza esse consumo.
+
+## Continuidade SQL em engenharia B — 12/12/2026
+
+Referência protegida 949eb4339, sem reabrir a #2072. Entradas sintéticas prospectivas seladas antes das variantes, seed 31709, fora da custódia científica. Cada comparação conserva todos os dezesseis cortes das etapas 3/4, os censos, as decisões individuais em precisão integral, os cinco estoques e os controles de autorização/publicação. A normalização de papéis só aceita os empates exatos previamente autorizados. Os recibos desfavoráveis e as falhas instrumentais permanecem em [sql-engineering](evidence/V9_Limiar_Inferior_38/sql-engineering/).
+
+A candidata preserva a consulta produtora e a conferência independente do universo. A segunda consulta reexecuta a união original, retorna o conjunto completo e calcula COUNT_BIG no SQL; troca de UUID com contagem igual é recusada. Os atributos Gold são hidratados uma vez por UUID autenticado no mesmo SNAPSHOT, remontando todos os slots originais. A reutilização de entradas integralmente idênticas dura apenas a chamada. Nenhum denominador, escore, participação de versão ou verificação independente é removido. A manutenção V9 usa inserções e exclusões em lotes delimitados, na transação original, com CheckConstraints e FireTriggers.
+
+O transporte concatenado de dezesseis consultas heterogêneas provocou recompilações e foi rejeitado. A assinatura de parâmetros por observação voltou a ser estável. A alternativa PAGE/índice por valor também não foi adotada: seus custos não melhoraram consistentemente os dois braços. Não há alteração de DDL canônico nesta candidata.
+
+| Painel 4k, soma B1–B16 | Referência etapa 3 / 4 | Hidratação e lotes etapa 3 / 4 |
+|---|---:|---:|
+| Chamada completa, s | 984,01 / 928,30 | 807,51 / 824,16 |
+| Leitura Gold, s | 242,209 / 143,906 | 125,036 / 79,174 |
+| Blocking antes da leitura, s | 90,593 / 100,101 | 75,319 / 85,152 |
+| Blocking na publicação, s | 122,977 / 137,574 | 87,386 / 105,165 |
+
+As fases internas são subconjuntos da chamada; não somar novamente os níveis. A etapa 4 da candidata criou 432 identidades pelo inferior e consumiu dezesseis concessões pelo Runner. Todas as variantes físicas terminaram equivalentes, sem converter a fixture em prova científica do #38. Os recursos são do host compartilhado: picos SUM_RSS aproximadamente 1,87/1,98 GB na referência e 2,02/2,18 GB na candidata, não memória exclusiva do processo. Query Store pode perder metadados entre leituras; somente deltas completos entram nos totais, e os demais ficam INCOMPLETOS, nunca zero.
+
+A previsão vinculada ao build de hidratação 04 aplica o pior quociente de cada fase entre os dois braços, preserva o custo histórico das fases não alteradas, inclui as verificações antes fora da janela, encerramento e margem de 25%. Resultado condicional para os dois braços: 20k 188,27–199,74 min; 40k 408,33–706,54 min; 100k 1.109,95–7.235,65 min. O saldo P5 de 176,35 min não admite sequer o cenário mais favorável de 20k. São sensibilidades de planejamento, não intervalos de confiança ou leis de crescimento. O controle difere do #38, os estoques maiores não foram medidos e a hipótese de custos iguais dos braços não garante a trajetória real.
+
+A análise identificou ainda o digest físico do blocking como consumidor relevante: 24,90 milhões de leituras lógicas e 117,59 s de CPU em 106 execuções nos doze cortes com delta completo da referência etapa 3. A candidata seguinte transmite o mesmo JSON SQL ordenado e calcula o mesmo SHA-256 sobre UTF-16LE em fluxo delimitado, sem reserialização. Oráculo SQL original, Unicode, nulos e rollback já passaram; o efeito sobre o runtime completo está em avaliação. O microbenchmark mostrou menor tempo e IO SQL, com maior CPU no cliente. Não se atribui ao novo código a previsão do build 04 nem se declara economia total de CPU.
+
+A/P5: débito novo zero, saldo 2h56min21s. Todo trabalho desta seção é engenharia B; nenhuma campanha científica foi despachada. JornadaLocal, NAS e IBGE permanecem preservados; TEST lacrado.
