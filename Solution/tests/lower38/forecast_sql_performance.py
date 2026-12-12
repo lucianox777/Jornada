@@ -61,20 +61,28 @@ def forecast(benchmark,historical,variant):
                     factor*=max(1,evaluated/sum(g['evaluated'] for g in anchor['sourceVersions']['groups'].values()))
                 seconds+=anchor_seconds*factor
                 extra+=sum(extra_rates.values())*stock
-            technical=max(1200,2*unaccounted*people/sample['population'])
-            total=(2*(seconds+extra)+technical)*1.25
+            # The governing envelope applies 25% to active work, then reserves
+            # fifteen minutes for safe closure. Never let a larger preparation
+            # tail consume that fixed closure reserve.
+            preparation=max(300,2*unaccounted*people/sample['population'])
+            closure=900
+            technical=preparation+closure
+            total=(2*(seconds+extra)+preparation)*1.25+closure
             scenarios[mode]=dict(pairedMinutesWith25PercentMargin=total/60,
                 referenceHistoricalWindowAdjustedMinutes=seconds/60,referenceAdditionalEvaluatorMinutes=extra/60,
-                pairedTechnicalMinutes=technical/60,withinJob330=total<=330*60,
+                pairedTechnicalMinutes=technical/60,pairedPreparationMinutes=preparation/60,
+                closureReserveMinutes=closure/60,withinJob330=total<=330*60,
                 withinP5Balance=total<=10581)
         estimates.append(dict(peoplePerArm=people,cutsPerArm=cuts,scenarios=scenarios))
-    return dict(scope='CONDITIONAL_ENGINEERING_PLANNING_NOT_CERTIFICATION_OR_ADMISSION',
+    return dict(forecastSchemaVersion=2,scope='CONDITIONAL_ENGINEERING_PLANNING_NOT_CERTIFICATION_OR_ADMISSION',
         historicalRun='48828949587',baseline=benchmark['baseline'],runtimePins=benchmark['runtimePins'],
         panelPeople=sample['population'],variant=variant,phaseMeasurements=measured,planningRatios=ratios,
         additionalEvaluatorSecondsPerResidentBase=extra_rates,
         maximumObservedCallOutsideCutWindowsSeconds=unaccounted,
         assumptions=dict(margin=0.25,armsCostEqualToReference=True,technicalMinimumMinutes=20,
-          technicalScaling='MAX_20_MIN_OR_TWO_OBSERVED_CALL_TAILS_SCALED_LINEARLY',
+          minimumPreparationMinutes=5,closureReserveMinutes=15,
+          marginScope='ACTIVE_WORK_AND_PREPARATION_THEN_FIXED_CLOSURE',
+          technicalScaling='MAX_5_MIN_OR_TWO_OBSERVED_CALL_TAILS_SCALED_LINEARLY_PLUS_15_MIN_CLOSURE',
           futureUnmeasuredCutFloor='ADJUSTED_B10',priorGroupReevaluations=2094,
           immutable='MODEL_THRESHOLDS_BLOCKING_MARGIN_DENOMINATORS_TEST'),
         limitations=['Engineering control winner differs from #38; phase ratios are hypotheses for the frozen model.',

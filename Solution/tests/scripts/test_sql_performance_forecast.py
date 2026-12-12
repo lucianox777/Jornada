@@ -29,11 +29,23 @@ class SqlPerformanceForecastTests(unittest.TestCase):
         benchmark,historical=inputs();r=forecast(benchmark,historical,'optimized')
         self.assertEqual(set(r['planningRatios'].values()),{0.5})
         # Each old 100s window retains 70s and contracts only 30s -> 85s.
-        # 16 cuts * 2 arms + 1200s technical, then 25% margin.
+        # 16 cuts * 2 arms + 300s preparation, 25%, then 900s closure.
         flat=r['estimates'][0]['scenarios']['FLAT_B10']
-        self.assertAlmostEqual(flat['pairedMinutesWith25PercentMargin'],(16*85*2+1200)*1.25/60)
+        self.assertAlmostEqual(flat['pairedMinutesWith25PercentMargin'],((16*85*2+300)*1.25+900)/60)
         self.assertTrue(flat['withinP5Balance'])
         self.assertEqual(r['admission'],'NOT_AUTHORIZED_NO_NEW_A_P5')
+
+    def test_larger_preparation_tail_cannot_consume_the_fifteen_minute_closure_reserve(self):
+        benchmark,historical=inputs()
+        for arm in benchmark['results'][0]['arms']:arm['elapsedSeconds']+=200
+        result=forecast(benchmark,historical,'optimized')
+        flat=result['estimates'][0]['scenarios']['FLAT_B10']
+        self.assertEqual(result['forecastSchemaVersion'],2)
+        self.assertEqual(flat['closureReserveMinutes'],15)
+        # Two tails * 200s * 20k/4k = 2000s; closure stays additional.
+        self.assertAlmostEqual(flat['pairedPreparationMinutes'],2000/60)
+        self.assertAlmostEqual(flat['pairedMinutesWith25PercentMargin'],((16*85*2+2000)*1.25+900)/60)
+        self.assertEqual(result['admission'],'NOT_AUTHORIZED_NO_NEW_A_P5')
 
     def test_worst_policy_arm_and_complete_equivalence_are_required(self):
         benchmark,historical=inputs()

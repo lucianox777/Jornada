@@ -1,0 +1,9 @@
+{
+  "scope": "ENGINEERING_B_OFFLINE_FORECAST_REGRESSION",
+  "tests": 4,
+  "passed": 4,
+  "failed": 0,
+  "measurementAP5Seconds": 0,
+  "closureReserveSeconds": 900,
+  "margin": 0.25
+}

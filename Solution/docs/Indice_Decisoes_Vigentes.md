@@ -1,6 +1,6 @@
 > **PO, 11/12/2026 · continuidade da engenharia SQL.** Otimizações equivalentes e perfis locais progressivos em B, sem nova campanha ou consumo A/P5. [Alcance e pré-declaração](Estudo_Limiar_Inferior_38_20261208.md#continuidade-da-engenharia-sql-após-a-2072).
 
-> **Engenharia B, 12/12/2026 · desempenho SQL sem nova campanha.** Conferência independente de candidatos preservada, hidratação compartilhada e lotes com equivalência local; protótipos de índice rejeitados por benefício inconsistente. [Relatório, previsões e limites](Relatorio_Desempenho_20k_20261211.md#continuidade-sql-em-engenharia-b--12122026). Hash em fluxo ainda depende do confronto completo. P5 2h56min21s sem novo débito; TEST lacrado.
+> **Engenharia B, 12/12/2026 · desempenho SQL sem nova campanha.** Conferência independente de candidatos preservada, hidratação compartilhada e lotes com equivalência local; protótipos de índice rejeitados por benefício inconsistente. [Relatório, previsões e limites](Relatorio_Desempenho_20k_20261211.md#continuidade-sql-em-engenharia-b--12122026). Equivalência local do hash e dos lookups preservada; previsão versionada com 25% sobre trabalho/preparo e quinze minutos adicionais de encerramento. P5 2h56min21s sem novo débito; TEST lacrado.
 
 > **Engenharia B, 11/12/2026 · avaliador e tempos do 20k.** Equivalência do cálculo indexado e dois perfis locais completos. [Relatório, limitações e previsões](Relatorio_Desempenho_20k_20261211.md). Nenhum novo A/P5 autorizado.
 
