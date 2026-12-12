@@ -111,8 +111,17 @@ public sealed class BlockingProjectionDigestSqlEngineeringTests
             results.Add(new { keyRows=count,jsonBytes,sha256=expected,originalSeconds,streamSeconds,
                 originalReads,streamReads,originalSqlCpuMs,streamSqlCpuMs,originalClientCpuSeconds,streamClientCpuSeconds });
         }
+        // Store an unpaired UTF-16 code unit in SQL without allowing a client
+        // encoder to replace it first. Compare actual FOR JSON/TDS behavior,
+        // independently of the char[] unit double.
+        await using (var invalid=new SqlCommand("""
+            DELETE FROM #digest_engineering WHERE blocking_chave_id<>1;
+            UPDATE #digest_engineering SET valor_normalizado=CONVERT(nvarchar(1),0x00D8);
+            """,db)) await invalid.ExecuteNonQueryAsync();
+        var unpairedSqlHash=await Original();
+        Assert.That(await Stream(),Is.EqualTo(unpairedSqlHash));
         var report=new { scope="ENGINEERING_B_SQL_JSON_KEYS_NOT_POPULATION_OR_SCIENTIFIC_ACCEPTANCE",
-            measurementAP5Seconds=0,elapsedSeconds=started.Elapsed.TotalSeconds,results };
+            measurementAP5Seconds=0,elapsedSeconds=started.Elapsed.TotalSeconds,unpairedSqlHash,results };
         var output=Environment.GetEnvironmentVariable("JORNADA_V9_GOLD_PR1_OUTPUT");
         if (!string.IsNullOrWhiteSpace(output))
         {

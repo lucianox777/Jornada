@@ -82,7 +82,7 @@ public sealed class V9ControlledDevOperationalCandidateSourceTests
     }
 
     [Test]
-    public void Candidate_transport_keeps_stable_single_request_parameters_without_truncation()
+    public void Candidate_transport_never_mixes_neighboring_query_shapes_or_truncates_parameters()
     {
         var winner = V9FittedSnapshotTests.CompleteTf4OperationalWinner();
         var runtime = V9FittedSnapshotExecutionRuntime.Load(winner.SerializeUtf8(), winner.ContentSha256);
@@ -118,6 +118,42 @@ public sealed class V9ControlledDevOperationalCandidateSourceTests
         }
         Assert.That(offset, Is.EqualTo(37));
         Assert.That(batches, Is.EqualTo(observations.Length));
+    }
+
+    [Test]
+    public void Homogeneous_transport_preserves_all_original_queries_parameters_and_result_slots()
+    {
+        var winner=V9FittedSnapshotTests.CompleteTf4OperationalWinner();
+        var runtime=V9FittedSnapshotExecutionRuntime.Load(winner.SerializeUtf8(),winner.ContentSha256);
+        var observations=Enumerable.Range(0,37).Select(i=>Row(i+1).Observation with {
+            DataNascimento=new DateOnly(1980,1,1).AddDays(i) }).ToArray();
+        using var connection=new SqlConnection();
+        var offset=0;var lengths=new List<int>();
+        while (offset<observations.Length)
+        {
+            var batch=V9OperationalCandidateBatch.Build(connection,null,runtime,observations,offset,false);
+            using var command=batch.Command;
+            lengths.Add(batch.Queries.Length);
+            Assert.That(command.Parameters.Count,Is.LessThanOrEqualTo(2100));
+            for (var i=0;i<batch.Queries.Length;i++)
+            {
+                using var original=new SqlCommand();
+                var query=runtime.BuildCandidateUuidQuery(original,observations[offset+i],
+                    runtime.ProjectionSchemaVersion,runtime.ProjectionFingerprintSha256);
+                Assert.That(System.Text.RegularExpressions.Regex.Replace(batch.Queries[i],
+                    "@o"+i+"_","@"),Is.EqualTo(query));
+                foreach (SqlParameter p in original.Parameters)
+                {
+                    var actual=command.Parameters["@o"+i+"_"+p.ParameterName[1..]];
+                    Assert.That((actual.DbType,actual.Size,actual.Value),Is.EqualTo((p.DbType,p.Size,p.Value)));
+                }
+                Assert.That(V9OperationalCandidateBatch.BuildReadSql(batch.Queries).Split(
+                    batch.Queries[i],StringSplitOptions.None),Has.Length.EqualTo(3));
+            }
+            offset+=batch.Queries.Length;
+        }
+        Assert.That(lengths,Is.EqualTo(new[]{4,4,4,4,4,4,4,4,4,1}));
+        Assert.That(offset,Is.EqualTo(observations.Length));
     }
 
     [Test]
