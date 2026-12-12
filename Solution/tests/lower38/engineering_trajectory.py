@@ -22,7 +22,7 @@ def require(value, code):
         raise RuntimeError(code)
 
 
-def trajectory(build, root, stage, prior=None, controls=False, positive_rollback=False, custody=None, combined_check=False, on_cut=None, on_phase=None, profile_input=None, profile_layout="none"):
+def trajectory(build, root, stage, prior=None, controls=False, positive_rollback=False, custody=None, combined_check=False, on_cut=None, on_phase=None, profile_input=None, profile_layout="none", budget_history=None):
     require(stage in (3,4), "ENGINEERING_STAGE")
     hosted = custody is not None
     scale = hosted and os.environ.get("JORNADA_P3_TARGET_ORDER") == "lower38-20k"
@@ -236,16 +236,15 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
         if scale or combined_check:
             from incremental_threshold_stock import StockHistory
             history = StockHistory(cuts)
-        cut_durations = []
+        cut_durations = budget_history if scale and budget_history is not None else []
         clocks, names = {}, {}
         repeat = runpy.run_path("scripts/v9-incremental-repeat.py")
         for cut in cuts:
             if hosted:
                 require(time.monotonic()-float(os.environ["JORNADA_P5_START"]) < (219 if scale else 65)*60,"THRESHOLD_CLOSURE_WINDOW")
             if scale:
-                from incremental_p5_measure import next_cut_deadline
-                require(next_cut_deadline(time.monotonic(),cut_durations,
-                        float(os.environ["JORNADA_P5_START"])+219*60) is not None,
+                from lower38_job_budget import admit_cut
+                require(admit_cut(float(os.environ["JORNADA_P5_START"]),time.monotonic(),cut_durations),
                         "CONTRAST_SAFE_CLOSURE")
             from incremental_processor_timing import CutTiming
             cut_timer = CutTiming()
