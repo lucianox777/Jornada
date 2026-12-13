@@ -5,6 +5,14 @@ on:
     types: [opened, reopened, synchronize]
     paths: ['.github/workflows/jornada-v9-winner38-custody.yml']
   workflow_dispatch:
+    inputs:
+      operation:
+        description: 'Custody renewal or the single authorized validation-only snapshot microprofile'
+        type: choice
+        required: true
+        default: renewal
+        options: [renewal, snapshot-microprofile]
+run-name: ${{ inputs.operation == 'snapshot-microprofile' && 'MICRO38-SNAPSHOT-20261213' || 'V9 winner 38 custody renewal' }}
 permissions:
   contents: read
   actions: read
@@ -13,7 +21,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   renew-winner:
-    if: github.repository == 'lucianox777/Jornada' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'work/v9-winner38-custody-renewal-20261125' && github.event.pull_request.user.login == github.repository_owner) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'))
+    if: github.repository == 'lucianox777/Jornada' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'work/v9-winner38-custody-renewal-20261125' && github.event.pull_request.user.login == github.repository_owner) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && inputs.operation == 'renewal'))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -57,3 +65,58 @@ jobs:
       - name: Remove private workspace
         if: always()
         run: rm -rf -- "$RUNNER_TEMP/v9-winner38-custody"
+
+  microprofile:
+    if: github.repository == 'lucianox777/Jornada' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && github.run_attempt == 1 && inputs.operation == 'snapshot-microprofile'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Checkout protected source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Record actual job start and unique global deadline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 Solution/scripts/winner38_snapshot_microprofile.py boot
+      - name: Validate snapshots only under private custody
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 Solution/scripts/winner38_snapshot_microprofile.py run
+      - name: Independent bounded cleanup fallback
+        id: cleanup
+        if: always()
+        run: |
+          set -euo pipefail
+          if [[ -f Solution/scripts/winner38_snapshot_microprofile.py ]]; then
+            python3 Solution/scripts/winner38_snapshot_microprofile.py cleanup
+          else
+            # Checkout failed: no custody or SQL step could have run.
+            test ! -e "$RUNNER_TEMP/micro38-private"
+            mkdir -p "$RUNNER_TEMP/micro38-public"
+            python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          receipt = dict(schema='MICRO38_EARLY_FAILURE_V1', status='FAIL', code='DIAGNOSTIC_UNAVAILABLE',
+                         privateDiscarded=True, sqlDiscarded=True)
+          (Path(os.environ['RUNNER_TEMP'])/'micro38-public/receipt.json').write_text(json.dumps(receipt))
+          PY
+            printf 'early_safe=true\n' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Verify the closed public receipt before upload
+        id: receipt_guard
+        if: always() && hashFiles('Solution/scripts/winner38_snapshot_microprofile.py') != ''
+        run: python3 Solution/scripts/winner38_snapshot_microprofile.py verify
+      - name: Upload closed metadata receipt only
+        if: always() && (steps.receipt_guard.outputs.receipt_safe == 'true' || steps.cleanup.outputs.early_safe == 'true')
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: micro38-snapshot-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/micro38-public/receipt.json
+          if-no-files-found: error
+          overwrite: false
+          retention-days: 30
