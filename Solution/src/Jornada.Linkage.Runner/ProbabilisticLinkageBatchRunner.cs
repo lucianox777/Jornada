@@ -26,6 +26,13 @@ public sealed class ProbabilisticLinkageBatchRunner(
 {
     // Installed only by the verified disposable DEV diagnostic CLI.
     internal Action<string>? DevPhaseObserver { get; set; }
+    internal Action<Exception>? DevFailureObserver { get; set; }
+
+    private void ObserveFailure(Exception error)
+    {
+        // Optional read-only diagnostics cannot change the propagated error.
+        try { DevFailureObserver?.Invoke(error); } catch { }
+    }
 
     /// <summary>
     /// File-pinned typed V9 handoff into the real operational candidate SQL
@@ -456,19 +463,22 @@ public sealed class ProbabilisticLinkageBatchRunner(
                 Reavaliados = universe.Reevaluated
             };
         }
-        catch (OperationCanceledException) when (pipelineLease.IsLost)
+        catch (OperationCanceledException error) when (pipelineLease.IsLost)
         {
+            ObserveFailure(error);
             await MarkTerminalAsync(runId, LinkageRunStatus.FALHOU, DateTimeOffset.UtcNow, "PIPELINE_COORDINATION_LOST", CancellationToken.None);
             throw new InvalidOperationException(
                 $"Sessão coordenadora do pipeline foi perdida durante o linkage (SPID={pipelineLease.SessionId}); run abortado fail-closed.");
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        catch (OperationCanceledException error) when (ct.IsCancellationRequested)
         {
+            ObserveFailure(error);
             await MarkTerminalAsync(runId, LinkageRunStatus.CANCELADO, DateTimeOffset.UtcNow, "CANCELADO", CancellationToken.None);
             throw;
         }
         catch (Exception ex)
         {
+            ObserveFailure(ex);
             await MarkTerminalAsync(
                 runId, LinkageRunStatus.FALHOU, DateTimeOffset.UtcNow,
                 ex.Message.Length <= 200 ? ex.Message : ex.Message[..200], CancellationToken.None);
@@ -1266,6 +1276,7 @@ public sealed class ProbabilisticLinkageBatchRunner(
         }
         catch (Exception error)
         {
+            ObserveFailure(error);
             try
             {
                 await transaction.RollbackAsync(ct);

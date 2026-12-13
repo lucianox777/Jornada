@@ -261,8 +261,11 @@ internal static class ThresholdEngineeringCut
             };
         }
         var runner = V9DevRunnerSetup.CreateRunner(config, sql, scorer);
+        runner.DevFailureObserver = journal is null ? null : journal.Failed;
         var preparationMs = phaseClock.Elapsed.TotalMilliseconds;
         scorer.DiagnosticPhaseObserver = traceEnabled ? Phase : null;
+        scorer.DiagnosticPointObserver = journal is null ? null : journal.Point;
+        scorer.DiagnosticFailureObserver = journal is null ? null : journal.Failed;
         runner.DevPhaseObserver = traceEnabled ? Phase : null;
         if (args[1] == "rollback")
         {

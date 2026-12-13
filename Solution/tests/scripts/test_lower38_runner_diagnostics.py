@@ -1,12 +1,13 @@
 from copy import deepcopy
 import json
+import re
 from pathlib import Path
 import sys
 import tempfile
 import unittest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"scripts"))
-from lower38_runner_diagnostics import read, summarize
+from lower38_runner_diagnostics import read, summarize, GUARDS, POINTS, SQL_NUMBERS
 
 
 def row(ms=0,operation="read-gold-open",**changes):
@@ -19,6 +20,42 @@ def raw(*rows):
 
 
 class RunnerDiagnosticTests(unittest.TestCase):
+    def test_producer_and_independent_reader_keep_the_same_closed_vocabulary(self):
+        producer=(Path(__file__).resolve().parents[1]/'Jornada.Integration.Tests/ThresholdCutDiagnostics.cs').read_text()
+        guards=producer.split('HashSet<string> Guards',1)[1].split('};',1)[0]
+        self.assertEqual(set(re.findall(r'"([A-Z][A-Z0-9_]+)"',guards)),GUARDS)
+        points=producer.split('Points = new Dictionary',1)[1].split('};',1)[0]
+        self.assertEqual(dict(re.findall(r'\["([A-Z0-9_]+)"\]\s*=\s*"([a-z-]+)"',points)),POINTS)
+        numbers=producer.split('SqlNumbers =',1)[1].split(';',1)[0]
+        self.assertEqual(set(map(int,re.findall(r'-?\d+',numbers))),SQL_NUMBERS)
+
+    def test_schema3_translation_guard_and_secondary_failure_survive_independent_reader(self):
+        error={**row(100,"full-translation"),"Schema":3,"ServerUs":None,
+            "Category":"contract_guard","Code":"GUARD_REJECTED",
+            "Guard":"RUNNER_V9_THRESHOLD_INCOMPATIBLE_RESOLUTION","ExceptionType":"InvalidDataException",
+            "CodePoint":"V9_THRESHOLD_RESOLUTION_GUARD","Phase":"full-translation","Subphase":"resolution-guard",
+            "SecondaryExceptionType":"InvalidOperationException","SecondaryGuard":None}
+        result=summarize(raw(error),4,14,.2,failed=True)
+        self.assertEqual(result['guard'],error['Guard'])
+        self.assertEqual(result['exceptionType'],'InvalidDataException')
+        self.assertEqual(result['codePoint'],error['CodePoint'])
+        self.assertEqual(result['secondaryExceptionType'],'InvalidOperationException')
+        self.assertEqual(result['transaction'],'INDETERMINADO')
+        for field,value in [('ExceptionType','private-type'),('CodePoint','private-point'),
+                            ('Phase','publish-commit'),('Subphase','private-subphase'),
+                            ('SecondaryGuard','private-guard'),('Guard',None)]:
+            with self.subTest(field=field),self.assertRaises(ValueError):
+                summarize(raw({**error,field:value}),4,14,.2,failed=True)
+        missing=error.copy();del missing['ExceptionType']
+        with self.assertRaises(ValueError):summarize(raw(missing),4,14,.2,failed=True)
+
+    def test_schema3_does_not_admit_private_stack_or_additional_fields(self):
+        error={**row(100),"Schema":3,"ServerUs":None,"Category":"other","Code":"UNCLASSIFIED",
+            "ExceptionType":"unknown","CodePoint":"UNOBSERVED","Phase":"read-gold-open","Subphase":"unobserved",
+            "SecondaryExceptionType":"none","SecondaryGuard":None}
+        self.assertEqual(summarize(raw(error),4,14,.2,failed=True)['code'],'UNCLASSIFIED')
+        with self.assertRaises(ValueError):summarize(raw({**error,'StackTrace':'private'}),4,14,.2,failed=True)
+
     def test_public_sql_codes_are_kept_without_admitting_unknown_numbers_or_messages(self):
         for number in (229,547,5304,51830,51957,51965):
             error={**row(100,"publish-progressive"),"Category":"sql_other","Code":"SQL_ERROR","SqlNumber":number}

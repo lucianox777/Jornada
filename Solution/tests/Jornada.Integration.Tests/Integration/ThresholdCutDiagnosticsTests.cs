@@ -7,6 +7,99 @@ namespace Jornada.Tests.Integration;
 [Category("Integration")]
 public sealed class ThresholdCutDiagnosticsTests
 {
+    [TestCase("RUNNER_V9_CPF_REVIEW_ORIGIN_MISMATCH","V9_PREPARE_CPF_TRANSLATION")]
+    [TestCase("RUNNER_V9_DEV_RAW_DECISIONS_INCOMPLETE","V9_PREPARE_TRANSLATED_COVERAGE")]
+    [TestCase("RUNNER_V9_THRESHOLD_INCOMPATIBLE_RESOLUTION","V9_THRESHOLD_RESOLUTION_GUARD")]
+    public void Translation_guards_keep_their_known_code_without_private_exception_text(string guard,string point)
+    {
+        var row = ThresholdCutDiagnostics.Describe(4,14,100,"full-translation",
+            new InvalidDataException(guard),false,point:point);
+        Assert.That(row.Guard, Is.EqualTo(guard));
+        Assert.That(row.Code, Is.EqualTo("GUARD_REJECTED"));
+        Assert.That(row.ExceptionType, Is.EqualTo("InvalidDataException"));
+        Assert.That(row.Category, Is.EqualTo("contract_guard"));
+        Assert.That(row.Phase, Is.EqualTo("full-translation"));
+        Assert.That(row.CodePoint, Is.Not.EqualTo("UNOBSERVED"));
+    }
+
+    [Test]
+    public void Repeated_guard_preserves_the_observed_site_and_never_invents_a_translation_site()
+    {
+        var coverage=ThresholdCutDiagnostics.Describe(4,14,100,"full-translation",
+            new InvalidDataException("RUNNER_V9_DEV_RAW_DECISIONS_INCOMPLETE"),false,
+            point:"V9_PREPARE_FINAL_COVERAGE");
+        Assert.That(coverage.CodePoint,Is.EqualTo("V9_PREPARE_FINAL_COVERAGE"));
+        var sourceRead=ThresholdCutDiagnostics.Describe(4,14,100,"read-gold-open",
+            new InvalidDataException("RUNNER_V9_CPF_REVIEW_ORIGIN_MISMATCH"),false);
+        Assert.That(sourceRead.Guard,Is.EqualTo("RUNNER_V9_CPF_REVIEW_ORIGIN_MISMATCH"));
+        Assert.That(sourceRead.CodePoint,Is.EqualTo("UNOBSERVED"));
+        Assert.That(sourceRead.Phase,Is.EqualTo("read-gold-open"));
+    }
+
+    [Test]
+    public void Wrapped_and_aggregate_guard_is_captured_without_exporting_wrapper_text()
+    {
+        var error = new AggregateException("private-wrapper", new IOException("private-other"),
+            new InvalidOperationException("private-inner", new InvalidDataException("RUNNER_V9_THRESHOLD_INCOMPATIBLE_RESOLUTION")));
+        var row = ThresholdCutDiagnostics.Describe(4,14,100,"full-translation",error,false);
+        Assert.That(row.Guard,Is.EqualTo("RUNNER_V9_THRESHOLD_INCOMPATIBLE_RESOLUTION"));
+        Assert.That(row.ExceptionType,Is.EqualTo("InvalidDataException"));
+        Assert.That(JsonSerializer.Serialize(row),Does.Not.Contain("private"));
+    }
+
+    [Test]
+    public void Terminal_bookkeeping_failure_cannot_overwrite_the_first_preparation_guard()
+    {
+        var path=Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".jsonl");
+        try
+        {
+            using(var journal=new ThresholdCutDiagnostics(path,4,14))
+            {
+                journal.Phase("full-translation");
+                journal.Point("V9_THRESHOLD_RESOLUTION_GUARD");
+                journal.Failed(new InvalidDataException("RUNNER_V9_THRESHOLD_INCOMPATIBLE_RESOLUTION"));
+                journal.Failed(new InvalidOperationException("private-terminal-failure"));
+            }
+            var row=JsonSerializer.Deserialize<ThresholdCutDiagnostics.Entry>(File.ReadLines(path).Last())!;
+            Assert.That(row.Guard,Is.EqualTo("RUNNER_V9_THRESHOLD_INCOMPATIBLE_RESOLUTION"));
+            Assert.That(row.CodePoint,Is.EqualTo("V9_THRESHOLD_RESOLUTION_GUARD"));
+            Assert.That(row.SecondaryExceptionType,Is.EqualTo("InvalidOperationException"));
+            Assert.That(row.Transaction,Is.EqualTo("INDETERMINADO"));
+            Assert.That(File.ReadAllText(path),Does.Not.Contain("private-terminal-failure"));
+        }
+        finally {File.Delete(path);}
+    }
+
+    [Test]
+    public void Callback_failures_keep_a_closed_codepoint_and_honest_unknown_category()
+    {
+        var row=ThresholdCutDiagnostics.Describe(4,14,100,"full-translation",
+            new ArgumentException("private-callback"),false,point:"V9_THRESHOLD_GRANTED_OBSERVER");
+        Assert.That(row.CodePoint,Is.EqualTo("V9_THRESHOLD_GRANTED_OBSERVER"));
+        Assert.That(row.Subphase,Is.EqualTo("granted-observer"));
+        Assert.That(row.ExceptionType,Is.EqualTo("ArgumentException"));
+        Assert.That(row.Code,Is.EqualTo("UNCLASSIFIED"));
+        Assert.That(row.Guard,Is.Null);
+    }
+
+    [Test]
+    public void Producer_schema_is_roundtrippable_and_can_export_a_synthetic_cross_language_control()
+    {
+        var rows=new[] {
+            ThresholdCutDiagnostics.Describe(4,14,0,"full-translation",null,false),
+            ThresholdCutDiagnostics.Describe(4,14,100,"full-translation",
+                new InvalidDataException("RUNNER_V9_THRESHOLD_INCOMPATIBLE_RESOLUTION"),false,
+                point:"V9_THRESHOLD_RESOLUTION_GUARD"),
+            ThresholdCutDiagnostics.Describe(4,14,101,"full-translation",
+                new InvalidDataException("RUNNER_V9_THRESHOLD_INCOMPATIBLE_RESOLUTION"),false,
+                point:"V9_THRESHOLD_RESOLUTION_GUARD",secondary:new InvalidOperationException("private-secondary")) };
+        var lines=rows.Select(row=>JsonSerializer.Serialize(row)).ToArray();
+        Assert.That(string.Join("\n",lines),Does.Not.Contain("private-secondary"));
+        Assert.That(JsonSerializer.Deserialize<ThresholdCutDiagnostics.Entry>(lines[^1]),Is.EqualTo(rows[^1]));
+        if(Environment.GetEnvironmentVariable("JORNADA_B14_DIAGNOSTIC_EXPORT") is { Length: >0 } path)
+            File.WriteAllLines(path,lines);
+    }
+
     [Test]
     public void Arbitrary_exception_messages_paths_and_data_never_enter_the_receipt()
     {
@@ -14,7 +107,7 @@ public sealed class ThresholdCutDiagnosticsTests
         var error = new InvalidOperationException(secret);
         error.Data["connection"] = secret;
         error.Data["V9PublicationTransactionCondition"] = secret;
-        var row = ThresholdCutDiagnostics.Describe(4,14,100,secret,error,false);
+        var row = ThresholdCutDiagnostics.Describe(4,14,100,secret,error,false,point:secret);
         var json = JsonSerializer.Serialize(row);
         Assert.That(json, Does.Not.Contain(secret));
         Assert.That(row.Operation,Is.EqualTo("unobserved"));
