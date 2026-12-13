@@ -2,6 +2,14 @@
 
 **ID:** GOV-OPS-PENDENCIAS-REPRIORIZACAO-20261213. **Autoridade:** PO, mandato “Controle de pendências e repriorização do projeto”, recebido em 13/12/2026 após o [encerramento B14](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7676864047). **DECIDIDO:** suspender a frente experimental do inferior 0,05; priorizar o E2E da política operacional vigente. Este é o registro único de acompanhamento; issues, PRs e documentos temáticos continuam fontes dos requisitos e evidências, sem duplicação normativa.
 
+## Fechamento incremental em curso — mandato posterior de13/12
+
+[**Matriz completa de aceite**](Matriz_Aceite_E2E_Incremental_20261213.md) e [**desenho70k**](Plano_Escala_70k_20261213.md) são as fontes desta rodada. Reconciliados os detalhes da segunda baseF1 e os três recibos separados10k: aceite funcional1k e24cortes/168digests históricos reconfirmados. A diferença entre resumo e detalhes está resolvida documentalmente; o campo integralAcceptanceEvaluated=false corresponde ao escopo limitado do modo1k e não será trocado portrue.
+
+**Nova pendência E01, P0 na#1851, responsávelPO pelo alcance/Codex pela consolidação:** a exigência histórica deSHA/run/attempt comuns não foi expressamente dispensada para o novo marco global, enquantoF1 e10k estão no mesmoSHAcc8e7385 mas emrunsdistintas, e a master temoutro runtime. A menor decisão é confirmar se consolida osdoisaceitesP3 nos alcances originais ou exige nova execuçãointegrada com contrato/custo específico. Repetir só1k não resolve e não há previsão do conjunto completo dentrode30min; nenhuma exceção#38 foi consumida.
+
+As seisissuesDEV encerradas permanecemresolvidas; #1851 conserva esse fechamento agregado e escala. O plano70k recomenda prospectivamente trêsjobs0–30/30–50/50–70k,336,85–470,88min históricos com25% antes de custódia, sem despacho/alocação. Não altera a suspensão0,05 nem requisitosHML/PROD. Os estados da captura inicial abaixo são históricos e seus fechamentos estão no checkpoint#7677176087.
+
 ## Alcance, precedência e manutenção
 
 Base observada: master `6d54eeb29449fee8692335e1c75660f36adb7560`. Inventário GitHub paginado: **67 issues e 31 PRs abertas** antes dos encerramentos desta rodada. Cobertura completa dos itens abertos nessa captura; **não** é auditoria exaustiva das issues fechadas nem certificação das 98 implementações. O catálogo abaixo conserva as entradas e suas origens. A revisão da #1828 permanece parcial, sem declarar toda a auditoria histórica concluída.

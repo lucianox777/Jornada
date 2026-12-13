@@ -1,3 +1,5 @@
+> **13/12/2026 — [Matriz completa de aceite E2E incremental](Matriz_Aceite_E2E_Incremental_20261213.md), [evidência da reconciliação](Evidencia_Reconciliacao_E2E_Incremental_20261213.txt) e [preparo70k](Plano_Escala_70k_20261213.md).** Cobertura requisito por requisito, artefatos/SHA/run/attempt, estados reais, limites e classeE01; cenários com25%, custódia/recuperação e orçamento sem autorização de execução.
+
 > **13/12/2026 — [Quadro único de pendências do Jornada](Registro_Consolidado_Pendencias.md).** Decisão de repriorização, catálogo paginado67issues/31PRs, fechamento#2086/#2070, cobertura E2E reaproveitada, suspensão do0,05, análise dos recibos e proposta de escala com custos/limites. Fontes canônicas preservadas; nenhuma nova campanha.
 
 > **12/12/2026 — [Diagnóstico B14 em engenharia B](Relatorio_20k_Pareado_38_20261212.md#continuidade-em-engenharia-b-diagnóstico-de-b14).** Instrumentação sanitizada, falhas dirigidas, limites de causalidade/temporalidade e previsão revisada; sem nova campanha A/P5.

@@ -1,5 +1,7 @@
 # Mandato V9 incremental até o aceite E2E e a escala
 
+> **Precedência operacional posterior,13/12/2026:** [fechamentoE2E e matriz completa](Matriz_Aceite_E2E_Incremental_20261213.md), preservandoP3/P4/A/D e seus limites. A frente inferior0,05 permanece suspensa. A autorização excepcional funcional única≤30min não cobre repetir10k nem ultrapassar6hB; A/P5 intactos. [Preparo70k](Plano_Escala_70k_20261213.md) não autoriza execução ou transferência de estado.
+
 **DECIDIDO pelo PO em 04/12/2026.** Refazer no regime INCREMENTAL os dois aceites E2E e prosseguir para a escala. Autonomia total em DEV dentro dos limites abaixo.
 
 Esta versão substitui os planos anteriores nos pontos de conflito. A linha de base histórica da série permanece na [#1851](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7397309887).

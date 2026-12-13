@@ -1,0 +1,476 @@
+{
+  "schema": "V9_INCREMENTAL_EXISTING_EVIDENCE_AUDIT_V1",
+  "observedUtc": "2026-12-13T20:49:09.896613+00:00",
+  "purpose": "ENGINEERING_B_OFFLINE_RECONCILIATION_NO_NEW_MEASUREMENT",
+  "admittedMaster": "0811d0ee2d06c04e69609a7c5d48995d2055bc0f",
+  "historicalEvidenceSha": "cc8e73851941b2fbd961b4b379dd40dbaf7d6868",
+  "historicalRuntimeTree": "cd15cda528ed329f150d79d92cc6aac750ebc265",
+  "currentRuntimeTree": "3bea3e2fe1ba5404b5bbe0c8236376ff04897b04",
+  "winnerJsonSha256": "6655a82cdda7f46f95896ce0a9abe26cc17ff290665a8347adb1a13683ec68ee",
+  "functional1k": {
+    "run": "47741352584",
+    "attempt": "1",
+    "jsonSha256": "4caeb0b78bf37e8a91ebe69d95d4efb560fa329bb0770b8762896d6017d3fdcd",
+    "recomputedFunctionalReceiptEqualsPublished": true,
+    "cutsCompared": 8,
+    "states": {
+      "after": {
+        "INDEFINIDA": 40,
+        "REFERENCIA": 1917
+      },
+      "attempt": "1",
+      "before": {
+        "PROVISORIA": 1699,
+        "REFERENCIA": 258
+      },
+      "githubRun": "47741352584",
+      "managers": 4,
+      "origins": 1957,
+      "schema": "V9_DEV_1K_PROGRESSIVE_STATES",
+      "sha": "cc8e73851941b2fbd961b4b379dd40dbaf7d6868",
+      "transitions": {
+        "PROVISORIA_INDEFINIDA": 40,
+        "PROVISORIA_REFERENCIA": 1659,
+        "REFERENCIA_REFERENCIA": 258
+      }
+    },
+    "functional": {
+      "schema": "V9_P3_1K_FUNCTIONAL_V2",
+      "directedFunctionalDelivery": {
+        "attempt": "1",
+        "attributedControls": 1,
+        "goldFacts": 2,
+        "historicalRowsPreserved": true,
+        "identicalReplay": true,
+        "ordinal": 11,
+        "packageSha256": "61c07e702d7ee3f038eda36b3f6eae496bf3f65fec4d909e2c5aa95418f36b9a",
+        "personRoutesChecked": 2,
+        "personViewsChecked": 2,
+        "run": "47741352584",
+        "schema": "P3_DIRECTED_FACT_V1",
+        "servingFacts": 2,
+        "sha": "cc8e73851941b2fbd961b4b379dd40dbaf7d6868",
+        "silverFacts": 2,
+        "statisticsIncluded": false,
+        "unattributed": 1
+      },
+      "apoio": {
+        "attempt": "1",
+        "authorizedResults": 2,
+        "bronzeSilverGoldServing": 2,
+        "identicalReplays": 2,
+        "processedStatuses": 2,
+        "resources": [
+          "AA01",
+          "CRA1"
+        ],
+        "run": "47741352584",
+        "schema": "APOIO_TIPO_HTTP_V1",
+        "scopedDenials": 4,
+        "sha": "cc8e73851941b2fbd961b4b379dd40dbaf7d6868"
+      },
+      "publishedRuns": 8,
+      "factualDeliveries": 8,
+      "additionalApoioDeliveries": 2,
+      "apiFacts": 16,
+      "unattributedFacts": 0,
+      "progressiveOrigins": 1957
+    },
+    "originalFactualStatusPreserved": "FAIL",
+    "system": {
+      "auditedSemiblindDenials": 3,
+      "e2eSystemCertified": false,
+      "monitorDeliveries": 8,
+      "monitorFullVerified": false,
+      "monitorResidentComponents": 3,
+      "monitorRunType": "INCREMENTAL",
+      "monitorRunsCompared": 5,
+      "openapiContractGates": 2,
+      "resultadoDeliveries": 8,
+      "resultadoLots": 8,
+      "resultadoNegativeCases": 5,
+      "schema": "V9_E2E_SYSTEM_API_V1",
+      "semiblindDisabledNegatives": [
+        401,
+        403,
+        503
+      ],
+      "semiblindEnabledVerified": false,
+      "status": "PASS",
+      "typedPersonAndRestrictedRoutes": [
+        "AA01",
+        "CRA1"
+      ]
+    },
+    "negativeControlsRejected": [
+      "auditedSemiblindDenials",
+      "semiblindDisabledNegatives",
+      "monitorRunType"
+    ]
+  },
+  "scale10k": {
+    "run": "47742618603",
+    "attempt": "1",
+    "jsonSha256": "d6471aa7d12249edb0626fbd9fd2509d0292351888c41ea74563a916d8daa181",
+    "cuts": 24,
+    "componentDigests": 168,
+    "allIndependentOrderReceiptsMatch": true,
+    "allCurrentLinkOraclesTrue": true,
+    "allPublicationDifferencesZero": true,
+    "allProtectedVerified": true,
+    "allObservedSourceFdrAtMostOnePercent": true,
+    "fnCausesReconciled": true,
+    "summaries": [
+      {
+        "order": "A",
+        "cuts": 8,
+        "versions": 23204,
+        "bases": 10000,
+        "tp": 20228,
+        "fp": 8,
+        "fn": 3004,
+        "sourceAccepted": 15311,
+        "sourceFalse": 5,
+        "fusedGold": 1,
+        "splitBases": 458,
+        "componentDigests": 56
+      },
+      {
+        "order": "B",
+        "cuts": 8,
+        "versions": 23204,
+        "bases": 10000,
+        "tp": 20556,
+        "fp": 0,
+        "fn": 2676,
+        "sourceAccepted": 15402,
+        "sourceFalse": 0,
+        "fusedGold": 0,
+        "splitBases": 425,
+        "componentDigests": 56
+      },
+      {
+        "order": "C",
+        "cuts": 8,
+        "versions": 23204,
+        "bases": 10000,
+        "tp": 20413,
+        "fp": 0,
+        "fn": 2819,
+        "sourceAccepted": 15353,
+        "sourceFalse": 0,
+        "fusedGold": 0,
+        "splitBases": 430,
+        "componentDigests": 56
+      }
+    ],
+    "artifacts": [
+      {
+        "artifact": 16027997325,
+        "envelopeSha256": "sha256:f698366db109780d09a7f0130b90d60958ff1ca91d2a04969b4c48e4c7d4fd45",
+        "run": 47742618603,
+        "sha": "cc8e73851941b2fbd961b4b379dd40dbaf7d6868",
+        "jsonSha256": "191d240fd603abcdf3f2f4ba02760d532596cf546f467f8143adc83a23716332"
+      },
+      {
+        "artifact": 16030098989,
+        "envelopeSha256": "sha256:3f5b6ae101d2ed9ed29a7325cb7f59c2cc8da955b2f8a7fbc0d82d0eb8277f29",
+        "run": 47742618603,
+        "sha": "cc8e73851941b2fbd961b4b379dd40dbaf7d6868",
+        "jsonSha256": "d5570cbbf1347e5959bde46c56c8962b88ebbb1749eb76014dcf03e4401d5ed5"
+      },
+      {
+        "artifact": 16029415077,
+        "envelopeSha256": "sha256:9ed881622ad6ca3b52a396c5db19932ff0ea5b9456cf71742f350690c6292034",
+        "run": 47742618603,
+        "sha": "cc8e73851941b2fbd961b4b379dd40dbaf7d6868",
+        "jsonSha256": "f2b96c318b9ad3e7e19b7fd375a54785cc85d79ada51ebe585392616bc0dd336"
+      }
+    ]
+  },
+  "sameSha": true,
+  "sameRun": false,
+  "sameHistoricalAndCurrentRuntime": false,
+  "E2E_INTEGRAL_PASS": false,
+  "integralAcceptanceEvaluated": false,
+  "blockingClassification": "E_CONTRACT_SCOPE_COHABITATION",
+  "blockingReason": "Historical individual acceptances remain valid; a new global single-run/same-SHA acceptance is not inferred across runs or changed runtime.",
+  "newPrivate38Access": false,
+  "scientificDebitSeconds": 0,
+  "rawTechnicalStates": "Raw state digests and rawRank differences preserved; only the exact-tie normalization of the authenticated historical comparator is used. No rank or UUID role is used to relabel identity partitions.",
+  "normalizationAudit": {
+    "cuts": 8,
+    "rawRankDifferences": [
+      0,
+      1,
+      4,
+      6,
+      5,
+      6,
+      7,
+      7
+    ],
+    "onlyExactTies": true,
+    "unverifiedRanks": 0,
+    "decisionOrLinkChangesFromTie": 0,
+    "semanticTablesDifferent": 0
+  },
+  "authenticatedProvenance": [
+    {
+      "artifact": 16025679102,
+      "name": "incremental-repeat-1k-cc8e73851941b2fbd961b4b379dd40dbaf7d6868-47741352584-1",
+      "envelopeSha256": "sha256:7b38e9a19cc4ae29fa90502281c550953dd588095b47f192d2800312ca93dea8",
+      "run": 47741352584,
+      "sha": "cc8e73851941b2fbd961b4b379dd40dbaf7d6868",
+      "expiredAtObservation": false
+    },
+    {
+      "artifact": 16029997945,
+      "name": "incremental-orders-10k-cc8e73851941b2fbd961b4b379dd40dbaf7d6868-47742618603-1",
+      "envelopeSha256": "sha256:b662d189e009f1097d3fe74cece0e4caa337af7463f9a881439a726765becf26",
+      "run": 47742618603,
+      "sha": "cc8e73851941b2fbd961b4b379dd40dbaf7d6868",
+      "expiredAtObservation": false
+    },
+    {
+      "artifact": 15553006042,
+      "name": "e2e-integral-dev-6bcbbee7baea8e4ebdd6c078d9b5cb7989316739-46770914795-1",
+      "envelopeSha256": "sha256:2fe036aa240f70fd6415f6f20e2d0f600e86cff5b3139fb7ebefc14ef269b2f6",
+      "run": 46770914795,
+      "sha": "6bcbbee7baea8e4ebdd6c078d9b5cb7989316739",
+      "expiredAtObservation": false
+    },
+    {
+      "artifact": 16083978197,
+      "name": "p5-b40-c0ee98b7c9138548e4dc2b1c277bb1598ea0b8b9-47852208561-1",
+      "envelopeSha256": "sha256:c600c315bef1fa75ae4f2ca04b4430da6f5fe8b8a17a4b62e020bcc910330e2e",
+      "run": 47852208561,
+      "sha": "c0ee98b7c9138548e4dc2b1c277bb1598ea0b8b9",
+      "expiredAtObservation": false
+    }
+  ],
+  "correctionScope": "A/B documentary linkage completed. Historical FULL acceptance and failed receipts remain unchanged. No policy or acceptance contract amendment.",
+  "exceptionalRunAdmission": {
+    "dispatched": false,
+    "reason": "The remaining global coexistence gap includes mandatory10k evidence. Repeating1k would not resolve it; no sufficient complete-job forecast within30min is demonstrated. Historical10k job alone took4567s."
+  },
+  "verifierSourceHistory": [
+    {
+      "path": "Solution/scripts/incremental_factual_apis.py",
+      "historicalAndCurrentGitBlob": "ed371157b0c3439ccf57eb016ba7e20776511026",
+      "identical": true
+    },
+    {
+      "path": "Solution/scripts/v9-e2e-1k-system-api.py",
+      "historicalAndCurrentGitBlob": "6dcd453c15ab8d0a039dd4d4ae017352d48bd8b9",
+      "identical": true
+    },
+    {
+      "path": "Solution/scripts/incremental_rank_diagnostic.py",
+      "historicalAndCurrentGitBlob": "6a0934b70046c0b051b7004a3073e868971fee19",
+      "identical": true
+    },
+    {
+      "path": "Solution/scripts/incremental_cpf_review.py",
+      "historicalAndCurrentGitBlob": "445a13b0c5e7943033236c06d5659bd60d209d69",
+      "identical": true
+    },
+    {
+      "path": "Solution/scripts/incremental_p3_pair_state.py",
+      "historicalAndCurrentGitBlob": "49ede5160f467f1927d2b3e609d0c2302fa0b884",
+      "identical": true
+    }
+  ],
+  "limitations": [
+    "No reexecution of discarded private semantic oracles; verifies public detailed receipts and accepted frozen reference digests.",
+    "Same SHA does not imply same run.",
+    "Historical functional facts status FAIL remains unchanged: missing unattributed class is covered by separately accepted directed proof.",
+    "Conditional FDR bounds are not independent statistical certification; no new recall floor."
+  ],
+  "sqlRegressionCases": {
+    "artifact": 16686112540,
+    "envelopeSha256": "sha256:a68d334bb183e0433f65d839b7add87553b4e6e0bf1d75362b72752ab8ac1243",
+    "run": 49136434234,
+    "sha": "2678fd05d0ed9dfbb5502d0a70f581c5c3590b62",
+    "attempt": 1,
+    "cases": [
+      {
+        "name": "Cpf_already_anchored_in_another_manager_moves_only_the_corrected_origin",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Current_source_cpf_moves_prior_versions_and_facts_and_rejects_an_older_correction",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Cancellation_after_commit_never_becomes_evidence_of_rollback",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Declared_nis_without_cpf_is_secondary_and_does_not_resolve_identity",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Current_membership_gold_replay_rollback_and_concurrent_recomposition_match_historical_contract",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Rejected_delivery_with_partial_index_effect_keeps_cursor",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Unfrozen_tolerance_is_rejected_before_any_database_connection",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Shared_cpf_conflict_marks_identifier_without_breaking_canonical_assignment",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Historical_merge_rejects_divergent_active_cpfs_with_51118",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Pending_identity_does_not_block_valid_fact_materialization_or_infer_cpf_from_origin_code",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Concurrent_different_results_for_same_origin_preserve_first_committed_reference_and_reject_conflicting_rewrite",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Terminal_receipt_preserves_D8_and_late_arrival_from_same_source(\"REJEITADA\")",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Drain_timeout_releases_exclusive_intent_for_processor_resume",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Resolver_classifies_structurally_invalid_cpf_without_uuid",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Probabilistic_conflict_enters_single_governed_queue_with_auditable_result_context",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Rejected_batch_rolls_back_lote_when_delivery_recalculation_fails",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Losing_coordination_session_cancels_lease_fail_closed",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Cpf_identity_correction_is_atomic_when_called_directly_without_outer_transaction",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Cancellation_after_commit_never_becomes_evidence_of_rollback",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Concurrent_workers_reserve_distinct_lotes",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Terminal_receipt_preserves_D8_and_late_arrival_from_same_source(\"QUARENTENA\")",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Rejected_batch_marks_lote_and_entrega_without_publishing_completeness",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Existing_cpf_map_without_comparable_core_marks_identifier_but_keeps_uuid",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Document_confirmation_without_document_type_is_rejected_before_mutation",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Resolver_classifies_structurally_invalid_cpf_without_uuid",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Late_CPF_assigns_prior_movements_without_scoring_historical_observations",
+        "outcome": "Passed"
+      },
+      {
+        "name": "TransactionRollbackIsEnforcedBySqlServerAsync",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Heartbeat_renews_only_the_current_lease",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Retry_is_scheduled_then_lote_becomes_poison_at_max_attempts",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Terminal_bookkeeping_failure_cannot_overwrite_the_first_preparation_guard",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Second_exclusive_job_does_not_queue_indefinitely",
+        "outcome": "Passed"
+      },
+      {
+        "name": "New_cpf_separates_a_source_from_an_existing_probabilistic_association_and_preserves_the_raw_decision",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Governed_correction_cannot_transfer_permanent_cpf_anchor",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Concurrent_overlapping_publishers_are_serialized_without_duplicates_or_unhandled_deadlock",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Processor_can_resume_after_exclusive_job_releases_session_locks",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Killing_processor_coordination_session_releases_global_gate_and_invalidates_lease",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Same_nis_on_two_cpf_people_is_quality_signal_not_merge_rule",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Proven_canonical_rollback_is_distinct_from_cleanup_or_an_unconfirmed_failure",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Healthy_exclusive_lease_survives_multiple_heartbeats",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Proven_nis_without_cpf_remains_secondary_and_pending",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Divergent_evidence_without_primary_divergence_is_rejected",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Translation_guards_keep_their_known_code_without_private_exception_text",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Expired_lease_is_fenced_after_recovery_and_new_reservation",
+        "outcome": "Passed"
+      }
+    ]
+  },
+  "localAuditNotes": [
+    "Initial literal equality checks on raw state/rawRank were intentionally not used as a new criterion: the accepted comparator normalizes technical identifiers and exact ties. Raw differences remain recorded.",
+    "protectedVerified is an integer count, not a boolean. Coverage is bound to the accepted source verifier and existing oracles.",
+    "No historical FAIL was changed; zero new physical/scientific executions."
+  ]
+}
