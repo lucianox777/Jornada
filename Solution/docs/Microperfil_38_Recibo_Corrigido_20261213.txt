@@ -1,0 +1,293 @@
+{
+  "blocks": {
+    "A": {
+      "executedBlockSha256": "5fce70dc186416528691cc1c271ee6b01aca5083ccd6e2610860061f30218e23",
+      "originalBlockSha256": "4d91116288472c60164b2781096246e4ea489a5c5a3c285175283061bd5611d1",
+      "sourceFileSha256": "2c06d8eaf065d0bfded7fbb3acef46be7b4623482e8fdc8816c7938bce6d2825",
+      "sourceSha": "4bf1d7fb2c105f75fbd226f4879802cdd3c16bab"
+    },
+    "B": {
+      "executedBlockSha256": "0aaaeb903cecc85852126fc10e1346065fdd4cdc6d81782c3dab6a8d38f9c05c",
+      "originalBlockSha256": "3476b1ec2d1d89ee08ece429999edc3bb59ac63c25374728d0e4e659894f9070",
+      "sourceFileSha256": "85cc2f729f1537ad524dd12d92e2c144bf04b25c08953b2ea86b47e45f890d81",
+      "sourceSha": "b0c91a8089b4756d1d5afd6af22cc03f4a848134"
+    }
+  },
+  "bootstrap": {
+    "apiAttempts": [
+      {
+        "attempt": 1,
+        "code": "NONE",
+        "stage": "RUN_IDENTITY"
+      },
+      {
+        "attempt": 1,
+        "code": "NONE",
+        "stage": "JOB_IDENTITY"
+      }
+    ],
+    "checkout": {
+      "seconds": 7.0,
+      "state": "AVAILABLE"
+    },
+    "clockSha256": "0edb9a8b1c11f0839e04d3c10f31eedea90879acec54150e0b4cc6f9cae9fed4",
+    "clockVerified": true,
+    "identityVerified": true,
+    "jobId": 150991851332,
+    "limitSeconds": 900,
+    "stage": "CLOCK_VERIFY",
+    "state": "READY"
+  },
+  "cleanup": {
+    "privateDiscarded": true,
+    "sqlDiscarded": true
+  },
+  "code": "NONE",
+  "controls": [
+    {
+      "A": 0,
+      "B": 0,
+      "equivalent": true,
+      "expected": 0,
+      "scenario": "valid"
+    },
+    {
+      "A": 0,
+      "B": 0,
+      "equivalent": true,
+      "expected": 0,
+      "scenario": "duplicate-valid"
+    },
+    {
+      "A": 0,
+      "B": 0,
+      "equivalent": true,
+      "expected": 0,
+      "scenario": "disabled-corrupt"
+    },
+    {
+      "A": 0,
+      "B": 0,
+      "equivalent": true,
+      "expected": 0,
+      "scenario": "unmatched-corrupt"
+    },
+    {
+      "A": 51830,
+      "B": 51830,
+      "equivalent": true,
+      "expected": 51830,
+      "scenario": "matching-corrupt"
+    },
+    {
+      "A": 51830,
+      "B": 51830,
+      "equivalent": true,
+      "expected": 51830,
+      "scenario": "null-snapshot"
+    },
+    {
+      "A": 51830,
+      "B": 51830,
+      "equivalent": true,
+      "expected": 51830,
+      "scenario": "missing-policy"
+    },
+    {
+      "A": 51830,
+      "B": 51830,
+      "equivalent": true,
+      "expected": 51830,
+      "scenario": "threshold-mismatch"
+    },
+    {
+      "A": 51830,
+      "B": 51830,
+      "equivalent": true,
+      "expected": 51830,
+      "scenario": "wrong-schema"
+    },
+    {
+      "A": 51830,
+      "B": 51830,
+      "equivalent": true,
+      "expected": 51830,
+      "scenario": "wrong-grouping"
+    },
+    {
+      "A": 51830,
+      "B": 51830,
+      "equivalent": true,
+      "expected": 51830,
+      "scenario": "wrong-fit"
+    },
+    {
+      "A": 51830,
+      "B": 51830,
+      "equivalent": true,
+      "expected": 51830,
+      "scenario": "wrong-embedded-threshold"
+    },
+    {
+      "A": 51830,
+      "B": 51830,
+      "equivalent": true,
+      "expected": 51830,
+      "scenario": "invalid-json"
+    }
+  ],
+  "elapsedSeconds": 108.05131530761719,
+  "equivalent": true,
+  "instrumentSha256": "2fc5bd46c6bebe76cfe5a39bf2406681672c7959d7059e0926bdc357598dcb9d",
+  "metadata": {
+    "blockingPasses": 3,
+    "dictionaries": [
+      {
+        "ordinal": 0,
+        "publishedTerms": 22180,
+        "trainUnitValues": 631
+      },
+      {
+        "ordinal": 1,
+        "publishedTerms": 51436,
+        "trainUnitValues": 62
+      },
+      {
+        "ordinal": 2,
+        "publishedTerms": 73361,
+        "trainUnitValues": 100
+      },
+      {
+        "ordinal": 3,
+        "publishedTerms": 201601,
+        "trainUnitValues": 52
+      }
+    ],
+    "grouping": "BLIND_FS_COMPLETE_LINK_CANDIDATES",
+    "jointCells": 81,
+    "schema": "V9_FITTED_SNAPSHOT_V3",
+    "snapshotBytes": 8769194
+  },
+  "order": [
+    "A1",
+    "B1",
+    "B2",
+    "A2"
+  ],
+  "phaseSeconds": {
+    "blocks": 18.542882140999993,
+    "bootstrap": 0.5180293729999974,
+    "checkout": 7.0,
+    "cleanup": 0.23462687500000357,
+    "controls": 53.900643524,
+    "custody": 1.6674838770000022,
+    "materialization": 24.218711063999997,
+    "receiptValidation": 0.0002213749999953052,
+    "upload": null
+  },
+  "provenance": {
+    "custodyArtifactId": 15076996165,
+    "custodyEnvelopeSha256": "2293cfd88020516824079550c17b5d3a9b722413bd4202a9057d9a3975f6b920",
+    "custodyRunId": 45731110961,
+    "operationalSha256": "6655a82cdda7f46f95896ce0a9abe26cc17ff290665a8347adb1a13683ec68ee",
+    "originalZipSha256": "24a890243dff4d988515ac17532ee3720bff0c0b01261aa36c9e0d74426d5de7"
+  },
+  "publicationExecuted": false,
+  "resources": {
+    "runnerLogicalCpus": 4,
+    "runnerMemoryBytes": 16759435264,
+    "sqlConfiguredMemoryMiB": 2304,
+    "sqlCpuLimit": 2,
+    "sqlMemoryBytes": 3221225472
+  },
+  "runAttempt": 1,
+  "runId": 49086123349,
+  "schema": "MICRO38_SNAPSHOT_V2",
+  "scientificTest": false,
+  "scope": "REAL38_CUSTODY",
+  "scoringExecuted": false,
+  "sourceSha": "50bd03c5c7cab634f53c33e12eda602f586bdccd",
+  "startedUtc": "2026-12-13T08:16:08Z",
+  "status": "PASS",
+  "temporaryLeaders": 8,
+  "temporaryPolicies": 1,
+  "trials": [
+    {
+      "label": "A1",
+      "metrics": {
+        "clientCollectionSeconds": 0.00037621700001011504,
+        "clientWallSeconds": 8.606531761000006,
+        "clockScope": "SQL_REPORTED_INCLUSIVE_MAX_AND_CLIENT_WALL_NOT_ADDITIVE",
+        "lobLogicalReads": 5648261,
+        "lobPhysicalReads": 0,
+        "logicalReads": 2917,
+        "materializedPolicyRows": null,
+        "maxReportedSqlCpuMilliseconds": 7814,
+        "maxReportedSqlElapsedMilliseconds": 8438,
+        "physicalReads": 0,
+        "serverBodyMilliseconds": 8437,
+        "serverMaterializationMilliseconds": 97,
+        "sqlErrorNumber": 0
+      },
+      "status": "COMPLETE"
+    },
+    {
+      "label": "B1",
+      "metrics": {
+        "clientCollectionSeconds": 5.859899999904883e-05,
+        "clientWallSeconds": 1.0498938639999977,
+        "clockScope": "SQL_REPORTED_INCLUSIVE_MAX_AND_CLIENT_WALL_NOT_ADDITIVE",
+        "lobLogicalReads": 599021,
+        "lobPhysicalReads": 0,
+        "logicalReads": 331,
+        "materializedPolicyRows": 1,
+        "maxReportedSqlCpuMilliseconds": 947,
+        "maxReportedSqlElapsedMilliseconds": 950,
+        "physicalReads": 0,
+        "serverBodyMilliseconds": 952,
+        "serverMaterializationMilliseconds": 32,
+        "sqlErrorNumber": 0
+      },
+      "status": "COMPLETE"
+    },
+    {
+      "label": "B2",
+      "metrics": {
+        "clientCollectionSeconds": 5.6905999997525214e-05,
+        "clientWallSeconds": 1.0450569180000002,
+        "clockScope": "SQL_REPORTED_INCLUSIVE_MAX_AND_CLIENT_WALL_NOT_ADDITIVE",
+        "lobLogicalReads": 599021,
+        "lobPhysicalReads": 0,
+        "logicalReads": 331,
+        "materializedPolicyRows": 1,
+        "maxReportedSqlCpuMilliseconds": 946,
+        "maxReportedSqlElapsedMilliseconds": 947,
+        "physicalReads": 0,
+        "serverBodyMilliseconds": 945,
+        "serverMaterializationMilliseconds": 32,
+        "sqlErrorNumber": 0
+      },
+      "status": "COMPLETE"
+    },
+    {
+      "label": "A2",
+      "metrics": {
+        "clientCollectionSeconds": 4.922499999793217e-05,
+        "clientWallSeconds": 7.838950726999997,
+        "clockScope": "SQL_REPORTED_INCLUSIVE_MAX_AND_CLIENT_WALL_NOT_ADDITIVE",
+        "lobLogicalReads": 5648261,
+        "lobPhysicalReads": 0,
+        "logicalReads": 2917,
+        "materializedPolicyRows": null,
+        "maxReportedSqlCpuMilliseconds": 7732,
+        "maxReportedSqlElapsedMilliseconds": 7739,
+        "physicalReads": 0,
+        "serverBodyMilliseconds": 7739,
+        "serverMaterializationMilliseconds": 32,
+        "sqlErrorNumber": 0
+      },
+      "status": "COMPLETE"
+    }
+  ],
+  "uploadMeasurement": "GITHUB_JOB_STEP_METADATA_AFTER_COMPLETION"
+}
