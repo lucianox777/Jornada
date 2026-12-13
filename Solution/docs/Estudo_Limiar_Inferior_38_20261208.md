@@ -779,3 +779,8 @@ Reserva encerrada, complemento5425s integralmente revertido; A110381s, global624
 ### Renovação expressa do confronto20k após correção das flags —13/12/2026
 
 PO autoriza nova tentativa única com p3_causal=false/causal_order=lower38-20k, guarda integral no SHA admitido, reserva234min/complemento interno≤5428s e permissão restrita aos dois consumidores descartáveis. [Registro vigente, parâmetros e critérios preservados](Pre_Registro_20k_38_20261213.md#nova-tentativa-única-após-correção-dos-parâmetros). Reutilizar microperfil e aceites, preservar #38/seed41709/limiares/margem/denominadores, TEST lacrado. Resultado não presumido; sem retry automático nem autorização de outra escala.
+
+
+### Encerramento da renovação20k49118902397/1 —13/12/2026
+
+Recibo16681531731 autenticado; referência16/16,experimental13/16, falha técnica do filho RunnerB14/UNCLASSIFIED, transação/publicação indeterminadas.29cortes/145digests preservados, descarte executado; sem aceite/certificação estatística. Custo4931s A/P5; acumulado115312s/global57488s/P5=3681s, complemento5428s não consumido devolvido e reserva encerrada. [Relatório, resultados adversos e próxima decisão](Relatorio_20k_Pareado_38_20261213.md). Microperfil e aceites prévios preservados. Autorização única encerrada; sem retry/outra escala/ativação, TEST lacrado.
