@@ -18,6 +18,25 @@ RUNNER_V9_DEV_CANDIDATE_SET_MISMATCH RUNNER_V9_CANDIDATE_RESULT_SET_MISMATCH
 RUNNER_V9_DEV_GOLD_REFERENCE_MISSING RUNNER_V9_DEV_GOLD_REFERENCE_STALE
 RUNNER_V9_DEV_FROZEN_UNIVERSE_INVALID ENGINEERING_INJECT_BEFORE_COMMIT
 ENGINEERING_POSITIVE_BEFORE_COMMIT ENGINEERING_AFTER_COMMIT_BEFORE_RECEIPT RUNNER_V9_DIAGNOSTIC_SQL_SHAPE""".split())
+GUARDS.update("""RUNNER_V9_CPF_REVIEW_ORIGIN_MISMATCH RUNNER_V9_DEV_RAW_DECISIONS_INCOMPLETE
+RUNNER_V9_THRESHOLD_INCOMPATIBLE_RESOLUTION RUNNER_V9_DEV_GOLD_LINKS_NOT_READ
+RUNNER_V9_DEV_BLOCKING_PASS_CENSUS_MISSING RUNNER_V9_THRESHOLD_DIAGNOSTIC_WITH_GRANT
+RUNNER_V9_E2E_DIAGNOSTIC_MISSING RUNNER_V9_R1_BLOCKING_PASS_OUTSIDE_UNIVERSE
+RUNNER_V9_R1_SILVER_GRAPH_OUTSIDE_UNIVERSE RUNNER_V9_R1_UNIVERSE_MISMATCH RUNNER_V9_R1_GROUP_INVALID
+RUNNER_V9_R1_GOLD_CANDIDATE_INVALID RUNNER_V9_R1_CANDIDATE_WITHOUT_PASS RUNNER_V9_R1_RESOLVED_WITHOUT_PASS
+RUNNER_V9_R1_RESOLVED_GOLD_UNAUTHENTICATED RUNNER_V9_R1_UNRESOLVED_HAS_DESTINATION
+RUNNER_V9_R1_GOLD_LINK_INVALID RUNNER_V9_R1_CANDIDATE_NOT_AUTHENTICATED RUNNER_V9_R1_FALSE_NO_CANDIDATE
+RUNNER_V9_R1_DECISIONS_INCOMPLETE ENGINEERING_COVERAGE""".split())
+POINTS = {"UNOBSERVED":"unobserved", "V9_PREPARE_CPF_TRANSLATION":"translation-cpf",
+    "V9_PREPARE_TRANSLATED_COVERAGE":"translation-coverage", "V9_THRESHOLD_REGION":"threshold-region",
+    "V9_THRESHOLD_DIAGNOSTIC_OBSERVER":"diagnostic-observer", "V9_THRESHOLD_GRANTED_OBSERVER":"granted-observer",
+    "V9_THRESHOLD_LOWER_WITNESS":"lower-witness", "V9_THRESHOLD_RESOLUTION_GUARD":"resolution-guard",
+    "V9_PREPARE_FINAL_COVERAGE":"final-coverage", "V9_PREPARE_TIMING_OBSERVER":"timing-observer",
+    "V9_PREPARE_DIAGNOSTIC_OBSERVER":"prepare-observer"}
+EXCEPTION_TYPES = {"none","unknown","InvalidDataException","SqlException","OperationCanceledException",
+    "TimeoutException","OutOfMemoryException","IOException","ArgumentException","InvalidOperationException",
+    "NullReferenceException","AggregateException"}
+EXTENDED_FIELDS = {"ExceptionType","CodePoint","Phase","Subphase","SecondaryExceptionType","SecondaryGuard"}
 SQL_NUMBERS = {-2, 102, 156, 207, 208, 229, 245, 515, 547, 701, 1101, 1105,
     1205, 1222, 2601, 2627, 2628, 3930, 3960, 5304, 8115, 8152, 8645, 9002,
     51100, 51101, 51103, 51104, 51105, 51106, 51107, 51108, 51109, 51110, 51801, 51803,
@@ -26,7 +45,7 @@ SQL_NUMBERS = {-2, 102, 156, 207, 208, 229, 245, 515, 547, 701, 1101, 1105,
     51835, 51940, 51941, 51956, 51957, 51960, 51965, 52980, 52981, 52982, 52983, 52984,
     52985, 52990, 53005}
 CATEGORIES = {"ok","sql_timeout","deadlock","memory","disk","instrument_assertion","other",
-              "sql_other","cancelled","timeout"}
+              "sql_other","cancelled","timeout","contract_guard"}
 CODES = {"OK","GUARD_REJECTED","SQL_TIMEOUT","SQL_DEADLOCK","CANCELLED","TIMEOUT",
          "MEMORY","DISK","SQL_ERROR","INSTRUMENT_ASSERTION","UNCLASSIFIED"}
 FIELDS = {"Schema","Arm","Cut","Sequence","ElapsedMs","Operation","Category","Code","SqlNumber",
@@ -35,7 +54,7 @@ SQL_PHASES={"publish-lock","publish-counts","publish-integrity","publish-cpf-rev
             "publish-progressive","publish-conflicts","publish-transitions","publish-run-update","publish-sql-end"}
 CODE_BY_CATEGORY={"ok":"OK","sql_timeout":"SQL_TIMEOUT","deadlock":"SQL_DEADLOCK","cancelled":"CANCELLED",
                   "timeout":"TIMEOUT","memory":"MEMORY","disk":"DISK","sql_other":"SQL_ERROR",
-                  "instrument_assertion":"INSTRUMENT_ASSERTION","other":"UNCLASSIFIED"}
+                  "instrument_assertion":"INSTRUMENT_ASSERTION","other":"UNCLASSIFIED","contract_guard":"GUARD_REJECTED"}
 
 
 def unique_fields(pairs):
@@ -66,9 +85,11 @@ def summarize(raw, arm, cut, parent_seconds, *, failed=False, timed_out=False, s
         if len(line)>4096:raise ValueError("RUNNER_DIAGNOSTIC_INVALID")
         row=json.loads(line,object_pairs_hook=unique_fields)
         if not isinstance(row,dict):raise ValueError("RUNNER_DIAGNOSTIC_INVALID")
-        if (set(row)!=(FIELDS if row.get("Schema")==1 else FIELDS|{"ServerUs"})
+        expected = FIELDS if row.get("Schema")==1 else FIELDS|{"ServerUs"}
+        if row.get("Schema")==3: expected |= EXTENDED_FIELDS
+        if (set(row)!=expected
                 or any(type(row[k]) is not int for k in ("Schema","Arm","Cut","Sequence","ElapsedMs"))
-                or row["Schema"] not in (1,2) or row["Arm"]!=arm or row["Cut"]!=cut or row["ElapsedMs"]<0
+                or row["Schema"] not in (1,2,3) or row["Arm"]!=arm or row["Cut"]!=cut or row["ElapsedMs"]<0
                 or type(sequence) is not int or not 1<=sequence<=10000 or row["Sequence"]!=sequence
                 or row["Operation"] not in OPERATIONS or row["Category"] not in CATEGORIES or row["Code"] not in CODES
                 or row["Guard"] is not None and row["Guard"] not in GUARDS
@@ -77,10 +98,20 @@ def summarize(raw, arm, cut, parent_seconds, *, failed=False, timed_out=False, s
                 or row["Publication"] not in {"INDETERMINADO","CONFIRMADA"}
                 or (row["Transaction"]=="COMMIT_CONFIRMADO") != (row["Publication"]=="CONFIRMADA")
                 or (row["Category"]=="ok") != (row["Code"]=="OK")
+                or row["Category"]=="contract_guard" and row["Guard"] is None
                 or row["Category"]=="ok" and (row["SqlNumber"] is not None or row["Guard"] is not None)
                 or row["Transaction"]=="COMMIT_CONFIRMADO" and not (committed or row["Operation"]=="publication-returned")
                 or committed and row["Transaction"]!="COMMIT_CONFIRMADO"):
             raise ValueError("RUNNER_DIAGNOSTIC_INVALID")
+        if row["Schema"]==3:
+            if (row["ExceptionType"] not in EXCEPTION_TYPES or row["CodePoint"] not in POINTS
+                    or row["Phase"]!=row["Operation"] or row["Subphase"]!=POINTS[row["CodePoint"]]
+                    or row["SecondaryExceptionType"] not in EXCEPTION_TYPES
+                    or row["SecondaryGuard"] is not None and row["SecondaryGuard"] not in GUARDS
+                    or (row["ExceptionType"]=="none") != (row["Category"]=="ok")
+                    or row["SecondaryExceptionType"]=="none" and row["SecondaryGuard"] is not None
+                    or row["Category"]=="contract_guard" and row["Guard"] is None):
+                raise ValueError("RUNNER_DIAGNOSTIC_INVALID")
         if row["Code"] != ("GUARD_REJECTED" if row["Guard"] is not None else CODE_BY_CATEGORY[row["Category"]]):
             raise ValueError("RUNNER_DIAGNOSTIC_INVALID")
         if row.get("ServerUs") is not None:
@@ -103,6 +134,9 @@ def summarize(raw, arm, cut, parent_seconds, *, failed=False, timed_out=False, s
         parentMinusLastMarkerMs=max(0,parent_seconds*1000-prior["ElapsedMs"]),
         residualScope="PARENT_STARTUP_LAST_UNCLOSED_PHASE_TEARDOWN_NOT_EXCLUSIVE_SQL")
     result["phaseMsScope"]="CLIENT_CALLBACK_ARRIVAL_INCLUDES_INSTRUMENTATION_NOT_SQL_SERVER_PHASE_DURATION"
+    if prior["Schema"]==3:
+        result.update(exceptionType=prior["ExceptionType"],codePoint=prior["CodePoint"],phase=prior["Phase"],
+            subphase=prior["Subphase"],secondaryExceptionType=prior["SecondaryExceptionType"],secondaryGuard=prior["SecondaryGuard"])
     if prior["ElapsedMs"]>parent_seconds*1000+1:
         raise ValueError("RUNNER_DIAGNOSTIC_CLOCK")
     result["transactionScope"]="SERIALIZABLE_PUBLICATION_ONLY"

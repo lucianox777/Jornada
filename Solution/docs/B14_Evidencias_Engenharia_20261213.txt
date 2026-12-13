@@ -1,0 +1,364 @@
+{
+  "schema": "B14_ENGINEERING_DIAGNOSIS_V1",
+  "baseSha": "4d192bc0b69f5ab5f654b275f772562ba3e6212a",
+  "localWindowStartUtc": "2026-12-13T15:48:02.607960+00:00",
+  "localWindowSeconds": 10800,
+  "directedPhysicalPathLimit": 8,
+  "directedPhysicalPathsStarted": 0,
+  "ap5DebitSeconds": 0,
+  "p5BalanceSeconds": 3681,
+  "globalABalanceSeconds": 57488,
+  "outcome": "C_FUNCTIONAL_PRECEDENCE_REQUIRED_HISTORICAL_CAUSE_NOT_PROVEN",
+  "mechanism": {
+    "candidatePeople": 1,
+    "secureRecords": 2,
+    "comparedRecords": 2,
+    "scoreableRecords": 1,
+    "peopleWithoutScoreableEvidence": 0,
+    "rawStatus": "RESOLVIDO",
+    "rawPosterior": "0.99999867",
+    "thresholdRegion": "INDEFINIDA",
+    "guard": "RUNNER_V9_THRESHOLD_INCOMPATIBLE_RESOLUTION",
+    "fixture": "derived only from existing DistinctivePhysicalFixtureWinner with explicit AbstainCandidate; not campaign #38"
+  },
+  "tests": [
+    {
+      "file": "b14-diagnostic-before.trx",
+      "sha256": "e32e2e5fb1ad3faf2e88ceae042a103a98d1eab49493203101ac6b8c042e80ab",
+      "counters": {
+        "total": "3",
+        "executed": "3",
+        "passed": "0",
+        "failed": "3",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      },
+      "localTestTimes": {
+        "creation": "2026-12-13T12:54:59.1317116-03:00",
+        "queuing": "2026-12-13T12:54:59.1317116-03:00",
+        "start": "2026-12-13T12:54:44.5917397-03:00",
+        "finish": "2026-12-13T12:54:59.1379681-03:00"
+      }
+    },
+    {
+      "file": "b14-mechanism-and-equivalence.trx",
+      "sha256": "6f8abadbb4fb3d87973e05be78956d0d7bb15c96d75608757ffff2453e41ff2f",
+      "counters": {
+        "total": "3",
+        "executed": "3",
+        "passed": "3",
+        "failed": "0",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      },
+      "localTestTimes": {
+        "creation": "2026-12-13T13:00:05.2579562-03:00",
+        "queuing": "2026-12-13T13:00:05.2579562-03:00",
+        "start": "2026-12-13T13:00:04.2562724-03:00",
+        "finish": "2026-12-13T13:00:05.2631517-03:00"
+      }
+    },
+    {
+      "file": "b14-unit-regression.trx",
+      "sha256": "c3765ea413cc58f2574d49125db3d866caf6ae796939c3e131a6a776c7abfcdb",
+      "counters": {
+        "total": "2531",
+        "executed": "2531",
+        "passed": "2531",
+        "failed": "0",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      },
+      "localTestTimes": {
+        "creation": "2026-12-13T13:03:10.0322217-03:00",
+        "queuing": "2026-12-13T13:03:10.0322218-03:00",
+        "start": "2026-12-13T13:03:08.8876768-03:00",
+        "finish": "2026-12-13T13:03:31.8041744-03:00"
+      }
+    },
+    {
+      "file": "b14-diagnostic-final.trx",
+      "sha256": "09c841e2095dec9a45c58bfb96595fb18f8e50447efcefbe2cff5671dd9cc946",
+      "counters": {
+        "total": "13",
+        "executed": "13",
+        "passed": "13",
+        "failed": "0",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      },
+      "localTestTimes": {
+        "creation": "2026-12-13T13:05:12.0613382-03:00",
+        "queuing": "2026-12-13T13:05:12.0613382-03:00",
+        "start": "2026-12-13T13:05:00.2378374-03:00",
+        "finish": "2026-12-13T13:05:12.5548819-03:00"
+      }
+    }
+  ],
+  "pythonRegressionTests": 40,
+  "crossLanguageSummary": {
+    "schema": 1,
+    "arm": 4,
+    "cut": 14,
+    "sequence": 1,
+    "status": "OBSERVED",
+    "lastOperation": "full-translation",
+    "category": "contract_guard",
+    "code": "GUARD_REJECTED",
+    "sqlNumber": null,
+    "guard": "RUNNER_V9_THRESHOLD_INCOMPATIBLE_RESOLUTION",
+    "transaction": "INDETERMINADO",
+    "publication": "INDETERMINADO",
+    "phaseMs": {
+      "full-translation": 101
+    },
+    "journalStartMs": 0,
+    "journalEndMs": 101,
+    "records": 3,
+    "truncatedTail": false,
+    "parentSeconds": 0.2,
+    "parentMinusLastMarkerMs": 99.0,
+    "residualScope": "PARENT_STARTUP_LAST_UNCLOSED_PHASE_TEARDOWN_NOT_EXCLUSIVE_SQL",
+    "phaseMsScope": "CLIENT_CALLBACK_ARRIVAL_INCLUDES_INSTRUMENTATION_NOT_SQL_SERVER_PHASE_DURATION",
+    "exceptionType": "InvalidDataException",
+    "codePoint": "V9_THRESHOLD_RESOLUTION_GUARD",
+    "phase": "full-translation",
+    "subphase": "resolution-guard",
+    "secondaryExceptionType": "InvalidOperationException",
+    "secondaryGuard": null,
+    "transactionScope": "SERIALIZABLE_PUBLICATION_ONLY",
+    "sqlServer": {
+      "status": "NOT_OBSERVED",
+      "clock": "SQL_SERVER_SYSUTCDATETIME_RELATIVE_NOT_MONOTONIC_GUARANTEED",
+      "phaseUs": {},
+      "lastOperation": null,
+      "observedEndUs": null,
+      "complete": false,
+      "scope": "SUBSET_OF_CLIENT_PROGRESSIVE_LEDGER_DO_NOT_ADD_TO_PARENT"
+    }
+  },
+  "historicalAggregates": [
+    {
+      "run": "48993654671",
+      "arm": "3",
+      "cut": 12,
+      "pendingOrigins": 7120,
+      "census": {
+        "CandidatePeople": 18944,
+        "ComparedRecords": 25275,
+        "PeopleWithoutScoreableEvidence": 1,
+        "ScoreableRecords": 25274,
+        "SecureRecords": 25275
+      },
+      "reevaluated": 6125,
+      "lowerCreations": {
+        "created": 0,
+        "immediateDuplicates": 0,
+        "retrospectiveCounterpartPublications": 0
+      },
+      "splitBases": 828,
+      "fusedBases": 14,
+      "propagationVersions": 3251
+    },
+    {
+      "run": "48993654671",
+      "arm": "3",
+      "cut": 13,
+      "pendingOrigins": 7077,
+      "census": {
+        "CandidatePeople": 16750,
+        "ComparedRecords": 23641,
+        "PeopleWithoutScoreableEvidence": 1,
+        "ScoreableRecords": 23640,
+        "SecureRecords": 23641
+      },
+      "reevaluated": 7454,
+      "lowerCreations": {
+        "created": 0,
+        "immediateDuplicates": 0,
+        "retrospectiveCounterpartPublications": 0
+      },
+      "splitBases": 828,
+      "fusedBases": 14,
+      "propagationVersions": 3877
+    },
+    {
+      "run": "48993654671",
+      "arm": "4",
+      "cut": 12,
+      "pendingOrigins": 5738,
+      "census": {
+        "CandidatePeople": 26245,
+        "ComparedRecords": 23497,
+        "PeopleWithoutScoreableEvidence": 8586,
+        "ScoreableRecords": 23496,
+        "SecureRecords": 23497
+      },
+      "reevaluated": 4601,
+      "lowerCreations": {
+        "created": 2576,
+        "immediateDuplicates": 33,
+        "retrospectiveCounterpartPublications": 120
+      },
+      "splitBases": 979,
+      "fusedBases": 6,
+      "propagationVersions": 3306
+    },
+    {
+      "run": "48993654671",
+      "arm": "4",
+      "cut": 13,
+      "pendingOrigins": 5723,
+      "census": {
+        "CandidatePeople": 24614,
+        "ComparedRecords": 22320,
+        "PeopleWithoutScoreableEvidence": 8773,
+        "ScoreableRecords": 22319,
+        "SecureRecords": 22320
+      },
+      "reevaluated": 6022,
+      "lowerCreations": {
+        "created": 2578,
+        "immediateDuplicates": 33,
+        "retrospectiveCounterpartPublications": 120
+      },
+      "splitBases": 979,
+      "fusedBases": 6,
+      "propagationVersions": 4056
+    },
+    {
+      "run": "49118902397",
+      "arm": "3",
+      "cut": 12,
+      "pendingOrigins": 7120,
+      "census": {
+        "CandidatePeople": 18944,
+        "ComparedRecords": 25275,
+        "PeopleWithoutScoreableEvidence": 1,
+        "ScoreableRecords": 25274,
+        "SecureRecords": 25275
+      },
+      "reevaluated": 6125,
+      "lowerCreations": {
+        "created": 0,
+        "immediateDuplicates": 0,
+        "retrospectiveCounterpartPublications": 0
+      },
+      "splitBases": 828,
+      "fusedBases": 14,
+      "propagationVersions": 3251
+    },
+    {
+      "run": "49118902397",
+      "arm": "3",
+      "cut": 13,
+      "pendingOrigins": 7077,
+      "census": {
+        "CandidatePeople": 16750,
+        "ComparedRecords": 23641,
+        "PeopleWithoutScoreableEvidence": 1,
+        "ScoreableRecords": 23640,
+        "SecureRecords": 23641
+      },
+      "reevaluated": 7454,
+      "lowerCreations": {
+        "created": 0,
+        "immediateDuplicates": 0,
+        "retrospectiveCounterpartPublications": 0
+      },
+      "splitBases": 828,
+      "fusedBases": 14,
+      "propagationVersions": 3877
+    },
+    {
+      "run": "49118902397",
+      "arm": "4",
+      "cut": 12,
+      "pendingOrigins": 5738,
+      "census": {
+        "CandidatePeople": 26245,
+        "ComparedRecords": 23497,
+        "PeopleWithoutScoreableEvidence": 8586,
+        "ScoreableRecords": 23496,
+        "SecureRecords": 23497
+      },
+      "reevaluated": 4601,
+      "lowerCreations": {
+        "created": 2576,
+        "immediateDuplicates": 33,
+        "retrospectiveCounterpartPublications": 120
+      },
+      "splitBases": 979,
+      "fusedBases": 6,
+      "propagationVersions": 3306
+    },
+    {
+      "run": "49118902397",
+      "arm": "4",
+      "cut": 13,
+      "pendingOrigins": 5723,
+      "census": {
+        "CandidatePeople": 24614,
+        "ComparedRecords": 22320,
+        "PeopleWithoutScoreableEvidence": 8773,
+        "ScoreableRecords": 22319,
+        "SecureRecords": 22320
+      },
+      "reevaluated": 6022,
+      "lowerCreations": {
+        "created": 2578,
+        "immediateDuplicates": 33,
+        "retrospectiveCounterpartPublications": 120
+      },
+      "splitBases": 979,
+      "fusedBases": 6,
+      "propagationVersions": 4056
+    }
+  ],
+  "oldArtifactEnvelopeSha256": "189a107f048ea20431f853d18ee931e43853cead2289cac48be8d27db5c1315a",
+  "newArtifactEnvelopeSha256": "8fb1e03325d30c8ac43bd5d06bb5bfe5d6352ece40f18aed22392246fe6e2c56",
+  "baselineDiagnosticSha256": "4b1340f1d0535d735f9c2cf32b032e0967dcbb016dc4a3bf02659c2208bcb27b",
+  "historicalCauseAssigned": false,
+  "localChecksObservedCompleteUtc": "2026-12-13T16:13:11.832827+00:00",
+  "clockNote": "Local test wall timestamps are engineering evidence, not hosted runner debit; original three-hour start is immutable."
+}

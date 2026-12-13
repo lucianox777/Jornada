@@ -52,6 +52,9 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
     // Timing-only diagnostic; not consulted by the scorer or publication.
     internal Action<double,double,double,double,double>? DiagnosticTimingObserver { get; set; }
     internal Action<string>? DiagnosticPhaseObserver { get; set; }
+    // Closed diagnostic context only; never consulted by a decision or a grant.
+    internal Action<string>? DiagnosticPointObserver { get; set; }
+    internal Action<Exception>? DiagnosticFailureObserver { get; set; }
     public string WinnerSha256 => winner.WinnerSha256;
     internal const string DiagnosticFixtureSetting = "Linkage:V9BlockingMaintenance:DiagnosticLegacyFixture";
     internal V9ControlledDevBlockingMaintenance? Maintenance { get; private init; }
@@ -132,6 +135,19 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
         throw new InvalidOperationException("RUNNER_V9_DEV_REQUIRES_FROZEN_COHORT");
 
     public async Task PrepareAsync(Guid runId, ProbabilisticLinkageModelRef model,
+        IReadOnlyList<V9FrozenRunObservation> frozenRows, CancellationToken ct)
+    {
+        try { await PrepareCoreAsync(runId, model, frozenRows, ct); }
+        catch (Exception error)
+        {
+            // Observe before terminal bookkeeping can fail. Diagnostic failure
+            // must not replace or suppress the original preparation exception.
+            ObservePreparationFailure(error);
+            throw;
+        }
+    }
+
+    private async Task PrepareCoreAsync(Guid runId, ProbabilisticLinkageModelRef model,
         IReadOnlyList<V9FrozenRunObservation> frozenRows, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -267,59 +283,91 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
             silverWithCandidates.Add(frozenRows[b - 1].PessoaObservacaoId);
         }
         DiagnosticPhaseObserver?.Invoke("full-translation");
-        var priorLinks = verified.ExistingResolvedGoldLinksByObservation
-            ?? throw new InvalidDataException("RUNNER_V9_DEV_GOLD_LINKS_NOT_READ");
-        var translation = V9ControlledDevGroupGoldR1.TranslateWithCpfReviews(
-            groups, raw, verified.CandidatesByObservation, priorLinks, silverWithCandidates,
-            verified.NoEligibleBlockingPassObservationIds
-                ?? throw new InvalidDataException("RUNNER_V9_DEV_BLOCKING_PASS_CENSUS_MISSING"), reviewed);
-        var ready = new Dictionary<long,
-            (IdentityObservation Observation, ProbabilisticLinkageDecision Decision)>();
-        foreach (var row in frozenRows)
+        try
         {
-            if (!translation.TryGetValue(row.PessoaObservacaoId, out var decision)
-                || decision.ModeloId != winner.ModelId
-                || !ready.TryAdd(row.PessoaObservacaoId, (row.Observation, decision)))
-                throw new InvalidDataException("RUNNER_V9_DEV_RAW_DECISIONS_INCOMPLETE");
-        }
-        var diagnostic = ThresholdObserver;
-        if (diagnostic is not null && Grant is not null)
-            throw new InvalidDataException("RUNNER_V9_THRESHOLD_DIAGNOSTIC_WITH_GRANT");
-        var parameters = Grant?.Parameters ?? diagnostic?.Parameters;
-        if (parameters is not null)
-        {
-            foreach (var (id, item) in ready)
+            var priorLinks = verified.ExistingResolvedGoldLinksByObservation
+                ?? throw new InvalidDataException("RUNNER_V9_DEV_GOLD_LINKS_NOT_READ");
+            DiagnosticPointObserver?.Invoke("V9_PREPARE_CPF_TRANSLATION");
+            var translation = V9ControlledDevGroupGoldR1.TranslateWithCpfReviews(
+                groups, raw, verified.CandidatesByObservation, priorLinks, silverWithCandidates,
+                verified.NoEligibleBlockingPassObservationIds
+                    ?? throw new InvalidDataException("RUNNER_V9_DEV_BLOCKING_PASS_CENSUS_MISSING"), reviewed);
+            var ready = new Dictionary<long,
+                (IdentityObservation Observation, ProbabilisticLinkageDecision Decision)>();
+            DiagnosticPointObserver?.Invoke("V9_PREPARE_TRANSLATED_COVERAGE");
+            foreach (var row in frozenRows)
             {
-                var receipt = receipts[id];
-                var complete = receipt.CompleteForThreshold;
-                var blockingLoss = verified.NoEligibleBlockingPassObservationIds!.Contains(id);
-                var region = parameters.Region(item.Decision, receipt.CandidatePeople, complete, blockingLoss);
-                if (diagnostic is not null)
-                {
-                    diagnostic.Observe(new(runId, id, raw[id], item.Decision, complete, blockingLoss,
-                        reviewed.Contains(id), receipt, region));
-                    continue;
-                }
-                GrantedDecisionObserver?.Invoke(new(runId, id, raw[id], item.Decision, complete, blockingLoss,
-                    reviewed.Contains(id), receipt, region));
-                if (region == "ELEGIVEL_NOVA_IDENTIDADE" && item.Decision == raw[id] && !reviewed.Contains(id))
-                    LowerWitnesses.Add(new(id, item.Decision.MelhorCandidatoUuid!.Value, item.Decision.MelhorScore,
-                        receipt.EvidenceMembershipSha256, receipt.CandidatePeople));
-                if (item.Decision.Status == ResolutionStatus.RESOLVIDO && region != "ELEGIVEL_VINCULO"
-                    && !reviewed.Contains(id))
-                    throw new InvalidDataException("RUNNER_V9_THRESHOLD_INCOMPATIBLE_RESOLUTION");
+                if (!translation.TryGetValue(row.PessoaObservacaoId, out var decision)
+                    || decision.ModeloId != winner.ModelId
+                    || !ready.TryAdd(row.PessoaObservacaoId, (row.Observation, decision)))
+                    throw new InvalidDataException("RUNNER_V9_DEV_RAW_DECISIONS_INCOMPLETE");
             }
+            var diagnostic = ThresholdObserver;
+            if (diagnostic is not null && Grant is not null)
+                throw new InvalidDataException("RUNNER_V9_THRESHOLD_DIAGNOSTIC_WITH_GRANT");
+            var parameters = Grant?.Parameters ?? diagnostic?.Parameters;
+            if (parameters is not null)
+            {
+                foreach (var (id, item) in ready)
+                {
+                    var receipt = receipts[id];
+                    var complete = receipt.CompleteForThreshold;
+                    var blockingLoss = verified.NoEligibleBlockingPassObservationIds!.Contains(id);
+                    DiagnosticPointObserver?.Invoke("V9_THRESHOLD_REGION");
+                    var region = parameters.Region(item.Decision, receipt.CandidatePeople, complete, blockingLoss);
+                    if (diagnostic is not null)
+                    {
+                        DiagnosticPointObserver?.Invoke("V9_THRESHOLD_DIAGNOSTIC_OBSERVER");
+                        diagnostic.Observe(new(runId, id, raw[id], item.Decision, complete, blockingLoss,
+                            reviewed.Contains(id), receipt, region));
+                        continue;
+                    }
+                    DiagnosticPointObserver?.Invoke("V9_THRESHOLD_GRANTED_OBSERVER");
+                    GrantedDecisionObserver?.Invoke(new(runId, id, raw[id], item.Decision, complete, blockingLoss,
+                        reviewed.Contains(id), receipt, region));
+                    DiagnosticPointObserver?.Invoke("V9_THRESHOLD_LOWER_WITNESS");
+                    if (region == "ELEGIVEL_NOVA_IDENTIDADE" && item.Decision == raw[id] && !reviewed.Contains(id))
+                        LowerWitnesses.Add(new(id, item.Decision.MelhorCandidatoUuid!.Value, item.Decision.MelhorScore,
+                            receipt.EvidenceMembershipSha256, receipt.CandidatePeople));
+                    DiagnosticPointObserver?.Invoke("V9_THRESHOLD_RESOLUTION_GUARD");
+                    VerifyThresholdResolution(item.Decision, region, reviewed.Contains(id));
+                }
+            }
+            DiagnosticPointObserver?.Invoke("V9_PREPARE_FINAL_COVERAGE");
+            if (ready.Count != frozenRows.Count)
+                throw new InvalidDataException("RUNNER_V9_DEV_RAW_DECISIONS_INCOMPLETE");
+            DiagnosticPointObserver?.Invoke("V9_PREPARE_TIMING_OBSERVER");
+            DiagnosticTimingObserver?.Invoke(readMs,verified.SnapshotElapsedMilliseconds,groupMs,scoreMs,phaseClock.Elapsed.TotalMilliseconds);
+            DiagnosticPointObserver?.Invoke("V9_PREPARE_DIAGNOSTIC_OBSERVER");
+            if (DiagnosticObserver is { } observer)
+                observer(runId, Array.AsReadOnly(frozenRows.Select(x => x.PessoaObservacaoId).ToArray()),
+                    physical.CanonicalEdgesSha256, grouped.IdentityByObservation,
+                    directions ?? throw new InvalidDataException("RUNNER_V9_E2E_DIAGNOSTIC_MISSING"),
+                    goldScores!.AsReadOnly(), verified.CandidatesByObservation);
+            prepared = new ReadOnlyDictionary<long,
+                (IdentityObservation Observation, ProbabilisticLinkageDecision Decision)>(ready);
         }
-        if (ready.Count != frozenRows.Count)
-            throw new InvalidDataException("RUNNER_V9_DEV_RAW_DECISIONS_INCOMPLETE");
-        DiagnosticTimingObserver?.Invoke(readMs,verified.SnapshotElapsedMilliseconds,groupMs,scoreMs,phaseClock.Elapsed.TotalMilliseconds);
-        if (DiagnosticObserver is { } observer)
-            observer(runId, Array.AsReadOnly(frozenRows.Select(x => x.PessoaObservacaoId).ToArray()),
-                physical.CanonicalEdgesSha256, grouped.IdentityByObservation,
-                directions ?? throw new InvalidDataException("RUNNER_V9_E2E_DIAGNOSTIC_MISSING"),
-                goldScores!.AsReadOnly(), verified.CandidatesByObservation);
-        prepared = new ReadOnlyDictionary<long,
-            (IdentityObservation Observation, ProbabilisticLinkageDecision Decision)>(ready);
+        catch (Exception error)
+        {
+            // Capture this interval before the surrounding connection is
+            // disposed. A later disposal/terminal error stays secondary.
+            ObservePreparationFailure(error);
+            throw;
+        }
+    }
+
+    private void ObservePreparationFailure(Exception error)
+    {
+        // Only the optional diagnostic callback is contained; the original
+        // runtime exception is always rethrown unchanged by the caller.
+        try { DiagnosticFailureObserver?.Invoke(error); } catch { }
+    }
+
+    internal static void VerifyThresholdResolution(ProbabilisticLinkageDecision decision,
+        string region, bool cpfReview)
+    {
+        if (decision.Status == ResolutionStatus.RESOLVIDO && region != "ELEGIVEL_VINCULO" && !cpfReview)
+            throw new InvalidDataException("RUNNER_V9_THRESHOLD_INCOMPATIBLE_RESOLUTION");
     }
 
     public Task<ProbabilisticLinkageDecision> ResolvePreparedAsync(
