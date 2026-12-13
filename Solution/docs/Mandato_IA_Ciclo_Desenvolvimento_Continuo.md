@@ -1,5 +1,7 @@
 # Mandato operacional específico da IA — Jornada do Cidadão
 
+> **Mandato posterior de13/12 — fechamento incremental:** seguir a [matriz e limites](Matriz_Aceite_E2E_Incremental_20261213.md) e o [quadro único](Registro_Consolidado_Pendencias.md). Três horas locais imutáveis,6hB incluindoCI/fechamento; exceção única funcional#38≤30min somente após prova de necessidade/suficiência e custo. Não admite ciênciaA/P5, escala ou custódia entrejobs. ResoluçãoA/B por evidência, C por menor prova, D pelas classes aprovadas, E por decisão específica. [70k é somente proposta](Plano_Escala_70k_20261213.md).
+
 > **Precedência de13/12/2026 — controle de pendências/repriorização doPO.** Consultar o [quadro único](Registro_Consolidado_Pendencias.md): inferior experimental0,05 suspenso, completude sem mudança, nenhuma nova campanha/realocaçãoA/P5 ou ativação. Retomar E2E da política vigente com provas existentes, tratar cada pendência por impacto/prioridade/marco/ação e agrupar decisões reservadas. P53681s/globalA57488s preservados. O novo mandato não transforma proposta de escala em autorização nem reabre aceites.
 
 A retomada da §4.3 delega o merge corretivo de gate vermelho e a admissão técnica de escalas DEV já autorizadas. Aplicar os limites temporais, a prioridade do recall após PASS integral, a custódia, o isolamento e as reservas científicas. [Regra e precedência](Decisao_GOV_V9_E2E_HTTP_Coorte_10k_20261201.md)

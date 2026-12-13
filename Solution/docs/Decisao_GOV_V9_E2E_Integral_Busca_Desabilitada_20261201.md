@@ -1,3 +1,5 @@
+> **Reconciliação de13/12/2026:** [matriz incremental completa](Matriz_Aceite_E2E_Incremental_20261213.md) preserva as negativas401/403/503/corpo vazio/auditoria, os aceites históricos e a regra de procedência. F1 funcional e10k foram reconfirmados no mesmoSHAhistórico e runsdistintas; não emitir novoPASSglobal cruzandoexecuções/runtime sem resolverE01. Busca habilitada não foi autorizada.
+
 # Aceite integral com busca semicega desabilitada
 
 > **Precedência de 01/12.** [Regime incremental, aceite FULL histórico e pré-registro DEV](Decisao_GOV_V9_Regime_Incremental_20261201.md). O aceite da cadeia FULL é histórico. A certificação operacional exige fila incremental e gabarito independente.
