@@ -1,0 +1,128 @@
+{
+  "scope": "LOCAL_ENGINEERING_B_WINDOW_NOT_A_P5_OR_HOSTED_CI",
+  "startedUtc": "2026-12-13T01:57:20.709240+00:00",
+  "endedUtc": "2026-12-13T04:04:19.369832+00:00",
+  "wallSeconds": 7618.853425064997,
+  "maxWallSeconds": 21600,
+  "maxTraversals": 16,
+  "traversals": 8,
+  "failedTraversals": 1,
+  "measuredPathSeconds": 5795.045834004981,
+  "controllerSeconds": {
+    "L4K64": 1256.2585698689945,
+    "L4K760": 1892.4760323510127,
+    "G8K": 2647.8581554730044
+  },
+  "controllerTotalSeconds": 5796.592757693012,
+  "privateDirsDiscarded": 3,
+  "privateMaterialsRemaining": false,
+  "accountAP5Seconds": 0,
+  "roundClosed": true,
+  "traversalLedger": [
+    {
+      "event": "begin",
+      "token": "cdaf034aea067759",
+      "label": "L4K64/reference",
+      "utc": "2026-12-13T02:14:22.298760+00:00"
+    },
+    {
+      "event": "finish",
+      "token": "cdaf034aea067759",
+      "label": "L4K64/reference",
+      "seconds": 901.8470584400056,
+      "status": "PASS"
+    },
+    {
+      "event": "begin",
+      "token": "f7efeaaf98e9d24c",
+      "label": "L4K64/B1",
+      "utc": "2026-12-13T02:29:24.172615+00:00"
+    },
+    {
+      "event": "finish",
+      "token": "f7efeaaf98e9d24c",
+      "label": "L4K64/B1",
+      "seconds": 354.331053914997,
+      "status": "PASS"
+    },
+    {
+      "event": "begin",
+      "token": "b289d8ea8f39a39f",
+      "label": "L4K760/reference",
+      "utc": "2026-12-13T02:40:01.554321+00:00"
+    },
+    {
+      "event": "finish",
+      "token": "b289d8ea8f39a39f",
+      "label": "L4K760/reference",
+      "seconds": 970.0066679260053,
+      "status": "PASS"
+    },
+    {
+      "event": "begin",
+      "token": "f21e2d35106abecc",
+      "label": "L4K760/A1",
+      "utc": "2026-12-13T02:56:11.601092+00:00"
+    },
+    {
+      "event": "finish",
+      "token": "f21e2d35106abecc",
+      "label": "L4K760/A1",
+      "seconds": 359.5673092609941,
+      "status": "PASS"
+    },
+    {
+      "event": "begin",
+      "token": "46bdd34e6d14324a",
+      "label": "L4K760/B1",
+      "utc": "2026-12-13T03:02:11.221947+00:00"
+    },
+    {
+      "event": "finish",
+      "token": "46bdd34e6d14324a",
+      "label": "L4K760/B1",
+      "seconds": 325.37700850798865,
+      "status": "PASS"
+    },
+    {
+      "event": "begin",
+      "token": "070c791ce6725b51",
+      "label": "L4K760/B2",
+      "utc": "2026-12-13T03:07:36.698323+00:00"
+    },
+    {
+      "event": "finish",
+      "token": "070c791ce6725b51",
+      "label": "L4K760/B2",
+      "seconds": 237.02567670799908,
+      "status": "FAIL"
+    },
+    {
+      "event": "begin",
+      "token": "8d13b89ee490c441",
+      "label": "G8K/reference",
+      "utc": "2026-12-13T03:13:21.587162+00:00"
+    },
+    {
+      "event": "finish",
+      "token": "8d13b89ee490c441",
+      "label": "G8K/reference",
+      "seconds": 1334.667007251992,
+      "status": "PASS"
+    },
+    {
+      "event": "begin",
+      "token": "efd2b8a38c152d97",
+      "label": "G8K/B1",
+      "utc": "2026-12-13T03:35:36.297282+00:00"
+    },
+    {
+      "event": "finish",
+      "token": "efd2b8a38c152d97",
+      "label": "G8K/B1",
+      "seconds": 1312.2240519949992,
+      "status": "PASS"
+    }
+  ],
+  "limitation": "Path/phase durations are contained in controller and wall clocks; do not add them again. Hosted gates accounted separately."
+}

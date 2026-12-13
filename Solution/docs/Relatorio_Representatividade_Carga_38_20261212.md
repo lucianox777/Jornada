@@ -1,5 +1,7 @@
 # Representatividade da carga e prontidão do confronto 20k
 
+**Resultado local, 13/12/2026: B.** Ganho da #2077 reproduzido, custos de diversidade/histórico localizados e limites quantificados; transferência ao #38 e prontidão P5 ainda não demonstradas. O próximo passo é uma proposta restrita de medição sob custódia, dependente de decisão, sem campanha executada.
+
 **DECISÃO DO PO, 12/12/2026, engenharia B.** Continuidade da #2077, baseline protegida `4c15462c2dc6330ff2186f0017a2f5aa72f7face`, Source `2d310112dc6896176f622b580959f9e601778668`. Objetivo: explicar diferenças de carga/custo, localizar operações remanescentes e concluir por A (correção equivalente integrada e plano fundamentado), B (transferência ao #38 incerta e menor medição/decisão necessárias) ou C (bloqueio com evidências/autorizações mínimas). Uma melhoria isolada ou PR aberta não encerra a rodada.
 
 Não há autorização de campanha/retry científico, consumo/realocação A/P5, acesso local ao pacote #38, TEST ou HML/PROD. Preservar #2076/#2077, critérios, modelo, limiares, margem, política, permissões, isolamentos e todas as evidências/FAILs. B14 permanece indeterminado. Saldo oficial reutilizado: A 30h39min38s, global 17h20min22s, P5 2h23min35s, reserva zero. Engenharia B tem contabilização própria; subtotal hospedado conhecido #2074–#2077 15h04min16s, parcial quanto ao histórico global.
@@ -108,3 +110,91 @@ O recibo sanitizado `L4K760-processor-failure.json` vincula por SHA-256 o log pr
 O contraste de carga já aparece sem alteração de código: na referência G8K/B8, 9.395 versões persistidas e 3.985 observações reavaliadas, 2.115 pessoas e 1.775 conjuntos candidatos distintos; família Gold 4,379 s e duas manutenções de blocking 11,225 s. L4K760/B2 atual tinha uma pessoa/conjunto e família Gold 155 ms, apesar das 760 publicações inferiores. Isto demonstra que aumentar somente estoque/publicações na fixture dirigida não representa a diversidade/hidratação do caminho Gold. Não é comparação pareada de desempenho entre distribuições, nem permite atribuir causalidade a uma única variável ou transferir proporção ao #38. O resultado final incluirá todos os 16 cortes, sem selecionar apenas esse ponto.
 
 **Preservação dos recibos públicos.** As exportações `*-reconciled.json.gz` acrescentam os arquivos agregados já escritos por cada percurso, seus hashes e os cinco digests (versões, origens, Gold, fatos e índice), avaliações/publicações inferiores e consumo da concessão por corte. A exportação exige cobertura exata, contagens inteiras, schema fechado e todos os digests; testes rejeitam campos privados/indevidos, estoques ausentes, booleanos como contagens e cortes faltantes. Os recibos originais continuam preservados. Isso não é nova execução nem nova comprovação científica; explicita as evidências já conferidas pelo comparador individual/estoques no percurso.
+
+## Mecanismo de crescimento Gold demonstrado na referência G8K
+
+Em L4K760/B2 atual, os hashes **693298F4F01E60A5** (leitura candidata) e **9E79B821B7812E1D** (conferência independente) executaram **uma vez cada**, com 30/41 leituras e CPU 544/474 µs. As 760 observações compartilham bindings de lookup no modelo de controle; seus dados individuais continuam distintos para classificação/censo. Não são 760 consultas físicas independentes à Gold.
+
+Em G8K/B16 de referência, os mesmos dois hashes executaram **3.833 vezes cada**, com 3.482.921/3.532.289 leituras e CPU 4,944/4,704 s. A família Gold totalizou 13,354 s: abertura/execução 12,196 s; planejamento 0,361; stream 0,176; conferência independente 0,400; hidratação 0,028; remontagem 0,189 e marcador inicial 0,004 s. Os relógios SQL e cliente se sobrepõem e não são somados. O plano estimado das consultas usa `IX_blocking_chave_v9_lookup` por Index Seek, joins/Sort; a consulta de prova inclui Table Spool. Isto localiza o custo de milhares de lookups distintos, preservando duas consultas independentes, em vez de presumir uma varredura Gold sem índice. Não é uma proposta de eliminar a prova independente nem de repetir batches já investigados na #2073.
+
+As leituras completas do blocking, hashes **5B80FDAF2C2A4DC5** e **04CB9496E3BBD584**, também permanecem relevantes, com Clustered Index Scan nos planos retidos. O catálogo é cumulativo/limitado aos 75 grupos mais caros, pode apresentar o mesmo hash para templates distintos e inclui CPU de módulos/triggers; não é total exclusivo do SQL, nem deve ser somado com deltas por corte. Capturas de operadores são planos estimados, não prova de spill, waits exclusivos ou cardinalidade efetiva.
+
+**Limite da separação de fatores.** L4K64 versus L4K760 mantém o estoque anterior em 4k e o mesmo modelo, mas novas observações, tamanho do pacote e número de publicações crescem juntos: não atribuir a diferença de todo o corte exclusivamente ao ledger. A decomposição registra o trabalho de HTTP/Processor e os intervalos internos. A/B de L4K760 usa exatamente a mesma materialização/estado para comparar a correção; B2 interrompido impede chamar essa comparação de ABBA completa. G8K é outro perfil, sem igualdade física ou individual presumida com o antigo 8k da #2073; seus números anteriores são contexto.
+
+## Resultado final local — B: transferência ao #38 ainda incerta
+
+**MEDIDO/VALIDADO no escopo de engenharia; não ATIVADO.** O ganho da #2077 foi reproduzido no primeiro par de estoque 4k, com equivalência individual e cinco estoques. O contraste balanceado ficou incompleto pelo FAIL de cobertura temporal com sinal de perda de lease, preservado; não chamá-lo de ABBA concluído. G8K completou 16 cortes de referência e 16 experimentais, 8.000 bases/18.618 versões/15.459 origens, mesma materialização e ordem entre seus braços. Houve **860 publicações inferiores reais e 16 concessões consumidas** no experimental, pelo Runner canônico. Não são novos aceites científicos ou autorização de campanha.
+
+### Custos G8K por corte
+
+Valores em segundos. Ref/Exp identifica políticas diferentes, **não uma comparação de otimização do mesmo runtime**. Gold é a família completa de intervalos; blocking soma somente duas fases disjuntas de manutenção. Não adicionar subfases novamente ao Runner/corte. Todos os recibos e cinco digests por corte estão nos arquivos reconciliados.
+
+| Corte | Corte Ref/Exp | Runner Ref/Exp | Ledger Ref/Exp | Gold Ref/Exp | Blocking Ref/Exp | Publicações inferiores Exp |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| B1 | 52.471/52.377 | 16.315/16.238 | 2.522/2.788 | 1.805/1.818 | 6.383/6.222 | 63 |
+| B2 | 56.650/58.129 | 19.229/19.994 | 1.477/1.763 | 2.038/1.864 | 8.435/9.350 | 159 |
+| B3 | 62.690/63.628 | 24.272/24.536 | 1.555/1.877 | 2.809/2.566 | 10.787/11.349 | 107 |
+| B4 | 69.413/70.060 | 29.878/30.119 | 1.940/2.254 | 3.826/3.462 | 11.987/13.137 | 77 |
+| B5 | 53.184/53.399 | 28.548/28.643 | 1.643/1.795 | 3.607/3.104 | 12.387/13.315 | 4 |
+| B6 | 45.534/57.663 | 29.506/31.586 | 1.698/1.880 | 4.361/3.545 | 12.085/14.562 | 3 |
+| B7 | 49.853/51.255 | 33.543/31.819 | 6.874/5.699 | 4.408/3.355 | 11.525/12.916 | 0 |
+| B8 | 48.865/46.301 | 32.124/29.208 | 5.063/2.036 | 4.379/3.253 | 11.225/12.697 | 4 |
+| B9 | 85.943/88.671 | 42.415/44.497 | 4.065/3.600 | 6.130/5.359 | 17.937/20.834 | 159 |
+| B10 | 97.633/99.056 | 52.947/53.564 | 3.654/3.576 | 9.342/6.441 | 22.242/25.729 | 104 |
+| B11 | 111.046/106.636 | 64.610/59.386 | 4.153/4.336 | 11.288/7.348 | 29.139/27.767 | 92 |
+| B12 | 113.336/112.428 | 65.836/64.256 | 4.330/4.709 | 12.761/8.582 | 25.729/28.397 | 80 |
+| B13 | 101.072/96.047 | 67.998/63.477 | 4.099/4.038 | 12.824/8.195 | 27.244/28.283 | 2 |
+| B14 | 97.353/87.025 | 72.114/61.941 | 4.481/3.653 | 13.201/8.021 | 30.254/27.749 | 4 |
+| B15 | 112.208/91.333 | 78.785/65.156 | 4.264/4.133 | 13.618/8.207 | 30.336/29.031 | 0 |
+| B16 | 94.607/103.067 | 67.805/76.055 | 3.956/16.189 | 13.354/8.320 | 25.591/27.849 | 2 |
+
+| Custo agregado | Referência | Experimental |
+| --- | ---: | ---: |
+| Janelas completas dos 16 cortes | 1251.858 s | 1237.075 s |
+| Runner (subconjunto) | 725.926 s | 700.476 s |
+| Janela observada do Processor (subconjunto) | 332.136 s | 332.071 s |
+| Progressive-ledger (subconjunto) | 55.774 s | 64.326 s |
+| Família Gold (subconjunto) | 119.751 s | 83.440 s |
+| Manutenção de leitura blocking (subconjunto) | 129.513 s | 135.847 s |
+| Manutenção pós-publicação blocking (subconjunto) | 163.773 s | 173.340 s |
+| Percurso completo, incluindo preparo/coleta final/limpeza | 1334.667 s | 1312.224 s |
+
+O controlador G8K inteiro durou 2.647,858 s; as janelas completas somam 1.251,858/1.237,075 s. O restante inclui instalação, coleta final e encerramento, sem atribuição exclusiva. Os tempos internos são subconjuntos, não parcelas adicionais. A coleta SQL XML é custo do instrumento local, fora dos cortes; não transferi-la à campanha científica.
+
+### Carga incompleta e histórico
+
+| Corte experimental | Observações | Reavaliadas | Incidências candidatas | Conjuntos distintos | Zero registros seguros | Com registros, todos abstidos | Ledger s | Família Gold s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| B2 | 1818 | 110 | 2479 | 695 | 951 | 630 | 1.763 | 1.864 |
+| B9 | 5527 | 3823 | 13357 | 1814 | 5173 | 3527 | 3.600 | 5.359 |
+| B12 | 8092 | 6396 | 26248 | 3166 | 9668 | 6207 | 4.709 | 8.582 |
+| B13 | 7876 | 7739 | 27058 | 3116 | 10064 | 6312 | 4.038 | 8.195 |
+| B16 | 8473 | 8224 | 29927 | 3168 | 10928 | 6902 | 16.189 | 8.320 |
+
+G8K reproduziu também o mecanismo de candidatos sem registros seguros, não apenas TF: B9 tem 5.173 incidências de zero registros e 3.527 com registros abstidos. O histórico científico B9 tinha pelo menos/exatamente 3.666 de zero registros e nenhum registro comparado abstido. Os mecanismos coexistem no controle, em proporção diferente; não são a mesma massa. Na referência G8K todos os cortes tiveram zero candidatos sem registros seguros. O código b1 exige origem segura e sua procedência; referências inferiores não se tornam automaticamente evidência segura. Essa regra explica um caminho possível, mas não se atribui individualmente todo caso histórico a ela sem os fatos de procedência descartados.
+
+Ao final, a referência tinha 18.505 transições semânticas/91.135 resultados publicados e o experimental 17.687/83.271; 6.781/7.641 referências Gold, respectivamente. Isso amplia substancialmente histórico e diversidade em relação à fixture dirigida, mas continua abaixo das 38.619 origens científicas em B12/B13 e usa outro modelo/recursos. Leitura Gold científica de 90,563 s versus local de 8,582 s em B12 não permite atribuir a diferença exclusivamente ao estoque, ao SQL ou ao snapshot.
+
+**Resultado adverso preservado:** nos pares de origens do controle, final Ref/Exp TP 1.312/979, FP 0/0, FN 9.452/9.785, recall 12,188%/9,095%, bases divididas 373/662. Não são métricas do #38 nem evidência para selecionar/ativar política. A barreira estatística das duas trajetórias é `STATISTICALLY_INDETERMINATE/DYNAMIC_DEPENDENT_TRAJECTORY`; zero FP pontual não certifica FDR/FOR. Todos os censos e indicadores, favoráveis ou desfavoráveis, estão preservados. `originPairs.people` conta bases e o campo histórico `resolved` conta entradas resolvidas no universo de origens; não interpretá-lo como número de bases integralmente resolvidas.
+
+### Operações residuais e decisão de não iniciar outro ajuste especulativo
+
+Além das leituras de blocking e das milhares de consultas distintas já localizadas, B16 experimental reteve CPU 4,369 s/739.936 leituras no hash **7B8534BB09068B53** (guarda de cobertura de `#runner_members`, linha 127) e 3,320 s/308.857 leituras em **A0ACA434C93D264C** (guarda de universo run_item/resultado, linha 199). O primeiro somou apenas 4,552 s de CPU retida no catálogo inteiro, concentrados no último corte, enquanto o intervalo cliente ledger foi 16,189 s. Não atribuir todo esse intervalo a uma consulta; nem somar CPU paralela/retida ao relógio cliente. A captura não demonstra sua contribuição no #38.
+
+Essas guardas continuam obrigatórias. Índice temporário ou recompilação pontual são hipóteses técnicas ainda não medidas, não correções aprovadas por inferência; índice persistente/contrato/privilégio exigiria decisão específica. Não gastar novos quatro percursos longos para otimizar especulativamente esse outlier antes de resolver a lacuna do modelo real. O teto 16/6h é limite, não meta de consumo. Nenhum novo ajuste de runtime foi integrado nesta rodada: a master #2077 permanece a baseline funcional, com a nova instrumentação restrita ao perfil local e preservação das contraprovas existentes.
+
+### Previsão atualizada e decisão mínima
+
+O [resumo reproduzível](evidence/V9_Limiar_Inferior_38/load-representativeness/summary.json) reautentica o ZIP histórico por SHA-256 e reconcilia os 29 cortes/5.425 s. Inclui todo o resíduo não atribuído de 269,948 s (preparo/geração/desmontagem/trecho falhado), os dois braços, HTTP/Processor/Runner/publicação, avaliador, verificações e instrumentação histórica. Três cortes ausentes são extrapolados pela amplitude experimental observada, nunca tratados como zero. Aplicados 25% de margem e 900 s de encerramento: **132,506–174,714 min**, sem transferência automática de ganho da fixture. O custo incremental de instrumentação ainda não validado no #38 permanece desconhecido, não zero. Esta faixa é cenário, não teto ou intervalo de confiança.
+
+P5 disponível **143,583 min**; extremo superior excede o saldo em **1.867,844 s (31min07,844s)**, antes da parcela desconhecida. Logo, prontidão para outro 20k **não demonstrada** e reserva científica continua zero. As extrapolações condicionais anteriores de 40k (340,49–579,47 min) e 100k (899,14–5.808,02 min) permanecem históricas/não validadas; não reduzir seus envelopes por estes ganhos locais nem afirmar viabilidade em job de 330 min.
+
+Próximo passo proposto é o microperfil de custódia de até 15 min B descrito acima, sem scoring/publicação/ciência, para medir diretamente o custo dos bytes reais e caracterizar sua estrutura. **Depende de decisão do PO e não foi executado**. Ele não dispensa investigação do sinal de lease nem mede B14–B16; se os resultados ainda não sustentarem uma previsão completa, apresentar o menor complemento governado antes de reservar/despachar campanha. Não há autorização de novo 20k, realocação P5, mudança de política, TEST ou HML/PROD.
+
+## Encerramento local e contabilidade
+
+[Inventário local](evidence/V9_Limiar_Inferior_38/load-representativeness/local-accounting.json): **8 percursos iniciados/concluídos**, sete PASS e um FAIL (incluído), máximo 16; uma população máxima de 8k bases. Controladores serializados: 5796.593 s (96.610 min), dentro de 7618.853 s (126.981 min) de parede desde o início imutável, encerrados antes de seis horas. Tempos por percurso/subfase são subconjuntos, não débitos adicionais. A diferença de parede inclui preparo, inspeção/documentação e esperas; não é CPU exclusiva nem dinheiro.
+
+Três diretórios privados próprios descartados; nenhuma chave/massa/SQL privado remanescente nessa área. Os flags originais de retenção descrevem o instante de captura; as exportações reconciliadas registram o descarte posterior. Nada do laboratório JornadaLocal/NAS/IBGE foi modificado. Gates hospedados serão contabilizados separadamente, sem renovar a janela ou iniciar novo perfil após este encerramento.
+
+A/P5 novo **zero**. Mantidos A 30h39min38s, global 17h20min22s, P5 2h23min35s, reserva científica zero. Subtotal B hospedado conhecido anterior #2074–#2077 15h04min16s é parcial; somar apenas os jobs deduplicados desta integração, nunca o tempo de espera como runner. Estado desta entrega: implementação instrumental e documentação/medição concluídas localmente; integração/pós-merge dependem dos gates no SHA exato.
