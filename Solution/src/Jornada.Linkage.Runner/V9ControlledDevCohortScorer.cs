@@ -310,10 +310,10 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
             {
                 foreach (var (id, item) in ready)
                 {
+                    DiagnosticPointObserver?.Invoke("V9_THRESHOLD_REGION");
                     var receipt = receipts[id];
                     var complete = receipt.CompleteForThreshold;
                     var blockingLoss = verified.NoEligibleBlockingPassObservationIds!.Contains(id);
-                    DiagnosticPointObserver?.Invoke("V9_THRESHOLD_REGION");
                     var region = parameters.Region(item.Decision, receipt.CandidatePeople, complete, blockingLoss);
                     if (diagnostic is not null)
                     {

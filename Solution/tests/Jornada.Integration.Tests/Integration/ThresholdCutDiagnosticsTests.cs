@@ -7,19 +7,33 @@ namespace Jornada.Tests.Integration;
 [Category("Integration")]
 public sealed class ThresholdCutDiagnosticsTests
 {
-    [TestCase("RUNNER_V9_CPF_REVIEW_ORIGIN_MISMATCH")]
-    [TestCase("RUNNER_V9_DEV_RAW_DECISIONS_INCOMPLETE")]
-    [TestCase("RUNNER_V9_THRESHOLD_INCOMPATIBLE_RESOLUTION")]
-    public void Translation_guards_keep_their_known_code_without_private_exception_text(string guard)
+    [TestCase("RUNNER_V9_CPF_REVIEW_ORIGIN_MISMATCH","V9_PREPARE_CPF_TRANSLATION")]
+    [TestCase("RUNNER_V9_DEV_RAW_DECISIONS_INCOMPLETE","V9_PREPARE_TRANSLATED_COVERAGE")]
+    [TestCase("RUNNER_V9_THRESHOLD_INCOMPATIBLE_RESOLUTION","V9_THRESHOLD_RESOLUTION_GUARD")]
+    public void Translation_guards_keep_their_known_code_without_private_exception_text(string guard,string point)
     {
         var row = ThresholdCutDiagnostics.Describe(4,14,100,"full-translation",
-            new InvalidDataException(guard),false);
+            new InvalidDataException(guard),false,point:point);
         Assert.That(row.Guard, Is.EqualTo(guard));
         Assert.That(row.Code, Is.EqualTo("GUARD_REJECTED"));
         Assert.That(row.ExceptionType, Is.EqualTo("InvalidDataException"));
         Assert.That(row.Category, Is.EqualTo("contract_guard"));
         Assert.That(row.Phase, Is.EqualTo("full-translation"));
         Assert.That(row.CodePoint, Is.Not.EqualTo("UNOBSERVED"));
+    }
+
+    [Test]
+    public void Repeated_guard_preserves_the_observed_site_and_never_invents_a_translation_site()
+    {
+        var coverage=ThresholdCutDiagnostics.Describe(4,14,100,"full-translation",
+            new InvalidDataException("RUNNER_V9_DEV_RAW_DECISIONS_INCOMPLETE"),false,
+            point:"V9_PREPARE_FINAL_COVERAGE");
+        Assert.That(coverage.CodePoint,Is.EqualTo("V9_PREPARE_FINAL_COVERAGE"));
+        var sourceRead=ThresholdCutDiagnostics.Describe(4,14,100,"read-gold-open",
+            new InvalidDataException("RUNNER_V9_CPF_REVIEW_ORIGIN_MISMATCH"),false);
+        Assert.That(sourceRead.Guard,Is.EqualTo("RUNNER_V9_CPF_REVIEW_ORIGIN_MISMATCH"));
+        Assert.That(sourceRead.CodePoint,Is.EqualTo("UNOBSERVED"));
+        Assert.That(sourceRead.Phase,Is.EqualTo("read-gold-open"));
     }
 
     [Test]
@@ -74,10 +88,11 @@ public sealed class ThresholdCutDiagnosticsTests
         var rows=new[] {
             ThresholdCutDiagnostics.Describe(4,14,0,"full-translation",null,false),
             ThresholdCutDiagnostics.Describe(4,14,100,"full-translation",
-                new InvalidDataException("RUNNER_V9_THRESHOLD_INCOMPATIBLE_RESOLUTION"),false),
+                new InvalidDataException("RUNNER_V9_THRESHOLD_INCOMPATIBLE_RESOLUTION"),false,
+                point:"V9_THRESHOLD_RESOLUTION_GUARD"),
             ThresholdCutDiagnostics.Describe(4,14,101,"full-translation",
                 new InvalidDataException("RUNNER_V9_THRESHOLD_INCOMPATIBLE_RESOLUTION"),false,
-                secondary:new InvalidOperationException("private-secondary")) };
+                point:"V9_THRESHOLD_RESOLUTION_GUARD",secondary:new InvalidOperationException("private-secondary")) };
         var lines=rows.Select(row=>JsonSerializer.Serialize(row)).ToArray();
         Assert.That(string.Join("\n",lines),Does.Not.Contain("private-secondary"));
         Assert.That(JsonSerializer.Deserialize<ThresholdCutDiagnostics.Entry>(lines[^1]),Is.EqualTo(rows[^1]));

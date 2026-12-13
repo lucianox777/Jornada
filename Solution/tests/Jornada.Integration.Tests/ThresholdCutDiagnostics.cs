@@ -200,14 +200,9 @@ internal sealed class ThresholdCutDiagnostics : IDisposable
             "timeout" => "TIMEOUT", "memory" => "MEMORY", "disk" => "DISK",
             "sql_other" => "SQL_ERROR", "instrument_assertion" => "INSTRUMENT_ASSERTION", _ => "UNCLASSIFIED"
         };
-        point = guard switch
-        {
-            "RUNNER_V9_CPF_REVIEW_ORIGIN_MISMATCH" => "V9_PREPARE_CPF_TRANSLATION",
-            "RUNNER_V9_DEV_RAW_DECISIONS_INCOMPLETE" => "V9_PREPARE_TRANSLATED_COVERAGE",
-            "RUNNER_V9_THRESHOLD_INCOMPATIBLE_RESOLUTION" => "V9_THRESHOLD_RESOLUTION_GUARD",
-            "ENGINEERING_CENSUS" or "ENGINEERING_COVERAGE" => "V9_PREPARE_DIAGNOSTIC_OBSERVER",
-            _ => Points.ContainsKey(point) ? point : "UNOBSERVED"
-        };
+        // A guard can be thrown at more than one site. Only an observed
+        // context identifies the site; never infer it from the guard text.
+        point = Points.ContainsKey(point) ? point : "UNOBSERVED";
         var secondaryGuard = ExceptionTree(secondary).Select(e => e.Message).FirstOrDefault(Guards.Contains);
         var phase = Operations.Contains(operation) ? operation : "unobserved";
         return new(3, arm, cut, sequence, Math.Max(0, elapsed), phase,
