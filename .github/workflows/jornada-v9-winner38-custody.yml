@@ -11,8 +11,8 @@ on:
         type: choice
         required: true
         default: renewal
-        options: [renewal, snapshot-microprofile]
-run-name: ${{ inputs.operation == 'snapshot-microprofile' && 'MICRO38-SNAPSHOT-20261213' || 'V9 winner 38 custody renewal' }}
+        options: [renewal, snapshot-bootstrap-preflight, snapshot-microprofile]
+run-name: ${{ inputs.operation == 'snapshot-bootstrap-preflight' && 'MICRO38-BOOTSTRAP-PREFLIGHT-20261213' || inputs.operation == 'snapshot-microprofile' && 'MICRO38-SNAPSHOT-CORRECTED-20261213' || 'V9 winner 38 custody renewal' }}
 permissions:
   contents: read
   actions: read
@@ -67,9 +67,9 @@ jobs:
         run: rm -rf -- "$RUNNER_TEMP/v9-winner38-custody"
 
   microprofile:
-    if: github.repository == 'lucianox777/Jornada' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && github.run_attempt == 1 && inputs.operation == 'snapshot-microprofile'
+    if: github.repository == 'lucianox777/Jornada' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && github.event_name == 'workflow_dispatch' && github.run_attempt == 1 && ((github.ref == 'refs/heads/master' && inputs.operation == 'snapshot-microprofile') || ((github.ref == 'refs/heads/master' || github.ref == 'refs/heads/eng/38-bootstrap-correction') && inputs.operation == 'snapshot-bootstrap-preflight'))
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: ${{ inputs.operation == 'snapshot-bootstrap-preflight' && 5 || 15 }}
     permissions:
       contents: read
       actions: read
@@ -83,7 +83,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 Solution/scripts/winner38_snapshot_microprofile.py boot
+      - name: Prove the hosted bootstrap without custody
+        if: inputs.operation == 'snapshot-bootstrap-preflight'
+        run: python3 Solution/scripts/winner38_snapshot_microprofile.py preflight
       - name: Validate snapshots only under private custody
+        if: inputs.operation == 'snapshot-microprofile' && github.ref == 'refs/heads/master'
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 Solution/scripts/winner38_snapshot_microprofile.py run
@@ -115,7 +119,7 @@ jobs:
         if: always() && (steps.receipt_guard.outputs.receipt_safe == 'true' || steps.cleanup.outputs.early_safe == 'true')
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: micro38-snapshot-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: micro38-${{ inputs.operation }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/micro38-public/receipt.json
           if-no-files-found: error
           overwrite: false

@@ -16,6 +16,7 @@ import subprocess
 import sys
 import time
 import urllib.request
+import urllib.error
 import uuid
 
 REPO=Path(__file__).resolve().parents[2]
@@ -33,7 +34,11 @@ PHASES=('bootstrap','checkout','custody','materialization','blocks','controls',
         'receiptValidation','cleanup','upload')
 CODES={'NONE','AUTHENTICATION_FAILED','PROVENANCE_FAILED','SNAPSHOT_INCOMPATIBLE',
        'SOURCE_MISMATCH','SQL_START_FAILED','BLOCK_TIMEOUT','VALIDATION_DIVERGENCE',
-       'DIAGNOSTIC_UNAVAILABLE','GLOBAL_DEADLINE','CLEANUP_FAILED','INSTRUMENT_FAILED'}
+       'DIAGNOSTIC_UNAVAILABLE','GLOBAL_DEADLINE','CLEANUP_FAILED','INSTRUMENT_FAILED',
+       'API_METADATA_UNAVAILABLE','AUXILIARY_STEP_UNAVAILABLE','TIMESTAMP_MISSING','TIMESTAMP_INVALID',
+       'TIMESTAMP_INCONSISTENT','RUN_BINDING_FAILED','JOB_BINDING_FAILED','CLOCK_IMMUTABILITY_FAILED'}
+BOOT_STAGES={'SCOPE','RUN_IDENTITY','JOB_IDENTITY','JOB_START','CLOCK_FREEZE','CLOCK_VERIFY'}
+AUX_STATES={'AVAILABLE','AUXILIARY_STEP_UNAVAILABLE','TIMESTAMP_MISSING','TIMESTAMP_INVALID','TIMESTAMP_INCONSISTENT'}
 
 
 class Rejected(Exception):
@@ -60,17 +65,21 @@ def scope(remote):
              and os.environ.get('GITHUB_ACTOR')=='lucianox777'
              and os.environ.get('GITHUB_TRIGGERING_ACTOR')=='lucianox777'
              and os.environ.get('GITHUB_EVENT_NAME')=='workflow_dispatch'
-             and os.environ.get('GITHUB_REF')=='refs/heads/master'
-             and os.environ.get('GITHUB_RUN_ATTEMPT')=='1', 'AUTHENTICATION_FAILED')
+             and os.environ.get('GITHUB_RUN_ATTEMPT')=='1'
+             and os.environ.get('GITHUB_JOB')=='microprofile', 'AUTHENTICATION_FAILED')
         event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
-        need(event.get('inputs',{}).get('operation')=='snapshot-microprofile','AUTHENTICATION_FAILED')
+        mode=event.get('inputs',{}).get('operation')
+        need(mode in ('snapshot-microprofile','snapshot-bootstrap-preflight'),'AUTHENTICATION_FAILED')
+        ref=os.environ.get('GITHUB_REF')
+        need(ref=='refs/heads/master' or mode=='snapshot-bootstrap-preflight'
+             and ref=='refs/heads/eng/38-bootstrap-correction','AUTHENTICATION_FAILED')
     else:need(os.environ.get('GITHUB_ACTIONS') is None,'AUTHENTICATION_FAILED')
 
 
 def api(path):
     request=urllib.request.Request('https://api.github.com/repos/lucianox777/Jornada/'+path,
         headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})
-    with urllib.request.urlopen(request,timeout=15) as response:return json.load(response)
+    with urllib.request.urlopen(request,timeout=10) as response:return json.load(response)
 
 
 def dirs():
@@ -78,7 +87,7 @@ def dirs():
 
 
 def blank(remote):
-    return dict(schema='MICRO38_SNAPSHOT_V1',scope='REAL38_CUSTODY' if remote else 'ENGINEERING_CONTROL',
+    return dict(schema='MICRO38_SNAPSHOT_V2',bootstrap=None,scope='REAL38_CUSTODY' if remote else 'ENGINEERING_CONTROL',
         status='PREPARING',code='NONE',sourceSha=os.environ.get('GITHUB_SHA') if remote else
             subprocess.check_output(['git','rev-parse','HEAD'],cwd=REPO,text=True).strip(),
         instrumentSha256=sha(Path(__file__).read_bytes()),
@@ -92,8 +101,8 @@ def blank(remote):
 
 
 class Deadline:
-    def __init__(self,started,clock=time.time):self.started=started;self.clock=clock
-    def admit(self,seconds):need(self.clock()+seconds+180<=self.started+900,'GLOBAL_DEADLINE')
+    def __init__(self,started,clock=time.time,limit=900):self.started=started;self.clock=clock;self.limit=limit
+    def admit(self,seconds):need(self.clock()+seconds+180<=self.started+self.limit,'GLOBAL_DEADLINE')
     def elapsed(self):return max(0,self.clock()-self.started)
 
 
@@ -296,9 +305,10 @@ class SqlBox:
 
 
 def validate(receipt):
-    template=blank(receipt.get('scope')=='REAL38_CUSTODY')
+    template=blank(receipt.get('scope') in ('REAL38_CUSTODY','REMOTE_BOOTSTRAP_PREFLIGHT'))
+    if receipt.get('schema')=='MICRO38_SNAPSHOT_V1':template.pop('bootstrap')
     need(set(receipt)==set(template),'DIAGNOSTIC_UNAVAILABLE')
-    need(receipt['schema']=='MICRO38_SNAPSHOT_V1' and receipt['scope'] in ('REAL38_CUSTODY','ENGINEERING_CONTROL')
+    need(receipt['schema'] in ('MICRO38_SNAPSHOT_V1','MICRO38_SNAPSHOT_V2') and receipt['scope'] in ('REAL38_CUSTODY','ENGINEERING_CONTROL','REMOTE_BOOTSTRAP_PREFLIGHT')
          and receipt['status'] in ('PREPARING','RUNNING','PASS','FAIL') and receipt['code'] in CODES,'DIAGNOSTIC_UNAVAILABLE')
     need(set(receipt['phaseSeconds'])==set(PHASES) and receipt['order']==list(ORDER)
          and receipt['temporaryLeaders']==8 and receipt['temporaryPolicies']==1,'DIAGNOSTIC_UNAVAILABLE')
@@ -312,7 +322,7 @@ def validate(receipt):
          and re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|\+00:00)',receipt['startedUtc']),
          'DIAGNOSTIC_UNAVAILABLE')
     for value in receipt['phaseSeconds'].values():need(number(value,True),'DIAGNOSTIC_UNAVAILABLE')
-    if receipt['scope']=='REAL38_CUSTODY':
+    if receipt['scope'] in ('REAL38_CUSTODY','REMOTE_BOOTSTRAP_PREFLIGHT'):
         need(type(receipt['runId']) is int and receipt['runId']>0 and receipt['runAttempt']==1,'DIAGNOSTIC_UNAVAILABLE')
     else:need(receipt['runId'] is None and receipt['runAttempt'] is None,'DIAGNOSTIC_UNAVAILABLE')
     need(receipt['equivalent'] is None or type(receipt['equivalent']) is bool,'DIAGNOSTIC_UNAVAILABLE')
@@ -355,7 +365,30 @@ def validate(receipt):
     if receipt['resources'] is not None:
         need(set(receipt['resources'])=={'runnerLogicalCpus','runnerMemoryBytes','sqlCpuLimit','sqlMemoryBytes','sqlConfiguredMemoryMiB'},'DIAGNOSTIC_UNAVAILABLE')
         need(all(type(v) is int and v>0 for v in receipt['resources'].values()),'DIAGNOSTIC_UNAVAILABLE')
-    if receipt['status']=='PASS':
+    bootstrap=receipt.get('bootstrap')
+    if bootstrap is not None:
+        need(set(bootstrap)=={'state','stage','jobId','identityVerified','clockVerified','clockSha256','limitSeconds','apiAttempts','checkout'},'DIAGNOSTIC_UNAVAILABLE')
+        need(bootstrap['state'] in ('CHECKING','READY','READY_AUXILIARY_UNAVAILABLE','FAIL')
+             and bootstrap['stage'] in BOOT_STAGES and type(bootstrap['identityVerified']) is bool
+             and type(bootstrap['clockVerified']) is bool and bootstrap['limitSeconds'] in (300,900), 'DIAGNOSTIC_UNAVAILABLE')
+        need(bootstrap['jobId'] is None or type(bootstrap['jobId']) is int and bootstrap['jobId']>0,'DIAGNOSTIC_UNAVAILABLE')
+        need(bootstrap['clockSha256'] is None or hash_value(bootstrap['clockSha256'],64),'DIAGNOSTIC_UNAVAILABLE')
+        need(len(bootstrap['apiAttempts'])<=6,'DIAGNOSTIC_UNAVAILABLE')
+        for entry in bootstrap['apiAttempts']:
+            need(set(entry)=={'stage','attempt','code'} and entry['stage'] in ('RUN_IDENTITY','JOB_IDENTITY')
+                 and type(entry['attempt']) is int and 1<=entry['attempt']<=3 and entry['code'] in CODES,'DIAGNOSTIC_UNAVAILABLE')
+        aux=bootstrap['checkout'];need(set(aux)=={'state','seconds'} and aux['state'] in AUX_STATES,'DIAGNOSTIC_UNAVAILABLE')
+        need(number(aux['seconds']) if aux['state']=='AVAILABLE' else aux['seconds'] is None,'DIAGNOSTIC_UNAVAILABLE')
+    if receipt['status']=='PASS' and receipt['scope']=='REMOTE_BOOTSTRAP_PREFLIGHT':
+        need(receipt['code']=='NONE' and all(receipt['cleanup'].values()) and bootstrap is not None
+             and bootstrap['identityVerified'] and bootstrap['clockVerified'] and bootstrap['limitSeconds']==300
+             and bootstrap['state'] in ('READY','READY_AUXILIARY_UNAVAILABLE')
+             and receipt['equivalent'] is None and receipt['trials']==[] and receipt['controls']==[]
+             and all(receipt[k] is None for k in ('metadata','provenance','blocks','resources')),'DIAGNOSTIC_UNAVAILABLE')
+    elif receipt['status']=='PASS':
+        if receipt['scope']=='REAL38_CUSTODY' and receipt['schema']=='MICRO38_SNAPSHOT_V2':
+            need(bootstrap is not None and bootstrap['identityVerified'] and bootstrap['clockVerified']
+                 and bootstrap['limitSeconds']==900,'DIAGNOSTIC_UNAVAILABLE')
         need(receipt['code']=='NONE' and receipt['equivalent'] is True and all(receipt['cleanup'].values())
              and [r['label'] for r in receipt['trials']]==list(ORDER)
              and all(r['status']=='COMPLETE' and r['metrics']['sqlErrorNumber']==0
@@ -373,31 +406,124 @@ def save(receipt,public):
     temp=public/'receipt.tmp';temp.write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n');temp.replace(public/'receipt.json')
 
 
-def boot():
-    began=time.monotonic();scope(True);os.umask(0o077);private,public=dirs();private.mkdir(mode=0o700,exist_ok=False)
-    receipt=blank(True)
+def remote_mode():
+    return json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())['inputs']['operation']
+
+
+def timestamp(value):
+    need(value is not None,'TIMESTAMP_MISSING')
     try:
-        run_id=int(os.environ['GITHUB_RUN_ID']);attempt=int(os.environ['GITHUB_RUN_ATTEMPT'])
-        jobs=api(f'actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=100')['jobs']
-        matches=[j for j in jobs if j['name']=='microprofile' and j['status']=='in_progress']
-        need(len(matches)==1 and matches[0]['started_at'],'AUTHENTICATION_FAILED')
-        started=dt.datetime.fromisoformat(matches[0]['started_at'].replace('Z','+00:00')).timestamp()
-        need(0<=time.time()-started<720,'GLOBAL_DEADLINE')
-        (private/'clock.json').write_text(json.dumps(dict(startedEpoch=started,startedUtc=matches[0]['started_at'])))
-        receipt['startedUtc']=matches[0]['started_at'];receipt['phaseSeconds']['bootstrap']=time.monotonic()-began
-        checkout=[s for s in matches[0].get('steps',[]) if s['name']=='Checkout protected source' and s['conclusion']=='success']
-        need(len(checkout)==1,'AUTHENTICATION_FAILED')
-        parse=lambda x:dt.datetime.fromisoformat(x.replace('Z','+00:00'))
-        receipt['phaseSeconds']['checkout']=(parse(checkout[0]['completed_at'])-parse(checkout[0]['started_at'])).total_seconds()
-    except Exception:receipt.update(status='FAIL',code='AUTHENTICATION_FAILED');save(receipt,public);raise Rejected('AUTHENTICATION_FAILED') from None
-    save(receipt,public)
+        result=dt.datetime.fromisoformat(value.replace('Z','+00:00'))
+        need(result.tzinfo is not None and result.utcoffset()==dt.timedelta(0),'TIMESTAMP_INVALID')
+        return result.timestamp()
+    except Rejected:raise
+    except Exception:raise Rejected('TIMESTAMP_INVALID') from None
+
+
+def bounded_metadata(path,stage,notes,check):
+    for attempt in range(1,4):
+        try:
+            result=api(path);check(result)
+            notes.append(dict(stage=stage,attempt=attempt,code='NONE'));return result
+        except urllib.error.HTTPError as e:
+            code='AUTHENTICATION_FAILED' if e.code in (401,403) and (e.headers or {}).get('X-RateLimit-Remaining')!='0' else 'API_METADATA_UNAVAILABLE'
+            e.close()
+        except (urllib.error.URLError,TimeoutError):code='API_METADATA_UNAVAILABLE'
+        except Rejected as e:code=e.code
+        except Exception:code='API_METADATA_UNAVAILABLE'
+        notes.append(dict(stage=stage,attempt=attempt,code=code))
+        if code not in ('API_METADATA_UNAVAILABLE','TIMESTAMP_MISSING') or attempt==3:raise Rejected(code)
+        time.sleep(2)
+
+
+def checkout_metadata(job,started):
+    steps=job.get('steps');steps=steps if isinstance(steps,list) else []
+    matches=[s for s in steps if isinstance(s,dict) and s.get('name')=='Checkout protected source' and s.get('conclusion')=='success']
+    if len(matches)!=1:return dict(state='AUXILIARY_STEP_UNAVAILABLE',seconds=None)
+    try:
+        begin=timestamp(matches[0].get('started_at'));end=timestamp(matches[0].get('completed_at'))
+        need(started<=begin<=end<=time.time(),'TIMESTAMP_INCONSISTENT')
+        return dict(state='AVAILABLE',seconds=end-begin)
+    except Rejected as e:return dict(state=e.code,seconds=None)
+
+
+def verified_clock(receipt,private):
+    b=receipt['bootstrap'];b['stage']='CLOCK_VERIFY'
+    path=private/'clock.json'
+    try:
+        need(not path.is_symlink(),'CLOCK_IMMUTABILITY_FAILED');raw=path.read_bytes();clock=json.loads(raw)
+    except Exception:raise Rejected('CLOCK_IMMUTABILITY_FAILED') from None
+    need(sha(raw)==b['clockSha256'] and not path.stat().st_mode & 0o222,'CLOCK_IMMUTABILITY_FAILED')
+    need(set(clock)=={'startedEpoch','startedUtc','runId','runAttempt','sourceSha','mode','limitSeconds','jobId'},'CLOCK_IMMUTABILITY_FAILED')
+    need(clock['jobId']==b['jobId'] and clock['runId']==int(os.environ['GITHUB_RUN_ID']) and clock['runAttempt']==1
+         and clock['sourceSha']==os.environ['GITHUB_SHA'] and clock['mode']==remote_mode(), 'RUN_BINDING_FAILED')
+    need(clock['startedUtc']==receipt['startedUtc'] and timestamp(clock['startedUtc'])==clock['startedEpoch']
+         and clock['limitSeconds']==b['limitSeconds']==(300 if remote_mode()=='snapshot-bootstrap-preflight' else 900),
+         'CLOCK_IMMUTABILITY_FAILED')
+    deadline=Deadline(clock['startedEpoch'],limit=clock['limitSeconds']);deadline.admit(0)
+    b['clockVerified']=True;return clock
+
+
+def boot():
+    began=time.monotonic();scope(True);os.umask(0o077);private,public=dirs()
+    need(not private.exists(),'CLOCK_IMMUTABILITY_FAILED');private.mkdir(mode=0o700)
+    receipt=blank(True);preflight=remote_mode()=='snapshot-bootstrap-preflight'
+    if preflight:receipt['scope']='REMOTE_BOOTSTRAP_PREFLIGHT'
+    b=dict(state='CHECKING',stage='SCOPE',jobId=None,identityVerified=False,clockVerified=False,clockSha256=None,
+           limitSeconds=300 if preflight else 900,apiAttempts=[],checkout=dict(state='AUXILIARY_STEP_UNAVAILABLE',seconds=None))
+    receipt['bootstrap']=b
+    try:
+        run_id=int(os.environ['GITHUB_RUN_ID']);attempt=int(os.environ['GITHUB_RUN_ATTEMPT']);expected=os.environ['GITHUB_SHA']
+        need(re.fullmatch('[0-9a-f]{40}',expected) and subprocess.check_output(['git','rev-parse','HEAD'],cwd=REPO,text=True).strip()==expected,'SOURCE_MISMATCH')
+        b['stage']='RUN_IDENTITY'
+        def check_run(r):
+            need(r.get('id')==run_id and r.get('run_attempt')==attempt and r.get('head_sha')==expected
+                 and r.get('event')=='workflow_dispatch' and r.get('head_branch')==os.environ['GITHUB_REF'].removeprefix('refs/heads/')
+                 and r.get('repository',{}).get('full_name')=='lucianox777/Jornada'
+                 and r.get('path','').split('@')[0]=='.github/workflows/jornada-v9-winner38-custody.yml','RUN_BINDING_FAILED')
+        bounded_metadata(f'actions/runs/{run_id}','RUN_IDENTITY',b['apiAttempts'],check_run)
+        b['stage']='JOB_IDENTITY'
+        def check_jobs(r):
+            matches=[j for j in r.get('jobs',[]) if j.get('name')=='microprofile' and j.get('status')=='in_progress']
+            need(len(matches)>0,'API_METADATA_UNAVAILABLE');need(len(matches)==1,'JOB_BINDING_FAILED');j=matches[0]
+            need(type(j.get('id')) is int and j['id']>0 and j.get('run_id')==run_id and j.get('run_attempt')==attempt and j.get('head_sha')==expected,'JOB_BINDING_FAILED')
+            started=timestamp(j.get('started_at'));need(started<=time.time(),'TIMESTAMP_INCONSISTENT')
+        jobs=bounded_metadata(f'actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=100','JOB_IDENTITY',b['apiAttempts'],check_jobs)['jobs']
+        job=next(j for j in jobs if j.get('name')=='microprofile' and j.get('status')=='in_progress')
+        b['jobId']=job['id'];b['identityVerified']=True;b['stage']='JOB_START';started=timestamp(job['started_at'])
+        Deadline(started,limit=b['limitSeconds']).admit(0);receipt['startedUtc']=job['started_at']
+        b['stage']='CLOCK_FREEZE'
+        clock=dict(startedEpoch=started,startedUtc=job['started_at'],jobId=job['id'],runId=run_id,runAttempt=attempt,
+                   sourceSha=expected,mode=remote_mode(),limitSeconds=b['limitSeconds'])
+        with (private/'clock.json').open('x') as f:f.write(json.dumps(clock,sort_keys=True))
+        (private/'clock.json').chmod(0o400);b['clockSha256']=sha((private/'clock.json').read_bytes())
+        verified_clock(receipt,private)
+        b['checkout']=checkout_metadata(job,started)
+        receipt['phaseSeconds']['checkout']=b['checkout']['seconds']
+        b['state']='READY' if b['checkout']['state']=='AVAILABLE' else 'READY_AUXILIARY_UNAVAILABLE'
+    except Rejected as e:
+        receipt.update(status='FAIL',code=e.code);b['state']='FAIL';raise
+    except Exception:
+        receipt.update(status='FAIL',code='DIAGNOSTIC_UNAVAILABLE');b['state']='FAIL';raise Rejected('DIAGNOSTIC_UNAVAILABLE') from None
+    finally:
+        receipt['phaseSeconds']['bootstrap']=time.monotonic()-began;save(receipt,public)
+
+
+def preflight():
+    scope(True);need(remote_mode()=='snapshot-bootstrap-preflight','AUTHENTICATION_FAILED')
+    private,public=dirs();receipt=json.loads((public/'receipt.json').read_text());validate(receipt)
+    clock=verified_clock(receipt,private);receipt['elapsedSeconds']=Deadline(clock['startedEpoch'],limit=300).elapsed()
+    save(receipt,public);cleanup_fallback()
+    receipt=json.loads((public/'receipt.json').read_text());receipt['status']='PASS';save(receipt,public)
 
 
 def run_profile(fixture=None):
-    remote=fixture is None;scope(remote);os.umask(0o077);private,public=dirs()
+    remote=fixture is None;scope(remote)
+    if remote:need(remote_mode()=='snapshot-microprofile','AUTHENTICATION_FAILED')
+    os.umask(0o077);private,public=dirs()
     if remote:
-        clock=json.loads((private/'clock.json').read_text());started=clock['startedEpoch']
         receipt=json.loads((public/'receipt.json').read_text());validate(receipt)
+        clock=verified_clock(receipt,private);started=clock['startedEpoch']
         need(subprocess.check_output(['git','rev-parse','HEAD'],cwd=REPO,text=True).strip()==os.environ['GITHUB_SHA'],'SOURCE_MISMATCH')
     else:
         private.mkdir(mode=0o700,exist_ok=False);started=time.time();receipt=blank(False)
@@ -521,10 +647,11 @@ def verify_public():
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('operation',choices=['boot','run','fixture','verify','cleanup'])
+    p=argparse.ArgumentParser();p.add_argument('operation',choices=['boot','preflight','run','fixture','verify','cleanup'])
     p.add_argument('--fixture',type=Path);a=p.parse_args()
     try:
         if a.operation=='boot':boot()
+        elif a.operation=='preflight':preflight()
         elif a.operation=='run':run_profile()
         elif a.operation=='fixture':need(a.fixture is not None,'AUTHENTICATION_FAILED');run_profile(a.fixture)
         elif a.operation=='cleanup':cleanup_fallback()
