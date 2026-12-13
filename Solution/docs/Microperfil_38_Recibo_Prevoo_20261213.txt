@@ -1,0 +1,71 @@
+{
+  "blocks": null,
+  "bootstrap": {
+    "apiAttempts": [
+      {
+        "attempt": 1,
+        "code": "NONE",
+        "stage": "RUN_IDENTITY"
+      },
+      {
+        "attempt": 1,
+        "code": "NONE",
+        "stage": "JOB_IDENTITY"
+      }
+    ],
+    "checkout": {
+      "seconds": null,
+      "state": "AUXILIARY_STEP_UNAVAILABLE"
+    },
+    "clockSha256": "fe6da442eff196c5c0113eabd80fe9dcb8ae946fc956748847327991d3df5c64",
+    "clockVerified": true,
+    "identityVerified": true,
+    "jobId": 150981372692,
+    "limitSeconds": 300,
+    "stage": "CLOCK_VERIFY",
+    "state": "READY_AUXILIARY_UNAVAILABLE"
+  },
+  "cleanup": {
+    "privateDiscarded": true,
+    "sqlDiscarded": true
+  },
+  "code": "NONE",
+  "controls": [],
+  "elapsedSeconds": 9.647093772888184,
+  "equivalent": null,
+  "instrumentSha256": "2fc5bd46c6bebe76cfe5a39bf2406681672c7959d7059e0926bdc357598dcb9d",
+  "metadata": null,
+  "order": [
+    "A1",
+    "B1",
+    "B2",
+    "A2"
+  ],
+  "phaseSeconds": {
+    "blocks": null,
+    "bootstrap": 0.5616721320000124,
+    "checkout": null,
+    "cleanup": null,
+    "controls": null,
+    "custody": null,
+    "materialization": null,
+    "receiptValidation": null,
+    "upload": null
+  },
+  "provenance": null,
+  "publicationExecuted": false,
+  "resources": null,
+  "runAttempt": 1,
+  "runId": 49082790856,
+  "schema": "MICRO38_SNAPSHOT_V2",
+  "scientificTest": false,
+  "scope": "REMOTE_BOOTSTRAP_PREFLIGHT",
+  "scoringExecuted": false,
+  "sourceSha": "6a443e53d349d57829aaeea46a31eac84e8212d1",
+  "startedUtc": "2026-12-13T07:37:56Z",
+  "status": "PASS",
+  "temporaryLeaders": 8,
+  "temporaryPolicies": 1,
+  "trials": [],
+  "uploadMeasurement": "GITHUB_JOB_STEP_METADATA_AFTER_COMPLETION"
+}
