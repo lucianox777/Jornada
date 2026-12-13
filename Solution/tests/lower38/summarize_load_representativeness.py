@@ -8,6 +8,26 @@ from pathlib import Path
 import zipfile
 
 
+def ledger_export(rows):
+    """Public traversal ordinals replace unnecessary private correlation IDs."""
+    begun={};finished=set();public=[]
+    for row in rows:
+        key=row['token'];event=row['event']
+        if event=='begin':
+            if key in begun:raise ValueError('LOAD_LEDGER_DUPLICATE_BEGIN')
+            begun[key]=(len(begun)+1,row['label'])
+        elif event=='finish':
+            if key not in begun or key in finished:raise ValueError('LOAD_LEDGER_FINISH')
+            finished.add(key)
+        else:raise ValueError('LOAD_LEDGER_EVENT')
+        ordinal,label=begun[key]
+        if row['label']!=label:raise ValueError('LOAD_LEDGER_LABEL')
+        public.append(dict(event=event,traversalOrdinal=ordinal,label=label,
+            **{k:row[k] for k in ('utc','seconds','status') if k in row}))
+    if finished!=begun.keys():raise ValueError('LOAD_LEDGER_INCOMPLETE')
+    return public
+
+
 def processor_failure(raw):
     records=[json.loads(line) for line in raw.decode().splitlines() if line.startswith('{')]
     worker=[r for r in records if r.get('Category')=='Jornada.Processor.Worker.IngestionProcessor']

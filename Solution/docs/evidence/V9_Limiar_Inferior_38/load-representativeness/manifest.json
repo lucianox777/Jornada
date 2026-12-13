@@ -48,8 +48,8 @@
     },
     {
       "file": "local-accounting.json",
-      "sha256": "9c2ed16c746e36cb726c634f580e8aa5e934209fdc4065cd83bc21e0dae6bd7b",
-      "bytes": 3294
+      "sha256": "99dcb93fecffc13f930a1fdd140b4a2db4c53cb99cb8d55a69c770f05e816c1f",
+      "bytes": 3285
     },
     {
       "file": "start.json",

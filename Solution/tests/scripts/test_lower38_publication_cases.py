@@ -147,5 +147,15 @@ class PublicationCasesTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError,'ENGINEERING_LOAD_PROFILE_SCOPE'):
                 trajectory(**{**base,**change})
 
+    def test_public_ledger_uses_ordinals_preserving_begin_finish_pairing(self):
+        from summarize_load_representativeness import ledger_export
+        rows=[dict(event='begin',token='PRIVATE_CORRELATION',label='case/path',monotonic=1),
+              dict(event='finish',token='PRIVATE_CORRELATION',label='case/path',seconds=2,status='FAIL')]
+        result=ledger_export(rows)
+        self.assertEqual([r['traversalOrdinal'] for r in result],[1,1])
+        self.assertNotIn('PRIVATE_CORRELATION',json.dumps(result));self.assertNotIn('monotonic',json.dumps(result))
+        for bad in (rows[:1],rows+rows,[rows[1]],rows+[rows[1]]):
+            with self.assertRaises(ValueError):ledger_export(bad)
+
 
 if __name__=='__main__':unittest.main()
