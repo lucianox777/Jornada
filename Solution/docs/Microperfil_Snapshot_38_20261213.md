@@ -141,3 +141,8 @@ A autorização científica encerrou-se nesse job, inclusive preparo. Não aplic
 ## Nova autorização de confronto após o erro de parâmetros
 
 **DECIDIDO pelo PO,13/12/2026:** autoriza outra tentativa única20k na master protegida, com causal_order=lower38-20k/p3_causal=false e demais modos incompatíveis false, guarda Bash integral/matriz exatas antes do despacho, reserva234min A/P5 e complemento interno máximo5428s, sem elevar48h. Renova somente o EXECUTE do objeto de conflitos aos dois consumidores descartáveis dessa tentativa. [Autorização, precedência, evidência e pré-registro](Pre_Registro_20k_38_20261213.md#nova-tentativa-única-após-correção-dos-parâmetros). O microperfil permanece PASS e é reutilizado, sem nova execução. O FAIL de preparo49089098076/1,3s A/P5, permanece histórico. Esta renovação supera exclusivamente o bloqueio de autorização para outro despacho, sem dispensar gates, guardas, critérios, custódia, previsão ou encerramento. Sem retry automático/outra escala/ativação; TEST lacrado.
+
+
+### Encerramento da renovação20k49118902397/1 —13/12/2026
+
+Recibo16681531731 autenticado; referência16/16,experimental13/16, falha técnica do filho RunnerB14/UNCLASSIFIED, transação/publicação indeterminadas.29cortes/145digests preservados, descarte executado; sem aceite/certificação estatística. Custo4931s A/P5; acumulado115312s/global57488s/P5=3681s, complemento5428s não consumido devolvido e reserva encerrada. [Relatório, resultados adversos e próxima decisão](Relatorio_20k_Pareado_38_20261213.md). Microperfil e aceites prévios preservados. Autorização única encerrada; sem retry/outra escala/ativação, TEST lacrado.
