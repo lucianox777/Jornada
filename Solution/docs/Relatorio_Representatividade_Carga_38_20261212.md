@@ -33,3 +33,42 @@ Qualquer otimização precisa de equivalência individual/agregada de campos, ca
 Confrontar os novos recibos com P760/S512/U32, perfis 4k/8k anteriores e B9–B13 históricos, distinguindo medido/diferente/desconhecido. Não chamar perfis antigos de novas medições. Não transferir ganho percentual local ao pipeline #38 inteiro. B14–B16 ausentes não valem zero. Previsão completa inclui geração/preparo, dois braços, Processor/Runner/publicação, avaliador/verificações/instrumentação, 25% e encerramento, com hipóteses/incertezas explícitas. Se insuficiente, propor a menor medição governada, sua pergunta, desenho, limites/custo/reserva — **não executar**. Não repartir jobs ou reaproveitar estado de tentativas sem desenho próprio de custódia.
 
 Documento temático, índice e resumo da #1851 serão sincronizados; histórico e aceites anteriores preservados. Alterações admissíveis só serão concluídas após integração protegida e pós-merge/Diagnostics/gates pertinentes. Mesmo um resultado favorável não autoriza outro 20k.
+
+## Comparabilidade dos recibos existentes — antes dos novos resultados
+
+Os números abaixo são **reconciliação de evidências existentes**, não execuções novas. Candidatos, versões comparadas e ausência de evidência são incidências por observação/corte; não pessoas-base distintas. Origens não equivalem a versões nem bases. Tempos internos são subconjuntos do Runner. Os perfis 4k/8k são a variante otimizada da #2073, anterior à instrumentação atual/#2077, não um contrafactual científico da nova master. [Dados e limitações](evidence/V9_Limiar_Inferior_38/load-representativeness/existing-comparability.json).
+
+| Fonte | Corte | Origens | Observações avaliadas | Publicações inferiores | Incidências candidatas | Candidatas sem evidência pontuável | Registros não pontuáveis | Ledger s | Leitura Gold s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| #2077/P760-ABBA/B1 | 2 | 761 | 760 | 760 | 760 | 0 | 0 | 1.761 | 0.002 |
+| #2077/S512-ABBA/B1 | 2 | 576 | 64 | 64 | 64 | 0 | 0 | 0.724 | 0.002 |
+| #2077/U32V2-reference | 2 | 97 | 64 | 0 | 2112 | 2048 | 2048 | 0.428 | 0.001 |
+| #2073/4000-control | 9 | 4897 | 2640 | 80 | 4765 | 3036 | 1905 | 3.372 | 4.278 |
+| #2073/4000-control | 12 | 7838 | 3823 | 35 | 9421 | 5755 | 3316 | 7.091 | 8.569 |
+| #2073/4000-control | 13 | 7838 | 3717 | 2 | 9662 | 5920 | 3491 | 2.100 | 8.840 |
+| #2073/4000-control | 16 | 7838 | 4029 | 1 | 10574 | 6452 | 3941 | 8.326 | 9.618 |
+| #2073/8000-control | 9 | 9721 | 5527 | 159 | 13357 | 8700 | 4252 | 4.347 | 6.515 |
+| #2073/8000-control | 12 | 15459 | 8092 | 80 | 26248 | 15875 | 7283 | 5.257 | 14.699 |
+| #2073/8000-control | 13 | 15459 | 7876 | 2 | 27058 | 16376 | 7631 | 4.075 | 14.736 |
+| #2073/8000-control | 16 | 15459 | 8473 | 2 | 29927 | 17830 | 8599 | 10.694 | 15.584 |
+| 48993654671/experimental | 9 | 24178 | 6001 | 760 | 10737 | 3666 | 0 | 620.930 | 27.743 |
+| 48993654671/experimental | 10 | 28965 | 6535 | 436 | 15788 | 5100 | 0 | 368.239 | 51.389 |
+| 48993654671/experimental | 11 | 33810 | 7553 | 262 | 20842 | 6772 | 0 | 230.152 | 72.483 |
+| 48993654671/experimental | 12 | 38619 | 8814 | 181 | 26245 | 8586 | 1 | 154.410 | 90.563 |
+| 48993654671/experimental | 13 | 38619 | 6140 | 2 | 24614 | 8773 | 1 | 10.604 | 82.962 |
+
+**Diferença causal de carga já demonstrável pelo censo.** Em B9–B11 históricos experimentais, todos os registros comparados foram pontuáveis (9.632/13.962/18.422), mas havia 3.666/5.100/6.772 incidências candidatas sem evidência pontuável. Pelo contrato do censo, essas incidências têm zero registros comparados contabilizados no censo seguro (não prova de inexistência física em Silver); não são abstenções TF sobre registros comparados. B12/B13 têm apenas uma comparação não pontuável, portanto pelo menos 8.585/8.772 incidências de zero registros, respectivamente (limite inferior = candidatas sem evidência − registros não pontuáveis). Isso não identifica por si só a causa de ausência de registros, a qual exige procedência individual não preservada no agregado.
+
+Nos 4k/8k de controle, milhares de registros efetivamente comparados se abstiveram. Não equiparar essa carga à científica nem alterar a fixture/TF para fabricar equivalência. P760/S512 tinham somente uma pessoa/conjunto candidato por consulta; U32 tinha 32 referências com termo TF não publicado por consulta. A nova captura distingue zero registros de registro não pontuável e mede cardinalidade distinta de pessoas/conjuntos, reavaliações e histórico.
+
+**Snapshot:** controle de 45.402 bytes, V9_FITTED_SNAPSHOT_V3, 81 células conjuntas; quatro slots TF ativos com 120/104/121/91 termos publicados (pessoa primeiro/último, mãe primeiro/último). Blocking usa dois passes conjuntos de prefixos de nome/mãe, comprimentos 3 e 4. Esses são fatos da fixture, não características inferidas do #38. O digest, agrupamento BLIND e parâmetros nominais históricos do #38 são conhecidos; comprimento dos bytes, cardinalidade dos seus dicionários e diversidade dos conjuntos candidatos históricos continuam desconhecidos. Não inferir equivalência de estrutura pelo schema ou pela coincidência de contagens.
+
+**Recursos:** histórico `hosted_pilot` sem caps Docker explícitos; RSS/disco agregados de host não determinam CPU/memória exclusivos do SQL. Os novos ensaios mantêm os caps locais de 2 CPUs/3 GiB e SQL 2304 MiB. A diferença de recursos existe, mas não prova por si só por que o histórico foi mais caro.
+
+## Primeiro caso L4K64 — resultado exploratório
+
+Concluídos dois percursos: referência B1–B16 (901,850 s, 8.000 versões admitidas) e atual B1–B2 (354,330 s, 4.064 versões efetivamente admitidas; não usar 8k no denominador desse perfil parcial). Corpus de 8k bases únicas, snapshot inalterado de 45.402 bytes. B2 teve 64 novas observações, 64 incidências candidatas, uma pessoa/conjunto candidato distinto, sem ausência de registros/TF; houve 64 publicações inferiores reais pelo Runner. Contratos, concessão, ledger, índice, Gold/Serving e verificações ordinárias passaram. É perfil de engenharia, não novo aceite científico.
+
+Na referência, B1 levou 239,873 s: Processor observado 211,71 s, janela interna reserva→atualização final 207,447 s; não atribuir esse preparo à publicação inferior. B16 também concluiu sem aumentar timeout. No atual B2: corte 28,097 s, Runner 17,670 s, progressive-ledger 0,880 s, leitura Gold 1 ms; manutenção do blocking antes/durante publicação 3,077/7,078 s (subfases, não somar novamente ao Runner). Contra os pequenos, o estoque/histórico cresceram, mas o conjunto candidato permaneceu trivial: não representa a diversidade científica.
+
+A captura SQL durante o preparo local é uma observação diagnóstica com interferência declarada, não ensaio balanceado: inserções de vínculo e atualização da referência progressiva ocorreram cerca de 4k vezes; CPU de módulos/procedures é inclusiva e não deve ser somada às instruções internas. O catálogo também localizou **A673858713D74B57**, uma consulta da própria coleta de operadores XML (`plan_operators`), com 73,420 s de CPU retida ao final do percurso atual. Esse custo é do instrumento local e está fora das janelas publicadas de corte; a campanha histórica não coletava Query Store/planos por esse caminho. Não usá-lo como explicação de B14/620,93 s nem como ganho do runtime. O custo funcional remanescente observado está especialmente na manutenção/leitura completa do blocking; a trajetória G8K verificará o comportamento com maior diversidade antes de qualquer correção.

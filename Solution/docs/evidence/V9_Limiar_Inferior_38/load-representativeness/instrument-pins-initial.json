@@ -1,0 +1,6 @@
+{
+  "tests/lower38/load_representativeness.py": "8169c4aa57a02de94ae1a67c66656da4e618ce9a1ab944455e76f06bf35dbd0b",
+  "tests/lower38/engineering_trajectory.py": "b850eae2d47ca3937f44f876140a0fb170ae5199e2ea6deacec263b1d5b5142f",
+  "tests/lower38/sql_profile.py": "ca84d092aee63d1a3c606f687b7d6c017aa5e5f9bd7fc1a66561885fc376bf83",
+  "tests/lower38/publication_cases.py": "ca0c90cc7a85c8568bc59aadc33e6c1908adac857fe99108ba54fb41260a4b77"
+}

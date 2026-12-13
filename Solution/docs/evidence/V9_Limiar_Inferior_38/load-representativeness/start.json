@@ -1,0 +1,8 @@
+{
+  "startedUtc": "2026-12-13T01:57:20.709240+00:00",
+  "maxWallSeconds": 21600,
+  "maxTraversals": 16,
+  "maxPeople": 8000,
+  "baseline": "4c15462c2dc6330ff2186f0017a2f5aa72f7face",
+  "scope": "ENGINEERING_B_ONLY_NO_AP5"
+}
