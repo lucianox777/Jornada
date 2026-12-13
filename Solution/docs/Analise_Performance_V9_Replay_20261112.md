@@ -67,3 +67,32 @@ A medição histórica acima descreve o comportamento da PR #1469 e das execuç�
 O intervalo de **69,1 min (+29,5%) entre a campanha sem logs e a primeira com progresso** constitui forte sinal para investigação do custo da instrumentação, mas não prova que `Stopwatch` ou `lock` isoladamente causaram a diferença, pois commits, runners/regiões e operações concomitantes variaram. O `Stopwatch` global do lote já existia na versão mais rápida, enquanto as novas medições por hipótese foram introduzidas junto com escrita síncrona no console e em arquivo; estes fatores não foram isolados por A/B. **Não declarar as otimizações de #1462/#1463/#1465 como ganho líquido de parede medido**: os dois runs completos posteriores ficaram em ~303 min. A unificação da PR #1493 carece de prova física. A [retrospectiva numérica e de código completa está no baseline](Baseline_Tempo_Decorrido_V9_100k_20261112.md#retrospectiva-ampliada--localizar-o-primeiro-train-324-pass-sem-log-por-hipótese-13112026).
 
 **Governança:** apuração documental, não é nova decisão de benchmark, mudança de código ou autorização para executar 100k. Sem nova decisão vigente, o índice não é alterado nesta PR. GOV-DOC-01.
+
+> **Absorção histórica da #1468 em13/12/2026:** identidades/SHA/estados CANCELLED das duas runs conferidos via GitHub. Tempos e número de hipóteses abaixo são os relatados na PR histórica, sem nova autenticação dos logs nesta rodada; não constituem benchmark novo. A recomendação de experimento é proposta histórica, suspensa neste mandato.
+
+
+
+## Comparativo observacional das execuções #43292437608 e #43295710416 (12/11/2026)
+
+**Escopo:** primeira execução corresponde ao merge da PR #1462 (SHA `0f685b9855b4ce8072d7e04209484df33d2ab52c`), e a segunda ao merge da PR #1463, cumulativa à #1462 (SHA `ebd5ce8b4b1bfef4f0ec4945fa433414e354a476`). As duas campanhas foram canceladas, após respectivamente 10 e 18 hipóteses. A comparação pareada se limita às dez primeiras hipóteses, cujos identificadores e ordem coincidem.
+
+| Hipótese | #1462 pós-SQL (s) | #1462 + #1463 pós-SQL (s) |
+|---:|---:|---:|
+| 1 | 72,5 | 79,7 |
+| 2 | 70,7 | 80,8 |
+| 3 | 71,8 | 77,8 |
+| 4 | 69,8 | 78,8 |
+| 5 | 73,8 | 80,6 |
+| 6 | 76,3 | 81,5 |
+| 7 | 75,7 | 77,7 |
+| 8 | 77,2 | 77,8 |
+| 9 | 73,2 | 80,6 |
+| 10 | 73,7 | 78,3 |
+
+**Reconciliação aritmética em13/12:** os dez valores da tabela somam734,7s e793,6s: médias73,47s e79,36s, diferença+5,89s (+8,02%). A prosa original da #1468 informava73,6/79,1s e+5,5s/+7,5%; fica preservada aqui como divergência histórica, não como estatística recalculada correta. Tempo decorrido até a décima hipótese: 14,7 min versus 16,1 min. Na segunda campanha, o ETA caiu de 506,8 min na décima hipótese para 451,9 min na décima oitava; isso não demonstra aceleração comparativa perante a primeira campanha, cancelada na décima.
+
+**Interpretação:** as dez diferenças são positivas, indício observacional consistente de maior tempo na segunda execução, porém **não comprovam causalidade atribuível à #1463**. O diff da PR #1463 constrói três `ToLookup` uma vez por grupo e substitui buscas lineares `Single(predicate)` por buscas indexadas com `Single()`; mantém SQL, replay, seleção e validações científicas. O custo de construir os índices pode importar se coleções forem pequenas, mas essa hipótese ainda não foi medida. Entre os fatores confundidores estão diferenças de CPU, cache, ambiente e custo dos replays, além de variação temporal entre campanhas.
+
+**Próximo experimento recomendado (não executado):** comparar A/B pareado com mesma entrada, ordem, SHA de corpus e condições SQL controladas; executar múltiplas repetições alternadas; registrar separadamente tempos de montagem dos três índices, consultas de resultados, preparo de validação e cada replay, além dos tempos de SQL e do ambiente runner. Conferir equivalência de identificadores, métricas, snapshots, falhas e decisões científicas. Não extrapolar a média das primeiras dez hipóteses para as 324 nem reverter a #1463 sem experimento controlado.
+
+**Referências oficiais:** [PR #1462](https://github.com/lucianox777/Jornada/pull/1462), [PR #1463](https://github.com/lucianox777/Jornada/pull/1463), [run #43292437608](https://github.com/lucianox777/Jornada/actions/runs/43292437608), [run #43295710416](https://github.com/lucianox777/Jornada/actions/runs/43295710416). Esta seção registra evidência e plano de medição; **não constitui nova decisão aprovada do PO**, não altera a precedência das decisões vigentes nem exige alteração do índice de decisões.

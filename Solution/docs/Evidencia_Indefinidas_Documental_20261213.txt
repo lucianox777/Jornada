@@ -1,0 +1,1548 @@
+{
+  "schema": "JORNADA_EXISTING_UNDEFINED_DOCUMENTARY_COUNTS_V1",
+  "purpose": "DOCUMENTARY_ONLY_NO_SQL_NO_PANEL_NO_SCORING_NO_PRIVATE38",
+  "observedUtc": "2026-12-13T22:25:20.887988+00:00",
+  "sources": [
+    {
+      "label": "pilot40k",
+      "artifact": 16083978197,
+      "envelopeSha256": "c600c315bef1fa75ae4f2ca04b4430da6f5fe8b8a17a4b62e020bcc910330e2e",
+      "receiptSha256": "8bd7f49e0be054cd8abc1475ddbede44185507c555b1c7feba29dc492be60107",
+      "run": "47852208561",
+      "attempt": "1",
+      "sha": "c0ee98b7c9138548e4dc2b1c277bb1598ea0b8b9",
+      "runtime": "cd15cda528ed329f150d79d92cc6aac750ebc265"
+    },
+    {
+      "label": "p5Diagnostic",
+      "artifact": 16182965172,
+      "envelopeSha256": "7ac8955f47f71e98661ae322846d2ca4f0e6c94e5f66fb21df720c6f1900b249",
+      "receiptSha256": "ee41346c18a6f6b93cc85ccd4402b6f78850e6758d2ba073b14ee17e2589f69c",
+      "run": "48077805253",
+      "attempt": "1",
+      "sha": "ca6219756a59e7ae90ee9ae3946eefa94885a1d3",
+      "runtime": "cd15cda528ed329f150d79d92cc6aac750ebc265"
+    },
+    {
+      "label": "reference20k",
+      "artifact": 16681531731,
+      "envelopeSha256": "8fb1e03325d30c8ac43bd5d06bb5bfe5d6352ece40f18aed22392246fe6e2c56",
+      "receiptSha256": "2f28f8d1eccd20ce60b689d47deede281b0d6f886e7c4eaef1aff9bceefc0da8",
+      "run": "49118902397",
+      "attempt": "1",
+      "sha": "fc595502d8739553c53582bd3c9924f20c59837c",
+      "runtime": "2d310112dc6896176f622b580959f9e601778668"
+    }
+  ],
+  "pilot40k": [
+    {
+      "cut": 1,
+      "completePeople": 805,
+      "origins": 4864,
+      "pendingOrigins": 159,
+      "sourceVersions": 4864,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 2,
+      "completePeople": 1917,
+      "origins": 9587,
+      "pendingOrigins": 650,
+      "sourceVersions": 9587,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 3,
+      "completePeople": 3607,
+      "origins": 14432,
+      "pendingOrigins": 1220,
+      "sourceVersions": 14432,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 4,
+      "completePeople": 6450,
+      "origins": 19357,
+      "pendingOrigins": 1823,
+      "sourceVersions": 19357,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 5,
+      "completePeople": 7220,
+      "origins": 19357,
+      "pendingOrigins": 1790,
+      "sourceVersions": 20398,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 6,
+      "completePeople": 8014,
+      "origins": 19357,
+      "pendingOrigins": 1782,
+      "sourceVersions": 21377,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 7,
+      "completePeople": 8930,
+      "origins": 19357,
+      "pendingOrigins": 1769,
+      "sourceVersions": 22394,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 8,
+      "completePeople": 10000,
+      "origins": 19357,
+      "pendingOrigins": 1761,
+      "sourceVersions": 23464,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 9,
+      "completePeople": 10809,
+      "origins": 24178,
+      "pendingOrigins": 3052,
+      "sourceVersions": 28285,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 10,
+      "completePeople": 11950,
+      "origins": 28965,
+      "pendingOrigins": 4425,
+      "sourceVersions": 33072,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 11,
+      "completePeople": 13691,
+      "origins": 33810,
+      "pendingOrigins": 5791,
+      "sourceVersions": 37917,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 12,
+      "completePeople": 16552,
+      "origins": 38619,
+      "pendingOrigins": 7120,
+      "sourceVersions": 42726,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 13,
+      "completePeople": 17290,
+      "origins": 38619,
+      "pendingOrigins": 7077,
+      "sourceVersions": 43723,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 14,
+      "completePeople": 18097,
+      "origins": 38619,
+      "pendingOrigins": 7060,
+      "sourceVersions": 44676,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 15,
+      "completePeople": 19017,
+      "origins": 38619,
+      "pendingOrigins": 7044,
+      "sourceVersions": 45676,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 16,
+      "completePeople": 20000,
+      "origins": 38619,
+      "pendingOrigins": 7030,
+      "sourceVersions": 46659,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 17,
+      "completePeople": 20766,
+      "origins": 43479,
+      "pendingOrigins": 8760,
+      "sourceVersions": 51519,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 18,
+      "completePeople": 21926,
+      "origins": 48305,
+      "pendingOrigins": 10431,
+      "sourceVersions": 56345,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 19,
+      "completePeople": 23633,
+      "origins": 53140,
+      "pendingOrigins": 12098,
+      "sourceVersions": 61180,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 20,
+      "completePeople": 26611,
+      "origins": 58070,
+      "pendingOrigins": 13736,
+      "sourceVersions": 66110,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 21,
+      "completePeople": 27359,
+      "origins": 58070,
+      "pendingOrigins": 13709,
+      "sourceVersions": 67089,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 22,
+      "completePeople": 28137,
+      "origins": 58070,
+      "pendingOrigins": 13682,
+      "sourceVersions": 68046,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 23,
+      "completePeople": 29014,
+      "origins": 58070,
+      "pendingOrigins": 13669,
+      "sourceVersions": 69010,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 24,
+      "completePeople": 30000,
+      "origins": 58070,
+      "pendingOrigins": 13655,
+      "sourceVersions": 69996,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 25,
+      "completePeople": 30789,
+      "origins": 62989,
+      "pendingOrigins": 15629,
+      "sourceVersions": 74915,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 26,
+      "completePeople": 31948,
+      "origins": 67861,
+      "pendingOrigins": 17648,
+      "sourceVersions": 79787,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 27,
+      "completePeople": 33679,
+      "origins": 72658,
+      "pendingOrigins": 19517,
+      "sourceVersions": 84584,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 28,
+      "completePeople": 36550,
+      "origins": 77521,
+      "pendingOrigins": 21455,
+      "sourceVersions": 89447,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 29,
+      "completePeople": 37314,
+      "origins": 77521,
+      "pendingOrigins": 21430,
+      "sourceVersions": 90469,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 30,
+      "completePeople": 38160,
+      "origins": 77521,
+      "pendingOrigins": 21405,
+      "sourceVersions": 91467,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 31,
+      "completePeople": 38993,
+      "origins": 77521,
+      "pendingOrigins": 21376,
+      "sourceVersions": 92395,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 32,
+      "completePeople": 40000,
+      "origins": 77521,
+      "pendingOrigins": 21365,
+      "sourceVersions": 93402,
+      "reasonLayersAvailable": false
+    }
+  ],
+  "p5Diagnostic": [
+    {
+      "cut": 1,
+      "undefinedOrigins": 159,
+      "undefinedVersionEvaluations": 159,
+      "storedReasonVersionBuckets": {
+        "ABAIXO_T_LINKAGE": 158,
+        "EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 1
+      },
+      "originReasonCombinations": {
+        "ABAIXO_T_LINKAGE": 158,
+        "EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 1
+      },
+      "originsWithIdentifiedR1SilverReason": 0,
+      "candidatePublicationGuardOrigins": 158,
+      "withoutThisGuardSignalOrigins": 1,
+      "allUndefinedAvailability": {
+        "noOtherOriginInCorpus": 37,
+        "otherOriginNotAdmitted": 122
+      },
+      "guardAvailability": {
+        "noOtherOriginInCorpus": 37,
+        "otherOriginNotAdmitted": 121
+      },
+      "groups": [
+        {
+          "group": 1,
+          "origins": 4864,
+          "undefinedOrigins": 159,
+          "candidatePublicationGuardOrigins": 158,
+          "allUndefinedAvailability": {
+            "noOtherOriginInCorpus": 37,
+            "otherOriginNotAdmitted": 122
+          },
+          "guardAvailability": {
+            "noOtherOriginInCorpus": 37,
+            "otherOriginNotAdmitted": 121
+          },
+          "guardRecovery": {
+            "noTrueReference": 158
+          }
+        }
+      ],
+      "completeRawR1SqlJointTableAvailable": false
+    },
+    {
+      "cut": 2,
+      "undefinedOrigins": 650,
+      "undefinedVersionEvaluations": 650,
+      "storedReasonVersionBuckets": {
+        "ABAIXO_T_LINKAGE": 646,
+        "EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 2,
+        "V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 2
+      },
+      "originReasonCombinations": {
+        "ABAIXO_T_LINKAGE": 646,
+        "V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 2,
+        "EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 2
+      },
+      "originsWithIdentifiedR1SilverReason": 2,
+      "candidatePublicationGuardOrigins": 646,
+      "withoutThisGuardSignalOrigins": 4,
+      "allUndefinedAvailability": {
+        "noOtherOriginInCorpus": 201,
+        "otherOriginInSilverWithoutReference": 113,
+        "otherOriginNotAdmitted": 325,
+        "otherOriginWithReference": 11
+      },
+      "guardAvailability": {
+        "noOtherOriginInCorpus": 201,
+        "otherOriginInSilverWithoutReference": 111,
+        "otherOriginNotAdmitted": 324,
+        "otherOriginWithReference": 10
+      },
+      "groups": [
+        {
+          "group": 1,
+          "origins": 9587,
+          "undefinedOrigins": 650,
+          "candidatePublicationGuardOrigins": 646,
+          "allUndefinedAvailability": {
+            "noOtherOriginInCorpus": 201,
+            "otherOriginInSilverWithoutReference": 113,
+            "otherOriginNotAdmitted": 325,
+            "otherOriginWithReference": 11
+          },
+          "guardAvailability": {
+            "noOtherOriginInCorpus": 201,
+            "otherOriginInSilverWithoutReference": 111,
+            "otherOriginNotAdmitted": 324,
+            "otherOriginWithReference": 10
+          },
+          "guardRecovery": {
+            "noTrueReference": 636,
+            "pureCandidateNotRetrieved": 8,
+            "pureCandidateRetrieved": 2
+          }
+        }
+      ],
+      "completeRawR1SqlJointTableAvailable": false
+    },
+    {
+      "cut": 3,
+      "undefinedOrigins": 1220,
+      "undefinedVersionEvaluations": 1220,
+      "storedReasonVersionBuckets": {
+        "ABAIXO_T_LINKAGE": 1193,
+        "EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 5,
+        "MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE": 17,
+        "V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 5
+      },
+      "originReasonCombinations": {
+        "ABAIXO_T_LINKAGE": 1193,
+        "V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 5,
+        "EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 5,
+        "MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE": 17
+      },
+      "originsWithIdentifiedR1SilverReason": 5,
+      "candidatePublicationGuardOrigins": 1210,
+      "withoutThisGuardSignalOrigins": 10,
+      "allUndefinedAvailability": {
+        "noOtherOriginInCorpus": 416,
+        "otherOriginInSilverWithoutReference": 502,
+        "otherOriginNotAdmitted": 253,
+        "otherOriginWithReference": 49
+      },
+      "guardAvailability": {
+        "noOtherOriginInCorpus": 415,
+        "otherOriginInSilverWithoutReference": 498,
+        "otherOriginNotAdmitted": 251,
+        "otherOriginWithReference": 46
+      },
+      "groups": [
+        {
+          "group": 1,
+          "origins": 14432,
+          "undefinedOrigins": 1220,
+          "candidatePublicationGuardOrigins": 1210,
+          "allUndefinedAvailability": {
+            "noOtherOriginInCorpus": 416,
+            "otherOriginInSilverWithoutReference": 502,
+            "otherOriginNotAdmitted": 253,
+            "otherOriginWithReference": 49
+          },
+          "guardAvailability": {
+            "noOtherOriginInCorpus": 415,
+            "otherOriginInSilverWithoutReference": 498,
+            "otherOriginNotAdmitted": 251,
+            "otherOriginWithReference": 46
+          },
+          "guardRecovery": {
+            "noTrueReference": 1164,
+            "pureCandidateNotRetrieved": 19,
+            "pureCandidateRetrieved": 27
+          }
+        }
+      ],
+      "completeRawR1SqlJointTableAvailable": false
+    },
+    {
+      "cut": 4,
+      "undefinedOrigins": 1823,
+      "undefinedVersionEvaluations": 1823,
+      "storedReasonVersionBuckets": {
+        "ABAIXO_T_LINKAGE": 1734,
+        "EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 9,
+        "MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE": 51,
+        "OUTRA_OU_INDETERMINADA": 5,
+        "V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 24
+      },
+      "originReasonCombinations": {
+        "ABAIXO_T_LINKAGE": 1734,
+        "V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 24,
+        "EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 9,
+        "OTHER": 4,
+        "MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE": 51,
+        "V9_R1_INDEFINIDO_COM_INDICIO": 1
+      },
+      "originsWithIdentifiedR1SilverReason": 24,
+      "candidatePublicationGuardOrigins": 1786,
+      "withoutThisGuardSignalOrigins": 37,
+      "allUndefinedAvailability": {
+        "noOtherOriginInCorpus": 666,
+        "otherOriginInSilverWithoutReference": 1055,
+        "otherOriginWithReference": 102
+      },
+      "guardAvailability": {
+        "noOtherOriginInCorpus": 660,
+        "otherOriginInSilverWithoutReference": 1030,
+        "otherOriginWithReference": 96
+      },
+      "groups": [
+        {
+          "group": 1,
+          "origins": 19357,
+          "undefinedOrigins": 1823,
+          "candidatePublicationGuardOrigins": 1786,
+          "allUndefinedAvailability": {
+            "noOtherOriginInCorpus": 666,
+            "otherOriginInSilverWithoutReference": 1055,
+            "otherOriginWithReference": 102
+          },
+          "guardAvailability": {
+            "noOtherOriginInCorpus": 660,
+            "otherOriginInSilverWithoutReference": 1030,
+            "otherOriginWithReference": 96
+          },
+          "guardRecovery": {
+            "noTrueReference": 1690,
+            "pureCandidateNotRetrieved": 27,
+            "pureCandidateRetrieved": 69
+          }
+        }
+      ],
+      "completeRawR1SqlJointTableAvailable": false
+    },
+    {
+      "cut": 5,
+      "undefinedOrigins": 1790,
+      "undefinedVersionEvaluations": 1818,
+      "storedReasonVersionBuckets": {
+        "ABAIXO_T_LINKAGE": 1738,
+        "EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 8,
+        "MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE": 48,
+        "OUTRA_OU_INDETERMINADA": 2,
+        "V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 22
+      },
+      "originReasonCombinations": {
+        "ABAIXO_T_LINKAGE": 1710,
+        "V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 22,
+        "EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 8,
+        "OTHER": 2,
+        "MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE": 48
+      },
+      "originsWithIdentifiedR1SilverReason": 22,
+      "candidatePublicationGuardOrigins": 1758,
+      "withoutThisGuardSignalOrigins": 32,
+      "allUndefinedAvailability": {
+        "noOtherOriginInCorpus": 665,
+        "otherOriginInSilverWithoutReference": 1047,
+        "otherOriginWithReference": 78
+      },
+      "guardAvailability": {
+        "noOtherOriginInCorpus": 660,
+        "otherOriginInSilverWithoutReference": 1026,
+        "otherOriginWithReference": 72
+      },
+      "groups": [
+        {
+          "group": 1,
+          "origins": 19357,
+          "undefinedOrigins": 1790,
+          "candidatePublicationGuardOrigins": 1758,
+          "allUndefinedAvailability": {
+            "noOtherOriginInCorpus": 665,
+            "otherOriginInSilverWithoutReference": 1047,
+            "otherOriginWithReference": 78
+          },
+          "guardAvailability": {
+            "noOtherOriginInCorpus": 660,
+            "otherOriginInSilverWithoutReference": 1026,
+            "otherOriginWithReference": 72
+          },
+          "guardRecovery": {
+            "noTrueReference": 1686,
+            "onlyImpureReference": 1,
+            "pureCandidateNotRetrieved": 15,
+            "pureCandidateRetrieved": 56
+          }
+        }
+      ],
+      "completeRawR1SqlJointTableAvailable": false
+    },
+    {
+      "cut": 6,
+      "undefinedOrigins": 1782,
+      "undefinedVersionEvaluations": 1887,
+      "storedReasonVersionBuckets": {
+        "ABAIXO_T_LINKAGE": 1808,
+        "EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 7,
+        "MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE": 48,
+        "OUTRA_OU_INDETERMINADA": 2,
+        "V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 22
+      },
+      "originReasonCombinations": {
+        "ABAIXO_T_LINKAGE": 1703,
+        "V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 20,
+        "ABAIXO_T_LINKAGE+V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 2,
+        "EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 7,
+        "OTHER": 2,
+        "MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE": 48
+      },
+      "originsWithIdentifiedR1SilverReason": 22,
+      "candidatePublicationGuardOrigins": 1753,
+      "withoutThisGuardSignalOrigins": 29,
+      "allUndefinedAvailability": {
+        "noOtherOriginInCorpus": 665,
+        "otherOriginInSilverWithoutReference": 1047,
+        "otherOriginWithReference": 70
+      },
+      "guardAvailability": {
+        "noOtherOriginInCorpus": 660,
+        "otherOriginInSilverWithoutReference": 1028,
+        "otherOriginWithReference": 65
+      },
+      "groups": [
+        {
+          "group": 1,
+          "origins": 19357,
+          "undefinedOrigins": 1782,
+          "candidatePublicationGuardOrigins": 1753,
+          "allUndefinedAvailability": {
+            "noOtherOriginInCorpus": 665,
+            "otherOriginInSilverWithoutReference": 1047,
+            "otherOriginWithReference": 70
+          },
+          "guardAvailability": {
+            "noOtherOriginInCorpus": 660,
+            "otherOriginInSilverWithoutReference": 1028,
+            "otherOriginWithReference": 65
+          },
+          "guardRecovery": {
+            "noTrueReference": 1688,
+            "onlyImpureReference": 1,
+            "pureCandidateNotRetrieved": 11,
+            "pureCandidateRetrieved": 53
+          }
+        }
+      ],
+      "completeRawR1SqlJointTableAvailable": false
+    },
+    {
+      "cut": 7,
+      "undefinedOrigins": 1769,
+      "undefinedVersionEvaluations": 1976,
+      "storedReasonVersionBuckets": {
+        "ABAIXO_T_LINKAGE": 1893,
+        "EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 4,
+        "MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE": 52,
+        "OUTRA_OU_INDETERMINADA": 4,
+        "V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 23
+      },
+      "originReasonCombinations": {
+        "ABAIXO_T_LINKAGE": 1690,
+        "V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 19,
+        "ABAIXO_T_LINKAGE+V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 4,
+        "EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 4,
+        "OTHER": 4,
+        "MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE": 48
+      },
+      "originsWithIdentifiedR1SilverReason": 23,
+      "candidatePublicationGuardOrigins": 1742,
+      "withoutThisGuardSignalOrigins": 27,
+      "allUndefinedAvailability": {
+        "noOtherOriginInCorpus": 665,
+        "otherOriginInSilverWithoutReference": 1047,
+        "otherOriginWithReference": 57
+      },
+      "guardAvailability": {
+        "noOtherOriginInCorpus": 659,
+        "otherOriginInSilverWithoutReference": 1028,
+        "otherOriginWithReference": 55
+      },
+      "groups": [
+        {
+          "group": 1,
+          "origins": 19357,
+          "undefinedOrigins": 1769,
+          "candidatePublicationGuardOrigins": 1742,
+          "allUndefinedAvailability": {
+            "noOtherOriginInCorpus": 665,
+            "otherOriginInSilverWithoutReference": 1047,
+            "otherOriginWithReference": 57
+          },
+          "guardAvailability": {
+            "noOtherOriginInCorpus": 659,
+            "otherOriginInSilverWithoutReference": 1028,
+            "otherOriginWithReference": 55
+          },
+          "guardRecovery": {
+            "noTrueReference": 1687,
+            "onlyImpureReference": 1,
+            "pureCandidateNotRetrieved": 4,
+            "pureCandidateRetrieved": 50
+          }
+        }
+      ],
+      "completeRawR1SqlJointTableAvailable": false
+    },
+    {
+      "cut": 8,
+      "undefinedOrigins": 1761,
+      "undefinedVersionEvaluations": 2095,
+      "storedReasonVersionBuckets": {
+        "ABAIXO_T_LINKAGE": 2007,
+        "EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 2,
+        "MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE": 58,
+        "OUTRA_OU_INDETERMINADA": 4,
+        "V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 24
+      },
+      "originReasonCombinations": {
+        "ABAIXO_T_LINKAGE": 1684,
+        "V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 9,
+        "ABAIXO_T_LINKAGE+EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 2,
+        "ABAIXO_T_LINKAGE+V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 14,
+        "OTHER": 3,
+        "OTHER+V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 1,
+        "MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE": 48
+      },
+      "originsWithIdentifiedR1SilverReason": 24,
+      "candidatePublicationGuardOrigins": 1748,
+      "withoutThisGuardSignalOrigins": 13,
+      "allUndefinedAvailability": {
+        "noOtherOriginInCorpus": 665,
+        "otherOriginInSilverWithoutReference": 1047,
+        "otherOriginWithReference": 49
+      },
+      "guardAvailability": {
+        "noOtherOriginInCorpus": 659,
+        "otherOriginInSilverWithoutReference": 1040,
+        "otherOriginWithReference": 49
+      },
+      "groups": [
+        {
+          "group": 1,
+          "origins": 19357,
+          "undefinedOrigins": 1761,
+          "candidatePublicationGuardOrigins": 1748,
+          "allUndefinedAvailability": {
+            "noOtherOriginInCorpus": 665,
+            "otherOriginInSilverWithoutReference": 1047,
+            "otherOriginWithReference": 49
+          },
+          "guardAvailability": {
+            "noOtherOriginInCorpus": 659,
+            "otherOriginInSilverWithoutReference": 1040,
+            "otherOriginWithReference": 49
+          },
+          "guardRecovery": {
+            "noTrueReference": 1699,
+            "onlyImpureReference": 1,
+            "pureCandidateRetrieved": 48
+          }
+        }
+      ],
+      "completeRawR1SqlJointTableAvailable": false
+    },
+    {
+      "cut": 9,
+      "undefinedOrigins": 3052,
+      "undefinedVersionEvaluations": 3386,
+      "storedReasonVersionBuckets": {
+        "ABAIXO_T_LINKAGE": 3288,
+        "EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 3,
+        "MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE": 58,
+        "OUTRA_OU_INDETERMINADA": 4,
+        "V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 33
+      },
+      "originReasonCombinations": {
+        "V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 18,
+        "ABAIXO_T_LINKAGE": 2965,
+        "OTHER": 3,
+        "OTHER+V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 1,
+        "ABAIXO_T_LINKAGE+EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 2,
+        "ABAIXO_T_LINKAGE+V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 14,
+        "MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE": 48,
+        "EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 1
+      },
+      "originsWithIdentifiedR1SilverReason": 33,
+      "candidatePublicationGuardOrigins": 3029,
+      "withoutThisGuardSignalOrigins": 23,
+      "allUndefinedAvailability": {
+        "noOtherOriginInCorpus": 955,
+        "otherOriginInSilverWithoutReference": 1047,
+        "otherOriginWithReference": 49,
+        "otherOriginNotAdmitted": 1001
+      },
+      "guardAvailability": {
+        "noOtherOriginInCorpus": 945,
+        "otherOriginInSilverWithoutReference": 1040,
+        "otherOriginWithReference": 49,
+        "otherOriginNotAdmitted": 995
+      },
+      "groups": [
+        {
+          "group": 1,
+          "origins": 19357,
+          "undefinedOrigins": 1760,
+          "candidatePublicationGuardOrigins": 1747,
+          "allUndefinedAvailability": {
+            "noOtherOriginInCorpus": 664,
+            "otherOriginInSilverWithoutReference": 1047,
+            "otherOriginWithReference": 49
+          },
+          "guardAvailability": {
+            "noOtherOriginInCorpus": 658,
+            "otherOriginInSilverWithoutReference": 1040,
+            "otherOriginWithReference": 49
+          },
+          "guardRecovery": {
+            "noTrueReference": 1698,
+            "onlyImpureReference": 1,
+            "pureCandidateRetrieved": 48
+          }
+        },
+        {
+          "group": 2,
+          "origins": 4821,
+          "undefinedOrigins": 1292,
+          "candidatePublicationGuardOrigins": 1282,
+          "allUndefinedAvailability": {
+            "noOtherOriginInCorpus": 291,
+            "otherOriginNotAdmitted": 1001
+          },
+          "guardAvailability": {
+            "noOtherOriginInCorpus": 287,
+            "otherOriginNotAdmitted": 995
+          },
+          "guardRecovery": {
+            "noTrueReference": 1282
+          }
+        }
+      ],
+      "completeRawR1SqlJointTableAvailable": false
+    },
+    {
+      "cut": 10,
+      "undefinedOrigins": 4425,
+      "undefinedVersionEvaluations": 4759,
+      "storedReasonVersionBuckets": {
+        "ABAIXO_T_LINKAGE": 4635,
+        "EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 6,
+        "MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE": 58,
+        "OUTRA_OU_INDETERMINADA": 6,
+        "V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 54
+      },
+      "originReasonCombinations": {
+        "V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 39,
+        "ABAIXO_T_LINKAGE": 4312,
+        "OTHER": 5,
+        "OTHER+V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 1,
+        "ABAIXO_T_LINKAGE+EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 2,
+        "ABAIXO_T_LINKAGE+V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 14,
+        "MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE": 48,
+        "EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 4
+      },
+      "originsWithIdentifiedR1SilverReason": 54,
+      "candidatePublicationGuardOrigins": 4376,
+      "withoutThisGuardSignalOrigins": 49,
+      "allUndefinedAvailability": {
+        "noOtherOriginInCorpus": 1265,
+        "otherOriginInSilverWithoutReference": 2201,
+        "otherOriginWithReference": 66,
+        "otherOriginNotAdmitted": 893
+      },
+      "guardAvailability": {
+        "noOtherOriginInCorpus": 1253,
+        "otherOriginInSilverWithoutReference": 2173,
+        "otherOriginWithReference": 64,
+        "otherOriginNotAdmitted": 886
+      },
+      "groups": [
+        {
+          "group": 1,
+          "origins": 19357,
+          "undefinedOrigins": 1759,
+          "candidatePublicationGuardOrigins": 1746,
+          "allUndefinedAvailability": {
+            "noOtherOriginInCorpus": 663,
+            "otherOriginInSilverWithoutReference": 1047,
+            "otherOriginWithReference": 49
+          },
+          "guardAvailability": {
+            "noOtherOriginInCorpus": 657,
+            "otherOriginInSilverWithoutReference": 1040,
+            "otherOriginWithReference": 49
+          },
+          "guardRecovery": {
+            "noTrueReference": 1697,
+            "onlyImpureReference": 1,
+            "pureCandidateRetrieved": 48
+          }
+        },
+        {
+          "group": 2,
+          "origins": 9608,
+          "undefinedOrigins": 2666,
+          "candidatePublicationGuardOrigins": 2630,
+          "allUndefinedAvailability": {
+            "noOtherOriginInCorpus": 602,
+            "otherOriginInSilverWithoutReference": 1154,
+            "otherOriginNotAdmitted": 893,
+            "otherOriginWithReference": 17
+          },
+          "guardAvailability": {
+            "noOtherOriginInCorpus": 596,
+            "otherOriginInSilverWithoutReference": 1133,
+            "otherOriginNotAdmitted": 886,
+            "otherOriginWithReference": 15
+          },
+          "guardRecovery": {
+            "noTrueReference": 2615,
+            "onlyImpureReference": 1,
+            "pureCandidateNotRetrieved": 8,
+            "pureCandidateRetrieved": 6
+          }
+        }
+      ],
+      "completeRawR1SqlJointTableAvailable": false
+    },
+    {
+      "cut": 11,
+      "undefinedOrigins": 5791,
+      "undefinedVersionEvaluations": 6125,
+      "storedReasonVersionBuckets": {
+        "ABAIXO_T_LINKAGE": 5950,
+        "EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 8,
+        "MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE": 79,
+        "OUTRA_OU_INDETERMINADA": 11,
+        "V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 77
+      },
+      "originReasonCombinations": {
+        "V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 62,
+        "ABAIXO_T_LINKAGE": 5627,
+        "OTHER": 10,
+        "OTHER+V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 1,
+        "ABAIXO_T_LINKAGE+EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 2,
+        "ABAIXO_T_LINKAGE+V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 14,
+        "MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE": 69,
+        "EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 6
+      },
+      "originsWithIdentifiedR1SilverReason": 77,
+      "candidatePublicationGuardOrigins": 5712,
+      "withoutThisGuardSignalOrigins": 79,
+      "allUndefinedAvailability": {
+        "noOtherOriginInCorpus": 1596,
+        "otherOriginInSilverWithoutReference": 3562,
+        "otherOriginWithReference": 113,
+        "otherOriginNotAdmitted": 520
+      },
+      "guardAvailability": {
+        "noOtherOriginInCorpus": 1582,
+        "otherOriginInSilverWithoutReference": 3506,
+        "otherOriginWithReference": 109,
+        "otherOriginNotAdmitted": 515
+      },
+      "groups": [
+        {
+          "group": 1,
+          "origins": 19357,
+          "undefinedOrigins": 1759,
+          "candidatePublicationGuardOrigins": 1746,
+          "allUndefinedAvailability": {
+            "noOtherOriginInCorpus": 663,
+            "otherOriginInSilverWithoutReference": 1047,
+            "otherOriginWithReference": 49
+          },
+          "guardAvailability": {
+            "noOtherOriginInCorpus": 657,
+            "otherOriginInSilverWithoutReference": 1040,
+            "otherOriginWithReference": 49
+          },
+          "guardRecovery": {
+            "noTrueReference": 1697,
+            "onlyImpureReference": 1,
+            "pureCandidateRetrieved": 48
+          }
+        },
+        {
+          "group": 2,
+          "origins": 14453,
+          "undefinedOrigins": 4032,
+          "candidatePublicationGuardOrigins": 3966,
+          "allUndefinedAvailability": {
+            "noOtherOriginInCorpus": 933,
+            "otherOriginInSilverWithoutReference": 2515,
+            "otherOriginNotAdmitted": 520,
+            "otherOriginWithReference": 64
+          },
+          "guardAvailability": {
+            "noOtherOriginInCorpus": 925,
+            "otherOriginInSilverWithoutReference": 2466,
+            "otherOriginNotAdmitted": 515,
+            "otherOriginWithReference": 60
+          },
+          "guardRecovery": {
+            "noTrueReference": 3906,
+            "pureCandidateNotRetrieved": 21,
+            "pureCandidateRetrieved": 38,
+            "onlyImpureReference": 1
+          }
+        }
+      ],
+      "completeRawR1SqlJointTableAvailable": false
+    },
+    {
+      "cut": 12,
+      "undefinedOrigins": 7120,
+      "undefinedVersionEvaluations": 7454,
+      "storedReasonVersionBuckets": {
+        "ABAIXO_T_LINKAGE": 7196,
+        "EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 11,
+        "MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE": 113,
+        "OUTRA_OU_INDETERMINADA": 24,
+        "V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 110
+      },
+      "originReasonCombinations": {
+        "V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 95,
+        "ABAIXO_T_LINKAGE": 6873,
+        "OTHER": 22,
+        "OTHER+V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 1,
+        "ABAIXO_T_LINKAGE+EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 2,
+        "ABAIXO_T_LINKAGE+V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 14,
+        "MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE": 103,
+        "EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 9,
+        "V9_R1_INDEFINIDO_SEM_EVIDENCIA_SEGURA": 1
+      },
+      "originsWithIdentifiedR1SilverReason": 110,
+      "candidatePublicationGuardOrigins": 6992,
+      "withoutThisGuardSignalOrigins": 128,
+      "allUndefinedAvailability": {
+        "noOtherOriginInCorpus": 1947,
+        "otherOriginInSilverWithoutReference": 4990,
+        "otherOriginWithReference": 183
+      },
+      "guardAvailability": {
+        "noOtherOriginInCorpus": 1929,
+        "otherOriginInSilverWithoutReference": 4890,
+        "otherOriginWithReference": 173
+      },
+      "groups": [
+        {
+          "group": 1,
+          "origins": 19357,
+          "undefinedOrigins": 1759,
+          "candidatePublicationGuardOrigins": 1746,
+          "allUndefinedAvailability": {
+            "noOtherOriginInCorpus": 663,
+            "otherOriginInSilverWithoutReference": 1047,
+            "otherOriginWithReference": 49
+          },
+          "guardAvailability": {
+            "noOtherOriginInCorpus": 657,
+            "otherOriginInSilverWithoutReference": 1040,
+            "otherOriginWithReference": 49
+          },
+          "guardRecovery": {
+            "noTrueReference": 1697,
+            "onlyImpureReference": 1,
+            "pureCandidateRetrieved": 48
+          }
+        },
+        {
+          "group": 2,
+          "origins": 19262,
+          "undefinedOrigins": 5361,
+          "candidatePublicationGuardOrigins": 5246,
+          "allUndefinedAvailability": {
+            "noOtherOriginInCorpus": 1284,
+            "otherOriginInSilverWithoutReference": 3943,
+            "otherOriginWithReference": 134
+          },
+          "guardAvailability": {
+            "noOtherOriginInCorpus": 1272,
+            "otherOriginInSilverWithoutReference": 3850,
+            "otherOriginWithReference": 124
+          },
+          "guardRecovery": {
+            "noTrueReference": 5122,
+            "onlyImpureReference": 3,
+            "pureCandidateNotRetrieved": 40,
+            "pureCandidateRetrieved": 81
+          }
+        }
+      ],
+      "completeRawR1SqlJointTableAvailable": false
+    },
+    {
+      "cut": 13,
+      "undefinedOrigins": 7077,
+      "undefinedVersionEvaluations": 7649,
+      "storedReasonVersionBuckets": {
+        "ABAIXO_T_LINKAGE": 7397,
+        "EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 10,
+        "MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE": 110,
+        "OUTRA_OU_INDETERMINADA": 24,
+        "V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 108
+      },
+      "originReasonCombinations": {
+        "V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 91,
+        "ABAIXO_T_LINKAGE": 6837,
+        "OTHER": 21,
+        "OTHER+V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 1,
+        "ABAIXO_T_LINKAGE+EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 2,
+        "ABAIXO_T_LINKAGE+V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 15,
+        "MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE": 100,
+        "EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 8,
+        "ABAIXO_T_LINKAGE+OTHER": 1,
+        "V9_R1_INDEFINIDO_SEM_EVIDENCIA_SEGURA": 1
+      },
+      "originsWithIdentifiedR1SilverReason": 107,
+      "candidatePublicationGuardOrigins": 6954,
+      "withoutThisGuardSignalOrigins": 123,
+      "allUndefinedAvailability": {
+        "noOtherOriginInCorpus": 1946,
+        "otherOriginInSilverWithoutReference": 4980,
+        "otherOriginWithReference": 151
+      },
+      "guardAvailability": {
+        "noOtherOriginInCorpus": 1929,
+        "otherOriginInSilverWithoutReference": 4883,
+        "otherOriginWithReference": 142
+      },
+      "groups": [
+        {
+          "group": 1,
+          "origins": 19357,
+          "undefinedOrigins": 1759,
+          "candidatePublicationGuardOrigins": 1746,
+          "allUndefinedAvailability": {
+            "noOtherOriginInCorpus": 663,
+            "otherOriginInSilverWithoutReference": 1047,
+            "otherOriginWithReference": 49
+          },
+          "guardAvailability": {
+            "noOtherOriginInCorpus": 657,
+            "otherOriginInSilverWithoutReference": 1040,
+            "otherOriginWithReference": 49
+          },
+          "guardRecovery": {
+            "noTrueReference": 1697,
+            "onlyImpureReference": 1,
+            "pureCandidateRetrieved": 48
+          }
+        },
+        {
+          "group": 2,
+          "origins": 19262,
+          "undefinedOrigins": 5318,
+          "candidatePublicationGuardOrigins": 5208,
+          "allUndefinedAvailability": {
+            "noOtherOriginInCorpus": 1283,
+            "otherOriginInSilverWithoutReference": 3933,
+            "otherOriginWithReference": 102
+          },
+          "guardAvailability": {
+            "noOtherOriginInCorpus": 1272,
+            "otherOriginInSilverWithoutReference": 3843,
+            "otherOriginWithReference": 93
+          },
+          "guardRecovery": {
+            "noTrueReference": 5115,
+            "onlyImpureReference": 3,
+            "pureCandidateNotRetrieved": 23,
+            "pureCandidateRetrieved": 67
+          }
+        }
+      ],
+      "completeRawR1SqlJointTableAvailable": false
+    },
+    {
+      "cut": 14,
+      "undefinedOrigins": 7060,
+      "undefinedVersionEvaluations": 7874,
+      "storedReasonVersionBuckets": {
+        "ABAIXO_T_LINKAGE": 7624,
+        "EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 8,
+        "MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE": 111,
+        "OUTRA_OU_INDETERMINADA": 24,
+        "V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 107
+      },
+      "originReasonCombinations": {
+        "V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 79,
+        "ABAIXO_T_LINKAGE": 6823,
+        "OTHER": 21,
+        "OTHER+V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 2,
+        "ABAIXO_T_LINKAGE+EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 3,
+        "ABAIXO_T_LINKAGE+V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 25,
+        "MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE": 100,
+        "EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 5,
+        "ABAIXO_T_LINKAGE+OTHER": 1,
+        "ABAIXO_T_LINKAGE+MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE": 1
+      },
+      "originsWithIdentifiedR1SilverReason": 106,
+      "candidatePublicationGuardOrigins": 6952,
+      "withoutThisGuardSignalOrigins": 108,
+      "allUndefinedAvailability": {
+        "noOtherOriginInCorpus": 1946,
+        "otherOriginInSilverWithoutReference": 4980,
+        "otherOriginWithReference": 134
+      },
+      "guardAvailability": {
+        "noOtherOriginInCorpus": 1930,
+        "otherOriginInSilverWithoutReference": 4893,
+        "otherOriginWithReference": 129
+      },
+      "groups": [
+        {
+          "group": 1,
+          "origins": 19357,
+          "undefinedOrigins": 1759,
+          "candidatePublicationGuardOrigins": 1746,
+          "allUndefinedAvailability": {
+            "noOtherOriginInCorpus": 663,
+            "otherOriginInSilverWithoutReference": 1047,
+            "otherOriginWithReference": 49
+          },
+          "guardAvailability": {
+            "noOtherOriginInCorpus": 657,
+            "otherOriginInSilverWithoutReference": 1040,
+            "otherOriginWithReference": 49
+          },
+          "guardRecovery": {
+            "noTrueReference": 1697,
+            "onlyImpureReference": 1,
+            "pureCandidateRetrieved": 48
+          }
+        },
+        {
+          "group": 2,
+          "origins": 19262,
+          "undefinedOrigins": 5301,
+          "candidatePublicationGuardOrigins": 5206,
+          "allUndefinedAvailability": {
+            "noOtherOriginInCorpus": 1283,
+            "otherOriginInSilverWithoutReference": 3933,
+            "otherOriginWithReference": 85
+          },
+          "guardAvailability": {
+            "noOtherOriginInCorpus": 1273,
+            "otherOriginInSilverWithoutReference": 3853,
+            "otherOriginWithReference": 80
+          },
+          "guardRecovery": {
+            "noTrueReference": 5126,
+            "onlyImpureReference": 3,
+            "pureCandidateNotRetrieved": 18,
+            "pureCandidateRetrieved": 59
+          }
+        }
+      ],
+      "completeRawR1SqlJointTableAvailable": false
+    },
+    {
+      "cut": 15,
+      "undefinedOrigins": 7044,
+      "undefinedVersionEvaluations": 8127,
+      "storedReasonVersionBuckets": {
+        "ABAIXO_T_LINKAGE": 7867,
+        "EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 7,
+        "MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE": 118,
+        "OUTRA_OU_INDETERMINADA": 27,
+        "V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 108
+      },
+      "originReasonCombinations": {
+        "V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 59,
+        "ABAIXO_T_LINKAGE": 6808,
+        "OTHER": 21,
+        "OTHER+V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 5,
+        "ABAIXO_T_LINKAGE+EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 4,
+        "ABAIXO_T_LINKAGE+V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 42,
+        "MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE": 100,
+        "ABAIXO_T_LINKAGE+OTHER": 1,
+        "EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 3,
+        "ABAIXO_T_LINKAGE+MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE": 1
+      },
+      "originsWithIdentifiedR1SilverReason": 106,
+      "candidatePublicationGuardOrigins": 6955,
+      "withoutThisGuardSignalOrigins": 89,
+      "allUndefinedAvailability": {
+        "noOtherOriginInCorpus": 1946,
+        "otherOriginInSilverWithoutReference": 4980,
+        "otherOriginWithReference": 118
+      },
+      "guardAvailability": {
+        "noOtherOriginInCorpus": 1930,
+        "otherOriginInSilverWithoutReference": 4911,
+        "otherOriginWithReference": 114
+      },
+      "groups": [
+        {
+          "group": 1,
+          "origins": 19357,
+          "undefinedOrigins": 1759,
+          "candidatePublicationGuardOrigins": 1746,
+          "allUndefinedAvailability": {
+            "noOtherOriginInCorpus": 663,
+            "otherOriginInSilverWithoutReference": 1047,
+            "otherOriginWithReference": 49
+          },
+          "guardAvailability": {
+            "noOtherOriginInCorpus": 657,
+            "otherOriginInSilverWithoutReference": 1040,
+            "otherOriginWithReference": 49
+          },
+          "guardRecovery": {
+            "noTrueReference": 1697,
+            "onlyImpureReference": 1,
+            "pureCandidateRetrieved": 48
+          }
+        },
+        {
+          "group": 2,
+          "origins": 19262,
+          "undefinedOrigins": 5285,
+          "candidatePublicationGuardOrigins": 5209,
+          "allUndefinedAvailability": {
+            "noOtherOriginInCorpus": 1283,
+            "otherOriginInSilverWithoutReference": 3933,
+            "otherOriginWithReference": 69
+          },
+          "guardAvailability": {
+            "noOtherOriginInCorpus": 1273,
+            "otherOriginInSilverWithoutReference": 3871,
+            "otherOriginWithReference": 65
+          },
+          "guardRecovery": {
+            "noTrueReference": 5144,
+            "onlyImpureReference": 3,
+            "pureCandidateNotRetrieved": 6,
+            "pureCandidateRetrieved": 56
+          }
+        }
+      ],
+      "completeRawR1SqlJointTableAvailable": false
+    },
+    {
+      "cut": 16,
+      "undefinedOrigins": 7030,
+      "undefinedVersionEvaluations": 8400,
+      "storedReasonVersionBuckets": {
+        "ABAIXO_T_LINKAGE": 8133,
+        "EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 4,
+        "MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE": 125,
+        "OUTRA_OU_INDETERMINADA": 28,
+        "V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 110
+      },
+      "originReasonCombinations": {
+        "V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 30,
+        "ABAIXO_T_LINKAGE": 6798,
+        "OTHER": 21,
+        "OTHER+V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 6,
+        "ABAIXO_T_LINKAGE+EVIDENCIA_INSUFICIENTE_PARA_BLOCKING": 4,
+        "ABAIXO_T_LINKAGE+V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO": 69,
+        "MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE": 100,
+        "ABAIXO_T_LINKAGE+OTHER": 1,
+        "ABAIXO_T_LINKAGE+MARGEM_ENTRE_CANDIDATOS_INSUFICIENTE": 1
+      },
+      "originsWithIdentifiedR1SilverReason": 105,
+      "candidatePublicationGuardOrigins": 6972,
+      "withoutThisGuardSignalOrigins": 58,
+      "allUndefinedAvailability": {
+        "noOtherOriginInCorpus": 1945,
+        "otherOriginInSilverWithoutReference": 4980,
+        "otherOriginWithReference": 105
+      },
+      "guardAvailability": {
+        "noOtherOriginInCorpus": 1929,
+        "otherOriginInSilverWithoutReference": 4938,
+        "otherOriginWithReference": 105
+      },
+      "groups": [
+        {
+          "group": 1,
+          "origins": 19357,
+          "undefinedOrigins": 1759,
+          "candidatePublicationGuardOrigins": 1746,
+          "allUndefinedAvailability": {
+            "noOtherOriginInCorpus": 663,
+            "otherOriginInSilverWithoutReference": 1047,
+            "otherOriginWithReference": 49
+          },
+          "guardAvailability": {
+            "noOtherOriginInCorpus": 657,
+            "otherOriginInSilverWithoutReference": 1040,
+            "otherOriginWithReference": 49
+          },
+          "guardRecovery": {
+            "noTrueReference": 1697,
+            "onlyImpureReference": 1,
+            "pureCandidateRetrieved": 48
+          }
+        },
+        {
+          "group": 2,
+          "origins": 19262,
+          "undefinedOrigins": 5271,
+          "candidatePublicationGuardOrigins": 5226,
+          "allUndefinedAvailability": {
+            "noOtherOriginInCorpus": 1282,
+            "otherOriginInSilverWithoutReference": 3933,
+            "otherOriginWithReference": 56
+          },
+          "guardAvailability": {
+            "noOtherOriginInCorpus": 1272,
+            "otherOriginInSilverWithoutReference": 3898,
+            "otherOriginWithReference": 56
+          },
+          "guardRecovery": {
+            "noTrueReference": 5170,
+            "onlyImpureReference": 3,
+            "pureCandidateRetrieved": 53
+          }
+        }
+      ],
+      "completeRawR1SqlJointTableAvailable": false
+    }
+  ],
+  "reference20k": [
+    {
+      "cut": 1,
+      "origins": 4864,
+      "undefinedOrigins": 159,
+      "candidatePeopleIncidences": 162,
+      "peopleWithoutScoreableEvidenceIncidences": 0,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 2,
+      "origins": 9587,
+      "undefinedOrigins": 650,
+      "candidatePeopleIncidences": 3473,
+      "peopleWithoutScoreableEvidenceIncidences": 0,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 3,
+      "origins": 14432,
+      "undefinedOrigins": 1220,
+      "candidatePeopleIncidences": 5573,
+      "peopleWithoutScoreableEvidenceIncidences": 0,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 4,
+      "origins": 19357,
+      "undefinedOrigins": 1823,
+      "candidatePeopleIncidences": 7345,
+      "peopleWithoutScoreableEvidenceIncidences": 0,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 5,
+      "origins": 19357,
+      "undefinedOrigins": 1790,
+      "candidatePeopleIncidences": 3555,
+      "peopleWithoutScoreableEvidenceIncidences": 0,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 6,
+      "origins": 19357,
+      "undefinedOrigins": 1782,
+      "candidatePeopleIncidences": 3657,
+      "peopleWithoutScoreableEvidenceIncidences": 0,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 7,
+      "origins": 19357,
+      "undefinedOrigins": 1769,
+      "candidatePeopleIncidences": 3944,
+      "peopleWithoutScoreableEvidenceIncidences": 0,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 8,
+      "origins": 19357,
+      "undefinedOrigins": 1761,
+      "candidatePeopleIncidences": 4208,
+      "peopleWithoutScoreableEvidenceIncidences": 0,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 9,
+      "origins": 24178,
+      "undefinedOrigins": 3052,
+      "candidatePeopleIncidences": 6913,
+      "peopleWithoutScoreableEvidenceIncidences": 0,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 10,
+      "origins": 28965,
+      "undefinedOrigins": 4425,
+      "candidatePeopleIncidences": 11528,
+      "peopleWithoutScoreableEvidenceIncidences": 0,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 11,
+      "origins": 33810,
+      "undefinedOrigins": 5791,
+      "candidatePeopleIncidences": 15392,
+      "peopleWithoutScoreableEvidenceIncidences": 0,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 12,
+      "origins": 38619,
+      "undefinedOrigins": 7120,
+      "candidatePeopleIncidences": 18944,
+      "peopleWithoutScoreableEvidenceIncidences": 1,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 13,
+      "origins": 38619,
+      "undefinedOrigins": 7077,
+      "candidatePeopleIncidences": 16750,
+      "peopleWithoutScoreableEvidenceIncidences": 1,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 14,
+      "origins": 38619,
+      "undefinedOrigins": 7060,
+      "candidatePeopleIncidences": 17191,
+      "peopleWithoutScoreableEvidenceIncidences": 0,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 15,
+      "origins": 38619,
+      "undefinedOrigins": 7044,
+      "candidatePeopleIncidences": 17775,
+      "peopleWithoutScoreableEvidenceIncidences": 0,
+      "reasonLayersAvailable": false
+    },
+    {
+      "cut": 16,
+      "origins": 38619,
+      "undefinedOrigins": 7030,
+      "candidatePeopleIncidences": 18426,
+      "peopleWithoutScoreableEvidenceIncidences": 0,
+      "reasonLayersAvailable": false
+    }
+  ],
+  "referenceRegionEvaluationIncidences": {
+    "ELEGIVEL_NOVA_IDENTIDADE": 61877,
+    "ELEGIVEL_VINCULO": 13278,
+    "INDEFINIDA": 3560,
+    "SEM_CANDIDATO": 13575
+  },
+  "referenceTotalEvaluations": 92290,
+  "unitsAndLimits": [
+    "origins are persistent origins, not base people or versions",
+    "storedReasons count pending version evaluations; origin combinations are mutually exclusive strings, not additive components",
+    "candidatePublicationGuard is ANY CANDIDATO_SEM_ASSOCIACAO in the origin validity evidence; count is origins, not SQL rows",
+    "no per-origin cross-run equivalence inferred from equal totals or seed",
+    "no disjoint raw-before-r1 / r1 / full SQL-disposition table retained for these sources",
+    "no eligible coherent-component graph or per-person benefit denominator retained"
+  ]
+}

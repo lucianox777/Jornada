@@ -1,3 +1,5 @@
+> **Decisão superveniente do PO,13/12/2026 — E01 RESOLVIDA documentalmente.** Aceita a consolidação dos aceites históricos1k (47741352584) e10k A/B/C (47742618603), atribuídos ao SHA`cc8e7385`, com a identidade distinta de cada execução preservada. Não certifica a master atual nem declara novo `E2E_INTEGRAL_PASS`. As análises de E01 pendente abaixo ficam preservadas como histórico anterior a esta decisão, sem reabertura. Escalas70k/100k e inferior0,05 suspensos. [Fechamento, precedência e pendências simples](Fechamento_Pendencias_Simples_20261213.md).
+
 # Matriz de aceite E2E incremental — reconciliação de 13/12/2026
 
 **ID:** GOV-V9-E2E-INCREMENTAL-FECHAMENTO-20261213. **Autoridade:** PO, mandato “Fechamento do E2E incremental e preparação da escala70k”, recebido após a #2088. Base protegida `0811d0ee2d06c04e69609a7c5d48995d2055bc0f`. **Resultado:** aceite funcional histórico1k reconfirmado; 10kA/B/C reconfirmado em seus alcances; novo aceite global da master **não declarado**, por impedimento E01 de coexistência/procedência. Não combinar runs distintas ou atribuir recibos do runtime anterior à master atual por inferência.
