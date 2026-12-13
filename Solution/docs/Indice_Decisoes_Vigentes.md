@@ -1015,3 +1015,5 @@ A [DT-15](DT15_Governanca_Decisao_Modelo.md) especifica comparação pareada ATI
 - 06/12/2026 — [Aceite excepcional do P3 em DEV](Decisao_GOV_V9_Mandato_Incremental_E2E_20261204.md#aceite-excepcional-do-p3-em-dev-em-06122026). Dispensa expressa para 206 diferenças residuais nos 24 cortes, zero incompatíveis e igualdade final de partições e pares em A, C e B. Libera o P4.
 
 - **12/12/2026 — Resultado da engenharia de publicação experimental:** validação por política em vez de por líder, equivalência ABBA e previsão sem autorização científica: [relatório](Relatorio_Publicacao_Experimental_38_20261212.md). Estado IMPLEMENTADO/MEDIDO local; gates e integração exigidos. Complementa o mandato de continuidade sem alterar política, #38 ou orçamento.
+
+- **12/12/2026 — Representatividade da carga e prontidão 20k após #2077:** [mandato, limites e pré-registro](Relatorio_Representatividade_Carga_38_20261212.md), engenharia B exclusivamente; 6h imutáveis/16 percursos/8k bases, sem ciência/A/P5 ou acesso local ao #38. Conclusão A/B/C com incerteza e decisão mínima; não encerrar por melhoria isolada.

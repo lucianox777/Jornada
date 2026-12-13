@@ -8,7 +8,7 @@ import zipfile
 
 SOLUTION=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(SOLUTION/'scripts'),str(SOLUTION/'tests/lower38')]
-from publication_cases import materialize,CASES
+from publication_cases import materialize,CASES,LOAD_CASES
 
 
 class PublicationCasesTests(unittest.TestCase):
@@ -24,11 +24,12 @@ class PublicationCasesTests(unittest.TestCase):
                     z.writestr('pessoas.jsonl',json.dumps(dict(cpf=None,cpfAusenteMotivo='NAO_INFORMADO',identificadores=None))+'\n')
                 seed.append(dict(file=name,manager=manager))
             (source/'sealed.json').write_text(json.dumps(dict(cuts=seed)))
-            for name,(stock,queries,unscoreable) in CASES.items():
+            for name,(stock,queries,unscoreable) in {**CASES,**LOAD_CASES}.items():
+                population=1000 if name in CASES else 8000
                 out=root/name;out.mkdir()
                 meta=materialize(fake,out,name)
                 seal=json.loads((out/'sealed.json').read_bytes())
-                self.assertEqual((seal['people'],len(seal['cuts']),sum(c['versions'] for c in seal['cuts'])),(1000,16,1000))
+                self.assertEqual((seal['people'],len(seal['cuts']),sum(c['versions'] for c in seal['cuts'])),(population,16,population))
                 self.assertEqual([c['versions'] for c in seal['cuts'][:2]],[stock,queries])
                 all_bases=set()
                 for cut in seal['cuts']:
@@ -43,7 +44,7 @@ class PublicationCasesTests(unittest.TestCase):
                             self.assertTrue(all(r['nomeCompleto']==expected for r in (rows if cut['ordinal']==2 else rows[1:])))
                         self.assertEqual(set(cut['origins']),{r['codigoPessoaOrigem'] for r in rows})
                     all_bases.update(cut['origins'].values())
-                self.assertEqual(len(all_bases),1000)
+                self.assertEqual(len(all_bases),population)
                 self.assertEqual(meta['parameters']['unscoreable'],unscoreable)
 
     def test_incomplete_guard_does_not_confuse_later_complete_eligibility(self):
@@ -56,6 +57,38 @@ class PublicationCasesTests(unittest.TestCase):
         self.assertEqual(result,dict(eligibleLower=1,incompleteObservations=1,incompleteEligibleLower=0,lowerByCut=[0,1]))
         cuts[0]['observations'][0]['Region']='ELEGIVEL_NOVA_IDENTIDADE'
         self.assertEqual(incomplete_summary(cuts)['incompleteEligibleLower'],1)
+
+    def test_load_budget_counts_failed_paths_and_preserves_window(self):
+        from unittest.mock import patch
+        import load_representativeness as load
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);(root/'.local').mkdir()
+            (root/'.local/load-representativeness-start.json').write_text(json.dumps(dict(startedMonotonic=0,maxWallSeconds=21600,maxTraversals=16)))
+            with patch.object(load,'SOLUTION',root),patch.object(load.time,'monotonic',return_value=1):
+                budget=load.Budget()
+                for i in range(16):
+                    token=budget.begin(str(i));budget.record(dict(event='finish',token=token,status='FAIL'))
+                with self.assertRaisesRegex(ValueError,'LOAD_TRAVERSAL_LIMIT'):budget.begin('extra')
+            with patch.object(load,'SOLUTION',root),patch.object(load.time,'monotonic',return_value=21000):
+                with self.assertRaisesRegex(ValueError,'LOAD_WINDOW_SAFE_CLOSURE'):load.Budget().check()
+
+    def test_candidate_census_separates_empty_evidence_from_tf_abstention(self):
+        from load_representativeness import census
+        rows=[dict(ObservationId=1,RankWitnesses=[dict(Person='a',Records=0,ScoreableRecords=0),dict(Person='b',Records=2,ScoreableRecords=0)]),
+              dict(ObservationId=2,RankWitnesses=[dict(Person='a',Records=0,ScoreableRecords=0),dict(Person='c',Records=2,ScoreableRecords=1)])]
+        r=census(rows,{1})
+        self.assertEqual((r['newObservations'],r['reevaluatedObservations'],r['candidateIncidences'],r['distinctCandidatePeople']),(1,1,4,3))
+        self.assertEqual((r['withoutSecureRecords'],r['withOnlyUnscoreableRecords'],r['withPartialScoreableRecords']),(2,1,1))
+
+    def test_retained_statement_catalog_never_exports_sql_text(self):
+        from sql_profile import costly_statements,load_counters
+        raw=json.dumps(dict(hash='A'*16,template='PRIVATE_SQL_FROM_query_store',executions=1,logicalReads=2,cpuUs=3,durationUs=4))
+        public,private=costly_statements(lambda *a,**k:raw,'unused')
+        self.assertNotIn('PRIVATE',json.dumps(public));self.assertIn('PRIVATE',json.dumps(private))
+        self.assertEqual(public['statements'][0]['operation'],'instrument-query-store')
+        self.assertIsNone(load_counters(lambda *a,**k:json.dumps(dict(versions=1,snapshotBytes=None)),'unused')['counters']['snapshotBytes'])
+        with self.assertRaisesRegex(ValueError,'ENGINEERING_LOAD_COUNTER_SCHEMA'):
+            load_counters(lambda *a,**k:json.dumps(dict(versions=True)),'unused')
 
     def test_unknown_case_or_template_is_rejected_before_input_access(self):
         for case,template in (('unknown',8),('P8',9)):

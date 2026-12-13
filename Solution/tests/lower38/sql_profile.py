@@ -315,3 +315,62 @@ def policy_guard_equivalence(sql,database,candidate_path):
         expected=0 if name in ('valid','duplicate-valid','disabled-corrupt','unmatched-corrupt') else 51830
         if pair!=[expected,expected]:raise ValueError('ENGINEERING_POLICY_GUARD_EXPECTATION')
     return dict(scope='TEMPORARY_VALIDATION_ONLY_ACTUAL_RUNNER_INPUT_NO_PUBLICATION',passed=True,scenarios=rows)
+
+
+def load_counters(sql,database):
+    """One read-only post-integrity census; time is already inside the parent cut."""
+    import time
+    began=time.monotonic()
+    raw=sql(database,"""
+        SELECT (SELECT
+          (SELECT COUNT_BIG(*) FROM silver.pessoa_observacao) AS versions,
+          (SELECT COUNT_BIG(*) FROM identidade.pessoa_origem_progressiva) AS progressiveOrigins,
+          (SELECT COUNT_BIG(*) FROM gold.pessoa) AS goldPeople,
+          (SELECT COUNT_BIG(*) FROM gold.pessoa WHERE estado_identidade='REFERENCIA') AS goldReferences,
+          (SELECT COUNT_BIG(*) FROM identidade.pessoa_origem_progressiva_evento) AS originEvents,
+          (SELECT COUNT_BIG(*) FROM identidade.linkage_transicao_semantica) AS semanticLedger,
+          (SELECT COUNT_BIG(*) FROM identidade.linkage_resultado) AS resultRows,
+          (SELECT COUNT_BIG(*) FROM identidade.linkage_resultado WHERE publicado_em IS NOT NULL) AS publishedRows,
+          (SELECT MAX(DATALENGTH(payload_fitted)) FROM identidade.modelo_linkage_v9_operacional) AS snapshotBytes
+          FOR JSON PATH,INCLUDE_NULL_VALUES,WITHOUT_ARRAY_WRAPPER);
+    """,json_rows=True)
+    counters=json.loads(raw)
+    if not isinstance(counters,dict) or not counters or any(not (k=='snapshotBytes' and v is None) and (type(v) is not int or v<0) for k,v in counters.items()):
+        raise ValueError('ENGINEERING_LOAD_COUNTER_SCHEMA')
+    return dict(counters=counters,observerSeconds=time.monotonic()-began,
+                timingScope='SUBSET_OF_PARENT_INTEGRITY_DO_NOT_ADD')
+
+
+def costly_statements(sql,database):
+    """Retained Query Store statement census. Raw SQL stays private in this local run."""
+    raw=sql(database,"""
+        EXEC sys.sp_query_store_flush_db;
+        SELECT TOP(75) (SELECT CONVERT(varchar(16),q.query_hash,2) hash,
+          OBJECT_SCHEMA_NAME(q.object_id)+'.'+OBJECT_NAME(q.object_id) module,
+          SUM(r.count_executions) executions,
+          SUM(r.avg_logical_io_reads*r.count_executions) logicalReads,
+          SUM(r.avg_cpu_time*r.count_executions) cpuUs,
+          SUM(r.avg_duration*r.count_executions) durationUs,
+          t.query_sql_text template FOR JSON PATH,WITHOUT_ARRAY_WRAPPER)
+        FROM sys.query_store_query q JOIN sys.query_store_query_text t ON t.query_text_id=q.query_text_id
+        JOIN sys.query_store_plan p ON p.query_id=q.query_id
+        JOIN sys.query_store_runtime_stats r ON r.plan_id=p.plan_id
+        WHERE t.query_sql_text NOT LIKE '%SELECT TOP(75)%'
+        GROUP BY q.query_hash,q.object_id,t.query_sql_text
+        ORDER BY SUM(r.avg_cpu_time*r.count_executions) DESC;
+    """,json_rows=True)
+    private=[json.loads(line) for line in raw.splitlines() if line.strip()]
+    public=[]
+    for row in private:
+        if not re.fullmatch('[0-9A-F]{16}',row['hash']):raise ValueError('ENGINEERING_QUERY_HASH')
+        data={k:v for k,v in row.items() if k!='template'}
+        text=row['template'].lower()
+        data['operation']=next((label for token,label in (
+            ('query_store','instrument-query-store'),('as semanticledger','instrument-load-census'),
+            ('isjson(', 'model-json-guard'),('json_value(', 'model-json-guard'),
+            ('pessoa_confirmacao_cadastral','cadastral-provenance'),
+            ('blocking_chave_v9','blocking'),('vinculo_corrente','current-link'),
+            ('identity_map','identity-map'),('silver.pessoa_observacao','silver'),
+            ('gold.pessoa','gold')) if token in text),'other')
+        public.append(data)
+    return dict(scope='RETAINED_CUMULATIVE_STATEMENTS_NOT_EXCLUSIVE_PHASE_OR_SQL_CPU_TOTAL',statements=public),private

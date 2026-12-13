@@ -15,11 +15,13 @@ from engineering_cases import SINGLE,TWIN,QUERIES,FIELDS
 
 CASES={'P8':(1,8,0),'P64':(1,64,0),'P256':(1,256,0),'P760':(1,760,0),
        'S512':(512,64,0),'U32':(33,64,32)}
+LOAD_CASES={'L4K64':(4000,64,0),'L4K760':(4000,760,0)}
 
 
 def materialize(solution,root,case,template=8):
-    if case not in CASES or template not in (6,7,8):raise ValueError('PUBLICATION_CASE_SCOPE')
-    stock,queries,unscoreable=CASES[case]
+    if case not in CASES and case not in LOAD_CASES or template not in (6,7,8):raise ValueError('PUBLICATION_CASE_SCOPE')
+    stock,queries,unscoreable=(CASES if case in CASES else LOAD_CASES)[case]
+    population=1000 if case in CASES else 8000
     original=solution/'.local/threshold-control-b/input'
     seed=json.loads((original/'sealed.json').read_bytes())
     with ZipFile(original/'packages'/seed['cuts'][0]['file']) as z:
@@ -31,7 +33,7 @@ def materialize(solution,root,case,template=8):
     key=secrets.token_bytes(32)
     (root/'packages').mkdir(mode=0o700)
     cuts=[];admitted=0
-    sizes=[stock,queries]+[1]*13+[1000-stock-queries-13]
+    sizes=[stock,queries]+[1]*13+[population-stock-queries-13]
     for ordinal,size in enumerate(sizes,1):
         manager=list(manifests)[1] if ordinal==2 else list(manifests)[0]
         rows=[];origins={}
@@ -60,9 +62,9 @@ def materialize(solution,root,case,template=8):
         cuts.append(dict(ordinal=ordinal,block=1,wave=1 if ordinal<=8 else 2,manager=manager,role='prova',
                          origins=origins,profile=profile,stock=admitted,completePeople=admitted,
                          **write_zip(root/'packages',manager,manifest,rows)))
-    assert admitted==1000
-    proof=dict(schema='ENGINEERING_PUBLICATION_CASE_V2' if case=='U32' else 'ENGINEERING_PUBLICATION_CASE_V1',case=case,seed=31709,template=template,
+    assert admitted==population
+    proof=dict(schema='ENGINEERING_LOAD_CASE_V1' if case in LOAD_CASES else 'ENGINEERING_PUBLICATION_CASE_V2' if case=='U32' else 'ENGINEERING_PUBLICATION_CASE_V1',case=case,seed=31709,template=template,
                parameters=dict(stock=stock,queries=queries,unscoreable=unscoreable),orderedPackages=[c['sha'] for c in cuts])
-    sealed=dict(scope='ENGINEERING_B_SQL_GROWTH',seed=31709,people=1000,cuts=cuts,proof=proof)
+    sealed=dict(scope='ENGINEERING_B_SQL_GROWTH',seed=31709,people=population,cuts=cuts,proof=proof)
     (root/'sealed.json').write_text(json.dumps(sealed))
     return dict(case=case,parameters=proof['parameters'],template=template,seal=aggregate_digest(proof))
