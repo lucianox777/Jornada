@@ -1,0 +1,285 @@
+{
+  "sourceSha": "56fe52ff871edada7863cd2238ee6ab2999cc3e4",
+  "workflow": ".github/workflows/jornada-e2e-integral-v9-dev.yml",
+  "workflowSha256": "dd31e94336d7376ab375d7e48d71babf7fd484649e05d1be48f029ec0021bdd0",
+  "guardSha256": "cd2853b7fe810ff3e35f085dbc2d0471050036e42321f2e21814a21038491ca2",
+  "inputs": {
+    "http_cohort_10k": false,
+    "incremental_1k": false,
+    "p3_causal": false,
+    "paired_processor": false,
+    "paired_2011": false,
+    "incremental_10k_orders": false,
+    "incremental_order_a_diagnostic": false,
+    "incremental_rank_diagnostic": false,
+    "causal_order": "lower38-20k",
+    "expected_sha": "56fe52ff871edada7863cd2238ee6ab2999cc3e4"
+  },
+  "exactGuardExitCode": 0,
+  "invalidTrueCounterproofExitCode": 2,
+  "scope": "Offline execution of exact Bash guard and nominal successful-path evaluation of step conditions; no checkout, custody, SQL or scientific data",
+  "timeoutMinutes": 234,
+  "selectedSteps": 10,
+  "matrix": [
+    {
+      "id": "admission",
+      "name": "Autorizar despacho antes de obter código",
+      "selectedOnSuccessfulPath": true
+    },
+    {
+      "id": null,
+      "name": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+      "selectedOnSuccessfulPath": true
+    },
+    {
+      "id": "checkout",
+      "name": "Conferir checkout e HEAD remoto",
+      "selectedOnSuccessfulPath": true
+    },
+    {
+      "id": "custody",
+      "name": "Recuperar e verificar a cópia de custódia do vencedor",
+      "selectedOnSuccessfulPath": true
+    },
+    {
+      "id": "contracts",
+      "name": "Contratos bidirecionais das APIs",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": "apoio",
+      "name": "ZIP determinístico da Solução de Apoio sem envio",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": null,
+      "name": "actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9",
+      "selectedOnSuccessfulPath": true
+    },
+    {
+      "id": null,
+      "name": "Preparar restore bloqueado",
+      "selectedOnSuccessfulPath": true
+    },
+    {
+      "id": "isolation",
+      "name": "Reservar infraestrutura descartável da tentativa",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": "http",
+      "name": "Executar aplicação HTTP e SQL descartável para 1k",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": "runtime",
+      "name": "Conferir rotas efetivamente mapeadas nos dois hosts",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": "cleanup",
+      "name": "Descartar SQL, volumes e armazenamento DEV",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": null,
+      "name": "Compilar o runtime admitido para a repetição incremental",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": null,
+      "name": "Executar sequência incremental 1k em base limpa 1",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": null,
+      "name": "Compilar a variante otimizada para a segunda base do confronto",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": "incremental_second_round",
+      "name": "Executar sequência incremental 1k em base limpa 2",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": "repeat_comparison",
+      "name": "Comparar os oito cortes e publicar o recibo de reprodutibilidade",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": null,
+      "name": "Publicar recibo da repetição 1k",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": null,
+      "name": "Publicar a comparação individual sanitizada da classe A",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": "target_prepare",
+      "name": "Compilar P3 e P1 para a ordem causal",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": "target_p3",
+      "name": "Medir P3 na ordem causal pré-registrada",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": null,
+      "name": "Selar a conclusão da candidata e separar os estados",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": "target_p1",
+      "name": "Medir P1 na ordem causal pré-registrada",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": "target_compare",
+      "name": "Confrontar os oito cortes e conferir a cobertura da ordem",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": "target_receipt",
+      "name": "Publicar os agregados disponíveis da ordem",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": "order_a",
+      "name": "Executar ordem incremental A em uma base limpa",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": "receipt_a",
+      "name": "Publicar recibo agregado da ordem A",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": "order_c",
+      "name": "Executar ordem incremental C em uma base limpa",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": "receipt_c",
+      "name": "Publicar recibo agregado da ordem C",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": "order_b",
+      "name": "Executar ordem incremental B em uma base limpa",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": "receipt_b",
+      "name": "Publicar recibo agregado da ordem B",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": "order_summary",
+      "name": "Consolidar os cortes e as diferenças de qualidade entre ordens",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": null,
+      "name": "Publicar recibo agregado das três ordens",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": "p5",
+      "name": "Medir a trajetória B até 40 mil pessoas-base em DEV",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": null,
+      "name": "Publicar recibo diagnóstico e último corte conferido do P5",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": "contrast",
+      "name": "Contrastar o primeiro grupo B com o kernel congelado",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": null,
+      "name": "Publicar somente o recibo agregado do contraste",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": "group_study",
+      "name": "Diagnosticar entrada de grupos por origem",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": null,
+      "name": "Publicar recibo agregado da entrada de grupos",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": "lower_panel",
+      "name": "Capturar o painel fixo do #38 em custódia",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": null,
+      "name": "Publicar o censo agregado do painel",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": "lower_proof",
+      "name": "Provar a precedência no piso fixo com o vencedor real",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": null,
+      "name": "Publicar o recibo agregado da prova do piso",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": "threshold_parity",
+      "name": "Validar paridade do calibrador e publicação do Runner",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": null,
+      "name": "Publicar recibo agregado das etapas 3 e 4",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": "threshold_budget",
+      "name": "Vincular o orçamento 20k ao início efetivo do job",
+      "selectedOnSuccessfulPath": true
+    },
+    {
+      "id": "threshold_contrast",
+      "name": "Confrontar 20k pareado com inferior 0,05",
+      "selectedOnSuccessfulPath": true
+    },
+    {
+      "id": null,
+      "name": "Publicar recibo agregado do confronto 20k",
+      "selectedOnSuccessfulPath": true
+    },
+    {
+      "id": null,
+      "name": "Descartar a cópia privada da tentativa",
+      "selectedOnSuccessfulPath": true
+    },
+    {
+      "id": null,
+      "name": "Conferir o recibo funcional incremental e as evidências da cadeia HTTP",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": "evidence",
+      "name": "Publicar somente o recibo agregado",
+      "selectedOnSuccessfulPath": false
+    },
+    {
+      "id": null,
+      "name": "Link do recibo da tentativa",
+      "selectedOnSuccessfulPath": false
+    }
+  ]
+}

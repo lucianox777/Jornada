@@ -774,3 +774,8 @@ Os casos maiores só avançam depois de o menor demonstrar o mecanismo ou a dife
 #2081/#2082 integradas: bootstrap provado no runner sem custódia e microperfil49086123349/1 autenticado/PASS, ABBA/13controles equivalentes,8,088→0,9485s no bloco,112s B. Não extrapolar ao pipeline. A autorização condicional gerou49089098076/1, mas o executor enviou p3_causal=true quando lower38-20k exigefalse: guarda inicial corretamente recusou antes do checkout,3s A/P5,0/32cortes e nenhum artefato científico. Contraprovas da guarda integral true→2/false→0; workflow intacto. Erro de preparação/despacho não é evidência de falha do modelo ou B14.
 
 Reserva encerrada, complemento5425s integralmente revertido; A110381s, global62419s e P5=8612s. Microperfil/aceites/FAILs/29cortes/145digests anteriores preservados. A autorização terminou, sem retry: [resultado, limites, parâmetros corretos propostos e decisão necessária](Relatorio_20k_38_Preparo_20261213.md). TEST lacrado, nenhuma ativação ou escala adicional.
+
+
+### Renovação expressa do confronto20k após correção das flags —13/12/2026
+
+PO autoriza nova tentativa única com p3_causal=false/causal_order=lower38-20k, guarda integral no SHA admitido, reserva234min/complemento interno≤5428s e permissão restrita aos dois consumidores descartáveis. [Registro vigente, parâmetros e critérios preservados](Pre_Registro_20k_38_20261213.md#nova-tentativa-única-após-correção-dos-parâmetros). Reutilizar microperfil e aceites, preservar #38/seed41709/limiares/margem/denominadores, TEST lacrado. Resultado não presumido; sem retry automático nem autorização de outra escala.
