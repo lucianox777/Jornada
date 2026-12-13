@@ -1,6 +1,8 @@
 # Microperfil restrito do snapshot #38 sob custódia
 
-**DECIDIDO e IMPLEMENTADO; tentativa única hospedada FAIL de preparo, sem medição do #38 (13/12/2026).** Prosseguir da master protegida b0c91a808, #2078 e checkpoint 7666326148. Autoriza preparação mínima/testes/integração e **uma tentativa hospedada de até 15 min B**, pelo procedimento oficial de custódia. Prevalece sobre a vedação de acesso hospedado exclusivamente para autenticar envelope/ZIP/JSON, obter os metadados enumerados e medir os blocos da validação. Não autoriza acesso/cópia local ao #38, scoring/classificação, publicação/concessão, estoques, TRAIN/VALIDATION/TEST, modelo/guardas alterados, nova campanha/retry ou A/P5. Não afeta JornadaLocal/NAS/IBGE.
+**Situação vigente,13/12/2026:** bootstrap da#2081 validado; pré-voo49082790856/1 e microperfil corrigido49086123349/1 PASS, recibos autenticados/descarte confirmado. A primeira tentativa49079245118/1 permanece FAIL. [Admissão diagnóstica20k](Pre_Registro_20k_38_20261213.md) delegada e condicionada aos gates/saldos finais, sem adoção ou ativação.
+
+**Registro inicial e primeira tentativa:** DECIDIDO e IMPLEMENTADO; FAIL de preparo sem medição, preservado abaixo. Prosseguir da master protegida b0c91a808, #2078 e checkpoint 7666326148. Autoriza preparação mínima/testes/integração e **uma tentativa hospedada de até 15 min B**, pelo procedimento oficial de custódia. Prevalece sobre a vedação de acesso hospedado exclusivamente para autenticar envelope/ZIP/JSON, obter os metadados enumerados e medir os blocos da validação. Não autoriza acesso/cópia local ao #38, scoring/classificação, publicação/concessão, estoques, TRAIN/VALIDATION/TEST, modelo/guardas alterados, nova campanha/retry ou A/P5. Não afeta JornadaLocal/NAS/IBGE.
 
 ## Orçamento próprio antes do trabalho oneroso
 
