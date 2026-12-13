@@ -92,7 +92,10 @@ def run(a):
             with ResourceWindow(root) as resources:
                 trajectory(build,out,stage,prior=previous if stage==4 else None,combined_check=True,
                     profile_input=inputs,engineering_stop_after=2 if partial else None,engineering_load_profile=True,on_phase=phase,on_cut=on_cut)
-            item['resources']=resources.receipt(sum(c['versions'] for c in json.loads((inputs/'sealed.json').read_text())['cuts']))
+            processed=len(item['cuts'])
+            input_versions=sum(c['versions'] for c in json.loads((inputs/'sealed.json').read_text())['cuts'][:processed])
+            item['resources']=resources.receipt(input_versions)
+            item['resourceRowsUnit']='INPUT_PERSON_VERSIONS_ACTUALLY_ADMITTED'
             item['status']='PASS'
         except BaseException as exc:
             item['status']='FAIL';item['failureClass']=type(exc).__name__ if type(exc).__name__ in {'RuntimeError','ValueError','TimeoutError','CalledProcessError'} else 'OTHER'
