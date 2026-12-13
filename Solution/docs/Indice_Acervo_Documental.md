@@ -368,3 +368,7 @@ Decisão nova deve entrar na fonte canônica adequada; estado comprovado no Esta
 - [Microperfil restrito do snapshot #38 sob custódia](Microperfil_Snapshot_38_20261213.md) — mandato PO de 13/12/2026, uma tentativa B, sem campanha científica.
 
 - **13/12/2026 — microperfil #38 encerrado:** #2079 integrada em f563e3e94; tentativa única49079245118/1 FAIL instrumental no bootstrap, antes da custódia, 10s B, descarte confirmado; nenhum bloco real medido, A/P5 zero e nenhuma repetição autorizada. [Resultado, limites e proposta ao PO](Microperfil_Snapshot_38_20261213.md#encerramento-da-tentativa-única--fail-instrumental-sem-acesso-ao-38).
+
+- **13/12/2026 — Continuidade do microperfil #38:** correção pontual do bootstrap, um pré-voo hospedado ≤5min sem custódia e uma nova tentativa ≤15min B após gates; escopo/relógio imutável, diagnóstico discriminado, A/P5 zero,20k vedado. [Precedência, reservas e pré-registro](Microperfil_Snapshot_38_20261213.md#continuidade-autorizada--bootstrap-e-nova-tentativa-única). FAIL anterior preservado.
+
+- [Aditivo de13/12 — 20k condicional após bootstrap e microperfil](Microperfil_Snapshot_38_20261213.md#aditivo-superveniente--autorização-condicional-do-20k): teto B6h, reservas e requisitos cumulativos; nenhuma medição científica admitida por sucesso isolado do bloco.
