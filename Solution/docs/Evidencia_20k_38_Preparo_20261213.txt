@@ -1,0 +1,359 @@
+{
+  "schema": "SCIENCE_DISPATCH_FAILURE_DOCUMENTATION_V1",
+  "origin": "GitHub REST run/job/log endpoints; no scientific artifact was produced",
+  "run": {
+    "actor": "lucianox777",
+    "conclusion": "failure",
+    "event": "workflow_dispatch",
+    "head_branch": "master",
+    "head_sha": "69911fda4a10f14b563444b120234a8e924ad94c",
+    "id": 49089098076,
+    "path": ".github/workflows/jornada-e2e-integral-v9-dev.yml",
+    "run_attempt": 1,
+    "status": "completed",
+    "triggering_actor": "lucianox777"
+  },
+  "jobId": 151001306518,
+  "jobStartedAt": "2026-12-13T08:48:42Z",
+  "jobCompletedAt": "2026-12-13T08:48:45Z",
+  "hostedJobSeconds": 3,
+  "failedStep": 2,
+  "exitCode": 2,
+  "actualInputs": {
+    "causal_order": "lower38-20k",
+    "p3_causal": true,
+    "http_cohort_10k": false,
+    "incremental_1k": false,
+    "incremental_10k_orders": false,
+    "expected_sha": "69911fda4a10f14b563444b120234a8e924ad94c"
+  },
+  "cause": "Invalid dispatch parameter combination; workflow guard requires p3_causal=false for lower38-20k. Guard is unchanged and worked as designed.",
+  "previousOfflineCheckLimitation": "Step if expressions were checked, but the initial Bash guard was not executed before dispatch.",
+  "artifactCount": 0,
+  "checkpoint": "Before checkout, custody, SQL, generation, grants or scientific cuts",
+  "rollbackClaim": null,
+  "referenceCompletedCuts": 0,
+  "experimentalCompletedCuts": 0,
+  "qualityMetricsStatus": "NOT_EVALUATED",
+  "steps": [
+    {
+      "number": 1,
+      "name": "Set up job",
+      "conclusion": "success"
+    },
+    {
+      "number": 2,
+      "name": "Autorizar despacho antes de obter c\u00f3digo",
+      "conclusion": "failure"
+    },
+    {
+      "number": 3,
+      "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 4,
+      "name": "Conferir checkout e HEAD remoto",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 5,
+      "name": "Recuperar e verificar a c\u00f3pia de cust\u00f3dia do vencedor",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 6,
+      "name": "Contratos bidirecionais das APIs",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 7,
+      "name": "ZIP determin\u00edstico da Solu\u00e7\u00e3o de Apoio sem envio",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 8,
+      "name": "Run actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 9,
+      "name": "Preparar restore bloqueado",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 10,
+      "name": "Reservar infraestrutura descart\u00e1vel da tentativa",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 11,
+      "name": "Executar aplica\u00e7\u00e3o HTTP e SQL descart\u00e1vel para 1k",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 12,
+      "name": "Conferir rotas efetivamente mapeadas nos dois hosts",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 13,
+      "name": "Descartar SQL, volumes e armazenamento DEV",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 14,
+      "name": "Compilar o runtime admitido para a repeti\u00e7\u00e3o incremental",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 15,
+      "name": "Executar sequ\u00eancia incremental 1k em base limpa 1",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 16,
+      "name": "Compilar a variante otimizada para a segunda base do confronto",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 17,
+      "name": "Executar sequ\u00eancia incremental 1k em base limpa 2",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 18,
+      "name": "Comparar os oito cortes e publicar o recibo de reprodutibilidade",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 19,
+      "name": "Publicar recibo da repeti\u00e7\u00e3o 1k",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 20,
+      "name": "Publicar a compara\u00e7\u00e3o individual sanitizada da classe A",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 21,
+      "name": "Compilar P3 e P1 para a ordem causal",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 22,
+      "name": "Medir P3 na ordem causal pr\u00e9-registrada",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 23,
+      "name": "Selar a conclus\u00e3o da candidata e separar os estados",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 24,
+      "name": "Medir P1 na ordem causal pr\u00e9-registrada",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 25,
+      "name": "Confrontar os oito cortes e conferir a cobertura da ordem",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 26,
+      "name": "Publicar os agregados dispon\u00edveis da ordem",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 27,
+      "name": "Executar ordem incremental A em uma base limpa",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 28,
+      "name": "Publicar recibo agregado da ordem A",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 29,
+      "name": "Executar ordem incremental C em uma base limpa",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 30,
+      "name": "Publicar recibo agregado da ordem C",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 31,
+      "name": "Executar ordem incremental B em uma base limpa",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 32,
+      "name": "Publicar recibo agregado da ordem B",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 33,
+      "name": "Consolidar os cortes e as diferen\u00e7as de qualidade entre ordens",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 34,
+      "name": "Publicar recibo agregado das tr\u00eas ordens",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 35,
+      "name": "Medir a trajet\u00f3ria B at\u00e9 40 mil pessoas-base em DEV",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 36,
+      "name": "Publicar recibo diagn\u00f3stico e \u00faltimo corte conferido do P5",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 37,
+      "name": "Contrastar o primeiro grupo B com o kernel congelado",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 38,
+      "name": "Publicar somente o recibo agregado do contraste",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 39,
+      "name": "Diagnosticar entrada de grupos por origem",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 40,
+      "name": "Publicar recibo agregado da entrada de grupos",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 41,
+      "name": "Capturar o painel fixo do #38 em cust\u00f3dia",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 42,
+      "name": "Publicar o censo agregado do painel",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 43,
+      "name": "Provar a preced\u00eancia no piso fixo com o vencedor real",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 44,
+      "name": "Publicar o recibo agregado da prova do piso",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 45,
+      "name": "Validar paridade do calibrador e publica\u00e7\u00e3o do Runner",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 46,
+      "name": "Publicar recibo agregado das etapas 3 e 4",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 47,
+      "name": "Vincular o or\u00e7amento 20k ao in\u00edcio efetivo do job",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 48,
+      "name": "Confrontar 20k pareado com inferior 0,05",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 49,
+      "name": "Publicar recibo agregado do confronto 20k",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 50,
+      "name": "Descartar a c\u00f3pia privada da tentativa",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 51,
+      "name": "Conferir o recibo funcional incremental e as evid\u00eancias da cadeia HTTP",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 52,
+      "name": "Publicar somente o recibo agregado",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 53,
+      "name": "Link do recibo da tentativa",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 54,
+      "name": "Complete job",
+      "conclusion": "success"
+    }
+  ],
+  "counterproof": {
+    "sourceSha": "69911fda4a10f14b563444b120234a8e924ad94c",
+    "workflowFileSha256": "dd31e94336d7376ab375d7e48d71babf7fd484649e05d1be48f029ec0021bdd0",
+    "exactGuardSha256": "cd2853b7fe810ff3e35f085dbc2d0471050036e42321f2e21814a21038491ca2",
+    "cases": [
+      {
+        "p3_causal": "true",
+        "causal_order": "lower38-20k",
+        "expectedExitCode": 2,
+        "observedExitCode": 2,
+        "passed": true,
+        "execution": "LOCAL_GUARD_ONLY_NO_CHECKOUT_CUSTODY_OR_DATA"
+      },
+      {
+        "p3_causal": "false",
+        "causal_order": "lower38-20k",
+        "expectedExitCode": 0,
+        "observedExitCode": 0,
+        "passed": true,
+        "execution": "LOCAL_GUARD_ONLY_NO_CHECKOUT_CUSTODY_OR_DATA"
+      }
+    ],
+    "limitation": "Only the pre-checkout guard was executed; successful false does not certify the rest of a future scientific run."
+  },
+  "budget": {
+    "scientificRunId": 49089098076,
+    "runAttempt": 1,
+    "sourceSha": "69911fda4a10f14b563444b120234a8e924ad94c",
+    "actualAP5Seconds": 3,
+    "previousASpentSeconds": 110378,
+    "newASpentSeconds": 110381,
+    "globalACapSeconds": 172800,
+    "globalABalanceSeconds": 62419,
+    "originalP5Seconds": 8615,
+    "internalTransferAppliedSeconds": 5425,
+    "internalTransferConsumedSeconds": 0,
+    "internalTransferReturnedSeconds": 5425,
+    "p5FinalSeconds": 8612,
+    "reservationClosedSeconds": 14040,
+    "unusedReservationReleasedSeconds": 14037,
+    "activeScientificReservationsSeconds": 0,
+    "newScientificAttemptAuthorized": false,
+    "scientificArtifactCount": 0,
+    "newScienceCutsReference": 0,
+    "newScienceCutsExperimental": 0,
+    "forecast206MinutesValidated": false
+  },
+  "capturedFailureLogLocalSha256": "049351bbc017138e62c434b3d10f2dea9300fc959205f67864c5a6e8168dfe15",
+  "logDigestLimitation": "Locally calculated capture digest, not a GitHub Artifacts API attestation; no raw log is exported."
+}
