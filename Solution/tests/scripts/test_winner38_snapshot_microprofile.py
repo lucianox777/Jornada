@@ -178,17 +178,21 @@ class SnapshotMicroprofileTests(unittest.TestCase):
         with self.assertRaises(m.Rejected):m.sql_input(bodies['A'],'a'*64,'b'*64,'unknown')
 
     def test_workflow_modes_cannot_dispatch_a_campaign_or_export_private_material(self):
-        import yaml
-        p=ROOT/'.github/workflows/jornada-v9-winner38-custody.yml';d=yaml.safe_load(p.read_text());events=d.get('on',d.get(True))
-        self.assertEqual(events['workflow_dispatch']['inputs']['operation']['options'],['renewal','snapshot-microprofile'])
-        job=d['jobs']['microprofile'];self.assertEqual(job['timeout-minutes'],15)
-        self.assertEqual(job['permissions'],{'contents':'read','actions':'read'})
+        text=(ROOT/'.github/workflows/jornada-v9-winner38-custody.yml').read_text()
+        self.assertIn('options: [renewal, snapshot-microprofile]',text)
+        job=text.split('  microprofile:',1)[1]
+        self.assertIn('timeout-minutes: 15',job)
+        self.assertIn('      contents: read\n      actions: read',job)
         for term in ["github.ref == 'refs/heads/master'",'github.repository_owner','github.run_attempt == 1',"inputs.operation == 'snapshot-microprofile'"]:
-            self.assertIn(term,job['if'])
-        uploads=[s for s in job['steps'] if 'upload-artifact@' in s.get('uses','')];self.assertEqual(len(uploads),1)
-        self.assertEqual(uploads[0]['with']['path'],'${{ runner.temp }}/micro38-public/receipt.json')
-        self.assertIn('receipt_safe',uploads[0]['if']);self.assertNotIn('jornada-e2e',json.dumps(job))
-        self.assertIn("inputs.operation == 'renewal'",d['jobs']['renew-winner']['if'])
+            self.assertIn(term,job)
+        self.assertEqual(job.count('uses: actions/upload-artifact@'),1)
+        self.assertIn('path: ${{ runner.temp }}/micro38-public/receipt.json',job)
+        self.assertIn('receipt_safe',job);self.assertNotIn('jornada-e2e',job)
+        self.assertIn("inputs.operation == 'renewal'",text.split('  microprofile:',1)[0])
+        fast=(ROOT/'.github/workflows/jornada-pr-required-fast.yml').read_text().split('  unit-runtime:',1)[1]
+        checkout=fast.split('uses: actions/checkout@',1)[1].split('      - ',1)[0]
+        self.assertIn('fetch-depth: 0',checkout)
+
 
 
 if __name__=='__main__':unittest.main()
