@@ -113,5 +113,39 @@ class PublicationCasesTests(unittest.TestCase):
         self.assertIsNone(f['newInstrumentationIncrementSeconds'])
         with self.assertRaisesRegex(ValueError,'LOAD_FORECAST_HISTORICAL_SHA'):forecast(historical,'0'*64)
 
+    def test_failure_census_exports_no_private_state_or_message(self):
+        from summarize_load_representativeness import processor_failure
+        raw=json.dumps(dict(Category='Jornada.Processor.Worker.IngestionProcessor',State={
+            '{OriginalFormat}':'Lease perdido para o lote {LoteId}; cancelando processamento local.',
+            'LoteId':'PRIVATE_IDENTIFIER','Message':'PRIVATE_CREDENTIAL'})).encode()
+        result=processor_failure(raw)
+        self.assertEqual((result['leaseLossEvents'],result['successEvents']),(1,0))
+        self.assertNotIn('PRIVATE',json.dumps({k:v for k,v in result.items() if k!='scope'}))
+
+    def test_publication_export_keeps_all_stocks_and_rejects_missing_or_private_fields(self):
+        from summarize_load_representativeness import publication_export
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);(root/'B1').mkdir();p=root/'B1/aggregate.jsonl'
+            row=dict(cut=1,evaluated=2,lowerPublications=2,grantConsumed=True,
+                stockDigests={k:'a'*64 for k in ('versions','origins','gold','facts','index')})
+            report=dict(arms=[dict(label='B1',cuts=[dict(cut=1)])])
+            p.write_text(json.dumps(row)+'\n');result=publication_export(report,root)
+            self.assertEqual(result['arms'][0]['publications'],[row])
+            self.assertNotIn('publications',report['arms'][0])
+            for bad in ({**row,'PRIVATE_FIELD':'x'}, {**row,'stockDigests':{}},
+                        {**row,'lowerPublications':True}):
+                p.write_text(json.dumps(bad)+'\n')
+                with self.assertRaises(ValueError):publication_export(report,root)
+            p.write_text('')
+            with self.assertRaisesRegex(ValueError,'LOAD_EXPORT_CUT_COVERAGE'):publication_export(report,root)
+
+    def test_load_profiler_cannot_enter_hosted_or_unscoped_modes(self):
+        from engineering_trajectory import trajectory
+        base=dict(build=Path('/nonexistent'),root=Path('/nonexistent'),stage=3,
+            profile_input=Path('/nonexistent'),combined_check=True,engineering_load_profile=True)
+        for change in (dict(custody=object()),dict(profile_input=None),dict(combined_check=False)):
+            with self.assertRaisesRegex(RuntimeError,'ENGINEERING_LOAD_PROFILE_SCOPE'):
+                trajectory(**{**base,**change})
+
 
 if __name__=='__main__':unittest.main()

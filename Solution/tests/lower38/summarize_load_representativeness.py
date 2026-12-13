@@ -3,8 +3,23 @@ import argparse
 import gzip
 import hashlib
 import json
+import re
 from pathlib import Path
 import zipfile
+
+
+def processor_failure(raw):
+    records=[json.loads(line) for line in raw.decode().splitlines() if line.startswith('{')]
+    worker=[r for r in records if r.get('Category')=='Jornada.Processor.Worker.IngestionProcessor']
+    lost=[r for r in worker if (r.get('State') or {}).get('{OriginalFormat}')==
+          'Lease perdido para o lote {LoteId}; cancelando processamento local.']
+    success=[r for r in worker if (r.get('State') or {}).get('{OriginalFormat}')==
+             'Entrega {EntregaId} processada. Lote={LoteId} Tentativa={Attempt} Pessoas={Pessoas} Registros={Registros}']
+    return dict(scope='SANITIZED_PRIVATE_PROCESSOR_LOG_AT_ENGINEERING_FAILURE',
+        logSha256=hashlib.sha256(raw).hexdigest(),leaseLossEvents=len(lost),
+        successEvents=len(success),
+        conclusion='LEASE_LOSS_MESSAGE_WITHOUT_SUCCESS' if lost and not success else 'OTHER',
+        limitation='Does not prove lease ownership at commit, a benign race, or the historical B14 cause.')
 
 
 def gold_read_ms(intervals):
@@ -12,6 +27,29 @@ def gold_read_ms(intervals):
     # including repeated markers, rather than nested stopwatch durations.
     return sum(value for name,value in intervals.items()
                if name == 'read-gold-candidates' or name.startswith('read-gold-'))
+
+
+def publication_export(report,case_root):
+    """Preserve independently written public stock/grant receipts, without reruns."""
+    report=json.loads(json.dumps(report))
+    for arm in report['arms']:
+        path=case_root/arm['label']/'aggregate.jsonl'
+        raw=path.read_bytes() if path.exists() else b''
+        rows=[json.loads(line) for line in raw.splitlines() if line.strip()]
+        if len(rows)!=len(arm['cuts']):raise ValueError('LOAD_EXPORT_CUT_COVERAGE')
+        for i,row in enumerate(rows,1):
+            if set(row)!={'cut','evaluated','stockDigests','lowerPublications','grantConsumed'}:
+                raise ValueError('LOAD_EXPORT_SCHEMA')
+            if row['cut']!=i or any(type(row[k]) is not int or row[k]<0 for k in ('cut','evaluated','lowerPublications')):
+                raise ValueError('LOAD_EXPORT_COUNTER')
+            if type(row['grantConsumed']) is not bool:raise ValueError('LOAD_EXPORT_GRANT')
+            if set(row['stockDigests'])!={'versions','origins','gold','facts','index'} or any(
+                not isinstance(v,str) or not re.fullmatch('[a-f0-9]{64}',v) for v in row['stockDigests'].values()):
+                raise ValueError('LOAD_EXPORT_STOCK_DIGESTS')
+        arm['publications']=rows
+        arm['publicationsFileSha256']=hashlib.sha256(raw).hexdigest() if raw else None
+    report['exportScope']='PUBLIC_AGGREGATE_FILES_PRESERVED_AFTER_RUN_NOT_NEW_EXECUTION'
+    return report
 
 
 def summarize(report):
@@ -29,6 +67,8 @@ def summarize(report):
                 goldReadMarkerSeconds=p.get('read-gold-candidates',0)/1000,
                 blockingReadSeconds=p.get('read-blocking-maintenance',0)/1000,
                 blockingPublishSeconds=p.get('publish-blocking-v9-maintenance',0)/1000))
+            if 'publications' in arm:
+                rows[-1]['publication']=arm['publications'][cut['cut']-1]
         arms.append(dict(label=arm['label'],stage=arm['stage'],status=arm.get('status'),
             equivalence=arm.get('equivalence','REFERENCE_ONLY'),seconds=arm.get('seconds'),cuts=rows))
     return dict(case=report['case'],complete=report['complete'],arms=arms,
