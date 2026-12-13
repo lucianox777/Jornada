@@ -1,5 +1,7 @@
 # Mandato operacional específico da IA — Jornada do Cidadão
 
+> **Precedência de13/12/2026 — controle de pendências/repriorização doPO.** Consultar o [quadro único](Registro_Consolidado_Pendencias.md): inferior experimental0,05 suspenso, completude sem mudança, nenhuma nova campanha/realocaçãoA/P5 ou ativação. Retomar E2E da política vigente com provas existentes, tratar cada pendência por impacto/prioridade/marco/ação e agrupar decisões reservadas. P53681s/globalA57488s preservados. O novo mandato não transforma proposta de escala em autorização nem reabre aceites.
+
 A retomada da §4.3 delega o merge corretivo de gate vermelho e a admissão técnica de escalas DEV já autorizadas. Aplicar os limites temporais, a prioridade do recall após PASS integral, a custódia, o isolamento e as reservas científicas. [Regra e precedência](Decisao_GOV_V9_E2E_HTTP_Coorte_10k_20261201.md)
 
 **ID:** GOV-OPS-MANDATO-JORNADA-RETOMADA-20261120  

@@ -1,5 +1,15 @@
 # Limiar inferior de não-vínculo com o vencedor #38 congelado
 
+> **PRECEDÊNCIA ATUAL — PO,13/12/2026: frente experimental0,05 SUSPENSA.** Não implementar mudança de completude, executar20k nem consumir/realocarA/P5 nesta frente. Prioridade: E2E da política operacional vigente. Autorizações históricas abaixo não permitem novo despacho. [Decisão integral, conclusão dos recibos, recomendação e quadro único](Registro_Consolidado_Pendencias.md). #2086 encerrada quanto ao diagnóstico; investigaçãoC/cause histórica não demonstrada e guardas preservadas. P53681s/globalA57488s, TEST lacrado.
+
+## Suspensão e encaminhamento após o B14 —13/12/2026
+
+**DECIDIDO pelo PO:** preservar todos os aceites/correções anteriores e suspender a configuração experimental inferior0,05. A questão de completude superior permanece registrada, sem implementação nem urgência artificial no caminho crítico ordinário. Nova investigação experimental não desloca o E2E por inferência. O [registro consolidado](Registro_Consolidado_Pendencias.md) contém requisitos, provas, dependências, responsáveis, prioridade/marco/ação e decisões agrupadas doPO, com índices sincronizados segundoGOV-DOC-01.
+
+**ANALISADO, sem nova execução científica:** os dois confrontos existentes encerraram referência16/16 e experimental13/16. No B13 comparável há menos1354pendências e17falsos pares, mas perda6,5338p.p.de recall por pares,151bases divididas adicionais e maior tempo líquido na última tentativa. FOR imediato e retrospectivo mantêm unidades/relógios separados; FDR/FOR inferenciais permanecem indeterminados. Não inferir causa individual deB14 ou paridade de entradas entre execuções independentes por agregados coincidentes. As referências descritivas5p.p./20% não viram critérios eliminatórios.
+
+**RECOMENDAÇÃO do executor, não decisão de adoção/encerramento científico definitivo:** encerrar a configuração experimental atual como alternativa não recomendada para adoção; eventual retomada requer objetivo/benefício líquido, decisão de completude, prova causal, inferência/tolerância e orçamento explicitamente aprovados antes de nova execução. OPO mantém a decisão de relevância global e continuidade. Por ora, suspensão executiva e saldo preservado; não mudar modelo#38, políticaD ou guardas51835/51957. Nem TEST nem20k autorizados.
+
 > **Resultado da tentativa de 12/12/2026:** 48993654671/1 incompleta no experimental B14; referência 16/16, experimento 13/16. Reserva encerrada pelo custo real, saldo P5 2h23min35s. [Relatório autenticado, limites e caminho crítico](Relatorio_20k_Pareado_38_20261212.md). A autorização única foi consumida; não há retry automático.
 
 > **Precedência vigente — PO, 12/12/2026:** autorizada uma única nova tentativa pareada 20k após #2073, com reserva total de 234 minutos em A/P5, acompanhamento e análise até o recibo. A suspensão anterior cede somente para essa tentativa. [Mandato, admissão e limites](#nova-tentativa-pareada-20k-após-a-2073).

@@ -1,3 +1,5 @@
+> **13/12/2026 — [Quadro único de pendências do Jornada](Registro_Consolidado_Pendencias.md).** Decisão de repriorização, catálogo paginado67issues/31PRs, fechamento#2086/#2070, cobertura E2E reaproveitada, suspensão do0,05, análise dos recibos e proposta de escala com custos/limites. Fontes canônicas preservadas; nenhuma nova campanha.
+
 > **12/12/2026 — [Diagnóstico B14 em engenharia B](Relatorio_20k_Pareado_38_20261212.md#continuidade-em-engenharia-b-diagnóstico-de-b14).** Instrumentação sanitizada, falhas dirigidas, limites de causalidade/temporalidade e previsão revisada; sem nova campanha A/P5.
 
 > **12/12/2026 — [Confronto pareado 20k #38: resultado parcial e reconciliação E2E](Relatorio_20k_Pareado_38_20261212.md).** Recibo original autenticado, 29 cortes/145 digests, diferenças por corte/grupo, tempos, saldos e limitações. Falha no experimental B14; nenhuma repetição automática ou ativação.
