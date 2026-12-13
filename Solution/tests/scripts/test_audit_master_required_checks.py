@@ -14,6 +14,74 @@ spec.loader.exec_module(audit)
 
 
 class MasterRequiredChecksAuditTests(unittest.TestCase):
+    @staticmethod
+    def effective(contexts):
+        return [{"type": "required_status_checks", "ruleset_id": 26230392,
+                 "parameters": {"required_status_checks": [{"context": c} for c in contexts]}}]
+
+    def test_effective_branch_rules_prove_checks_without_classic_protection(self):
+        result = audit.evaluate(None, [], self.effective(sorted(audit.REQUIRED)))
+        self.assertTrue(result["verified"])
+        self.assertEqual(result["verified_sources"], ["effective_branch_rules"])
+        self.assertEqual(result["observed_classic_contexts"], [])
+        self.assertEqual(result["missing_classic_contexts"], sorted(audit.REQUIRED))
+        self.assertEqual(result["missing_effective_contexts"], [])
+        self.assertEqual(result["scope"], "required_checks_only_not_full_merge_protection")
+
+    def test_partial_or_malformed_effective_rules_do_not_prove_checks(self):
+        for rules in (None, {}, [None], self.effective(["unit-runtime"]),
+                      [{"type": "required_status_checks", "parameters": []}],
+                      [{"type": "required_status_checks", "parameters": {
+                          "required_status_checks": "unit-runtime"}}],
+                      [{"type": "required_status_checks", "parameters": {
+                          "required_status_checks": ["unit-runtime", {"context": True}]}}]):
+            with self.subTest(rules=rules):
+                self.assertFalse(audit.evaluate(None, [], rules)["verified"])
+
+    def test_listed_active_ruleset_metadata_never_substitutes_effective_rules(self):
+        listed = [{"enforcement": "active", "name": "master", "rules":
+                   self.effective(sorted(audit.REQUIRED))}]
+        self.assertFalse(audit.evaluate(None, listed, [])["verified"])
+
+    def test_404_classic_continues_to_authenticated_effective_master_endpoint(self):
+        endpoints = []
+        def request(repo, endpoint, token):
+            endpoints.append(endpoint)
+            if endpoint == "/branches/master/protection":
+                raise urllib.error.HTTPError("https://private", 404, "private", {}, None)
+            if endpoint == "/rulesets":
+                return [{"id": 26230392, "enforcement": "active"}]
+            self.assertEqual(endpoint, "/rules/branches/master")
+            return self.effective(sorted(audit.REQUIRED))
+        output = io.StringIO()
+        with patch.object(audit, "request_json", side_effect=request), \
+                patch.dict(audit.os.environ, {"GITHUB_TOKEN": "SECRET"}), \
+                patch("sys.argv", ["audit-master-required-checks.py"]), \
+                patch("sys.stdout", output):
+            audit.main()
+        self.assertEqual(endpoints, ["/branches/master/protection", "/rulesets", "/rules/branches/master"])
+        self.assertNotIn("SECRET", output.getvalue())
+        self.assertNotIn("https:", output.getvalue())
+
+    def test_effective_endpoint_errors_remain_unknown_and_sanitized(self):
+        for error in (urllib.error.HTTPError("https://private?key=SECRET", 403, "SECRET", {}, None),
+                      urllib.error.HTTPError("https://private", 500, "SECRET", {}, None),
+                      urllib.error.URLError("SECRET"), ValueError("SECRET")):
+            with self.subTest(error=type(error).__name__):
+                def request(repo, endpoint, token):
+                    if endpoint == "/branches/master/protection":
+                        raise urllib.error.HTTPError("https://private", 404, "private", {}, None)
+                    if endpoint == "/rulesets":
+                        return []
+                    raise error
+                with patch.object(audit, "request_json", side_effect=request), \
+                        patch.dict(audit.os.environ, {"GITHUB_TOKEN": "SECRET"}), \
+                        patch("sys.argv", ["audit-master-required-checks.py"]):
+                    with self.assertRaises(SystemExit) as caught:
+                        audit.main()
+                self.assertIn("effective_branch_rules", str(caught.exception))
+                self.assertNotIn("SECRET", str(caught.exception))
+
     def test_http_error_reports_only_endpoint_and_status(self):
         for failed_endpoint, label in (
             ("/branches/master/protection", "branch_protection"),

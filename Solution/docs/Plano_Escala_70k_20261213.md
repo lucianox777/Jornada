@@ -1,3 +1,5 @@
+> **SUSPENSO por decisão expressa do PO em13/12/2026:** escalas70k e100k. O plano abaixo conserva somente a proposta histórica e seus custos/incertezas; não há preparo de execução, reserva ou despacho autorizado. A consolidação histórica E01 foi aceita sem certificar a master atual. [Precedência](Fechamento_Pendencias_Simples_20261213.md).
+
 # Preparação da escala de 70 mil pessoas-base — proposta ao PO
 
 **ID:** GOV-V9-ESCALA-70K-PREPARACAO-20261213. **Estado: PROPOSTA TÉCNICA**, preparada por autorização do PO em13/12/2026; execução, contratação, provisionamento, transferência de estado privado e novas medições **não autorizados**. Relacionada a #1851/#1931, ao [quadro único](Registro_Consolidado_Pendencias.md) e à [matriz de aceite](Matriz_Aceite_E2E_Incremental_20261213.md). Não constitui nova frente experimental nem altera a política operacional vigente.
