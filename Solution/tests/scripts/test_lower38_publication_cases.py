@@ -94,5 +94,24 @@ class PublicationCasesTests(unittest.TestCase):
         for case,template in (('unknown',8),('P8',9)):
             with self.assertRaises(ValueError):materialize(Path('/nonexistent'),Path('/nonexistent'),case,template)
 
+    def test_gold_comparison_uses_whole_partitioned_phase_family(self):
+        from summarize_load_representativeness import gold_read_ms
+        self.assertEqual(gold_read_ms({'read-gold-candidates':4812,'read-blocking-maintenance':2000}),4812)
+        self.assertEqual(gold_read_ms({'read-gold-candidates':2,'read-gold-plan':19,
+            'read-gold-open':51,'read-gold-stream':1,'read-gold-independent':2,
+            'read-gold-hydrate':9,'read-gold-membership-guard':0,'read-gold-remount':7,
+            'read-secure-origins':124}),91)
+
+    def test_forecast_preserves_missing_cuts_margin_and_unallocated_cost(self):
+        from summarize_load_representativeness import forecast
+        historical=dict(stages={str(s):dict(quality=[dict(timing=dict(cutSeconds=100))
+            for _ in range(16 if s==3 else 13)]) for s in (3,4)})
+        digest='189a107f048ea20431f853d18ee931e43853cead2289cac48be8d27db5c1315a'
+        f=forecast(historical,digest)
+        self.assertEqual(f['preservedUnallocatedSeconds'],2525)
+        self.assertEqual(f['noTransferRangeMinutes'],[(5725*1.25+900)/60]*2)
+        self.assertIsNone(f['newInstrumentationIncrementSeconds'])
+        with self.assertRaisesRegex(ValueError,'LOAD_FORECAST_HISTORICAL_SHA'):forecast(historical,'0'*64)
+
 
 if __name__=='__main__':unittest.main()

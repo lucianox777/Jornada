@@ -22,6 +22,7 @@
       "zeroRecordCandidateIncidencesUpperBound": 0,
       "ledgerMs": 1761,
       "goldReadMs": 2,
+      "goldReadFamilyMs": 223,
       "cutSeconds": 28.88334600899543,
       "physicalLedgerRows": null,
       "limitation": "Repeated observations/candidates are incidences, not distinct bases. Historical ledger row count unavailable."
@@ -47,6 +48,7 @@
       "zeroRecordCandidateIncidencesUpperBound": 0,
       "ledgerMs": 1598,
       "goldReadMs": 2,
+      "goldReadFamilyMs": 198,
       "cutSeconds": 27.59306012299203,
       "physicalLedgerRows": null,
       "limitation": "Repeated observations/candidates are incidences, not distinct bases. Historical ledger row count unavailable."
@@ -72,6 +74,7 @@
       "zeroRecordCandidateIncidencesUpperBound": 0,
       "ledgerMs": 724,
       "goldReadMs": 2,
+      "goldReadFamilyMs": 61,
       "cutSeconds": 10.24024790499243,
       "physicalLedgerRows": null,
       "limitation": "Repeated observations/candidates are incidences, not distinct bases. Historical ledger row count unavailable."
@@ -97,6 +100,7 @@
       "zeroRecordCandidateIncidencesUpperBound": 0,
       "ledgerMs": 689,
       "goldReadMs": 3,
+      "goldReadFamilyMs": 64,
       "cutSeconds": 10.579988287994638,
       "physicalLedgerRows": null,
       "limitation": "Repeated observations/candidates are incidences, not distinct bases. Historical ledger row count unavailable."
@@ -122,6 +126,7 @@
       "zeroRecordCandidateIncidencesUpperBound": 2048,
       "ledgerMs": 428,
       "goldReadMs": 1,
+      "goldReadFamilyMs": 70,
       "cutSeconds": 6.351734677009517,
       "physicalLedgerRows": null,
       "limitation": "Repeated observations/candidates are incidences, not distinct bases. Historical ledger row count unavailable."
@@ -147,6 +152,7 @@
       "zeroRecordCandidateIncidencesUpperBound": 3036,
       "ledgerMs": 3372,
       "goldReadMs": 4278,
+      "goldReadFamilyMs": 4278,
       "cutSeconds": 51.966699901997345,
       "physicalLedgerRows": null,
       "limitation": "Repeated observations/candidates are incidences, not distinct bases. Historical ledger row count unavailable."
@@ -172,6 +178,7 @@
       "zeroRecordCandidateIncidencesUpperBound": 5755,
       "ledgerMs": 7091,
       "goldReadMs": 8569,
+      "goldReadFamilyMs": 8569,
       "cutSeconds": 71.531176004999,
       "physicalLedgerRows": null,
       "limitation": "Repeated observations/candidates are incidences, not distinct bases. Historical ledger row count unavailable."
@@ -197,6 +204,7 @@
       "zeroRecordCandidateIncidencesUpperBound": 5920,
       "ledgerMs": 2100,
       "goldReadMs": 8840,
+      "goldReadFamilyMs": 8840,
       "cutSeconds": 57.941482140002336,
       "physicalLedgerRows": null,
       "limitation": "Repeated observations/candidates are incidences, not distinct bases. Historical ledger row count unavailable."
@@ -222,6 +230,7 @@
       "zeroRecordCandidateIncidencesUpperBound": 6452,
       "ledgerMs": 8326,
       "goldReadMs": 9618,
+      "goldReadFamilyMs": 9618,
       "cutSeconds": 66.24185056799979,
       "physicalLedgerRows": null,
       "limitation": "Repeated observations/candidates are incidences, not distinct bases. Historical ledger row count unavailable."
@@ -247,6 +256,7 @@
       "zeroRecordCandidateIncidencesUpperBound": 8700,
       "ledgerMs": 4347,
       "goldReadMs": 6515,
+      "goldReadFamilyMs": 6515,
       "cutSeconds": 89.0989556160057,
       "physicalLedgerRows": null,
       "limitation": "Repeated observations/candidates are incidences, not distinct bases. Historical ledger row count unavailable."
@@ -272,6 +282,7 @@
       "zeroRecordCandidateIncidencesUpperBound": 15875,
       "ledgerMs": 5257,
       "goldReadMs": 14699,
+      "goldReadFamilyMs": 14699,
       "cutSeconds": 119.16319974599901,
       "physicalLedgerRows": null,
       "limitation": "Repeated observations/candidates are incidences, not distinct bases. Historical ledger row count unavailable."
@@ -297,6 +308,7 @@
       "zeroRecordCandidateIncidencesUpperBound": 16376,
       "ledgerMs": 4075,
       "goldReadMs": 14736,
+      "goldReadFamilyMs": 14736,
       "cutSeconds": 105.79595304199756,
       "physicalLedgerRows": null,
       "limitation": "Repeated observations/candidates are incidences, not distinct bases. Historical ledger row count unavailable."
@@ -322,6 +334,7 @@
       "zeroRecordCandidateIncidencesUpperBound": 17830,
       "ledgerMs": 10694,
       "goldReadMs": 15584,
+      "goldReadFamilyMs": 15584,
       "cutSeconds": 107.38222865100397,
       "physicalLedgerRows": null,
       "limitation": "Repeated observations/candidates are incidences, not distinct bases. Historical ledger row count unavailable."
@@ -347,6 +360,7 @@
       "zeroRecordCandidateIncidencesUpperBound": 0,
       "ledgerMs": 3078,
       "goldReadMs": 4812,
+      "goldReadFamilyMs": 4812,
       "cutSeconds": 97.21958059600001,
       "physicalLedgerRows": null,
       "limitation": "Repeated observations/candidates are incidences, not distinct bases. Historical ledger row count unavailable."
@@ -372,6 +386,7 @@
       "zeroRecordCandidateIncidencesUpperBound": 0,
       "ledgerMs": 6676,
       "goldReadMs": 6700,
+      "goldReadFamilyMs": 6700,
       "cutSeconds": 115.45723166599998,
       "physicalLedgerRows": null,
       "limitation": "Repeated observations/candidates are incidences, not distinct bases. Historical ledger row count unavailable."
@@ -397,6 +412,7 @@
       "zeroRecordCandidateIncidencesUpperBound": 0,
       "ledgerMs": 8711,
       "goldReadMs": 8635,
+      "goldReadFamilyMs": 8635,
       "cutSeconds": 122.31642980700008,
       "physicalLedgerRows": null,
       "limitation": "Repeated observations/candidates are incidences, not distinct bases. Historical ledger row count unavailable."
@@ -422,6 +438,7 @@
       "zeroRecordCandidateIncidencesUpperBound": 1,
       "ledgerMs": 9913,
       "goldReadMs": 10076,
+      "goldReadFamilyMs": 10076,
       "cutSeconds": 135.88249595499997,
       "physicalLedgerRows": null,
       "limitation": "Repeated observations/candidates are incidences, not distinct bases. Historical ledger row count unavailable."
@@ -447,6 +464,7 @@
       "zeroRecordCandidateIncidencesUpperBound": 1,
       "ledgerMs": 5195,
       "goldReadMs": 8249,
+      "goldReadFamilyMs": 8249,
       "cutSeconds": 105.68156114200019,
       "physicalLedgerRows": null,
       "limitation": "Repeated observations/candidates are incidences, not distinct bases. Historical ledger row count unavailable."
@@ -472,6 +490,7 @@
       "zeroRecordCandidateIncidencesUpperBound": 3666,
       "ledgerMs": 620930,
       "goldReadMs": 27743,
+      "goldReadFamilyMs": 27743,
       "cutSeconds": 747.0917146790002,
       "physicalLedgerRows": null,
       "limitation": "Repeated observations/candidates are incidences, not distinct bases. Historical ledger row count unavailable."
@@ -497,6 +516,7 @@
       "zeroRecordCandidateIncidencesUpperBound": 5100,
       "ledgerMs": 368239,
       "goldReadMs": 51389,
+      "goldReadFamilyMs": 51389,
       "cutSeconds": 527.2719031809997,
       "physicalLedgerRows": null,
       "limitation": "Repeated observations/candidates are incidences, not distinct bases. Historical ledger row count unavailable."
@@ -522,6 +542,7 @@
       "zeroRecordCandidateIncidencesUpperBound": 6772,
       "ledgerMs": 230152,
       "goldReadMs": 72483,
+      "goldReadFamilyMs": 72483,
       "cutSeconds": 413.4429438930001,
       "physicalLedgerRows": null,
       "limitation": "Repeated observations/candidates are incidences, not distinct bases. Historical ledger row count unavailable."
@@ -547,6 +568,7 @@
       "zeroRecordCandidateIncidencesUpperBound": 8586,
       "ledgerMs": 154410,
       "goldReadMs": 90563,
+      "goldReadFamilyMs": 90563,
       "cutSeconds": 366.7619440369999,
       "physicalLedgerRows": null,
       "limitation": "Repeated observations/candidates are incidences, not distinct bases. Historical ledger row count unavailable."
@@ -572,6 +594,7 @@
       "zeroRecordCandidateIncidencesUpperBound": 8773,
       "ledgerMs": 10604,
       "goldReadMs": 82962,
+      "goldReadFamilyMs": 82962,
       "cutSeconds": 192.96534125899962,
       "physicalLedgerRows": null,
       "limitation": "Repeated observations/candidates are incidences, not distinct bases. Historical ledger row count unavailable."

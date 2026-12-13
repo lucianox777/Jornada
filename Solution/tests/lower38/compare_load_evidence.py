@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import zipfile
+from summarize_load_representativeness import gold_read_ms
 
 SOLUTION=Path(__file__).resolve().parents[2]
 ROOT=SOLUTION/'docs/evidence/V9_Limiar_Inferior_38'
@@ -20,6 +21,7 @@ def describe(label,cut,q,publications=None,evaluated=None):
         zeroRecordCandidateIncidencesUpperBound=c['PeopleWithoutScoreableEvidence'],
         ledgerMs=t['phaseIntervalsMs'].get('publish-progressive-ledger'),
         goldReadMs=t['phaseIntervalsMs'].get('read-gold-candidates'),
+        goldReadFamilyMs=gold_read_ms(t['phaseIntervalsMs']),
         cutSeconds=t['cutSeconds'],physicalLedgerRows=None,
         limitation='Repeated observations/candidates are incidences, not distinct bases. Historical ledger row count unavailable.')
 
