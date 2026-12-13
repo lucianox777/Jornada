@@ -366,3 +366,5 @@ Decisão nova deve entrar na fonte canônica adequada; estado comprovado no Esta
 - [Resultado B da representatividade e prontidão 20k](Relatorio_Representatividade_Carga_38_20261212.md#resultado-final-local--b-transferência-ao-38-ainda-incerta) — 13/12/2026: 32 cortes G8K, FAIL local preservado, previsão/incerteza e proposta mínima de custódia; sem ciência/A/P5.
 
 - [Microperfil restrito do snapshot #38 sob custódia](Microperfil_Snapshot_38_20261213.md) — mandato PO de 13/12/2026, uma tentativa B, sem campanha científica.
+
+- **13/12/2026 — microperfil #38 encerrado:** #2079 integrada em f563e3e94; tentativa única49079245118/1 FAIL instrumental no bootstrap, antes da custódia, 10s B, descarte confirmado; nenhum bloco real medido, A/P5 zero e nenhuma repetição autorizada. [Resultado, limites e proposta ao PO](Microperfil_Snapshot_38_20261213.md#encerramento-da-tentativa-única--fail-instrumental-sem-acesso-ao-38).
