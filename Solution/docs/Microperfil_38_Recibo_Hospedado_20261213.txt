@@ -1,0 +1,46 @@
+{
+  "blocks": null,
+  "cleanup": {
+    "privateDiscarded": true,
+    "sqlDiscarded": true
+  },
+  "code": "AUTHENTICATION_FAILED",
+  "controls": [],
+  "elapsedSeconds": null,
+  "equivalent": null,
+  "instrumentSha256": "243774c93440266c1cd8adabdd0fa5a0e6e59961aeb44d97ffe6dbfccad98bd0",
+  "metadata": null,
+  "order": [
+    "A1",
+    "B1",
+    "B2",
+    "A2"
+  ],
+  "phaseSeconds": {
+    "blocks": null,
+    "bootstrap": 0.3407349909999766,
+    "checkout": null,
+    "cleanup": null,
+    "controls": null,
+    "custody": null,
+    "materialization": null,
+    "receiptValidation": null,
+    "upload": null
+  },
+  "provenance": null,
+  "publicationExecuted": false,
+  "resources": null,
+  "runAttempt": 1,
+  "runId": 49079245118,
+  "schema": "MICRO38_SNAPSHOT_V1",
+  "scientificTest": false,
+  "scope": "REAL38_CUSTODY",
+  "scoringExecuted": false,
+  "sourceSha": "f563e3e9437118a357114d0ffa7974931f182cda",
+  "startedUtc": "2026-12-13T06:57:09Z",
+  "status": "FAIL",
+  "temporaryLeaders": 8,
+  "temporaryPolicies": 1,
+  "trials": [],
+  "uploadMeasurement": "GITHUB_JOB_STEP_METADATA_AFTER_COMPLETION"
+}
