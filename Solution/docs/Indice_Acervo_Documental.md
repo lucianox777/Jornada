@@ -364,3 +364,5 @@ Decisão nova deve entrar na fonte canônica adequada; estado comprovado no Esta
 - [Representatividade da carga e prontidão 20k após #2077](Relatorio_Representatividade_Carga_38_20261212.md) — mandato de engenharia B, 12/12/2026.
 
 - [Resultado B da representatividade e prontidão 20k](Relatorio_Representatividade_Carga_38_20261212.md#resultado-final-local--b-transferência-ao-38-ainda-incerta) — 13/12/2026: 32 cortes G8K, FAIL local preservado, previsão/incerteza e proposta mínima de custódia; sem ciência/A/P5.
+
+- [Microperfil restrito do snapshot #38 sob custódia](Microperfil_Snapshot_38_20261213.md) — mandato PO de 13/12/2026, uma tentativa B, sem campanha científica.
