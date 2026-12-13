@@ -360,3 +360,7 @@ Decisão nova deve entrar na fonte canônica adequada; estado comprovado no Esta
 > **V9 10k funcional, diagnóstico e segurança familiar (histórico cumulativo; roteiro vigente v8 e emendas):** [relatório único por SHA](Relatorio_V9_Ensaio_10k_20261125.md), decisão 25/11/2026. Preserva plano histórico, separa medido/projetado/pendente; GOV-DOC-01.
 
 - [Publicação experimental: operação cara, correção equivalente, ABBA e previsão](Relatorio_Publicacao_Experimental_38_20261212.md) — engenharia B, 12/12/2026.
+
+- [Representatividade da carga e prontidão 20k após #2077](Relatorio_Representatividade_Carga_38_20261212.md) — mandato de engenharia B, 12/12/2026.
+
+- [Resultado B da representatividade e prontidão 20k](Relatorio_Representatividade_Carga_38_20261212.md#resultado-final-local--b-transferência-ao-38-ainda-incerta) — 13/12/2026: 32 cortes G8K, FAIL local preservado, previsão/incerteza e proposta mínima de custódia; sem ciência/A/P5.

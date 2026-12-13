@@ -22,7 +22,7 @@ def require(value, code):
         raise RuntimeError(code)
 
 
-def trajectory(build, root, stage, prior=None, controls=False, positive_rollback=False, custody=None, combined_check=False, on_cut=None, on_phase=None, profile_input=None, profile_layout="none", budget_history=None, on_diagnostic=None, diagnostic_fault=None, publication_sql_failure=False, engineering_stop_after=None, policy_snapshot_fault=False):
+def trajectory(build, root, stage, prior=None, controls=False, positive_rollback=False, custody=None, combined_check=False, on_cut=None, on_phase=None, profile_input=None, profile_layout="none", budget_history=None, on_diagnostic=None, diagnostic_fault=None, publication_sql_failure=False, engineering_stop_after=None, policy_snapshot_fault=False, engineering_load_profile=False):
     require(stage in (3,4), "ENGINEERING_STAGE")
     hosted = custody is not None
     require(engineering_stop_after is None or not hosted and stage==4 and profile_input is not None
@@ -30,6 +30,8 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             "ENGINEERING_PARTIAL_MEASUREMENT_SCOPE")
     require(not policy_snapshot_fault or not hosted and stage==4 and not controls and not positive_rollback,
             "ENGINEERING_POLICY_FAULT_SCOPE")
+    require(not engineering_load_profile or not hosted and profile_input is not None and combined_check,
+            "ENGINEERING_LOAD_PROFILE_SCOPE")
     scale = hosted and os.environ.get("JORNADA_P3_TARGET_ORDER") == "lower38-20k"
     require(not publication_sql_failure or positive_rollback and not hosted,
             "ENGINEERING_PUBLICATION_FAULT_SCOPE")
@@ -248,6 +250,12 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             import sql_profile,sql_layout
             (root/"physical-layout-setup.json").write_text(json.dumps(sql_layout.apply(sql,db,attempt,profile_layout)))
             sql_profile.install(sql,db,attempt)
+            if engineering_load_profile:
+                # Validate the diagnostics against the disposable schema before
+                # any delivery; no fabricated model, publication or grant.
+                before=sql_profile.load_counters(sql,db)
+                sql_profile.costly_statements(sql,db)
+                (root/"engineering-preflight.json").write_text(json.dumps(before))
         print(f"stage={stage} permissionChecks={len(checks)} missing=0",flush=True)
         # Start ordinary receiver and Processor only, after administrative installation.
         services=principals["eng_services"]
@@ -579,6 +587,8 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                 require(sql(db,"SELECT COUNT(*) FROM runner_dev.threshold_grant WHERE consumed_at IS NOT NULL")=="1","REUSE")
                 print("CONTROL_PASS rollback revocation reuse idempotency",flush=True)
                 return
+            if engineering_load_profile and quality is not None:
+                quality["engineeringLoad"] = sql_profile.load_counters(sql,db)
             phase("creation-metrics")
             if scale or combined_check:
                 (root/"creation-metrics.json").write_text(json.dumps(
@@ -606,10 +616,19 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                 (root/"engineering-measurement.json").write_text(json.dumps(dict(
                     scope="PARTIAL_ENGINEERING_MEASUREMENT_NOT_STAGE_ACCEPTANCE",cuts=i,
                     createsObserved=creations,acceptanceEvaluated=False)))
-                (root/"policy-guard-equivalence.json").write_text(json.dumps(sql_profile.policy_guard_equivalence(sql,db,build/"Solution/EngineeringGrant.sql")))
+                if not engineering_load_profile:
+                    (root/"policy-guard-equivalence.json").write_text(json.dumps(sql_profile.policy_guard_equivalence(sql,db,build/"Solution/EngineeringGrant.sql")))
+                if engineering_load_profile:
+                    public,private=sql_profile.costly_statements(sql,db)
+                    (root/"statement-costs.json").write_text(json.dumps(public))
+                    (root/"query-catalog.private.json").write_text(json.dumps(private))
                 return
 
         if profile_input is not None:
+            if engineering_load_profile:
+                public,private=sql_profile.costly_statements(sql,db)
+                (root/"statement-costs.json").write_text(json.dumps(public))
+                (root/"query-catalog.private.json").write_text(json.dumps(private))
             (root/"sql-plan-operators.json").write_text(json.dumps(sql_profile.plan_operators(sql,db)))
             (root/"sql-compilation.json").write_text(json.dumps(sql_profile.compilation_counters(sql,db)))
             # Rebuild nonempty indexes and prove every physical data field and

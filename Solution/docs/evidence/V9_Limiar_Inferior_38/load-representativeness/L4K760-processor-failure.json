@@ -1,0 +1,14 @@
+{
+  "scope": "SANITIZED_PRIVATE_PROCESSOR_LOG_AT_ENGINEERING_FAILURE",
+  "logSha256": "635c791894f7784aa72f7340205c197213a2a263280be766e7d35554c441df57",
+  "leaseLossEvents": 1,
+  "successEvents": 0,
+  "conclusion": "LEASE_LOSS_MESSAGE_WITHOUT_SUCCESS",
+  "limitation": "Does not prove lease ownership at commit, a benign race, or the historical B14 cause.",
+  "case": "L4K760",
+  "arm": "B2",
+  "cut": 1,
+  "phase": "processor-diagnostics",
+  "instrumentError": "PROCESSOR_INTERNAL_TIMING",
+  "seconds": 237.02567670799908
+}

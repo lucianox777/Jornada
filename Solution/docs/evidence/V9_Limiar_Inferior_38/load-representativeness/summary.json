@@ -1,0 +1,3841 @@
+{
+  "cases": [
+    {
+      "case": "L4K64",
+      "complete": true,
+      "arms": [
+        {
+          "label": "reference",
+          "stage": 3,
+          "status": "PASS",
+          "equivalence": "REFERENCE_ONLY",
+          "seconds": 901.8470584400056,
+          "cuts": [
+            {
+              "cut": 1,
+              "load": {
+                "observations": 0,
+                "newObservations": 0,
+                "reevaluatedObservations": 0,
+                "candidateIncidences": 0,
+                "distinctCandidatePeople": 0,
+                "distinctCandidateSets": 0,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 0,
+                "SecureRecords": 0,
+                "ComparedRecords": 0,
+                "ScoreableRecords": 0,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4000,
+                "progressiveOrigins": 4000,
+                "goldPeople": 4000,
+                "goldReferences": 4000,
+                "originEvents": 8000,
+                "semanticLedger": 0,
+                "resultRows": 0,
+                "publishedRows": 0,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 239.86943235500075,
+              "runnerSeconds": 21.219404039002256,
+              "processorSeconds": 211.71372927899938,
+              "ledgerSeconds": 0.428,
+              "goldReadFamilySeconds": 0.008,
+              "goldReadMarkerSeconds": 0.003,
+              "blockingReadSeconds": 12.039,
+              "blockingPublishSeconds": 4.89,
+              "publication": {
+                "cut": 1,
+                "evaluated": 0,
+                "stockDigests": {
+                  "versions": "8986cb29adce9fd73e4d43e251198a4ce82b11edbb5b439f4b465709610954f1",
+                  "origins": "6b25fcfa094509583ae9bfdeb70c2ed5a7858927267042a4679830fdcb3cfed2",
+                  "gold": "9473ae7b39548972171a05e37bcb9efb106a5a900459862b02d81491fce064d8",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "7b3ad4422bee69e12112b191dff1f31a7b26c695dda0f7e88af21e5ec89fdd54"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 2,
+              "load": {
+                "observations": 64,
+                "newObservations": 64,
+                "reevaluatedObservations": 0,
+                "candidateIncidences": 64,
+                "distinctCandidatePeople": 1,
+                "distinctCandidateSets": 1,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 64,
+                "SecureRecords": 64,
+                "ComparedRecords": 64,
+                "ScoreableRecords": 64,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4064,
+                "progressiveOrigins": 4064,
+                "goldPeople": 4064,
+                "goldReferences": 4000,
+                "originEvents": 8128,
+                "semanticLedger": 64,
+                "resultRows": 64,
+                "publishedRows": 64,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 22.436881250003353,
+              "runnerSeconds": 13.536076575997868,
+              "processorSeconds": 1.1841603750071954,
+              "ledgerSeconds": 0.5,
+              "goldReadFamilySeconds": 0.091,
+              "goldReadMarkerSeconds": 0.001,
+              "blockingReadSeconds": 2.754,
+              "blockingPublishSeconds": 4.813,
+              "publication": {
+                "cut": 2,
+                "evaluated": 64,
+                "stockDigests": {
+                  "versions": "2941b92c8478032211541325edf1154ab27d8319c88396f8e3b531f5b354ba21",
+                  "origins": "2eeb3bb3f925aef0746f38a40de6370a5cec55ab1ef8144fc6519685717ba922",
+                  "gold": "d0202f2343d225719ea14b5b1d7dd44a9d97c6c177bfb2d72b26f652ad9f500d",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "878f8f09c2daa83ef4ee2433f8a39cebb050cca9c48f6eb2cc7f55f9b26515f5"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 3,
+              "load": {
+                "observations": 64,
+                "newObservations": 0,
+                "reevaluatedObservations": 64,
+                "candidateIncidences": 64,
+                "distinctCandidatePeople": 1,
+                "distinctCandidateSets": 1,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 64,
+                "SecureRecords": 64,
+                "ComparedRecords": 64,
+                "ScoreableRecords": 64,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4065,
+                "progressiveOrigins": 4065,
+                "goldPeople": 4065,
+                "goldReferences": 4001,
+                "originEvents": 8130,
+                "semanticLedger": 64,
+                "resultRows": 128,
+                "publishedRows": 128,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 23.769769337013713,
+              "runnerSeconds": 16.682000102999154,
+              "processorSeconds": 1.1759266529988963,
+              "ledgerSeconds": 0.235,
+              "goldReadFamilySeconds": 0.031,
+              "goldReadMarkerSeconds": 0.003,
+              "blockingReadSeconds": 6.462,
+              "blockingPublishSeconds": 4.89,
+              "publication": {
+                "cut": 3,
+                "evaluated": 64,
+                "stockDigests": {
+                  "versions": "79924f4eeba2bdf248eaaa03564d6f511c2d0b4494b302262c5a1ec0fe4eab00",
+                  "origins": "5edb716f036e1867fd1602a33aae0d73ea858a503c01f3f7e389dfcdfe6e5df2",
+                  "gold": "c810c9dd4781e6800a65549a6869cdac6a88510786d14d8650d8e03c0fa0ce19",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "4678d575f0ecfde52e71578baf100cf8b7b8af3100da6c214d0b69d83bc416e4"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 4,
+              "load": {
+                "observations": 64,
+                "newObservations": 0,
+                "reevaluatedObservations": 64,
+                "candidateIncidences": 64,
+                "distinctCandidatePeople": 1,
+                "distinctCandidateSets": 1,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 64,
+                "SecureRecords": 64,
+                "ComparedRecords": 64,
+                "ScoreableRecords": 64,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4066,
+                "progressiveOrigins": 4066,
+                "goldPeople": 4066,
+                "goldReferences": 4002,
+                "originEvents": 8132,
+                "semanticLedger": 64,
+                "resultRows": 192,
+                "publishedRows": 192,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 26.996464481999283,
+              "runnerSeconds": 19.532951867004158,
+              "processorSeconds": 1.1606153969914885,
+              "ledgerSeconds": 0.222,
+              "goldReadFamilySeconds": 0.033,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 9.287,
+              "blockingPublishSeconds": 4.872,
+              "publication": {
+                "cut": 4,
+                "evaluated": 64,
+                "stockDigests": {
+                  "versions": "23c8efcbc5cbbe06defb51ff859c6659fe6558906c6a0d02426d8b4ec39a6354",
+                  "origins": "e4f92197c65a530b669de2cfe135915e6302e62d36c726b3df2395829f59adb2",
+                  "gold": "dc7eb1150b6c04d2184e0b52009cdf09eb1dda29626f364571ec187528ad5cae",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "b82e9684b76493376018370e23b7f7a14bb576cf7e569432ac4afc83a8887fd9"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 5,
+              "load": {
+                "observations": 64,
+                "newObservations": 0,
+                "reevaluatedObservations": 64,
+                "candidateIncidences": 64,
+                "distinctCandidatePeople": 1,
+                "distinctCandidateSets": 1,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 64,
+                "SecureRecords": 64,
+                "ComparedRecords": 64,
+                "ScoreableRecords": 64,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4067,
+                "progressiveOrigins": 4067,
+                "goldPeople": 4067,
+                "goldReferences": 4003,
+                "originEvents": 8134,
+                "semanticLedger": 64,
+                "resultRows": 256,
+                "publishedRows": 256,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 24.31575142200745,
+              "runnerSeconds": 15.745667934999801,
+              "processorSeconds": 1.1677996159996837,
+              "ledgerSeconds": 0.288,
+              "goldReadFamilySeconds": 0.031,
+              "goldReadMarkerSeconds": 0.003,
+              "blockingReadSeconds": 5.667,
+              "blockingPublishSeconds": 4.789,
+              "publication": {
+                "cut": 5,
+                "evaluated": 64,
+                "stockDigests": {
+                  "versions": "5b7b2b0a7461b0bba7b1ca98f64a1747c142b95ed81aed2d759d88a4e13a2bd8",
+                  "origins": "2c61d199ebf160e51a6756e9289dc4ab7e9c8df77fa0ae4309c4dcabb47d34fd",
+                  "gold": "f2ff1db2ea0aba3b9373155d2f9fa5888f3ffa6eae33de6d6f0907fc65166ffa",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "559a33acdc1a9812486493247b07a38b7139b1609361bab0c1c096d5929905f3"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 6,
+              "load": {
+                "observations": 64,
+                "newObservations": 0,
+                "reevaluatedObservations": 64,
+                "candidateIncidences": 64,
+                "distinctCandidatePeople": 1,
+                "distinctCandidateSets": 1,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 64,
+                "SecureRecords": 64,
+                "ComparedRecords": 64,
+                "ScoreableRecords": 64,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4068,
+                "progressiveOrigins": 4068,
+                "goldPeople": 4068,
+                "goldReferences": 4004,
+                "originEvents": 8136,
+                "semanticLedger": 64,
+                "resultRows": 320,
+                "publishedRows": 320,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 22.630715560997487,
+              "runnerSeconds": 16.003989567994722,
+              "processorSeconds": 0.1549587450135732,
+              "ledgerSeconds": 0.242,
+              "goldReadFamilySeconds": 0.032,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 5.78,
+              "blockingPublishSeconds": 4.882,
+              "publication": {
+                "cut": 6,
+                "evaluated": 64,
+                "stockDigests": {
+                  "versions": "57947ec80b12a1bfc37b4c7ca39dd044c8339da49560a50d75040fa66538c297",
+                  "origins": "7b12fd152017043dba08c7fe3eec60dfc19798ce4648bb658a5a4d34ed2498d3",
+                  "gold": "b56e8f93d8e75d947225d7a1c3da26de6ed3b63c7183e08a3a464c6f123254cc",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "5f49b95e2d7b85333ec936cc4e712565d49fb8c8b2d8487936a7873d37f50bc4"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 7,
+              "load": {
+                "observations": 64,
+                "newObservations": 0,
+                "reevaluatedObservations": 64,
+                "candidateIncidences": 64,
+                "distinctCandidatePeople": 1,
+                "distinctCandidateSets": 1,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 64,
+                "SecureRecords": 64,
+                "ComparedRecords": 64,
+                "ScoreableRecords": 64,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4069,
+                "progressiveOrigins": 4069,
+                "goldPeople": 4069,
+                "goldReferences": 4005,
+                "originEvents": 8138,
+                "semanticLedger": 64,
+                "resultRows": 384,
+                "publishedRows": 384,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 23.09266387099342,
+              "runnerSeconds": 16.662040875991806,
+              "processorSeconds": 0.14525289299490396,
+              "ledgerSeconds": 0.233,
+              "goldReadFamilySeconds": 0.038,
+              "goldReadMarkerSeconds": 0.003,
+              "blockingReadSeconds": 6.169,
+              "blockingPublishSeconds": 4.845,
+              "publication": {
+                "cut": 7,
+                "evaluated": 64,
+                "stockDigests": {
+                  "versions": "933eea897d54c1cc8a041405ece51480ff700fe5e123bda3c7c1e07473d936ed",
+                  "origins": "cdfd384a2ce5fbd47779682b3c73c75af3861fc33c105287169dec0bcda56d8a",
+                  "gold": "fb358a7af2ca009e646c01cae194f2da69fd8b734ccf5377f5c5298e1deac02e",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "157a9ce15a0d649020225b244400aba9ff63a48871c3352a9a0edc39cec68103"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 8,
+              "load": {
+                "observations": 64,
+                "newObservations": 0,
+                "reevaluatedObservations": 64,
+                "candidateIncidences": 64,
+                "distinctCandidatePeople": 1,
+                "distinctCandidateSets": 1,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 64,
+                "SecureRecords": 64,
+                "ComparedRecords": 64,
+                "ScoreableRecords": 64,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4070,
+                "progressiveOrigins": 4070,
+                "goldPeople": 4070,
+                "goldReferences": 4006,
+                "originEvents": 8140,
+                "semanticLedger": 64,
+                "resultRows": 448,
+                "publishedRows": 448,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 23.038784075004514,
+              "runnerSeconds": 16.701134684000863,
+              "processorSeconds": 0.15239021299930755,
+              "ledgerSeconds": 0.298,
+              "goldReadFamilySeconds": 0.032,
+              "goldReadMarkerSeconds": 0.003,
+              "blockingReadSeconds": 6.311,
+              "blockingPublishSeconds": 4.986,
+              "publication": {
+                "cut": 8,
+                "evaluated": 64,
+                "stockDigests": {
+                  "versions": "9f817158e04fd647cc47ff0863be9432d14e43df262dc9b63fa0269a7d5f9e0c",
+                  "origins": "2136f8cfbb90e1272fcb684556295fe2415ce6cc94dbd05a63f2494343e85f1c",
+                  "gold": "d931aaa21e6f119372967a831893883b673dcde04d9668a2f3e56b729d8b5cdb",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "c3381f8f36e799f3fdf3fce436d176c0dc3e94a82e2b1d87dbc09c0499e46502"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 9,
+              "load": {
+                "observations": 64,
+                "newObservations": 0,
+                "reevaluatedObservations": 64,
+                "candidateIncidences": 64,
+                "distinctCandidatePeople": 1,
+                "distinctCandidateSets": 1,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 64,
+                "SecureRecords": 64,
+                "ComparedRecords": 64,
+                "ScoreableRecords": 64,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4071,
+                "progressiveOrigins": 4071,
+                "goldPeople": 4071,
+                "goldReferences": 4007,
+                "originEvents": 8142,
+                "semanticLedger": 64,
+                "resultRows": 512,
+                "publishedRows": 512,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 24.40188305400079,
+              "runnerSeconds": 16.196373369995854,
+              "processorSeconds": 1.1692789009975968,
+              "ledgerSeconds": 0.227,
+              "goldReadFamilySeconds": 0.034,
+              "goldReadMarkerSeconds": 0.003,
+              "blockingReadSeconds": 6.052,
+              "blockingPublishSeconds": 4.855,
+              "publication": {
+                "cut": 9,
+                "evaluated": 64,
+                "stockDigests": {
+                  "versions": "855f664081e53e8cfc075ece0797005e5fa73f53eb5ce0d222674ce1fd5401ab",
+                  "origins": "931e6f73369c1325989e173acd4d2b9f41016898de6429be7fd9e0b31caca5fb",
+                  "gold": "5cc6efdd9e2ea035b347ec72fb2554a0dd8c9d4bb71f3cfce22b0d1a71965482",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "83a0bd900211817098d4473b7607e81404ba43a2d2aa4d4d08596360854a3322"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 10,
+              "load": {
+                "observations": 64,
+                "newObservations": 0,
+                "reevaluatedObservations": 64,
+                "candidateIncidences": 64,
+                "distinctCandidatePeople": 1,
+                "distinctCandidateSets": 1,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 64,
+                "SecureRecords": 64,
+                "ComparedRecords": 64,
+                "ScoreableRecords": 64,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4072,
+                "progressiveOrigins": 4072,
+                "goldPeople": 4072,
+                "goldReferences": 4008,
+                "originEvents": 8144,
+                "semanticLedger": 64,
+                "resultRows": 576,
+                "publishedRows": 576,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 24.222251522005536,
+              "runnerSeconds": 16.768798375007464,
+              "processorSeconds": 1.1636726919969078,
+              "ledgerSeconds": 0.372,
+              "goldReadFamilySeconds": 0.033,
+              "goldReadMarkerSeconds": 0.003,
+              "blockingReadSeconds": 6.077,
+              "blockingPublishSeconds": 5.069,
+              "publication": {
+                "cut": 10,
+                "evaluated": 64,
+                "stockDigests": {
+                  "versions": "eb07259961e9ed4c133fde96edfc6541ddfb5a9f52518f9ca93b462df5aadb76",
+                  "origins": "78eaf62c0c8185b5d5d7d6f21cc89785aed8ae87772dbb569bccf1fbea10f22b",
+                  "gold": "a1e94284395818d3686a4e4146e4d11f3aa1dc64b4bec4558120d2add22b1213",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "3da9fdd83855e0dee3618b1f94dfeacab53f65cd58be68cf1d8865df88e6e610"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 11,
+              "load": {
+                "observations": 64,
+                "newObservations": 0,
+                "reevaluatedObservations": 64,
+                "candidateIncidences": 64,
+                "distinctCandidatePeople": 1,
+                "distinctCandidateSets": 1,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 64,
+                "SecureRecords": 64,
+                "ComparedRecords": 64,
+                "ScoreableRecords": 64,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4073,
+                "progressiveOrigins": 4073,
+                "goldPeople": 4073,
+                "goldReferences": 4009,
+                "originEvents": 8146,
+                "semanticLedger": 64,
+                "resultRows": 640,
+                "publishedRows": 640,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 25.244631549008773,
+              "runnerSeconds": 16.801270411000587,
+              "processorSeconds": 1.1596879860007903,
+              "ledgerSeconds": 0.307,
+              "goldReadFamilySeconds": 0.032,
+              "goldReadMarkerSeconds": 0.003,
+              "blockingReadSeconds": 6.212,
+              "blockingPublishSeconds": 4.97,
+              "publication": {
+                "cut": 11,
+                "evaluated": 64,
+                "stockDigests": {
+                  "versions": "93df21af0a7913da8bcded3e1a216942039e374f2deb8296b718c86e7b92afc8",
+                  "origins": "8807f6f6d591f33e0b8110010afc8f78bdd97ea543194b07663e95e7e24a3aaa",
+                  "gold": "2f29e8eb4165366ab15f4c89fa9acabdb9630e8ab866b7d1787538cc4625163c",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "a209fcc341c5a16be0cbda1a18d395fbe9b2cf42d8dc65cc0a6d998754798f3f"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 12,
+              "load": {
+                "observations": 64,
+                "newObservations": 0,
+                "reevaluatedObservations": 64,
+                "candidateIncidences": 64,
+                "distinctCandidatePeople": 1,
+                "distinctCandidateSets": 1,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 64,
+                "SecureRecords": 64,
+                "ComparedRecords": 64,
+                "ScoreableRecords": 64,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4074,
+                "progressiveOrigins": 4074,
+                "goldPeople": 4074,
+                "goldReferences": 4010,
+                "originEvents": 8148,
+                "semanticLedger": 64,
+                "resultRows": 704,
+                "publishedRows": 704,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 26.223019621000276,
+              "runnerSeconds": 18.10712798399618,
+              "processorSeconds": 1.2033357590116793,
+              "ledgerSeconds": 0.24,
+              "goldReadFamilySeconds": 0.037,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 7.123,
+              "blockingPublishSeconds": 5.047,
+              "publication": {
+                "cut": 12,
+                "evaluated": 64,
+                "stockDigests": {
+                  "versions": "68381562986196a54b787242441f41c6224c7368595908bcd1210eabe8e95b83",
+                  "origins": "4bea2a0f2bd5afc24e0a2c5073a888b2c7dcd61997b60aad2f96160ea8bd7a61",
+                  "gold": "0c3334c5ced73decb6b40fcd2b2d550771029071528e15e878a24f0b5407f874",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "956adca445a6e4a58db867dc74c9260a7f5293132b1457d3b0cb80bb4e68ff50"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 13,
+              "load": {
+                "observations": 64,
+                "newObservations": 0,
+                "reevaluatedObservations": 64,
+                "candidateIncidences": 64,
+                "distinctCandidatePeople": 1,
+                "distinctCandidateSets": 1,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 64,
+                "SecureRecords": 64,
+                "ComparedRecords": 64,
+                "ScoreableRecords": 64,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4075,
+                "progressiveOrigins": 4075,
+                "goldPeople": 4075,
+                "goldReferences": 4011,
+                "originEvents": 8150,
+                "semanticLedger": 64,
+                "resultRows": 768,
+                "publishedRows": 768,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 22.663798706998932,
+              "runnerSeconds": 16.214752354004304,
+              "processorSeconds": 0.1538002849993063,
+              "ledgerSeconds": 0.236,
+              "goldReadFamilySeconds": 0.033,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 6.01,
+              "blockingPublishSeconds": 4.967,
+              "publication": {
+                "cut": 13,
+                "evaluated": 64,
+                "stockDigests": {
+                  "versions": "a13f1d2b681cebeb2072d4ed2f56589896565f5ebf9339ad25da19f7f1113761",
+                  "origins": "7bb72ffae36c7a020d9aab5ca16d50c0b9513f398a9c356321ef2280b5d9b631",
+                  "gold": "96267d14dc15c68cdab18314f51265c5e57a1420c39daea45150cce386457a12",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "e50a36c849ba30c6a0640ce9b3c4be3992bd01ac6b99df35458517cbd9fdb47a"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 14,
+              "load": {
+                "observations": 64,
+                "newObservations": 0,
+                "reevaluatedObservations": 64,
+                "candidateIncidences": 64,
+                "distinctCandidatePeople": 1,
+                "distinctCandidateSets": 1,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 64,
+                "SecureRecords": 64,
+                "ComparedRecords": 64,
+                "ScoreableRecords": 64,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4076,
+                "progressiveOrigins": 4076,
+                "goldPeople": 4076,
+                "goldReferences": 4012,
+                "originEvents": 8152,
+                "semanticLedger": 64,
+                "resultRows": 832,
+                "publishedRows": 832,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 23.630093936008052,
+              "runnerSeconds": 16.908780112004024,
+              "processorSeconds": 0.15281571500236169,
+              "ledgerSeconds": 0.249,
+              "goldReadFamilySeconds": 0.031,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 6.586,
+              "blockingPublishSeconds": 4.881,
+              "publication": {
+                "cut": 14,
+                "evaluated": 64,
+                "stockDigests": {
+                  "versions": "25ca53ba7b5286a208df978aad8592e52b3a47e8eab82b58c901e6519539d742",
+                  "origins": "3d5d83c4fee6dfeac29b9b74445992d9430e7050acdc9135575830413d2eaa4c",
+                  "gold": "e61f563b88884cf7ab567ab2f663b711a34bddd8dc09a7e38c7ff055658f6e43",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "5287af2aa2a9d34139638c4968341a73be0637ae3e5056a49590326f45789b28"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 15,
+              "load": {
+                "observations": 64,
+                "newObservations": 0,
+                "reevaluatedObservations": 64,
+                "candidateIncidences": 64,
+                "distinctCandidatePeople": 1,
+                "distinctCandidateSets": 1,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 64,
+                "SecureRecords": 64,
+                "ComparedRecords": 64,
+                "ScoreableRecords": 64,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4077,
+                "progressiveOrigins": 4077,
+                "goldPeople": 4077,
+                "goldReferences": 4013,
+                "originEvents": 8154,
+                "semanticLedger": 64,
+                "resultRows": 896,
+                "publishedRows": 896,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 24.432921080995584,
+              "runnerSeconds": 16.919829078993644,
+              "processorSeconds": 1.1762458879966289,
+              "ledgerSeconds": 0.297,
+              "goldReadFamilySeconds": 0.034,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 6.5,
+              "blockingPublishSeconds": 4.886,
+              "publication": {
+                "cut": 15,
+                "evaluated": 64,
+                "stockDigests": {
+                  "versions": "398944392e8ec1d6fd984e586eaab70c1a8a3c898770837889587cc65b95e978",
+                  "origins": "2c61de38da75dfcc2731596f6dcfb45c313b4e06cc7d824a1e8792e1a302da6f",
+                  "gold": "7ebc81f185e9c9aa705619ac444ca2facff22352ad1dae36fc121d45b4a5cb4c",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "6cda595b287329e64291ecc4e3df544da13731d36a5e34fcf6ccf31215869269"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 16,
+              "load": {
+                "observations": 64,
+                "newObservations": 0,
+                "reevaluatedObservations": 64,
+                "candidateIncidences": 64,
+                "distinctCandidatePeople": 1,
+                "distinctCandidateSets": 1,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 64,
+                "SecureRecords": 64,
+                "ComparedRecords": 64,
+                "ScoreableRecords": 64,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 8000,
+                "progressiveOrigins": 8000,
+                "goldPeople": 8000,
+                "goldReferences": 7936,
+                "originEvents": 16000,
+                "semanticLedger": 64,
+                "resultRows": 960,
+                "publishedRows": 960,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 267.6273411430011,
+              "runnerSeconds": 42.94405007000023,
+              "processorSeconds": 211.6430066109897,
+              "ledgerSeconds": 0.754,
+              "goldReadFamilySeconds": 0.089,
+              "goldReadMarkerSeconds": 0.003,
+              "blockingReadSeconds": 20.71,
+              "blockingPublishSeconds": 12.701,
+              "publication": {
+                "cut": 16,
+                "evaluated": 64,
+                "stockDigests": {
+                  "versions": "91a6e6f643c9c31731fca246872719a31fe892ae94ef4eda8116fe04c1017545",
+                  "origins": "7f43e3a149b618ff29d2f0e0b8b53c6ccfd2424e3533a281b5c79f4e87fd9dd7",
+                  "gold": "fc00634ded11c35e8b45776c4de56e52e8a4aeaae50743b860ef58e9a70894ff",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "7f61afbcfaaf0542ff2ab8aaa74c9ffbf0d497bb9371cfbf765aecda2178d18e"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            }
+          ]
+        },
+        {
+          "label": "B1",
+          "stage": 4,
+          "status": "PASS",
+          "equivalence": "BASELINE",
+          "seconds": 354.331053914997,
+          "cuts": [
+            {
+              "cut": 1,
+              "load": {
+                "observations": 0,
+                "newObservations": 0,
+                "reevaluatedObservations": 0,
+                "candidateIncidences": 0,
+                "distinctCandidatePeople": 0,
+                "distinctCandidateSets": 0,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 0,
+                "SecureRecords": 0,
+                "ComparedRecords": 0,
+                "ScoreableRecords": 0,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4000,
+                "progressiveOrigins": 4000,
+                "goldPeople": 4000,
+                "goldReferences": 4000,
+                "originEvents": 8000,
+                "semanticLedger": 0,
+                "resultRows": 0,
+                "publishedRows": 0,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 291.92433380300645,
+              "runnerSeconds": 41.850517564991605,
+              "processorSeconds": 241.74366481599282,
+              "ledgerSeconds": 0.544,
+              "goldReadFamilySeconds": 0.009,
+              "goldReadMarkerSeconds": 0.003,
+              "blockingReadSeconds": 31.915,
+              "blockingPublishSeconds": 5.549,
+              "publication": {
+                "cut": 1,
+                "evaluated": 0,
+                "stockDigests": {
+                  "versions": "8986cb29adce9fd73e4d43e251198a4ce82b11edbb5b439f4b465709610954f1",
+                  "origins": "6b25fcfa094509583ae9bfdeb70c2ed5a7858927267042a4679830fdcb3cfed2",
+                  "gold": "9473ae7b39548972171a05e37bcb9efb106a5a900459862b02d81491fce064d8",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "7b3ad4422bee69e12112b191dff1f31a7b26c695dda0f7e88af21e5ec89fdd54"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": true
+              }
+            },
+            {
+              "cut": 2,
+              "load": {
+                "observations": 64,
+                "newObservations": 64,
+                "reevaluatedObservations": 0,
+                "candidateIncidences": 64,
+                "distinctCandidatePeople": 1,
+                "distinctCandidateSets": 1,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 64,
+                "SecureRecords": 64,
+                "ComparedRecords": 64,
+                "ScoreableRecords": 64,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4064,
+                "progressiveOrigins": 4064,
+                "goldPeople": 4064,
+                "goldReferences": 4064,
+                "originEvents": 8128,
+                "semanticLedger": 64,
+                "resultRows": 64,
+                "publishedRows": 64,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 28.071766467997804,
+              "runnerSeconds": 17.66959996499645,
+              "processorSeconds": 1.2324298509920482,
+              "ledgerSeconds": 0.88,
+              "goldReadFamilySeconds": 0.091,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 3.077,
+              "blockingPublishSeconds": 7.078,
+              "publication": {
+                "cut": 2,
+                "evaluated": 64,
+                "stockDigests": {
+                  "versions": "999d38e84db52655fd1801f583296eca141ee8251703bd5f7912c560e7daf3ca",
+                  "origins": "bc16fcc70613901b0646e16cf121fc901342b82b819f957978c3840f77219230",
+                  "gold": "d9fac6507a3ec0013c48b4335d680d0c2a60f031e7a1e2f499969240b64569af",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "04df3d0c1c9efbd1d08c8180271b1c59ffecd9384d8563dee09eded46d153669"
+                },
+                "lowerPublications": 64,
+                "grantConsumed": true
+              }
+            }
+          ]
+        }
+      ],
+      "limitation": "Family intervals partition the Runner clock; do not add them again to Runner or cut."
+    },
+    {
+      "case": "L4K760",
+      "complete": false,
+      "arms": [
+        {
+          "label": "reference",
+          "stage": 3,
+          "status": "PASS",
+          "equivalence": "REFERENCE_ONLY",
+          "seconds": 970.0066679260053,
+          "cuts": [
+            {
+              "cut": 1,
+              "load": {
+                "observations": 0,
+                "newObservations": 0,
+                "reevaluatedObservations": 0,
+                "candidateIncidences": 0,
+                "distinctCandidatePeople": 0,
+                "distinctCandidateSets": 0,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 0,
+                "SecureRecords": 0,
+                "ComparedRecords": 0,
+                "ScoreableRecords": 0,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4000,
+                "progressiveOrigins": 4000,
+                "goldPeople": 4000,
+                "goldReferences": 4000,
+                "originEvents": 8000,
+                "semanticLedger": 0,
+                "resultRows": 0,
+                "publishedRows": 0,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 269.0701430209883,
+              "runnerSeconds": 20.4966501279996,
+              "processorSeconds": 241.705611546,
+              "ledgerSeconds": 0.419,
+              "goldReadFamilySeconds": 0.01,
+              "goldReadMarkerSeconds": 0.003,
+              "blockingReadSeconds": 11.386,
+              "blockingPublishSeconds": 5.07,
+              "publication": {
+                "cut": 1,
+                "evaluated": 0,
+                "stockDigests": {
+                  "versions": "b43dec44211513635eb926d0b77c9e75a39e36512d998be99bc1aab0245fb092",
+                  "origins": "a57fcdfc7ec74b91b3348d62fc3b30c8c6ba2347d8aab467ee73bb56ba75ef9c",
+                  "gold": "8977320bb51eb651efcf4414a4bf2f104bd5b6880d36b051ca4b5318a6c1f4ba",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "c44631179356d6ca5e3ac3c750c82f97709f8bf2265d3c27ed18c739a747424a"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 2,
+              "load": {
+                "observations": 760,
+                "newObservations": 760,
+                "reevaluatedObservations": 0,
+                "candidateIncidences": 760,
+                "distinctCandidatePeople": 1,
+                "distinctCandidateSets": 1,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 760,
+                "SecureRecords": 760,
+                "ComparedRecords": 760,
+                "ScoreableRecords": 760,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4760,
+                "progressiveOrigins": 4760,
+                "goldPeople": 4760,
+                "goldReferences": 4000,
+                "originEvents": 9520,
+                "semanticLedger": 760,
+                "resultRows": 760,
+                "publishedRows": 760,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 42.00766119599575,
+              "runnerSeconds": 18.17676905199187,
+              "processorSeconds": 15.23394252700382,
+              "ledgerSeconds": 0.976,
+              "goldReadFamilySeconds": 0.162,
+              "goldReadMarkerSeconds": 0.003,
+              "blockingReadSeconds": 4.008,
+              "blockingPublishSeconds": 5.016,
+              "publication": {
+                "cut": 2,
+                "evaluated": 760,
+                "stockDigests": {
+                  "versions": "fe41499d1dc7676c69cbb6371c95afa30b7c6c4d7f5674160eb19b9e99753135",
+                  "origins": "54c6230996920413ee6afd1dd148d71f2819e17f4db4c1eae21cb88a6e7fd683",
+                  "gold": "c53f0b1416cc3318e51dfcc58d36f2f67237fb7cc7456725aee69061e11b79f5",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "6c4200a3bd4d7910e7615fd22b1a75ce567f2fdc4139f9dd165382a8638f7f9c"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 3,
+              "load": {
+                "observations": 760,
+                "newObservations": 0,
+                "reevaluatedObservations": 760,
+                "candidateIncidences": 760,
+                "distinctCandidatePeople": 1,
+                "distinctCandidateSets": 1,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 760,
+                "SecureRecords": 760,
+                "ComparedRecords": 760,
+                "ScoreableRecords": 760,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4761,
+                "progressiveOrigins": 4761,
+                "goldPeople": 4761,
+                "goldReferences": 4001,
+                "originEvents": 9522,
+                "semanticLedger": 760,
+                "resultRows": 1520,
+                "publishedRows": 1520,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 28.15269127499778,
+              "runnerSeconds": 19.604806044008,
+              "processorSeconds": 1.2234435569989728,
+              "ledgerSeconds": 0.863,
+              "goldReadFamilySeconds": 0.089,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 6.09,
+              "blockingPublishSeconds": 4.838,
+              "publication": {
+                "cut": 3,
+                "evaluated": 760,
+                "stockDigests": {
+                  "versions": "88b9f261ee14d637c88087293d42ee2bf6919e6666cff6ff5d3c9d201637f221",
+                  "origins": "203f532ecb48ad6332f419d221a0e334ef2317bc7bf598cc14e44aab040097cf",
+                  "gold": "e49b44e55fa88078d9463f3b9a354e9de57715123cf03a6978763418d3ad36ad",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "7fb2ca382df69dc1d1d6b761380a4a264a49e0c62e53f9162e1a949ca97a2551"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 4,
+              "load": {
+                "observations": 760,
+                "newObservations": 0,
+                "reevaluatedObservations": 760,
+                "candidateIncidences": 760,
+                "distinctCandidatePeople": 1,
+                "distinctCandidateSets": 1,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 760,
+                "SecureRecords": 760,
+                "ComparedRecords": 760,
+                "ScoreableRecords": 760,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4762,
+                "progressiveOrigins": 4762,
+                "goldPeople": 4762,
+                "goldReferences": 4002,
+                "originEvents": 9524,
+                "semanticLedger": 760,
+                "resultRows": 2280,
+                "publishedRows": 2280,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 27.3626381100039,
+              "runnerSeconds": 19.677059445995837,
+              "processorSeconds": 1.16952122800285,
+              "ledgerSeconds": 0.992,
+              "goldReadFamilySeconds": 0.107,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 5.913,
+              "blockingPublishSeconds": 4.746,
+              "publication": {
+                "cut": 4,
+                "evaluated": 760,
+                "stockDigests": {
+                  "versions": "7379d99d0a8e3efa4dc30a2f62cd4b537246f02ed4426b52117003bb4a7d07c1",
+                  "origins": "8c683cdc6aa93e68b318ffd13b3d158886fb3ab0c5eecbaa53932466328b893d",
+                  "gold": "09c15fd36b4004ca2ba64dcafb5fcf6278b153d649de8019aba210049686e8de",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "1f31fa4c0b6a1c3ca9dd5b3c450dbdde1cb3f694652fd01e070bc2b3d2a72e6b"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 5,
+              "load": {
+                "observations": 760,
+                "newObservations": 0,
+                "reevaluatedObservations": 760,
+                "candidateIncidences": 760,
+                "distinctCandidatePeople": 1,
+                "distinctCandidateSets": 1,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 760,
+                "SecureRecords": 760,
+                "ComparedRecords": 760,
+                "ScoreableRecords": 760,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4763,
+                "progressiveOrigins": 4763,
+                "goldPeople": 4763,
+                "goldReferences": 4003,
+                "originEvents": 9526,
+                "semanticLedger": 760,
+                "resultRows": 3040,
+                "publishedRows": 3040,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 28.300453232004656,
+              "runnerSeconds": 19.615180452005006,
+              "processorSeconds": 1.1639863939926727,
+              "ledgerSeconds": 0.881,
+              "goldReadFamilySeconds": 0.099,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 5.976,
+              "blockingPublishSeconds": 4.946,
+              "publication": {
+                "cut": 5,
+                "evaluated": 760,
+                "stockDigests": {
+                  "versions": "c95a961df2ee104467deeb4d2fcd6a0973c88ce3b7dee3ad7b8228516a262ac4",
+                  "origins": "f63544d1098317d4bc18a99b6f2be874b7f8eec41f90bd7b56b18b8406c0576d",
+                  "gold": "19b660e66308fcd071ff504d6cc8a00455459eccf7e7d39ed7f6fd0662a9181b",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "818e9c11ed83065680655f0870165883da4705ecf692ab49d42479ab41a64596"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 6,
+              "load": {
+                "observations": 760,
+                "newObservations": 0,
+                "reevaluatedObservations": 760,
+                "candidateIncidences": 760,
+                "distinctCandidatePeople": 1,
+                "distinctCandidateSets": 1,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 760,
+                "SecureRecords": 760,
+                "ComparedRecords": 760,
+                "ScoreableRecords": 760,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4764,
+                "progressiveOrigins": 4764,
+                "goldPeople": 4764,
+                "goldReferences": 4004,
+                "originEvents": 9528,
+                "semanticLedger": 760,
+                "resultRows": 3800,
+                "publishedRows": 3800,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 27.5498926309956,
+              "runnerSeconds": 19.594667256998946,
+              "processorSeconds": 1.169266823999351,
+              "ledgerSeconds": 0.945,
+              "goldReadFamilySeconds": 0.096,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 5.934,
+              "blockingPublishSeconds": 5.165,
+              "publication": {
+                "cut": 6,
+                "evaluated": 760,
+                "stockDigests": {
+                  "versions": "3e92eef4e04aad7e18639f95fc6a1a6db11e6d65d308a3416c54dd110533c108",
+                  "origins": "953eebc91dc72129d63a8dc29cb73eed1c151df8d30618607b22bdf7d78836f1",
+                  "gold": "25b9dcae15ef6960acf492a888284b233f730e05abfc44e73f63f3a9bfd5c0f0",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "56516c3c5b43c231e55486e5a90f752ee7e6b635a3bbcbc1dbfc1c5004b94772"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 7,
+              "load": {
+                "observations": 760,
+                "newObservations": 0,
+                "reevaluatedObservations": 760,
+                "candidateIncidences": 760,
+                "distinctCandidatePeople": 1,
+                "distinctCandidateSets": 1,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 760,
+                "SecureRecords": 760,
+                "ComparedRecords": 760,
+                "ScoreableRecords": 760,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4765,
+                "progressiveOrigins": 4765,
+                "goldPeople": 4765,
+                "goldReferences": 4005,
+                "originEvents": 9530,
+                "semanticLedger": 760,
+                "resultRows": 4560,
+                "publishedRows": 4560,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 27.917992589005735,
+              "runnerSeconds": 19.685075490997406,
+              "processorSeconds": 1.1981503060087562,
+              "ledgerSeconds": 0.867,
+              "goldReadFamilySeconds": 0.107,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 6.095,
+              "blockingPublishSeconds": 5.064,
+              "publication": {
+                "cut": 7,
+                "evaluated": 760,
+                "stockDigests": {
+                  "versions": "d5ba997f296fe2e4f932ecb59b446f778e0aedcad085c7169e45b6807aeb990c",
+                  "origins": "3400555ba8d40c1076e475faab069a4b914a118ddd659a47154442ffb31ac080",
+                  "gold": "eb3b6555e6b998ef5b99c3cebb8b135a1cb71519bdb72979232e486950089883",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "0c20bd801ce3cf33dbff044c6ae1fed90399bf925418e4a5c9f5a3eeed11be89"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 8,
+              "load": {
+                "observations": 760,
+                "newObservations": 0,
+                "reevaluatedObservations": 760,
+                "candidateIncidences": 760,
+                "distinctCandidatePeople": 1,
+                "distinctCandidateSets": 1,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 760,
+                "SecureRecords": 760,
+                "ComparedRecords": 760,
+                "ScoreableRecords": 760,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4766,
+                "progressiveOrigins": 4766,
+                "goldPeople": 4766,
+                "goldReferences": 4006,
+                "originEvents": 9532,
+                "semanticLedger": 760,
+                "resultRows": 5320,
+                "publishedRows": 5320,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 27.789118815999245,
+              "runnerSeconds": 19.70772709501034,
+              "processorSeconds": 1.1730492200003937,
+              "ledgerSeconds": 0.88,
+              "goldReadFamilySeconds": 0.091,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 6.097,
+              "blockingPublishSeconds": 4.997,
+              "publication": {
+                "cut": 8,
+                "evaluated": 760,
+                "stockDigests": {
+                  "versions": "4928929f316dae6b649bf8c8be0b39fc72c6bf9bf859efabcb05de100a8d1706",
+                  "origins": "5aeab3227ac29a72818657586835f7fa72ee311722f94537416f1cdf58f3038c",
+                  "gold": "fa059ea17f47d78b22846b13b797aed08008ea24aeda582c37391f8425411ce9",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "a633ce0655e8dbcf5bf5d143198c97d8877e11cb5c52edd93a3fcffe5f172ba2"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 9,
+              "load": {
+                "observations": 760,
+                "newObservations": 0,
+                "reevaluatedObservations": 760,
+                "candidateIncidences": 760,
+                "distinctCandidatePeople": 1,
+                "distinctCandidateSets": 1,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 760,
+                "SecureRecords": 760,
+                "ComparedRecords": 760,
+                "ScoreableRecords": 760,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4767,
+                "progressiveOrigins": 4767,
+                "goldPeople": 4767,
+                "goldReferences": 4007,
+                "originEvents": 9534,
+                "semanticLedger": 760,
+                "resultRows": 6080,
+                "publishedRows": 6080,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 27.763762034999672,
+              "runnerSeconds": 19.548065857001347,
+              "processorSeconds": 1.1667495360015891,
+              "ledgerSeconds": 0.956,
+              "goldReadFamilySeconds": 0.087,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 5.889,
+              "blockingPublishSeconds": 4.81,
+              "publication": {
+                "cut": 9,
+                "evaluated": 760,
+                "stockDigests": {
+                  "versions": "7b9f708be7bc33b304856fb9f9eeeef7d04374db475dd1ab46241729a37b9583",
+                  "origins": "a28fb89e8e16c0a59f2c67b6bfe6b9c1af1040869dbcf076691f2a2ccf3fd0e0",
+                  "gold": "af150bcf5dfe3c12f0b8b3416dfb5f4c3b704d9340b0756209307f1881015408",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "698d4c6d3d3d9e7ffb41a4798fce5d5cccdf2aaba895b578a928ae54317409f4"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 10,
+              "load": {
+                "observations": 760,
+                "newObservations": 0,
+                "reevaluatedObservations": 760,
+                "candidateIncidences": 760,
+                "distinctCandidatePeople": 1,
+                "distinctCandidateSets": 1,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 760,
+                "SecureRecords": 760,
+                "ComparedRecords": 760,
+                "ScoreableRecords": 760,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4768,
+                "progressiveOrigins": 4768,
+                "goldPeople": 4768,
+                "goldReferences": 4008,
+                "originEvents": 9536,
+                "semanticLedger": 760,
+                "resultRows": 6840,
+                "publishedRows": 6840,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 28.914046079997206,
+              "runnerSeconds": 20.563236382004106,
+              "processorSeconds": 1.1730398399959086,
+              "ledgerSeconds": 0.884,
+              "goldReadFamilySeconds": 0.088,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 6.882,
+              "blockingPublishSeconds": 5.215,
+              "publication": {
+                "cut": 10,
+                "evaluated": 760,
+                "stockDigests": {
+                  "versions": "99efeedf5eb5a9cb2728222d149db7a5e7c0413ff4cae83068c51adb64051162",
+                  "origins": "88b9eec38a46b4d4564a0eab1bb2d56ef4683745ce1063300e22c5d1ed26486d",
+                  "gold": "32b122d28feda7747577f367e0d1e75fda5c825344d4505a048b05b86acb2b3a",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "403ce3036e4f048bbd126bfb0aeaf165227c7a16cc84b3e5b7a99e04b6833506"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 11,
+              "load": {
+                "observations": 760,
+                "newObservations": 0,
+                "reevaluatedObservations": 760,
+                "candidateIncidences": 760,
+                "distinctCandidatePeople": 1,
+                "distinctCandidateSets": 1,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 760,
+                "SecureRecords": 760,
+                "ComparedRecords": 760,
+                "ScoreableRecords": 760,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4769,
+                "progressiveOrigins": 4769,
+                "goldPeople": 4769,
+                "goldReferences": 4009,
+                "originEvents": 9538,
+                "semanticLedger": 760,
+                "resultRows": 7600,
+                "publishedRows": 7600,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 27.86045895999996,
+              "runnerSeconds": 19.420947381993756,
+              "processorSeconds": 1.1687746060051722,
+              "ledgerSeconds": 0.907,
+              "goldReadFamilySeconds": 0.083,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 5.973,
+              "blockingPublishSeconds": 4.988,
+              "publication": {
+                "cut": 11,
+                "evaluated": 760,
+                "stockDigests": {
+                  "versions": "25ab875f55dcd2163335ed84df7df3285e779a0b3736518e5d1fe0349907577d",
+                  "origins": "c3783f16e27905c3bf37ee51b088d0409f873b58c19e7f9c6bb12c7c5f453ed5",
+                  "gold": "ef6dc31ea8e98fdcf9aa36d1a35879a4994ad40de55060d0aa3885642723aeea",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "79fe4554b54fad7529edb3e96b867f8b0e56b088e1d209d30050416981b43e9c"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 12,
+              "load": {
+                "observations": 760,
+                "newObservations": 0,
+                "reevaluatedObservations": 760,
+                "candidateIncidences": 760,
+                "distinctCandidatePeople": 1,
+                "distinctCandidateSets": 1,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 760,
+                "SecureRecords": 760,
+                "ComparedRecords": 760,
+                "ScoreableRecords": 760,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4770,
+                "progressiveOrigins": 4770,
+                "goldPeople": 4770,
+                "goldReferences": 4010,
+                "originEvents": 9540,
+                "semanticLedger": 760,
+                "resultRows": 8360,
+                "publishedRows": 8360,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 27.530202380992705,
+              "runnerSeconds": 19.055354812997393,
+              "processorSeconds": 1.1717460869986098,
+              "ledgerSeconds": 0.897,
+              "goldReadFamilySeconds": 0.082,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 5.629,
+              "blockingPublishSeconds": 4.887,
+              "publication": {
+                "cut": 12,
+                "evaluated": 760,
+                "stockDigests": {
+                  "versions": "6f82d3181cea66792eb978be9eec355f0e323e8ba4a8ccadd4f9222535ec8353",
+                  "origins": "e01201fb9f4ede8074b109e19e5ca471ab4f96f056fddf7aa3a7ffb67d783902",
+                  "gold": "d24279d249b9ae32427585a92e753ca996d680cb25fd99e9db0927b9070d2acd",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "799c564b290e331d3d857d4e232409588b4552ab0d97c7bb8c00dcd9e46f9cfc"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 13,
+              "load": {
+                "observations": 760,
+                "newObservations": 0,
+                "reevaluatedObservations": 760,
+                "candidateIncidences": 760,
+                "distinctCandidatePeople": 1,
+                "distinctCandidateSets": 1,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 760,
+                "SecureRecords": 760,
+                "ComparedRecords": 760,
+                "ScoreableRecords": 760,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4771,
+                "progressiveOrigins": 4771,
+                "goldPeople": 4771,
+                "goldReferences": 4011,
+                "originEvents": 9542,
+                "semanticLedger": 760,
+                "resultRows": 9120,
+                "publishedRows": 9120,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 28.298200928998995,
+              "runnerSeconds": 19.751299340001424,
+              "processorSeconds": 1.1832890299992869,
+              "ledgerSeconds": 0.921,
+              "goldReadFamilySeconds": 0.089,
+              "goldReadMarkerSeconds": 0.003,
+              "blockingReadSeconds": 6.164,
+              "blockingPublishSeconds": 5.064,
+              "publication": {
+                "cut": 13,
+                "evaluated": 760,
+                "stockDigests": {
+                  "versions": "685d130049f924e6504d3b24caf616cf4df72b6a5caf16206e19d117705e3ad2",
+                  "origins": "73ce5b816188cfded4d5fba7a7bb544bfb4dbad59c2578114c28419555d55836",
+                  "gold": "f9dd0ba93151d0b9d49971b65cac0fb301a4e15448e1fa88423343dda70745cb",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "e8ffb7d7ddeb12d7997b359311a70281aceab2974f91612d8e2dc3709056a4a1"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 14,
+              "load": {
+                "observations": 760,
+                "newObservations": 0,
+                "reevaluatedObservations": 760,
+                "candidateIncidences": 760,
+                "distinctCandidatePeople": 1,
+                "distinctCandidateSets": 1,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 760,
+                "SecureRecords": 760,
+                "ComparedRecords": 760,
+                "ScoreableRecords": 760,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4772,
+                "progressiveOrigins": 4772,
+                "goldPeople": 4772,
+                "goldReferences": 4012,
+                "originEvents": 9544,
+                "semanticLedger": 760,
+                "resultRows": 9880,
+                "publishedRows": 9880,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 27.863030748005258,
+              "runnerSeconds": 19.202751552002155,
+              "processorSeconds": 1.1591306420014007,
+              "ledgerSeconds": 0.871,
+              "goldReadFamilySeconds": 0.081,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 5.678,
+              "blockingPublishSeconds": 4.89,
+              "publication": {
+                "cut": 14,
+                "evaluated": 760,
+                "stockDigests": {
+                  "versions": "c783fa96e4c165879c90cb9efe92f0d1a68e1b198f157a60d87114b662488f36",
+                  "origins": "57f53dd25719923a92da27c251468c054399c5b05a7221ddd3f0d7b8a2b80701",
+                  "gold": "8bfeda2ed182135e93eb9dc1874955f9fd48e17b0adfc4e4438886c5202bd6d8",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "2d908d91c88d2a2c1b411f37e8a1912d657d333567adc822aeb73fa129d79f21"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 15,
+              "load": {
+                "observations": 760,
+                "newObservations": 0,
+                "reevaluatedObservations": 760,
+                "candidateIncidences": 760,
+                "distinctCandidatePeople": 1,
+                "distinctCandidateSets": 1,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 760,
+                "SecureRecords": 760,
+                "ComparedRecords": 760,
+                "ScoreableRecords": 760,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4773,
+                "progressiveOrigins": 4773,
+                "goldPeople": 4773,
+                "goldReferences": 4013,
+                "originEvents": 9546,
+                "semanticLedger": 760,
+                "resultRows": 10640,
+                "publishedRows": 10640,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 27.670475496008294,
+              "runnerSeconds": 19.415878925006837,
+              "processorSeconds": 1.1919104479893576,
+              "ledgerSeconds": 0.939,
+              "goldReadFamilySeconds": 0.087,
+              "goldReadMarkerSeconds": 0.003,
+              "blockingReadSeconds": 5.853,
+              "blockingPublishSeconds": 4.847,
+              "publication": {
+                "cut": 15,
+                "evaluated": 760,
+                "stockDigests": {
+                  "versions": "7e12a3b408b0113e777601cb666f5f54cd47f053a251ed062b48c92f41b2d2ca",
+                  "origins": "b4d5f99552ab37868af1ff1d15015092ab6329b0ddd474ddfe8c0ba9186765d6",
+                  "gold": "21959dd6dedcd5a130449917be103bc22b491076261688533576447fea6cd9d7",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "64434bc709da0053ca48f3d747656845e98000046f66f52a7963c48df92e8712"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 16,
+              "load": {
+                "observations": 760,
+                "newObservations": 0,
+                "reevaluatedObservations": 760,
+                "candidateIncidences": 760,
+                "distinctCandidatePeople": 1,
+                "distinctCandidateSets": 1,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 760,
+                "SecureRecords": 760,
+                "ComparedRecords": 760,
+                "ScoreableRecords": 760,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 8000,
+                "progressiveOrigins": 8000,
+                "goldPeople": 8000,
+                "goldReferences": 7240,
+                "originEvents": 16000,
+                "semanticLedger": 760,
+                "resultRows": 11400,
+                "publishedRows": 11400,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 236.69162658799905,
+              "runnerSeconds": 41.677660650006146,
+              "processorSeconds": 181.49694280000404,
+              "ledgerSeconds": 1.004,
+              "goldReadFamilySeconds": 0.154,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 19.107,
+              "blockingPublishSeconds": 11.401,
+              "publication": {
+                "cut": 16,
+                "evaluated": 760,
+                "stockDigests": {
+                  "versions": "8dd6601875e963441be799faa4cf5ac63f149a816f8b5e421a4e28bbfd6e1c4e",
+                  "origins": "a3c0e9c949b4af37513f92a203118005ae5d6156e3cb1e3ca98020436ae8c56c",
+                  "gold": "37e7c2096e49d97c9a253ebb1692004273ef009b073c595ae86eb7fb1dcdc192",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "861cfefb79f5652f3aefb5576666a3fcec86b0a16657835b24ed854c41f3c00e"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            }
+          ]
+        },
+        {
+          "label": "A1",
+          "stage": 4,
+          "status": "PASS",
+          "equivalence": "BASELINE",
+          "seconds": 359.5673092609941,
+          "cuts": [
+            {
+              "cut": 1,
+              "load": {
+                "observations": 0,
+                "newObservations": 0,
+                "reevaluatedObservations": 0,
+                "candidateIncidences": 0,
+                "distinctCandidatePeople": 0,
+                "distinctCandidateSets": 0,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 0,
+                "SecureRecords": 0,
+                "ComparedRecords": 0,
+                "ScoreableRecords": 0,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4000,
+                "progressiveOrigins": 4000,
+                "goldPeople": 4000,
+                "goldReferences": 4000,
+                "originEvents": 8000,
+                "semanticLedger": 0,
+                "resultRows": 0,
+                "publishedRows": 0,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 271.4617609720008,
+              "runnerSeconds": 21.23644305500784,
+              "processorSeconds": 241.7299837509927,
+              "ledgerSeconds": 0.534,
+              "goldReadFamilySeconds": 0.008,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 11.938,
+              "blockingPublishSeconds": 4.981,
+              "publication": {
+                "cut": 1,
+                "evaluated": 0,
+                "stockDigests": {
+                  "versions": "b43dec44211513635eb926d0b77c9e75a39e36512d998be99bc1aab0245fb092",
+                  "origins": "a57fcdfc7ec74b91b3348d62fc3b30c8c6ba2347d8aab467ee73bb56ba75ef9c",
+                  "gold": "8977320bb51eb651efcf4414a4bf2f104bd5b6880d36b051ca4b5318a6c1f4ba",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "c44631179356d6ca5e3ac3c750c82f97709f8bf2265d3c27ed18c739a747424a"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": true
+              }
+            },
+            {
+              "cut": 2,
+              "load": {
+                "observations": 760,
+                "newObservations": 760,
+                "reevaluatedObservations": 0,
+                "candidateIncidences": 760,
+                "distinctCandidatePeople": 1,
+                "distinctCandidateSets": 1,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 760,
+                "SecureRecords": 760,
+                "ComparedRecords": 760,
+                "ScoreableRecords": 760,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4760,
+                "progressiveOrigins": 4760,
+                "goldPeople": 4760,
+                "goldReferences": 4760,
+                "originEvents": 9520,
+                "semanticLedger": 760,
+                "resultRows": 760,
+                "publishedRows": 760,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 55.007897504998255,
+              "runnerSeconds": 31.540542201997596,
+              "processorSeconds": 15.28549983999983,
+              "ledgerSeconds": 7.119,
+              "goldReadFamilySeconds": 0.176,
+              "goldReadMarkerSeconds": 0.003,
+              "blockingReadSeconds": 4.291,
+              "blockingPublishSeconds": 10.07,
+              "publication": {
+                "cut": 2,
+                "evaluated": 760,
+                "stockDigests": {
+                  "versions": "cdfc12de57643e8b5425c559ec5b0d97eccd6dc5720371c409bd4aa7e70e269b",
+                  "origins": "4f9f0e687ed7d14be7a101706bc24f88c9972ccabbfa35dccaa4997cedd1a60d",
+                  "gold": "2ffa5b426f233ad160a8212c0af30b4dfa45bd03e5734bbd159bd6dd06c72a2c",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "68112388f6d3684c35734bd13fbc9b4abf31b56a60ee5670d3b21ee1ccff887c"
+                },
+                "lowerPublications": 760,
+                "grantConsumed": true
+              }
+            }
+          ]
+        },
+        {
+          "label": "B1",
+          "stage": 4,
+          "status": "PASS",
+          "equivalence": "PASS",
+          "seconds": 325.37700850798865,
+          "cuts": [
+            {
+              "cut": 1,
+              "load": {
+                "observations": 0,
+                "newObservations": 0,
+                "reevaluatedObservations": 0,
+                "candidateIncidences": 0,
+                "distinctCandidatePeople": 0,
+                "distinctCandidateSets": 0,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 0,
+                "SecureRecords": 0,
+                "ComparedRecords": 0,
+                "ScoreableRecords": 0,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4000,
+                "progressiveOrigins": 4000,
+                "goldPeople": 4000,
+                "goldReferences": 4000,
+                "originEvents": 8000,
+                "semanticLedger": 0,
+                "resultRows": 0,
+                "publishedRows": 0,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 241.4910698599997,
+              "runnerSeconds": 21.196539444994414,
+              "processorSeconds": 211.62277748199995,
+              "ledgerSeconds": 0.599,
+              "goldReadFamilySeconds": 0.009,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 11.697,
+              "blockingPublishSeconds": 4.998,
+              "publication": {
+                "cut": 1,
+                "evaluated": 0,
+                "stockDigests": {
+                  "versions": "b43dec44211513635eb926d0b77c9e75a39e36512d998be99bc1aab0245fb092",
+                  "origins": "a57fcdfc7ec74b91b3348d62fc3b30c8c6ba2347d8aab467ee73bb56ba75ef9c",
+                  "gold": "8977320bb51eb651efcf4414a4bf2f104bd5b6880d36b051ca4b5318a6c1f4ba",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "c44631179356d6ca5e3ac3c750c82f97709f8bf2265d3c27ed18c739a747424a"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": true
+              }
+            },
+            {
+              "cut": 2,
+              "load": {
+                "observations": 760,
+                "newObservations": 760,
+                "reevaluatedObservations": 0,
+                "candidateIncidences": 760,
+                "distinctCandidatePeople": 1,
+                "distinctCandidateSets": 1,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 0,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 760,
+                "SecureRecords": 760,
+                "ComparedRecords": 760,
+                "ScoreableRecords": 760,
+                "PeopleWithoutScoreableEvidence": 0
+              },
+              "counters": {
+                "versions": 4760,
+                "progressiveOrigins": 4760,
+                "goldPeople": 4760,
+                "goldReferences": 4760,
+                "originEvents": 9520,
+                "semanticLedger": 760,
+                "resultRows": 760,
+                "publishedRows": 760,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 49.943428874001256,
+              "runnerSeconds": 25.864798857001006,
+              "processorSeconds": 15.234448165996582,
+              "ledgerSeconds": 1.658,
+              "goldReadFamilySeconds": 0.155,
+              "goldReadMarkerSeconds": 0.003,
+              "blockingReadSeconds": 4.861,
+              "blockingPublishSeconds": 9.961,
+              "publication": {
+                "cut": 2,
+                "evaluated": 760,
+                "stockDigests": {
+                  "versions": "cdfc12de57643e8b5425c559ec5b0d97eccd6dc5720371c409bd4aa7e70e269b",
+                  "origins": "4f9f0e687ed7d14be7a101706bc24f88c9972ccabbfa35dccaa4997cedd1a60d",
+                  "gold": "2ffa5b426f233ad160a8212c0af30b4dfa45bd03e5734bbd159bd6dd06c72a2c",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "68112388f6d3684c35734bd13fbc9b4abf31b56a60ee5670d3b21ee1ccff887c"
+                },
+                "lowerPublications": 760,
+                "grantConsumed": true
+              }
+            }
+          ]
+        },
+        {
+          "label": "B2",
+          "stage": 4,
+          "status": "FAIL",
+          "equivalence": "REFERENCE_ONLY",
+          "seconds": 237.02567670799908,
+          "cuts": []
+        }
+      ],
+      "limitation": "Family intervals partition the Runner clock; do not add them again to Runner or cut."
+    },
+    {
+      "case": "G8K",
+      "complete": true,
+      "arms": [
+        {
+          "label": "reference",
+          "stage": 3,
+          "status": "PASS",
+          "equivalence": "REFERENCE_ONLY",
+          "seconds": 1334.667007251992,
+          "cuts": [
+            {
+              "cut": 1,
+              "load": {
+                "observations": 1725,
+                "newObservations": 1725,
+                "reevaluatedObservations": 0,
+                "candidateIncidences": 186,
+                "distinctCandidatePeople": 33,
+                "distinctCandidateSets": 28,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 10,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 186,
+                "SecureRecords": 186,
+                "ComparedRecords": 186,
+                "ScoreableRecords": 176,
+                "PeopleWithoutScoreableEvidence": 10
+              },
+              "counters": {
+                "versions": 1937,
+                "progressiveOrigins": 1937,
+                "goldPeople": 1937,
+                "goldReferences": 1764,
+                "originEvents": 3874,
+                "semanticLedger": 1725,
+                "resultRows": 1725,
+                "publishedRows": 1725,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 52.47072185699653,
+              "runnerSeconds": 16.314678694005124,
+              "processorSeconds": 31.319558311006404,
+              "ledgerSeconds": 2.522,
+              "goldReadFamilySeconds": 1.805,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 0.883,
+              "blockingPublishSeconds": 5.5,
+              "publication": {
+                "cut": 1,
+                "evaluated": 1725,
+                "stockDigests": {
+                  "versions": "326be9eb09b44eddab06da43be1b414ae08f238a30c7d57d3931e244c6ed1c2f",
+                  "origins": "74c5ba9a547ddb001850340cde6560c276536d0a87233c968658250143fb0ea0",
+                  "gold": "dc5b4d98b86a0a34a90dc76553b853c050f4bcc76b0cfaf0b9ecee6e8b6059c9",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "99c952d356f05dce31320e904977cdda31b7d70ea8378a53962aeb2f4ab8b84f"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 2,
+              "load": {
+                "observations": 1881,
+                "newObservations": 1708,
+                "reevaluatedObservations": 173,
+                "candidateIncidences": 1778,
+                "distinctCandidatePeople": 869,
+                "distinctCandidateSets": 701,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 633,
+                "withPartialScoreableRecords": 1
+              },
+              "census": {
+                "CandidatePeople": 1778,
+                "SecureRecords": 1821,
+                "ComparedRecords": 1821,
+                "ScoreableRecords": 1185,
+                "PeopleWithoutScoreableEvidence": 633
+              },
+              "counters": {
+                "versions": 3873,
+                "progressiveOrigins": 3873,
+                "goldPeople": 3755,
+                "goldReferences": 2706,
+                "originEvents": 7746,
+                "semanticLedger": 3464,
+                "resultRows": 3606,
+                "publishedRows": 3606,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 56.65034015699348,
+              "runnerSeconds": 19.229335203010123,
+              "processorSeconds": 31.269172610991518,
+              "ledgerSeconds": 1.477,
+              "goldReadFamilySeconds": 2.038,
+              "goldReadMarkerSeconds": 0.003,
+              "blockingReadSeconds": 3.395,
+              "blockingPublishSeconds": 5.04,
+              "publication": {
+                "cut": 2,
+                "evaluated": 1881,
+                "stockDigests": {
+                  "versions": "e9cfecbf1fff106b97a6d0d47535cbde8747e9a9a0396fce0f66b8e2caa19a0e",
+                  "origins": "7c830b18b6cd370e2016cb50489c2e3b7c451e272d1acd465943668e18f4016f",
+                  "gold": "79db557cbd5760254ee7c6892d43130046b91b5a98383bc43f2599ec2b4139e0",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "cd073cd7887ad10fb9a1ee41044f76bd4fe96c2e40cbb1dee45249f13f47a722"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 3,
+              "load": {
+                "observations": 2801,
+                "newObservations": 1752,
+                "reevaluatedObservations": 1049,
+                "candidateIncidences": 3771,
+                "distinctCandidatePeople": 1511,
+                "distinctCandidateSets": 1279,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 1563,
+                "withPartialScoreableRecords": 2
+              },
+              "census": {
+                "CandidatePeople": 3771,
+                "SecureRecords": 3929,
+                "ComparedRecords": 3929,
+                "ScoreableRecords": 2339,
+                "PeopleWithoutScoreableEvidence": 1563
+              },
+              "counters": {
+                "versions": 5840,
+                "progressiveOrigins": 5840,
+                "goldPeople": 5555,
+                "goldReferences": 3303,
+                "originEvents": 11681,
+                "semanticLedger": 5234,
+                "resultRows": 6407,
+                "publishedRows": 6407,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 62.68978593300562,
+              "runnerSeconds": 24.27246776399261,
+              "processorSeconds": 31.295456787993317,
+              "ledgerSeconds": 1.555,
+              "goldReadFamilySeconds": 2.809,
+              "goldReadMarkerSeconds": 0.004,
+              "blockingReadSeconds": 4.848,
+              "blockingPublishSeconds": 5.939,
+              "publication": {
+                "cut": 3,
+                "evaluated": 2801,
+                "stockDigests": {
+                  "versions": "c75c26a355b7399083a25f922b1931d2235b6499a8856ed85a79027550d45ac2",
+                  "origins": "b14d408b74c21d4e6642472ce9773c997da5d803731db46688c00c9aae0f950f",
+                  "gold": "f14e0eb0d0b5e6c9323d80f5f74b4be2662baa12467c9d2340750c428677835f",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "cae00b0574b6916b03c541643195eed15707f7f408b4a751e42ed6292be7dd27"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 4,
+              "load": {
+                "observations": 3997,
+                "newObservations": 1745,
+                "reevaluatedObservations": 2252,
+                "candidateIncidences": 5810,
+                "distinctCandidatePeople": 2034,
+                "distinctCandidateSets": 1744,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 2682,
+                "withPartialScoreableRecords": 12
+              },
+              "census": {
+                "CandidatePeople": 5810,
+                "SecureRecords": 6708,
+                "ComparedRecords": 6708,
+                "ScoreableRecords": 3892,
+                "PeopleWithoutScoreableEvidence": 2682
+              },
+              "counters": {
+                "versions": 7805,
+                "progressiveOrigins": 7805,
+                "goldPeople": 7303,
+                "goldReferences": 3688,
+                "originEvents": 15612,
+                "semanticLedger": 7016,
+                "resultRows": 10404,
+                "publishedRows": 10404,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 69.4132500429987,
+              "runnerSeconds": 29.877597465005238,
+              "processorSeconds": 31.29528964299243,
+              "ledgerSeconds": 1.94,
+              "goldReadFamilySeconds": 3.826,
+              "goldReadMarkerSeconds": 0.003,
+              "blockingReadSeconds": 5.602,
+              "blockingPublishSeconds": 6.385,
+              "publication": {
+                "cut": 4,
+                "evaluated": 3997,
+                "stockDigests": {
+                  "versions": "0d5cf71d4ab740edbdb8562b92b92809ea56803c081e2c129d49dcb4d97b00fb",
+                  "origins": "60e3e7bddb903fabcd45e926f85235a183523d2d6f62e6f21fce7a928a495e60",
+                  "gold": "22617936be1e7fe62e07e09b7b88d3da02b65381b91f1dbc1b58333223238faf",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "212cccf2a696056a84da6e124bf4cb672824ed22a3244bb9b7f2c6116de2477f"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 5,
+              "load": {
+                "observations": 3729,
+                "newObservations": 114,
+                "reevaluatedObservations": 3615,
+                "candidateIncidences": 5896,
+                "distinctCandidatePeople": 2029,
+                "distinctCandidateSets": 1721,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 2771,
+                "withPartialScoreableRecords": 52
+              },
+              "census": {
+                "CandidatePeople": 5896,
+                "SecureRecords": 7485,
+                "ComparedRecords": 7485,
+                "ScoreableRecords": 4298,
+                "PeopleWithoutScoreableEvidence": 2771
+              },
+              "counters": {
+                "versions": 8207,
+                "progressiveOrigins": 7805,
+                "goldPeople": 7266,
+                "goldReferences": 3698,
+                "originEvents": 15659,
+                "semanticLedger": 7348,
+                "resultRows": 14133,
+                "publishedRows": 14133,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 53.18402145001164,
+              "runnerSeconds": 28.54783564900572,
+              "processorSeconds": 15.231114854992484,
+              "ledgerSeconds": 1.643,
+              "goldReadFamilySeconds": 3.607,
+              "goldReadMarkerSeconds": 0.003,
+              "blockingReadSeconds": 6.474,
+              "blockingPublishSeconds": 5.913,
+              "publication": {
+                "cut": 5,
+                "evaluated": 3729,
+                "stockDigests": {
+                  "versions": "c65ec1486bc90f322e75e8aec9644285149cde2ac05df81640c3c54f32c97ab1",
+                  "origins": "96589fb843e32b72982741a670fd92e88911d253c24d33bc4e3331944f1d6780",
+                  "gold": "d1d96536903068e562d13374f2a7c1cc94d2e13c6fd16addf6de023449c32e00",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "6be64aee380523e8d1b4ff8b39f111d7477c1ece0e66dc66a044b8c57dd62dbf"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 6,
+              "load": {
+                "observations": 3858,
+                "newObservations": 190,
+                "reevaluatedObservations": 3668,
+                "candidateIncidences": 6135,
+                "distinctCandidatePeople": 2059,
+                "distinctCandidateSets": 1735,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 2930,
+                "withPartialScoreableRecords": 81
+              },
+              "census": {
+                "CandidatePeople": 6135,
+                "SecureRecords": 8157,
+                "ComparedRecords": 8157,
+                "ScoreableRecords": 4665,
+                "PeopleWithoutScoreableEvidence": 2930
+              },
+              "counters": {
+                "versions": 8586,
+                "progressiveOrigins": 7805,
+                "goldPeople": 7248,
+                "goldReferences": 3712,
+                "originEvents": 15691,
+                "semanticLedger": 7746,
+                "resultRows": 17991,
+                "publishedRows": 17991,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 45.53379893199599,
+              "runnerSeconds": 29.506415513998945,
+              "processorSeconds": 7.270986816991353,
+              "ledgerSeconds": 1.698,
+              "goldReadFamilySeconds": 4.361,
+              "goldReadMarkerSeconds": 0.003,
+              "blockingReadSeconds": 6.535,
+              "blockingPublishSeconds": 5.55,
+              "publication": {
+                "cut": 6,
+                "evaluated": 3858,
+                "stockDigests": {
+                  "versions": "5eeda45f214fb0057ec0c354d0f3b70972a6499eed8d468ca4c0583aea89aad9",
+                  "origins": "33a1d795db0a2d6b03c516d6c048b84ba03616db8a3537409bda62967c7fe9cb",
+                  "gold": "3cfeb4418fe0dec4213f7d819cd82ecf933710cbb492d3cb593511d601d12d02",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "c208c1ff8f92bd1a65474ec14a9711c7a1806ad7464e8b5662c3c2d788b99d0c"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 7,
+              "load": {
+                "observations": 4052,
+                "newObservations": 251,
+                "reevaluatedObservations": 3801,
+                "candidateIncidences": 6640,
+                "distinctCandidatePeople": 2094,
+                "distinctCandidateSets": 1761,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 3130,
+                "withPartialScoreableRecords": 96
+              },
+              "census": {
+                "CandidatePeople": 6640,
+                "SecureRecords": 8995,
+                "ComparedRecords": 8995,
+                "ScoreableRecords": 5200,
+                "PeopleWithoutScoreableEvidence": 3130
+              },
+              "counters": {
+                "versions": 8973,
+                "progressiveOrigins": 7805,
+                "goldPeople": 7222,
+                "goldReferences": 3720,
+                "originEvents": 15725,
+                "semanticLedger": 8272,
+                "resultRows": 22043,
+                "publishedRows": 22043,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 49.85344306699699,
+              "runnerSeconds": 33.543355560992495,
+              "processorSeconds": 7.260202959005255,
+              "ledgerSeconds": 6.874,
+              "goldReadFamilySeconds": 4.408,
+              "goldReadMarkerSeconds": 0.003,
+              "blockingReadSeconds": 5.832,
+              "blockingPublishSeconds": 5.693,
+              "publication": {
+                "cut": 7,
+                "evaluated": 4052,
+                "stockDigests": {
+                  "versions": "ba2dbe76079ea535f1be3444bceef5e2910fa17ebadc94519f666c2ec74e1718",
+                  "origins": "516c48781461240bd0945068ed329b464e79c683e2190c711f1fdbedc1af3591",
+                  "gold": "0e0e673f304f9be69c1298d131d475b2f07fa5a5d3d34d905c283cc27f2598d4",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "aaa5b9a70e5e568c73f74f8de8bd061dcdf979b797402d42ae016f169abdcc8f"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 8,
+              "load": {
+                "observations": 4295,
+                "newObservations": 310,
+                "reevaluatedObservations": 3985,
+                "candidateIncidences": 7044,
+                "distinctCandidatePeople": 2115,
+                "distinctCandidateSets": 1775,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 3391,
+                "withPartialScoreableRecords": 112
+              },
+              "census": {
+                "CandidatePeople": 7044,
+                "SecureRecords": 9716,
+                "ComparedRecords": 9716,
+                "ScoreableRecords": 5571,
+                "PeopleWithoutScoreableEvidence": 3391
+              },
+              "counters": {
+                "versions": 9395,
+                "progressiveOrigins": 7805,
+                "goldPeople": 7191,
+                "goldReferences": 3734,
+                "originEvents": 15770,
+                "semanticLedger": 8911,
+                "resultRows": 26338,
+                "publishedRows": 26338,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 48.86458147800295,
+              "runnerSeconds": 32.12379975199292,
+              "processorSeconds": 7.197732118991553,
+              "ledgerSeconds": 5.063,
+              "goldReadFamilySeconds": 4.379,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 5.532,
+              "blockingPublishSeconds": 5.693,
+              "publication": {
+                "cut": 8,
+                "evaluated": 4295,
+                "stockDigests": {
+                  "versions": "6bf01b4ba3c404218c80fca0954bf3b7c1730fcbf9aace471fa979e997f82808",
+                  "origins": "a5c48f4645ea05ccf209789521761e1eb922a72b2146e5d5caeec67277ba00bc",
+                  "gold": "b2c2680e5e473e0a5288ac3cc3c470a8dbc2e3ed1a72796754b43393bab20bbf",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "6943fe95ec71dddc17be7db4bb998049a2746276f9ba0295cf88716934db3a5d"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 9,
+              "load": {
+                "observations": 5909,
+                "newObservations": 1704,
+                "reevaluatedObservations": 4205,
+                "candidateIncidences": 8932,
+                "distinctCandidatePeople": 2260,
+                "distinctCandidateSets": 1861,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 3624,
+                "withPartialScoreableRecords": 116
+              },
+              "census": {
+                "CandidatePeople": 8932,
+                "SecureRecords": 12188,
+                "ComparedRecords": 12188,
+                "ScoreableRecords": 7760,
+                "PeopleWithoutScoreableEvidence": 3624
+              },
+              "counters": {
+                "versions": 11311,
+                "progressiveOrigins": 9721,
+                "goldPeople": 9107,
+                "goldReferences": 5048,
+                "originEvents": 19602,
+                "semanticLedger": 10752,
+                "resultRows": 32247,
+                "publishedRows": 32247,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 85.94261549500516,
+              "runnerSeconds": 42.41451911100012,
+              "processorSeconds": 31.25985264200426,
+              "ledgerSeconds": 4.065,
+              "goldReadFamilySeconds": 6.13,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 6.517,
+              "blockingPublishSeconds": 11.42,
+              "publication": {
+                "cut": 9,
+                "evaluated": 5909,
+                "stockDigests": {
+                  "versions": "67fdbcc390a420612b33d9566d321ed864261897777d282bcaf9e0c45f35389b",
+                  "origins": "77a1f7cd685db86da78ad338a71287e459fe3da09a6b32afdb40ac26d0f747b2",
+                  "gold": "9cdfe70cf01ed0595c01d239a8dcdbabe6b71b5d0cca8654de9213ba8ea84afc",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "684b8f593d4787b0d9b97a1ea1d482e1fff5e10a6535c90b19a9d6317cd83a34"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 10,
+              "load": {
+                "observations": 6484,
+                "newObservations": 1677,
+                "reevaluatedObservations": 4807,
+                "candidateIncidences": 11480,
+                "distinctCandidatePeople": 2842,
+                "distinctCandidateSets": 2366,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 4332,
+                "withPartialScoreableRecords": 122
+              },
+              "census": {
+                "CandidatePeople": 11480,
+                "SecureRecords": 15575,
+                "ComparedRecords": 15575,
+                "ScoreableRecords": 10356,
+                "PeopleWithoutScoreableEvidence": 4332
+              },
+              "counters": {
+                "versions": 13203,
+                "progressiveOrigins": 11613,
+                "goldPeople": 10932,
+                "goldReferences": 5835,
+                "originEvents": 23387,
+                "semanticLedger": 12622,
+                "resultRows": 38731,
+                "publishedRows": 38731,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 97.6329184849892,
+              "runnerSeconds": 52.94698430200515,
+              "processorSeconds": 31.285449584000162,
+              "ledgerSeconds": 3.654,
+              "goldReadFamilySeconds": 9.342,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 8.85,
+              "blockingPublishSeconds": 13.392,
+              "publication": {
+                "cut": 10,
+                "evaluated": 6484,
+                "stockDigests": {
+                  "versions": "71a83be5efbb3c9587b2f97dc954d536982bac2c9e94dbb6c677a56dc5145cd2",
+                  "origins": "f69377991384cbe572879fd27b874df9735373f9a68ac7f8673426ba8970237e",
+                  "gold": "dbba6af67bafcdf12718d9227b0906f73ea3693fea66227b0bf21b43662fd778",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "36b9a57a9bc6ba764f550769a02ee0b87b0d7c7ccd90d757a8510a7f8414bd43"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 11,
+              "load": {
+                "observations": 7543,
+                "newObservations": 1698,
+                "reevaluatedObservations": 5845,
+                "candidateIncidences": 14239,
+                "distinctCandidatePeople": 3415,
+                "distinctCandidateSets": 2861,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 5297,
+                "withPartialScoreableRecords": 133
+              },
+              "census": {
+                "CandidatePeople": 14239,
+                "SecureRecords": 19313,
+                "ComparedRecords": 19313,
+                "ScoreableRecords": 13025,
+                "PeopleWithoutScoreableEvidence": 5297
+              },
+              "counters": {
+                "versions": 15118,
+                "progressiveOrigins": 13528,
+                "goldPeople": 12738,
+                "goldReferences": 6364,
+                "originEvents": 27221,
+                "semanticLedger": 14531,
+                "resultRows": 46274,
+                "publishedRows": 46274,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 111.04590372501116,
+              "runnerSeconds": 64.61040789299295,
+              "processorSeconds": 31.310141559006297,
+              "ledgerSeconds": 4.153,
+              "goldReadFamilySeconds": 11.288,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 10.223,
+              "blockingPublishSeconds": 18.916,
+              "publication": {
+                "cut": 11,
+                "evaluated": 7543,
+                "stockDigests": {
+                  "versions": "34c8ab22dd6e681f2f2c13d5a5cf0244d36babfb0af126d5bcdd3cdb779b30e4",
+                  "origins": "e6fa8c9b1d1f62b48f23565f3b242f723458f24ffbb4334e724e80e4d8b13d24",
+                  "gold": "d6f4a2b465e99b9c1220f41245fc1d83bdafcb8f8fc9478ea5f5d88bb390b386",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "09508bb69720e910e5ddc4942c93e4d617834c6942882e2fe2db8b6c34ea18ad"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 12,
+              "load": {
+                "observations": 8818,
+                "newObservations": 1696,
+                "reevaluatedObservations": 7122,
+                "candidateIncidences": 17910,
+                "distinctCandidatePeople": 3882,
+                "distinctCandidateSets": 3264,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 6334,
+                "withPartialScoreableRecords": 154
+              },
+              "census": {
+                "CandidatePeople": 17910,
+                "SecureRecords": 24464,
+                "ComparedRecords": 24464,
+                "ScoreableRecords": 16967,
+                "PeopleWithoutScoreableEvidence": 6334
+              },
+              "counters": {
+                "versions": 17049,
+                "progressiveOrigins": 15459,
+                "goldPeople": 14512,
+                "goldReferences": 6733,
+                "originEvents": 31092,
+                "semanticLedger": 16409,
+                "resultRows": 55092,
+                "publishedRows": 55092,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 113.33593317400664,
+              "runnerSeconds": 65.83640217701031,
+              "processorSeconds": 31.25800094200531,
+              "ledgerSeconds": 4.33,
+              "goldReadFamilySeconds": 12.761,
+              "goldReadMarkerSeconds": 0.003,
+              "blockingReadSeconds": 11.505,
+              "blockingPublishSeconds": 14.224,
+              "publication": {
+                "cut": 12,
+                "evaluated": 8818,
+                "stockDigests": {
+                  "versions": "1325c007a083eaf59e8d51ed77b5f16b0589bd3a50f019b74fb8e436509d9588",
+                  "origins": "b3592255d84be37f1380a89eeaa958e74c27be4d2128490def644c44528c3ba1",
+                  "gold": "fc0d3b2c33ab19b549a4e8d327ee65170f2ecbd4aef33ee3f859964f0354a23f",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "d4dc16e3ab3f47078b3832993e8ac6d69137811b6165eeb43b7d9e0de99aebb0"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 13,
+              "load": {
+                "observations": 8694,
+                "newObservations": 167,
+                "reevaluatedObservations": 8527,
+                "candidateIncidences": 18361,
+                "distinctCandidatePeople": 3899,
+                "distinctCandidateSets": 3267,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 6447,
+                "withPartialScoreableRecords": 206
+              },
+              "census": {
+                "CandidatePeople": 18361,
+                "SecureRecords": 25505,
+                "ComparedRecords": 25505,
+                "ScoreableRecords": 17617,
+                "PeopleWithoutScoreableEvidence": 6447
+              },
+              "counters": {
+                "versions": 17450,
+                "progressiveOrigins": 15459,
+                "goldPeople": 14501,
+                "goldReferences": 6740,
+                "originEvents": 31110,
+                "semanticLedger": 16784,
+                "resultRows": 63786,
+                "publishedRows": 63786,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 101.07238947800943,
+              "runnerSeconds": 67.99806428299053,
+              "processorSeconds": 15.237845912997727,
+              "ledgerSeconds": 4.099,
+              "goldReadFamilySeconds": 12.824,
+              "goldReadMarkerSeconds": 0.004,
+              "blockingReadSeconds": 13.259,
+              "blockingPublishSeconds": 13.985,
+              "publication": {
+                "cut": 13,
+                "evaluated": 8694,
+                "stockDigests": {
+                  "versions": "40c6fcb8931ebcba374ba62de8c25202b8fb353acf2c3d1eb4f5b0f8e27633b1",
+                  "origins": "35c151c22ae028b47119365cbd4b111935c17c10b81d8e9482381e75a3fc32c9",
+                  "gold": "b03059091077fb8a120ba4cbc5e94a3be7a29a3d786b63f7c16d11154266b66d",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "0f3995239abcdd4b3ebacfaa6a3306406994cbf8c158605df3550fc3978ae696"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 14,
+              "load": {
+                "observations": 8891,
+                "newObservations": 226,
+                "reevaluatedObservations": 8665,
+                "candidateIncidences": 19116,
+                "distinctCandidatePeople": 3926,
+                "distinctCandidateSets": 3281,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 6605,
+                "withPartialScoreableRecords": 232
+              },
+              "census": {
+                "CandidatePeople": 19116,
+                "SecureRecords": 27163,
+                "ComparedRecords": 27163,
+                "ScoreableRecords": 18969,
+                "PeopleWithoutScoreableEvidence": 6605
+              },
+              "counters": {
+                "versions": 17821,
+                "progressiveOrigins": 15459,
+                "goldPeople": 14489,
+                "goldReferences": 6755,
+                "originEvents": 31137,
+                "semanticLedger": 17282,
+                "resultRows": 72677,
+                "publishedRows": 72677,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 97.35290416399948,
+              "runnerSeconds": 72.11397316600778,
+              "processorSeconds": 7.203629953000927,
+              "ledgerSeconds": 4.481,
+              "goldReadFamilySeconds": 13.201,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 11.854,
+              "blockingPublishSeconds": 18.4,
+              "publication": {
+                "cut": 14,
+                "evaluated": 8891,
+                "stockDigests": {
+                  "versions": "5eb118358865f3ec62001e6c26f353f1ab3cbd1276146bf2e7f875aa8df13591",
+                  "origins": "a79d49c9d373dd7c6746336c4ca04fb10c76b575e83bda2416c640af8ddbdd95",
+                  "gold": "4ea2cb5ffcf8a16dc2c7fd6772f9e80f241d8f83d7b88095aad08cf8302c411d",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "abb4d2a4c3939dd905caf4a21396ab5bbb3ba0f4a1c1a426f44ed1279c9876bb"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 15,
+              "load": {
+                "observations": 9109,
+                "newObservations": 270,
+                "reevaluatedObservations": 8839,
+                "candidateIncidences": 19729,
+                "distinctCandidatePeople": 3953,
+                "distinctCandidateSets": 3292,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 6834,
+                "withPartialScoreableRecords": 239
+              },
+              "census": {
+                "CandidatePeople": 19729,
+                "SecureRecords": 28191,
+                "ComparedRecords": 28191,
+                "ScoreableRecords": 19647,
+                "PeopleWithoutScoreableEvidence": 6834
+              },
+              "counters": {
+                "versions": 18229,
+                "progressiveOrigins": 15459,
+                "goldPeople": 14475,
+                "goldReferences": 6768,
+                "originEvents": 31164,
+                "semanticLedger": 17879,
+                "resultRows": 81786,
+                "publishedRows": 81786,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 112.20817300998897,
+              "runnerSeconds": 78.78501702100039,
+              "processorSeconds": 15.22691487200791,
+              "ledgerSeconds": 4.264,
+              "goldReadFamilySeconds": 13.618,
+              "goldReadMarkerSeconds": 0.003,
+              "blockingReadSeconds": 16.446,
+              "blockingPublishSeconds": 13.89,
+              "publication": {
+                "cut": 15,
+                "evaluated": 9109,
+                "stockDigests": {
+                  "versions": "7c795be435cfccea210e7f3fa309c9880b0b2946111f1ec1dadd142e1eeaa487",
+                  "origins": "725cd5bdc29a0c364e6de39e71f19621fe6d8ebc04ab10dde81ca4fbe9dd9370",
+                  "gold": "3d8ab0f9904d416c410e4f663818c6974d423c04d1e485273d27c62b2b88aacf",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "39f9e8d09b5f9a23e4e4953bd3babb383ec959928e452ec2e772de3e289ee647"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            },
+            {
+              "cut": 16,
+              "load": {
+                "observations": 9349,
+                "newObservations": 289,
+                "reevaluatedObservations": 9060,
+                "candidateIncidences": 20391,
+                "distinctCandidatePeople": 3984,
+                "distinctCandidateSets": 3306,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 7098,
+                "withPartialScoreableRecords": 263
+              },
+              "census": {
+                "CandidatePeople": 20391,
+                "SecureRecords": 29387,
+                "ComparedRecords": 29387,
+                "ScoreableRecords": 20425,
+                "PeopleWithoutScoreableEvidence": 7098
+              },
+              "counters": {
+                "versions": 18618,
+                "progressiveOrigins": 15459,
+                "goldPeople": 14460,
+                "goldReferences": 6781,
+                "originEvents": 31192,
+                "semanticLedger": 18505,
+                "resultRows": 91135,
+                "publishedRows": 91135,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 94.60684955699253,
+              "runnerSeconds": 67.80476443898806,
+              "processorSeconds": 7.2146437610063,
+              "ledgerSeconds": 3.956,
+              "goldReadFamilySeconds": 13.354,
+              "goldReadMarkerSeconds": 0.004,
+              "blockingReadSeconds": 11.758,
+              "blockingPublishSeconds": 13.833,
+              "publication": {
+                "cut": 16,
+                "evaluated": 9349,
+                "stockDigests": {
+                  "versions": "0e1a7f3095d03a484d5c9ea5765302b216e054698f205be59917ae4de816b4a1",
+                  "origins": "e76db8253747e729b5df15fdc8b4516c47774a0cfd8ef31ae7b9fff7eba55b3d",
+                  "gold": "40c4dc8e743c60f6743e07a22308910e14be4230cf941899f7151bb0abf9985c",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "8ec810b0fae3ccb102a4e13d7f93784888b658003eda2097c51028832e4d6060"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": false
+              }
+            }
+          ]
+        },
+        {
+          "label": "B1",
+          "stage": 4,
+          "status": "PASS",
+          "equivalence": "BASELINE",
+          "seconds": 1312.2240519949992,
+          "cuts": [
+            {
+              "cut": 1,
+              "load": {
+                "observations": 1725,
+                "newObservations": 1725,
+                "reevaluatedObservations": 0,
+                "candidateIncidences": 186,
+                "distinctCandidatePeople": 33,
+                "distinctCandidateSets": 28,
+                "withoutSecureRecords": 0,
+                "withOnlyUnscoreableRecords": 10,
+                "withPartialScoreableRecords": 0
+              },
+              "census": {
+                "CandidatePeople": 186,
+                "SecureRecords": 186,
+                "ComparedRecords": 186,
+                "ScoreableRecords": 176,
+                "PeopleWithoutScoreableEvidence": 10
+              },
+              "counters": {
+                "versions": 1937,
+                "progressiveOrigins": 1937,
+                "goldPeople": 1937,
+                "goldReferences": 1827,
+                "originEvents": 3874,
+                "semanticLedger": 1725,
+                "resultRows": 1725,
+                "publishedRows": 1725,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 52.37733102000493,
+              "runnerSeconds": 16.237643350003054,
+              "processorSeconds": 31.369951187996776,
+              "ledgerSeconds": 2.788,
+              "goldReadFamilySeconds": 1.818,
+              "goldReadMarkerSeconds": 0.003,
+              "blockingReadSeconds": 0.83,
+              "blockingPublishSeconds": 5.392,
+              "publication": {
+                "cut": 1,
+                "evaluated": 1725,
+                "stockDigests": {
+                  "versions": "c27b79f37c62cef5111c8fc873bd5feb28113082430f9691df67c45e12183cc9",
+                  "origins": "0fb391de2d275114849531e666b635454ff1aaf45dbf27b14db7020a98e94ab6",
+                  "gold": "7461519d913749eb0c5ab1c51502e881edc06c9baff6662f833279d754e49f8c",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "20d78ff27f69b47f36eff503486aca1b3c5311fe5a090e92a9d7da3d0f506a3c"
+                },
+                "lowerPublications": 63,
+                "grantConsumed": true
+              }
+            },
+            {
+              "cut": 2,
+              "load": {
+                "observations": 1818,
+                "newObservations": 1708,
+                "reevaluatedObservations": 110,
+                "candidateIncidences": 2479,
+                "distinctCandidatePeople": 920,
+                "distinctCandidateSets": 695,
+                "withoutSecureRecords": 951,
+                "withOnlyUnscoreableRecords": 630,
+                "withPartialScoreableRecords": 1
+              },
+              "census": {
+                "CandidatePeople": 2479,
+                "SecureRecords": 1554,
+                "ComparedRecords": 1554,
+                "ScoreableRecords": 921,
+                "PeopleWithoutScoreableEvidence": 1581
+              },
+              "counters": {
+                "versions": 3873,
+                "progressiveOrigins": 3873,
+                "goldPeople": 3756,
+                "goldReferences": 2928,
+                "originEvents": 7746,
+                "semanticLedger": 3436,
+                "resultRows": 3543,
+                "publishedRows": 3543,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 58.12886932499532,
+              "runnerSeconds": 19.99382141699607,
+              "processorSeconds": 31.261195086000953,
+              "ledgerSeconds": 1.763,
+              "goldReadFamilySeconds": 1.864,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 3.604,
+              "blockingPublishSeconds": 5.746,
+              "publication": {
+                "cut": 2,
+                "evaluated": 1818,
+                "stockDigests": {
+                  "versions": "7373727900b1143db1d9ea7a9350336eff1e69762e0d57a832122ab9a27e5f6d",
+                  "origins": "1deab6811c61949cd433f9b91bedd33971c95b2543eb0682a847770d7eff600c",
+                  "gold": "a43afffcb7d8df6ce944717972da88697a444cbef6796ba83a1123101149c00c",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "a0190991a09dd8f1c97a8e14f78b37560ff9173fe72c2b0b911b82dd8a75de30"
+                },
+                "lowerPublications": 159,
+                "grantConsumed": true
+              }
+            },
+            {
+              "cut": 3,
+              "load": {
+                "observations": 2580,
+                "newObservations": 1752,
+                "reevaluatedObservations": 828,
+                "candidateIncidences": 5229,
+                "distinctCandidatePeople": 1656,
+                "distinctCandidateSets": 1244,
+                "withoutSecureRecords": 2081,
+                "withOnlyUnscoreableRecords": 1556,
+                "withPartialScoreableRecords": 2
+              },
+              "census": {
+                "CandidatePeople": 5229,
+                "SecureRecords": 3258,
+                "ComparedRecords": 3258,
+                "ScoreableRecords": 1676,
+                "PeopleWithoutScoreableEvidence": 3637
+              },
+              "counters": {
+                "versions": 5840,
+                "progressiveOrigins": 5840,
+                "goldPeople": 5572,
+                "goldReferences": 3632,
+                "originEvents": 11680,
+                "semanticLedger": 5191,
+                "resultRows": 6123,
+                "publishedRows": 6123,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 63.627875370002585,
+              "runnerSeconds": 24.535698755003978,
+              "processorSeconds": 31.27393287299492,
+              "ledgerSeconds": 1.877,
+              "goldReadFamilySeconds": 2.566,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 4.785,
+              "blockingPublishSeconds": 6.564,
+              "publication": {
+                "cut": 3,
+                "evaluated": 2580,
+                "stockDigests": {
+                  "versions": "026879b8e3c9e5a17c653b36e6ca830878765a6db608088bf00733c47cf86380",
+                  "origins": "0f5b878bd0bd2e7805c75bedcc1340442abacdbf5c6fd9ce762248804d290675",
+                  "gold": "29a2cf7431942ea5c4f2c85ce13f53f289a4c5af63c5d0860b79282a1d7273a4",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "49dee69dee2941f5980e80451ef4c58115c9b4ce89fa8542725d4b7e255af41a"
+                },
+                "lowerPublications": 107,
+                "grantConsumed": true
+              }
+            },
+            {
+              "cut": 4,
+              "load": {
+                "observations": 3685,
+                "newObservations": 1745,
+                "reevaluatedObservations": 1940,
+                "candidateIncidences": 8207,
+                "distinctCandidatePeople": 2263,
+                "distinctCandidateSets": 1695,
+                "withoutSecureRecords": 3129,
+                "withOnlyUnscoreableRecords": 2671,
+                "withPartialScoreableRecords": 10
+              },
+              "census": {
+                "CandidatePeople": 8207,
+                "SecureRecords": 5786,
+                "ComparedRecords": 5786,
+                "ScoreableRecords": 2985,
+                "PeopleWithoutScoreableEvidence": 5800
+              },
+              "counters": {
+                "versions": 7805,
+                "progressiveOrigins": 7805,
+                "goldPeople": 7347,
+                "goldReferences": 4094,
+                "originEvents": 15610,
+                "semanticLedger": 6963,
+                "resultRows": 9808,
+                "publishedRows": 9808,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 70.05986946698977,
+              "runnerSeconds": 30.118961793006747,
+              "processorSeconds": 31.28961382000125,
+              "ledgerSeconds": 2.254,
+              "goldReadFamilySeconds": 3.462,
+              "goldReadMarkerSeconds": 0.003,
+              "blockingReadSeconds": 5.87,
+              "blockingPublishSeconds": 7.267,
+              "publication": {
+                "cut": 4,
+                "evaluated": 3685,
+                "stockDigests": {
+                  "versions": "fbe54efcbc6cd892b51a66f8ae5320d78fafd23425042dfc1f06d708a5601385",
+                  "origins": "1459d6313ff54d795e54ccb16908286c18a357c1e36e117d51dc611b8d4baf7c",
+                  "gold": "a9d13318022cb2030719bd5ccb0a1e88ac09cf7471c8f04c2e7c6d46a2cb5546",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "851f531bdd61ead89a4bfe6f90e31d776d8bf1f440340816bd37487df6cafca8"
+                },
+                "lowerPublications": 77,
+                "grantConsumed": true
+              }
+            },
+            {
+              "cut": 5,
+              "load": {
+                "observations": 3353,
+                "newObservations": 100,
+                "reevaluatedObservations": 3253,
+                "candidateIncidences": 8345,
+                "distinctCandidatePeople": 2257,
+                "distinctCandidateSets": 1633,
+                "withoutSecureRecords": 3266,
+                "withOnlyUnscoreableRecords": 2756,
+                "withPartialScoreableRecords": 27
+              },
+              "census": {
+                "CandidatePeople": 8345,
+                "SecureRecords": 6335,
+                "ComparedRecords": 6335,
+                "ScoreableRecords": 3196,
+                "PeopleWithoutScoreableEvidence": 6022
+              },
+              "counters": {
+                "versions": 8207,
+                "progressiveOrigins": 7805,
+                "goldPeople": 7342,
+                "goldReferences": 4108,
+                "originEvents": 15629,
+                "semanticLedger": 7224,
+                "resultRows": 13161,
+                "publishedRows": 13161,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 53.39947736100294,
+              "runnerSeconds": 28.643150346004404,
+              "processorSeconds": 15.233855451995623,
+              "ledgerSeconds": 1.795,
+              "goldReadFamilySeconds": 3.104,
+              "goldReadMarkerSeconds": 0.003,
+              "blockingReadSeconds": 6.364,
+              "blockingPublishSeconds": 6.951,
+              "publication": {
+                "cut": 5,
+                "evaluated": 3353,
+                "stockDigests": {
+                  "versions": "58bcdc7a78d7f896be2d59f083c73feee2c62d7b4805901a36274c39b43db792",
+                  "origins": "fc1c0d13eac8640a1a6d69da754c698b713edd861ea93d6871c52223251eb8aa",
+                  "gold": "70c6253454303fa0462e82ccbc6fab61b81e97ad6224afe46759292181075ce1",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "ffd3da5e9c06889d735c2d4e48d43e9d7d8f7e3ef79bc3af90b8e36794a0c8a7"
+                },
+                "lowerPublications": 4,
+                "grantConsumed": true
+              }
+            },
+            {
+              "cut": 6,
+              "load": {
+                "observations": 3474,
+                "newObservations": 156,
+                "reevaluatedObservations": 3318,
+                "candidateIncidences": 8746,
+                "distinctCandidatePeople": 2297,
+                "distinctCandidateSets": 1653,
+                "withoutSecureRecords": 3431,
+                "withOnlyUnscoreableRecords": 2898,
+                "withPartialScoreableRecords": 38
+              },
+              "census": {
+                "CandidatePeople": 8746,
+                "SecureRecords": 6951,
+                "ComparedRecords": 6951,
+                "ScoreableRecords": 3547,
+                "PeopleWithoutScoreableEvidence": 6329
+              },
+              "counters": {
+                "versions": 8586,
+                "progressiveOrigins": 7805,
+                "goldPeople": 7340,
+                "goldReferences": 4125,
+                "originEvents": 15648,
+                "semanticLedger": 7545,
+                "resultRows": 16635,
+                "publishedRows": 16635,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 57.663288629002636,
+              "runnerSeconds": 31.586250000997097,
+              "processorSeconds": 15.260387766000349,
+              "ledgerSeconds": 1.88,
+              "goldReadFamilySeconds": 3.545,
+              "goldReadMarkerSeconds": 0.003,
+              "blockingReadSeconds": 7.58,
+              "blockingPublishSeconds": 6.982,
+              "publication": {
+                "cut": 6,
+                "evaluated": 3474,
+                "stockDigests": {
+                  "versions": "43c2d71b692455a7e465b0ad2dcd6e9bd35f49fd9831cba165fe5acde9ca7107",
+                  "origins": "b714d9a24c0daca701fd2637cb64d2da1984ab7059aa78c04a122747389b6496",
+                  "gold": "814fe90db1d31afc31e28eeeddf3532b59e914a348b30dfe81f155b2316b77ee",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "3f3626f094410c9a2bb0c67afaa9c989190639c558ee688e09f7bf37cfda93c1"
+                },
+                "lowerPublications": 3,
+                "grantConsumed": true
+              }
+            },
+            {
+              "cut": 7,
+              "load": {
+                "observations": 3642,
+                "newObservations": 206,
+                "reevaluatedObservations": 3436,
+                "candidateIncidences": 9466,
+                "distinctCandidatePeople": 2338,
+                "distinctCandidateSets": 1684,
+                "withoutSecureRecords": 3675,
+                "withOnlyUnscoreableRecords": 3066,
+                "withPartialScoreableRecords": 47
+              },
+              "census": {
+                "CandidatePeople": 9466,
+                "SecureRecords": 7741,
+                "ComparedRecords": 7741,
+                "ScoreableRecords": 4078,
+                "PeopleWithoutScoreableEvidence": 6741
+              },
+              "counters": {
+                "versions": 8973,
+                "progressiveOrigins": 7805,
+                "goldPeople": 7331,
+                "goldReferences": 4133,
+                "originEvents": 15665,
+                "semanticLedger": 7974,
+                "resultRows": 20277,
+                "publishedRows": 20277,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 51.25510064199625,
+              "runnerSeconds": 31.81905607000226,
+              "processorSeconds": 7.2159723449876765,
+              "ledgerSeconds": 5.699,
+              "goldReadFamilySeconds": 3.355,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 6.21,
+              "blockingPublishSeconds": 6.706,
+              "publication": {
+                "cut": 7,
+                "evaluated": 3642,
+                "stockDigests": {
+                  "versions": "6217b84242badc7c29e7a6e33b4fdcbc8e3980083e4f690fa42746b9ac792706",
+                  "origins": "83cfbd9a9db6ce2ffd0f009f4cfc2107f5d741f99b607bc600fc34d867a6154f",
+                  "gold": "e85f2400820c6bb09f1446777e8bfdc9c59cc909d278330e92331be089f2ac86",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "b8052dbd80df5217162f033c5f28a8c2cf693c8460e55f30334453d4bbe9fca0"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": true
+              }
+            },
+            {
+              "cut": 8,
+              "load": {
+                "observations": 3879,
+                "newObservations": 270,
+                "reevaluatedObservations": 3609,
+                "candidateIncidences": 10159,
+                "distinctCandidatePeople": 2376,
+                "distinctCandidateSets": 1710,
+                "withoutSecureRecords": 3912,
+                "withOnlyUnscoreableRecords": 3301,
+                "withPartialScoreableRecords": 58
+              },
+              "census": {
+                "CandidatePeople": 10159,
+                "SecureRecords": 8520,
+                "ComparedRecords": 8520,
+                "ScoreableRecords": 4544,
+                "PeopleWithoutScoreableEvidence": 7213
+              },
+              "counters": {
+                "versions": 9395,
+                "progressiveOrigins": 7805,
+                "goldPeople": 7321,
+                "goldReferences": 4151,
+                "originEvents": 15693,
+                "semanticLedger": 8523,
+                "resultRows": 24156,
+                "publishedRows": 24156,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 46.30089235000196,
+              "runnerSeconds": 29.20788662499399,
+              "processorSeconds": 7.200593339002808,
+              "ledgerSeconds": 2.036,
+              "goldReadFamilySeconds": 3.253,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 6.083,
+              "blockingPublishSeconds": 6.614,
+              "publication": {
+                "cut": 8,
+                "evaluated": 3879,
+                "stockDigests": {
+                  "versions": "d6f79ac981121bedfcd35e3f77337637b1f2b8dc31614a69bf8e68460e5a8e43",
+                  "origins": "fcd6befa01b86a25e647b485789eb595741aa5733d2f0ce21885a58f59f6ee9b",
+                  "gold": "cef9d4155af616dc2dfe40e8184c617d38ef8a9392e2af8587ad75079b17d417",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "e6c4413333d6a9d2d836dd66a38a83d54f7f75692cfbbef3d01d5880f128cfa0"
+                },
+                "lowerPublications": 4,
+                "grantConsumed": true
+              }
+            },
+            {
+              "cut": 9,
+              "load": {
+                "observations": 5527,
+                "newObservations": 1704,
+                "reevaluatedObservations": 3823,
+                "candidateIncidences": 13357,
+                "distinctCandidatePeople": 2554,
+                "distinctCandidateSets": 1814,
+                "withoutSecureRecords": 5173,
+                "withOnlyUnscoreableRecords": 3527,
+                "withPartialScoreableRecords": 62
+              },
+              "census": {
+                "CandidatePeople": 13357,
+                "SecureRecords": 11068,
+                "ComparedRecords": 11068,
+                "ScoreableRecords": 6816,
+                "PeopleWithoutScoreableEvidence": 8700
+              },
+              "counters": {
+                "versions": 11311,
+                "progressiveOrigins": 9721,
+                "goldPeople": 9237,
+                "goldReferences": 5624,
+                "originEvents": 19525,
+                "semanticLedger": 10345,
+                "resultRows": 29683,
+                "publishedRows": 29683,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 88.67078912700526,
+              "runnerSeconds": 44.496945706996485,
+              "processorSeconds": 31.27693615500175,
+              "ledgerSeconds": 3.6,
+              "goldReadFamilySeconds": 5.359,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 7.755,
+              "blockingPublishSeconds": 13.079,
+              "publication": {
+                "cut": 9,
+                "evaluated": 5527,
+                "stockDigests": {
+                  "versions": "7030ca009e9e3fd8804a0b180f2b571f904fcf0534b3b3b614d0abf1e04dca85",
+                  "origins": "eb2de12e9b2afa9c9cec758f653d895287d1ddd913254b132e74d94c3cf6ea2c",
+                  "gold": "c5caf9e2b16c5c15cb5412195edf863833884089bb7c51e080a35f5b4beeb7a4",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "1f35d13b14e849868fcce0ddeee62219b8de050baed90ec68de2f5835d886bec"
+                },
+                "lowerPublications": 159,
+                "grantConsumed": true
+              }
+            },
+            {
+              "cut": 10,
+              "load": {
+                "observations": 5943,
+                "newObservations": 1677,
+                "reevaluatedObservations": 4266,
+                "candidateIncidences": 17050,
+                "distinctCandidatePeople": 3235,
+                "distinctCandidateSets": 2290,
+                "withoutSecureRecords": 6585,
+                "withOnlyUnscoreableRecords": 4226,
+                "withPartialScoreableRecords": 68
+              },
+              "census": {
+                "CandidatePeople": 17050,
+                "SecureRecords": 14136,
+                "ComparedRecords": 14136,
+                "ScoreableRecords": 9102,
+                "PeopleWithoutScoreableEvidence": 10811
+              },
+              "counters": {
+                "versions": 13203,
+                "progressiveOrigins": 11613,
+                "goldPeople": 11064,
+                "goldReferences": 6515,
+                "originEvents": 23309,
+                "semanticLedger": 12130,
+                "resultRows": 35626,
+                "publishedRows": 35626,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 99.055560185996,
+              "runnerSeconds": 53.56421255400346,
+              "processorSeconds": 31.26356809900608,
+              "ledgerSeconds": 3.576,
+              "goldReadFamilySeconds": 6.441,
+              "goldReadMarkerSeconds": 0.003,
+              "blockingReadSeconds": 10.246,
+              "blockingPublishSeconds": 15.483,
+              "publication": {
+                "cut": 10,
+                "evaluated": 5943,
+                "stockDigests": {
+                  "versions": "1ca3a40ee1a5221fc28c9d6a841485dfdd40598b46d60706f35f2a1020185527",
+                  "origins": "b1072a08fd65ba72112c2b23016067fbc82af45365b83a0d077b0d01c4508675",
+                  "gold": "2c5d833e72ad95ccd5205a5656e410fcc7f3f034288b18363098d77f73697973",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "4a03388c419d42e260336ae4abd605929eec8a8fd813d0f959bfa38f64ba8ce1"
+                },
+                "lowerPublications": 104,
+                "grantConsumed": true
+              }
+            },
+            {
+              "cut": 11,
+              "load": {
+                "observations": 6900,
+                "newObservations": 1698,
+                "reevaluatedObservations": 5202,
+                "candidateIncidences": 21115,
+                "distinctCandidatePeople": 3877,
+                "distinctCandidateSets": 2769,
+                "withoutSecureRecords": 8054,
+                "withOnlyUnscoreableRecords": 5179,
+                "withPartialScoreableRecords": 79
+              },
+              "census": {
+                "CandidatePeople": 21115,
+                "SecureRecords": 17651,
+                "ComparedRecords": 17651,
+                "ScoreableRecords": 11561,
+                "PeopleWithoutScoreableEvidence": 13233
+              },
+              "counters": {
+                "versions": 15118,
+                "progressiveOrigins": 13528,
+                "goldPeople": 12879,
+                "goldReferences": 7136,
+                "originEvents": 27139,
+                "semanticLedger": 13970,
+                "resultRows": 42526,
+                "publishedRows": 42526,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 106.63606564799557,
+              "runnerSeconds": 59.38608741298958,
+              "processorSeconds": 31.276540421007667,
+              "ledgerSeconds": 4.336,
+              "goldReadFamilySeconds": 7.348,
+              "goldReadMarkerSeconds": 0.003,
+              "blockingReadSeconds": 11.711,
+              "blockingPublishSeconds": 16.056,
+              "publication": {
+                "cut": 11,
+                "evaluated": 6900,
+                "stockDigests": {
+                  "versions": "2f72202ddf330287dd095ebbe8d29a458c28ad6c9d614ab8de823ae874d38320",
+                  "origins": "ca86e1ced08b1654f71c22d3964041f315dde94e8807b802d344a9962e24ca45",
+                  "gold": "296725d0188283607b0e625060170f807099a519db6cf1a300fb3bffa52b614a",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "0da1c0f9cef39ff9b83a46c9a00d480fc1e75215b239d45b933cce8b3b22391a"
+                },
+                "lowerPublications": 92,
+                "grantConsumed": true
+              }
+            },
+            {
+              "cut": 12,
+              "load": {
+                "observations": 8092,
+                "newObservations": 1696,
+                "reevaluatedObservations": 6396,
+                "candidateIncidences": 26248,
+                "distinctCandidatePeople": 4423,
+                "distinctCandidateSets": 3166,
+                "withoutSecureRecords": 9668,
+                "withOnlyUnscoreableRecords": 6207,
+                "withPartialScoreableRecords": 98
+              },
+              "census": {
+                "CandidatePeople": 26248,
+                "SecureRecords": 22612,
+                "ComparedRecords": 22612,
+                "ScoreableRecords": 15329,
+                "PeopleWithoutScoreableEvidence": 15875
+              },
+              "counters": {
+                "versions": 17049,
+                "progressiveOrigins": 15459,
+                "goldPeople": 14671,
+                "goldReferences": 7585,
+                "originEvents": 31001,
+                "semanticLedger": 15808,
+                "resultRows": 50618,
+                "publishedRows": 50618,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 112.42810750599892,
+              "runnerSeconds": 64.2562031000125,
+              "processorSeconds": 31.269915021999623,
+              "ledgerSeconds": 4.709,
+              "goldReadFamilySeconds": 8.582,
+              "goldReadMarkerSeconds": 0.003,
+              "blockingReadSeconds": 12.766,
+              "blockingPublishSeconds": 15.631,
+              "publication": {
+                "cut": 12,
+                "evaluated": 8092,
+                "stockDigests": {
+                  "versions": "5edb6bec7d8a8eb4f80feae72139fb96cdc9598658fea44a496a5cb59f828cfd",
+                  "origins": "bd5067f6e1377f221dc8efa1a963524ff5cedcdce92137ff82e01dcf32938130",
+                  "gold": "78e39866da687bb934bc5060839ec95d24f519dc8ee0b2413f37a517011bf4e8",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "97ae89f2fded3f0505542526b52aa0851c5adcba924da383fdd7e5c3e89eaa5c"
+                },
+                "lowerPublications": 80,
+                "grantConsumed": true
+              }
+            },
+            {
+              "cut": 13,
+              "load": {
+                "observations": 7876,
+                "newObservations": 137,
+                "reevaluatedObservations": 7739,
+                "candidateIncidences": 27058,
+                "distinctCandidatePeople": 4411,
+                "distinctCandidateSets": 3116,
+                "withoutSecureRecords": 10064,
+                "withOnlyUnscoreableRecords": 6312,
+                "withPartialScoreableRecords": 120
+              },
+              "census": {
+                "CandidatePeople": 27058,
+                "SecureRecords": 23592,
+                "ComparedRecords": 23592,
+                "ScoreableRecords": 15961,
+                "PeopleWithoutScoreableEvidence": 16376
+              },
+              "counters": {
+                "versions": 17450,
+                "progressiveOrigins": 15459,
+                "goldPeople": 14670,
+                "goldReferences": 7594,
+                "originEvents": 31011,
+                "semanticLedger": 16110,
+                "resultRows": 58494,
+                "publishedRows": 58494,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 96.04665450799803,
+              "runnerSeconds": 63.47737643599976,
+              "processorSeconds": 15.241690776994801,
+              "ledgerSeconds": 4.038,
+              "goldReadFamilySeconds": 8.195,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 13.539,
+              "blockingPublishSeconds": 14.744,
+              "publication": {
+                "cut": 13,
+                "evaluated": 7876,
+                "stockDigests": {
+                  "versions": "6f1f520b3ce91b1b47b2718f7d458898eb9317b4ab49343d6b794aea389771fd",
+                  "origins": "6a3ebda9c84dcd2edeab3c360ccf686c800f4660966dfa3273e6bd3382ce6604",
+                  "gold": "d387d3d2e95b9241bacec223a7ffb50418a81a1a05e46ecfdb0a092cc826ca0b",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "20a30f1070017cde015af4f8a3ccabb60c1dfc678262d11b1993e7a75b9fc909"
+                },
+                "lowerPublications": 2,
+                "grantConsumed": true
+              }
+            },
+            {
+              "cut": 14,
+              "load": {
+                "observations": 8050,
+                "newObservations": 194,
+                "reevaluatedObservations": 7856,
+                "candidateIncidences": 28114,
+                "distinctCandidatePeople": 4445,
+                "distinctCandidateSets": 3134,
+                "withoutSecureRecords": 10351,
+                "withOnlyUnscoreableRecords": 6456,
+                "withPartialScoreableRecords": 132
+              },
+              "census": {
+                "CandidatePeople": 28114,
+                "SecureRecords": 25238,
+                "ComparedRecords": 25238,
+                "ScoreableRecords": 17336,
+                "PeopleWithoutScoreableEvidence": 16807
+              },
+              "counters": {
+                "versions": 17821,
+                "progressiveOrigins": 15459,
+                "goldPeople": 14668,
+                "goldReferences": 7613,
+                "originEvents": 31032,
+                "semanticLedger": 16618,
+                "resultRows": 66544,
+                "publishedRows": 66544,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 87.02483556700463,
+              "runnerSeconds": 61.941392587003065,
+              "processorSeconds": 7.199210834995029,
+              "ledgerSeconds": 3.653,
+              "goldReadFamilySeconds": 8.021,
+              "goldReadMarkerSeconds": 0.003,
+              "blockingReadSeconds": 13.025,
+              "blockingPublishSeconds": 14.724,
+              "publication": {
+                "cut": 14,
+                "evaluated": 8050,
+                "stockDigests": {
+                  "versions": "cfb8aac1632eca0dbabc795c1b907b66902a93392955bd60f32b5d9324afcce8",
+                  "origins": "89414f630c05c1ccd2e3bfca16e99d824e729fb625e4889d7ff6f2dc174dd5b1",
+                  "gold": "ff26c1d4952aa09a2eeb0e63c099eada5c3a0836ed264029f8419544c9034683",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "c37f389581043bee27793ff85239cade3c79ee5eddc4b35ed55b9f5cdb2b3660"
+                },
+                "lowerPublications": 4,
+                "grantConsumed": true
+              }
+            },
+            {
+              "cut": 15,
+              "load": {
+                "observations": 8254,
+                "newObservations": 246,
+                "reevaluatedObservations": 8008,
+                "candidateIncidences": 29032,
+                "distinctCandidatePeople": 4473,
+                "distinctCandidateSets": 3146,
+                "withoutSecureRecords": 10678,
+                "withOnlyUnscoreableRecords": 6669,
+                "withPartialScoreableRecords": 136
+              },
+              "census": {
+                "CandidatePeople": 29032,
+                "SecureRecords": 26225,
+                "ComparedRecords": 26225,
+                "ScoreableRecords": 17997,
+                "PeopleWithoutScoreableEvidence": 17347
+              },
+              "counters": {
+                "versions": 18229,
+                "progressiveOrigins": 15459,
+                "goldPeople": 14666,
+                "goldReferences": 7626,
+                "originEvents": 31047,
+                "semanticLedger": 17146,
+                "resultRows": 74798,
+                "publishedRows": 74798,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 91.33302082101,
+              "runnerSeconds": 65.15594822099956,
+              "processorSeconds": 7.213643434995902,
+              "ledgerSeconds": 4.133,
+              "goldReadFamilySeconds": 8.207,
+              "goldReadMarkerSeconds": 0.002,
+              "blockingReadSeconds": 13.001,
+              "blockingPublishSeconds": 16.03,
+              "publication": {
+                "cut": 15,
+                "evaluated": 8254,
+                "stockDigests": {
+                  "versions": "eb0b2d4bcd05f60d4ba6c8ac362c5adf9c20772874aba7c3fb40f61af27dcd14",
+                  "origins": "ebae76395727391a01368863f2ac5ae2da269fb8df6ac4d3b468fbb399e092ad",
+                  "gold": "d41c211421ca4b6c606d61b3324251e028795a40230c3d83d189a2890189aed2",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "7e70fac6a4ff8388282313f6fc236fc6458cbd08fcd75ab2cfdda2b87e2e8ce8"
+                },
+                "lowerPublications": 0,
+                "grantConsumed": true
+              }
+            },
+            {
+              "cut": 16,
+              "load": {
+                "observations": 8473,
+                "newObservations": 249,
+                "reevaluatedObservations": 8224,
+                "candidateIncidences": 29927,
+                "distinctCandidatePeople": 4514,
+                "distinctCandidateSets": 3168,
+                "withoutSecureRecords": 10928,
+                "withOnlyUnscoreableRecords": 6902,
+                "withPartialScoreableRecords": 157
+              },
+              "census": {
+                "CandidatePeople": 29927,
+                "SecureRecords": 27414,
+                "ComparedRecords": 27414,
+                "ScoreableRecords": 18815,
+                "PeopleWithoutScoreableEvidence": 17830
+              },
+              "counters": {
+                "versions": 18618,
+                "progressiveOrigins": 15459,
+                "goldPeople": 14664,
+                "goldReferences": 7641,
+                "originEvents": 31064,
+                "semanticLedger": 17687,
+                "resultRows": 83271,
+                "publishedRows": 83271,
+                "snapshotBytes": 45402
+              },
+              "cutSeconds": 103.0672533659963,
+              "runnerSeconds": 76.05518314799701,
+              "processorSeconds": 7.2243768089974765,
+              "ledgerSeconds": 16.189,
+              "goldReadFamilySeconds": 8.32,
+              "goldReadMarkerSeconds": 0.003,
+              "blockingReadSeconds": 12.478,
+              "blockingPublishSeconds": 15.371,
+              "publication": {
+                "cut": 16,
+                "evaluated": 8473,
+                "stockDigests": {
+                  "versions": "cf974e74cd82f7234d1fa5e0b3825568520194a0588b82615b6d069f907960fc",
+                  "origins": "e9ffa49633d0aa25cbee4d8177ba93c3ddbd425cdedff85d93a8e49ddfd8a7bc",
+                  "gold": "3d7d1dd950b6017d65650dae33b8a73d098dbda87561146bd14e265b554520b7",
+                  "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "index": "1ce61628248f97e8487a011307c7b3cc2bc5b8e092f11c0bc16ab8bc7fbfdaa5"
+                },
+                "lowerPublications": 2,
+                "grantConsumed": true
+              }
+            }
+          ]
+        }
+      ],
+      "limitation": "Family intervals partition the Runner clock; do not add them again to Runner or cut."
+    }
+  ],
+  "forecast": {
+    "scope": "CONDITIONAL_PLANNING_NOT_CAMPAIGN_ADMISSION",
+    "historicalRun": "48993654671/1",
+    "artifactSha256": "189a107f048ea20431f853d18ee931e43853cead2289cac48be8d27db5c1315a",
+    "bothArmsConsumedSeconds": 5425,
+    "observed29CutSeconds": 5155.051788818999,
+    "preservedUnallocatedSeconds": 269.94821118100117,
+    "missingExperimentalCuts": [
+      14,
+      15,
+      16
+    ],
+    "missingCutRangeSeconds": [
+      71.76337010599991,
+      747.0917146790002
+    ],
+    "measuredComponentScope": "Observed cut windows include HTTP, Processor, Runner, publication, evaluator and historical checks; remainder includes preparation, closure and failed work without exclusive attribution.",
+    "newInstrumentationIncrementSeconds": null,
+    "margin": 0.25,
+    "closureSeconds": 900,
+    "noTransferRangeMinutes": [
+      132.5060439649583,
+      174.7140655007709
+    ],
+    "balanceP5Seconds": 8615,
+    "upperScenarioExceedsBalanceSeconds": 1867.8439300462524,
+    "robustlyFitsBalance": false,
+    "localPercentTransferredToScientificRuntime": 0,
+    "unresolved": [
+      "Actual #38 snapshot length/shape and repeated per-policy validation cost.",
+      "Candidate-set diversity and zero-safe-record provenance in historical Gold reads.",
+      "Missing B14-B16 costs and new instrumentation overhead are not measured."
+    ],
+    "admission": "NO_NEW_A_P5_AUTHORIZED"
+  }
+}
