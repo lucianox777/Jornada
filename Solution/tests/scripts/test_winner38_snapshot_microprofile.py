@@ -156,6 +156,17 @@ class SnapshotMicroprofileTests(unittest.TestCase):
             safe=json.loads((public/'receipt.json').read_text());self.assertEqual(safe['code'],'DIAGNOSTIC_UNAVAILABLE')
             self.assertNotIn('SECRET',json.dumps(safe));self.assertIn('receipt_safe=true',(r/'output').read_text())
 
+    def test_corrupt_receipt_cannot_prevent_independent_private_cleanup(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base=Path(folder);private=base/'micro38-private';private.mkdir();(private/'private-material').write_text('PRIVATE')
+            public=base/'micro38-public';public.mkdir();(public/'receipt.json').write_text('invalid')
+            template=m.blank(False);template.update(scope='REAL38_CUSTODY',runId=1,runAttempt=1)
+            with patch.dict(os.environ,{'RUNNER_TEMP':folder},clear=True),patch.object(m,'blank',side_effect=lambda _:copy.deepcopy(template)):
+                m.cleanup_fallback()
+            self.assertFalse(private.exists())
+            result=json.loads((public/'receipt.json').read_text())
+            self.assertEqual(result['code'],'DIAGNOSTIC_UNAVAILABLE');self.assertTrue(all(result['cleanup'].values()))
+
     def test_sql_client_options_and_ephemeral_password_are_compatible(self):
         with tempfile.TemporaryDirectory() as folder,patch.dict(os.environ,{},clear=True):
             box=m.SqlBox(Path(folder),m.Deadline(0),False)

@@ -482,7 +482,10 @@ def run_profile(fixture=None):
 
 def cleanup_fallback():
     private,public=dirs()
-    receipt=json.loads((public/'receipt.json').read_text()) if (public/'receipt.json').exists() else blank(True)
+    try:
+        receipt=json.loads((public/'receipt.json').read_text());validate(receipt)
+    except Exception:
+        receipt=blank(True);receipt.update(status='FAIL',code='DIAGNOSTIC_UNAVAILABLE')
     try:
         if private.exists():
             owner=private/'owner.json'
