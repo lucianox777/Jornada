@@ -789,3 +789,8 @@ Recibo16681531731 autenticado; referência16/16,experimental13/16, falha técnic
 ### Investigação B14 exclusivamente em engenharia B —13/12/2026
 
 [Mandato, contraprovas e relatório técnico](Diagnostico_B14_38_20261213.md): esquema diagnóstico fechado corrigido, captura precoce da falha original e mecanismo reproduzido com um candidato, duas versões e abstenção parcial; rawRESOLVIDO/regionINDEFINIDA aciona a guarda que permanece intacta. **ResultadoC:** causa histórica não atribuída, precedência funcional sobre completude superior precisa doPO; não enfraquecer a guarda nem alterar identidade por inferência.2531unitários/14diagnósticoC#/40Python aprovados, sem percurso físico local ou acesso#38. P5=3681s/globalA57488s intocados, TEST lacrado; nenhuma nova campanha autorizada. Integração/gates e custoB são registrados no checkpoint após comprovação.
+
+
+### Resultado C e diagnóstico validado em CI —#2086
+
+Correção diagnóstica integrada em2678fd05d, candidata/pós-mergeSQL220/220/zero skips e demais gates/Diagnostics aprovados. [Comprovação, cronologia e orçamento](Diagnostico_B14_38_20261213.md#comprovação-da-integração-e-encerramento-técnico-13122026). A causa histórica permanece não atribuída e a guarda funcional não foi removida. A definição de completude superior exige decisão doPO antes de outra campanha. A/P5zero; nenhum novo20k/acesso#38/TEST/ativação.

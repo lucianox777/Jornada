@@ -415,9 +415,106 @@
   "newArtifactEnvelopeSha256": "8fb1e03325d30c8ac43bd5d06bb5bfe5d6352ece40f18aed22392246fe6e2c56",
   "baselineDiagnosticSha256": "4b1340f1d0535d735f9c2cf32b032e0967dcbb016dc4a3bf02659c2208bcb27b",
   "historicalCauseAssigned": false,
-  "localChecksObservedCompleteUtc": "2026-12-13T16:13:11.832827+00:00",
   "clockNote": "Local test wall timestamps are engineering evidence, not hosted runner debit; original three-hour start is immutable.",
   "codepointProvenance": "Only an observed context identifies the throw site; repeated guard names never override it. Unknown context remains UNOBSERVED.",
   "forecastBRunnerSeconds": 19800,
-  "capBRunnerSeconds": 21600
+  "capBRunnerSeconds": 21600,
+  "firstRevisionLocalChecksObservedCompleteUtc": "2026-12-13T16:13:11.832827+00:00",
+  "localChronologyNote": "First-revision milestone retained verbatim; final revision test finish times are separate. No clock or local window was restarted.",
+  "finalUnitTestTimes": {
+    "creation": "2026-12-13T13:24:05.8245894-03:00",
+    "queuing": "2026-12-13T13:24:05.8245895-03:00",
+    "start": "2026-12-13T13:24:04.9690833-03:00",
+    "finish": "2026-12-13T13:24:26.0041385-03:00"
+  },
+  "finalDiagnosticTestTimes": {
+    "creation": "2026-12-13T13:22:30.0043252-03:00",
+    "queuing": "2026-12-13T13:22:30.0043252-03:00",
+    "start": "2026-12-13T13:22:13.6345894-03:00",
+    "finish": "2026-12-13T13:22:30.5389895-03:00"
+  },
+  "finalProbeBuildLogModifiedUtc": "2026-12-13T16:24:29.703153+00:00",
+  "integratedCodeSha": "2678fd05d0ed9dfbb5502d0a70f581c5c3590b62",
+  "codePr": 2086,
+  "sourceTreeSha": "3bea3e2fe1ba5404b5bbe0c8236376ff04897b04",
+  "postmergeDiagnostics": {
+    "artifact": {
+      "id": 16686580671,
+      "node_id": "MDg6QXJ0aWZhY3QxNjY4NjU4MDY3MQ==",
+      "name": "ci-failure-checkpoints",
+      "size_in_bytes": 477,
+      "url": "https://api.github.com/repos/lucianox777/Jornada/actions/artifacts/16686580671",
+      "archive_download_url": "https://api.github.com/repos/lucianox777/Jornada/actions/artifacts/16686580671/zip",
+      "expired": false,
+      "digest": "sha256:968e7df361797940a070aee5f1749a202ac26652313acd888b4586bd43dc7d05",
+      "created_at": "2026-12-13T17:02:11Z",
+      "updated_at": "2026-12-13T17:02:11Z",
+      "expires_at": "2026-12-20T17:02:10Z",
+      "workflow_run": {
+        "id": 49137804129,
+        "repository_id": 1355404119,
+        "head_repository_id": 1355404119,
+        "head_branch": "master",
+        "head_sha": "2678fd05d0ed9dfbb5502d0a70f581c5c3590b62"
+      }
+    },
+    "receipt": {
+      "failing_jobs": [],
+      "head_sha": "2678fd05d0ed9dfbb5502d0a70f581c5c3590b62",
+      "incident_id": "f2d7d48a6d18499863956018",
+      "passed_jobs": 16,
+      "required_follow_up": "Read authenticated job logs; verify head SHA, runner proof, mandatory gates, and branch protections independently before any action.",
+      "retry_authorization": "none_read_only_observation",
+      "run_attempt": 1,
+      "run_conclusion": "success",
+      "run_id": 49136434234,
+      "schema_version": 1,
+      "skipped_jobs": 5,
+      "total_jobs": 21,
+      "workflow": "jornada-ci"
+    }
+  },
+  "postmergeSql": {
+    "artifact": {
+      "id": 16686112540,
+      "node_id": "MDg6QXJ0aWZhY3QxNjY4NjExMjU0MA==",
+      "name": "integration-test-evidence",
+      "size_in_bytes": 63115,
+      "url": "https://api.github.com/repos/lucianox777/Jornada/actions/artifacts/16686112540",
+      "archive_download_url": "https://api.github.com/repos/lucianox777/Jornada/actions/artifacts/16686112540/zip",
+      "expired": false,
+      "digest": "sha256:a68d334bb183e0433f65d839b7add87553b4e6e0bf1d75362b72752ab8ac1243",
+      "created_at": "2026-12-13T17:01:48Z",
+      "updated_at": "2026-12-13T17:01:48Z",
+      "expires_at": "2027-01-12T17:01:47Z",
+      "workflow_run": {
+        "id": 49136434234,
+        "repository_id": 1355404119,
+        "head_repository_id": 1355404119,
+        "head_branch": "master",
+        "head_sha": "2678fd05d0ed9dfbb5502d0a70f581c5c3590b62"
+      }
+    },
+    "trxSha256": "97bbb5f2bc4eafcd087bb9575e3b376e3f6c703d1710fe74d9a642a7adaca3b1",
+    "counters": {
+      "total": "220",
+      "executed": "220",
+      "passed": "220",
+      "failed": "0",
+      "error": "0",
+      "timeout": "0",
+      "aborted": "0",
+      "inconclusive": "0",
+      "passedButRunAborted": "0",
+      "notRunnable": "0",
+      "notExecuted": "0",
+      "disconnected": "0",
+      "warning": "0",
+      "completed": "0",
+      "inProgress": "0",
+      "pending": "0"
+    }
+  },
+  "hostedBSubtotalBeforeDocumentaryCloseoutSeconds": 20348,
+  "validationState": "DIAGNOSTIC_CORRECTION_INTEGRATED_AND_CI_APPROVED; HISTORICAL_CAUSE_UNPROVEN; FUNCTIONAL_PRECEDENCE_REQUIRED"
 }
