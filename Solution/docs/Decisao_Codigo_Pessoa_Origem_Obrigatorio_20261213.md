@@ -1,3 +1,5 @@
+> **Continuação aprovada em13/12:** [E02/E03 e condições de admissão](Mandato_Conclusao_Contrato_Origem_20261213.md). A autorização prospectiva substitui a suspensão histórica abaixo somente no alcance funcional; não reescreve fixture/recibos nem autoriza ciência. Implementação ainda candidata, E04 bloqueia a sincronização da#2091.
+
 # Código persistente da pessoa obrigatório na origem
 
 **ID:** GOV-DC-ID-01-CODIGO-OBRIGATORIO-20261213. **Autoridade:** PO, mandato de13/12/2026 “Higiene, contrato de origem e desenho do estudo de grupo coeso”, base protegida `586ac6586611da9009aaadce0173576798a5da22`. **DECIDIDO:** tornar `codigoPessoaOrigem` obrigatório; sistema exclusivamente DEV, sem HML/PROD ou entregas reais admitidas. Não criar caminho ou teste de retrocompatibilidade.

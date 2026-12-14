@@ -73,4 +73,24 @@ public sealed class PersonOriginCodeContractTests
         using var person = JsonDocument.Parse("{\"codigoPessoaOrigem\":\"00.FONTE-001\",\"idPessoaEntrega\":\"TEMP-1\"}");
         Assert.That(PersonContractRules.RequireOriginCode(person.RootElement), Is.EqualTo("00.FONTE-001"));
     }
+
+    [Test]
+    public void Prospective_functional_fixture_validates_with_explicit_persistent_origins()
+    {
+        var root = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
+        while (root is not null && !Directory.Exists(Path.Combine(root.FullName, "Solution"))) root = root.Parent;
+        var fixture = Path.Combine(root!.FullName, "Solution", "tests", "fixtures", "ingestao",
+            "P3_fato_sem_atribuicao_v2", "pessoas.jsonl");
+        var validator = JsonSchemaSubsetValidator.Load(SchemaPath("SEHAB"));
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        var lines = File.ReadAllLines(fixture);
+        Assert.That(lines, Has.Length.EqualTo(2));
+        foreach (var line in lines)
+        {
+            using var person = JsonDocument.Parse(line);
+            Assert.DoesNotThrow((Action)(() => validator.ParseAndValidate(line, "pessoas.jsonl", 1)));
+            Assert.That(keys.Add(PersonContractRules.RequireOriginCode(person.RootElement)), Is.True);
+        }
+        Assert.That(keys, Does.Contain("FONTE-ENG-P3-PENDENTE"));
+    }
 }

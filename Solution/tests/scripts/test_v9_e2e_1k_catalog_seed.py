@@ -1,4 +1,5 @@
 import hashlib
+import re
 import importlib.util
 from pathlib import Path
 import unittest
@@ -25,6 +26,14 @@ class CatalogSeedTests(unittest.TestCase):
         self.assertEqual(sql.count("V9_E2E_CATALOG_REQUIRES_EMPTY_ATTEMPT"), 2)
         self.assertIn("Jornada.V9.DevAttempt", sql)
         self.assertTrue(sql.endswith("COMMIT TRANSACTION;\n"))
+
+    def test_runner_catalog_pin_matches_the_reviewed_derived_batch(self):
+        sql = CAT.derive((ROOT / "database/Jornada_Seed_Dev.sql").read_bytes())
+        runner = (ROOT / "src/Jornada.Linkage.Runner/V9DevE2EFullCommand.cs").read_text()
+        pin = re.search(r'Encoding.UTF8.GetBytes\(catalog\)\)\) != "([a-f0-9]{64})"', runner)
+        self.assertIsNotNone(pin)
+        self.assertEqual(hashlib.sha256(sql.encode()).hexdigest(), pin.group(1))
+        self.assertNotEqual(hashlib.sha256((sql + "\n").encode()).hexdigest(), pin.group(1))
 
     def test_seed_drift_rejected(self):
         raw = (ROOT / "database/Jornada_Seed_Dev.sql").read_bytes()
