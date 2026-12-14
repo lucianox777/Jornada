@@ -1,3 +1,11 @@
+> **PO,13/12/2026 — [conclusão do contrato obrigatório](Mandato_Conclusao_Contrato_Origem_20261213.md).** Substituição prospectivaE02 e custódia#38 restrita aos gates funcionais autorizadas, sem legitimar o acesso histórico. Nova fixtureV2 e pin reproduzido/testado apenas localmente. E04: alteração necessária aciona contraste científico S4b ativo, fora da autorização funcional; admissão da#2091 bloqueada antes do push, sem mudança de gatilhos/guardas e sem campanha. B6h nesta rodada, A/P5zero; histórico, TEST e demais suspensões preservados.
+
+| Item | Estado e evidência | Dependência / responsável | Prioridade e marco | Próxima ação / decisãoPO |
+|---|---|---|---|---|
+|E02, entrada funcional sem origem|substituição prospectiva autorizada; fixtureV2/digest e controles locais, sem nova prova física|CI funcional admitida / Codex|P1DEV, concluir contrato|executar prova ordinária após E04; sem modificar histórico |
+|E03, custódia funcional|autorizada prospectivamente para gates necessários; acesso histórico indevido preservado|custódia oficial em runner descartável / Codex|P1DEV; sem ciência ou acesso local|nenhuma dispensa retroativa; aplicar somente gates funcionais |
+|E04, gatilho científico acoplado ao pin|bloqueanteDEV de admissão: S4b ativo seria acionado; não foi executado|decisão específica sobre S4b / PO; preparaçãoCodex|P1, antes de push da#2091|submeter escopo exato; não mudar gatilho/guardas ou criar PR substituta para contornar |
+
 > **Vigência posterior — mandato13/12, higiene/origem/grupo coeso.** [Cotejo integral e execução](Reconciliacao_1946_AA01_CRA1_20261213.md), [desenho sem execução](Estudo_Grupo_Coeso_20261213.md), [evidências](Evidencia_Higiene_Origem_CI_20261213.txt). E01permanece consolidação histórica, sem novoPASS da master. O quadro abaixo atualiza o catálogo histórico; não transforma preparação ou documentação em implementação validada.
 
 | Item, descrição/origem | Decisão/requisito e evidência | Estado efetivo/classificação | Dependências/responsável | Impacto/prioridade/marco | Próxima ação / decisãoPO |
