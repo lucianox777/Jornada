@@ -1,3 +1,5 @@
+> **PO,14/12/2026 — [E05: teto B elevado para9h sem reinício; concluir#2091](Decisao_E05_Conclusao_2091_20261214.md).** Acumulado desde13/12 22:26BRT, incluindo5651s já incorridos; saldo inicial26749s a conferir antes de cada despacho. Ciclo corretivo consolidado e uma repetição somente após falha diagnosticada, sem reduzirasserts/guardas, modificarruntime ou consumirA/P5. Chromium exclusivamenteCI; modelo de perdaBronze preserva Pessoa/A7. E04suspensãoS4b mantida; integração e validação ainda pendentes. O bloqueio sob6h abaixo permanece histórico, superado somente no alcance desta decisão.
+
 # Aditivo de conclusão do contrato de origem — suspensão explícita do S4b
 
 **ID:** GOV-ORIGEM-2091-E04-SUSPENSAO-S4B-20261214. **Autoridade:** PO,14/12/2026. **Estado:** DECIDIDO; suspensão oficial IMPLEMENTADA e conferida, validação física/integração da#2091 ainda pendentes. Base protegida `a8c1b19a493c620db780feafaa01463a4dc50797`. [Mandato anterior e limites históricos](Mandato_Conclusao_Contrato_Origem_20261213.md), [contrato](Decisao_Codigo_Pessoa_Origem_Obrigatorio_20261213.md), [registro](Registro_Consolidado_Pendencias.md).

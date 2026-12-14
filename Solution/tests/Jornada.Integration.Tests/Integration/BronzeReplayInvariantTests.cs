@@ -68,6 +68,13 @@ public sealed partial class BronzeReplayInvariantTests
             await RemoveDerivedProjectionAndReopenAsync(
                 connectionString, deliveryId, lotId, canonicalUuid, firstFactObservation);
 
+            Assert.That(await ScalarLongAsync(connectionString,
+                "SELECT confirmacao_id FROM silver.pessoa_confirmacao_cadastral WHERE lote_id=@lote AND codigo_entrega='PESSOA-AA01-001'",
+                ("@lote", lotId)), Is.EqualTo(confirmationId), "A perda simulada não pode apagar a confirmação durável.");
+            Assert.That(await ScalarLongAsync(connectionString,
+                "SELECT item_processado_id FROM ingestao.item_processado WHERE lote_id=@lote AND classe_item='PESSOA' AND codigo_origem='PESSOA-AA01-001'",
+                ("@lote", lotId)), Is.EqualTo(personItemId), "A perda simulada é factual, não do ledger de Pessoa.");
+
             Assert.That(await ScalarCountAsync(connectionString,
                 "SELECT COUNT(*) FROM silver.registro_observacao WHERE lote_id=@lote AND codigo_registro_origem=@codigo",
                 ("@lote", lotId), ("@codigo", FixtureRecord)), Is.Zero);
@@ -282,9 +289,7 @@ public sealed partial class BronzeReplayInvariantTests
             DECLARE @gestor bigint=(SELECT gestor_id FROM ref.gestor WHERE codigo='SEHAB');
             DECLARE @gpv bigint=(SELECT gestor_pessoa_versao_id FROM ref.gestor_pessoa_versao WHERE gestor_id=@gestor AND versao=7);
             IF @gpv IS NULL THROW 51000, 'Fixture AA01_v2 exige o contrato Pessoa corrente v1 para SEHAB.', 1;
-            -- Only the removed fact is replayed. Keep the durable person/A7 ledger
-            -- that belongs to the retained Silver person, not to a discarded projection.
-            DELETE FROM ingestao.item_processado WHERE lote_id=@lote AND classe_item='REGISTRO';
+            DELETE FROM ingestao.item_processado WHERE lote_id=@lote;
             UPDATE ingestao.entrega
                SET gestor_pessoa_versao_id=@gpv,payload_sha256=@sha,bytes_recebidos=@bytes,status='RECEBIDA',
                    data_referencia='2026-08-27T00:00:00-03:00',ultima_atualizacao=SYSUTCDATETIME()
@@ -326,7 +331,9 @@ public sealed partial class BronzeReplayInvariantTests
             DELETE FROM qualidade.divergencia_gestor WHERE registro_observacao_id=@registro;
             DELETE FROM silver.registro_observacao WHERE registro_observacao_id=@registro;
             DELETE FROM gold.pessoa WHERE pessoa_uuid=@uuid;
-            DELETE FROM ingestao.item_processado WHERE lote_id=@lote;
+            -- Only the removed fact is replayed. Keep the durable person/A7 ledger
+            -- that belongs to the retained Silver person, not to a discarded projection.
+            DELETE FROM ingestao.item_processado WHERE lote_id=@lote AND classe_item='REGISTRO';
             UPDATE ingestao.lote
                SET status='PENDENTE',erro_codigo=NULL,qtd_pessoas=0,qtd_registros=0,
                    lease_id=NULL,lease_owner=NULL,lease_adquirido_em=NULL,lease_expira_em=NULL,heartbeat_em=NULL,

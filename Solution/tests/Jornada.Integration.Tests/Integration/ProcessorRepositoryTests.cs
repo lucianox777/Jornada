@@ -915,7 +915,7 @@ public sealed class ProcessorRepositoryTests
 
         const string deliveryPersonId = "DELIVERY-V4-FACT-NO-SOURCE";
         var person = new ParsedPerson(batch!.DataReferencia,
-            deliveryPersonId, null, new string('6',64), "TX-V4-FACT-NO-SOURCE", null, "NAO_INFORMADO_ORIGEM",
+            deliveryPersonId, "FONTE-SQL-FATO-PENDENTE", new string('6',64), "TX-V4-FACT-NO-SOURCE", null, "NAO_INFORMADO_ORIGEM",
             "Pessoa V4 Fato Sem Codigo Local", new DateOnly(1994,6,18), "Mae V4 Fato Sem Codigo Local",
             [], [], [SyntheticOriginIdentifier("FONTE-SQL-FATO-PENDENTE")]);
         var fact = new ParsedFact(
@@ -947,14 +947,14 @@ public sealed class ProcessorRepositoryTests
         Assert.That(await reader.ReadAsync(), Is.True);
         Assert.Multiple((Action)(() =>
         {
-            Assert.That(reader.IsDBNull(0), Is.False, "Pessoa sem código local não cria pessoa_origem artificial.");
+            Assert.That(reader.IsDBNull(0), Is.False, "A chave explícita deve persistir a mesma origem nas três camadas.");
             Assert.That(reader.GetString(1), Is.EqualTo("FONTE-SQL-FATO-PENDENTE"));
             Assert.That(reader.GetInt64(2), Is.GreaterThan(0), "O vínculo obrigatório do fato é pessoa_observacao_id.");
-            Assert.That(reader.IsDBNull(3), Is.True);
-            Assert.That(reader.IsDBNull(4), Is.True);
+            Assert.That(reader.GetInt64(3), Is.EqualTo(reader.GetInt64(0)));
+            Assert.That(reader.GetString(4), Is.EqualTo("FONTE-SQL-FATO-PENDENTE"));
             Assert.That(reader.GetString(5), Is.EqualTo("PENDENTE_IDENTIDADE"));
-            Assert.That(reader.IsDBNull(6), Is.True);
-            Assert.That(reader.IsDBNull(7), Is.True);
+            Assert.That(reader.GetInt64(6), Is.EqualTo(reader.GetInt64(0)));
+            Assert.That(reader.GetString(7), Is.EqualTo("FONTE-SQL-FATO-PENDENTE"));
             Assert.That(reader.GetString(8), Is.EqualTo("PENDENTE_IDENTIDADE"));
         }));
     }
