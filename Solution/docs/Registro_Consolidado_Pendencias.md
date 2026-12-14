@@ -1,3 +1,17 @@
+> **PO14/12/2026 — [três pendências, somente leitura e documentação](Reconciliacao_Tres_Pendencias_20261214.md).** Janela local90min e B900s incluindo gates/pós/Diagnostics; A/P5zero. Absorver conteúdo útil da#1836 e fechá-la sem merge após integração; #1828 superada pelo Registro, não auditoria integralmente executada. #1089/#1488/#1584 permanecem abertas pelos resíduos documentados; #903 atualizada e aberta, revisão limitada a30min. #1575/#1478 já fechadas, sem novo encerramento. Restrições e frentes suspensas preservadas. Encerramentos administrativos e custo final serão confirmados na#1851 após o merge.
+
+| Item atualizado | Estado e evidência | Dependência / responsável | Próxima ação, marco e decisãoPO |
+|---|---|---|---|
+| PR1836 | conteúdo útil dos6arquivos absorvido com revisão/digests; fonte antiga em conflito | Codex, após integração deste registro | fechar sem merge; sem nova implementação ou reabertura de históricos |
+| 1828 | **superada por decisãoPO14/12**, auditoria realizada parcial;23registros e inventário aberto documentados | Codex após merge | fechar not_planned; acompanharRegistro, não reauditar fechadas em massa |
+| 1089 | calibrador/modelo com provas; reprodução histórica integral/REF/bootstrap e resíduos científicos não verificados por completo | própria1089; Codex na documentação/PO em nova execução reservada | manter aberta, prioridade e limitações atuais; sem ciência por esta rodada |
+| 1488 | contrato/loader e provaDEV implementados; seleção administrativa/compatibilidade operacional residual | própria1488, dependência1584; Codex/MASTER | manter aberta; não criar exigência deUI, não conceder ativação por documento |
+| 1584 | execuçãoDEV física comprovada; caminho operacional normal ainda recusa por guarda explícita | própria1584; Codex no delta futuro/PO no reservado | manter aberta; não retirar guarda nem classificar lacuna técnica como simples implantaçãoHML |
+| 903 | catálogo/Silver e projeções implementados; smoke estrutural existente, aceite comportamental e seleção final residuais | própria903; Codex em escopo futuro aprovado | manter aberta, sem implementar; matriz curta no documento/contratoGold |
+| 1575 e1478 | fechadas antes desta rodada | nenhuma ação | preservar; zero novos encerramentos |
+
+As entradas históricas abaixo conservam seus cortes; esta atualização rege somente os itens acima. A discrepância já apontada na#1836 sobre opt-in de diagnósticoHML fica registrada em#1348/contrato de erros, sem nova frente ou alteração de política. Não substitui controles de segurança nem reabre issues encerradas.
+
 > **Estado vigente — 14/12/2026, E05 concluído no código:** #2091 integrada por squash em `f3591fb4c30859897d1b93ec3ff7a4ff906b136a` e validada pelos gates aplicáveis desse SHA. [Resultado e limites](Decisao_E05_Conclusao_2091_20261214.md#resultado-integrado-e-validado) · [recibos agregados autenticados](Evidencia_Conclusao_Origem_20261214.txt). CI 49317522437, SQL 224/224 sem falhas/skips, Chromium, regressão ampla 49317522442 e Diagnostics 49320414008 aprovados. E02/E03/E04/E05 e CPO encerrados no alcance DEV; desvio histórico de custódia, FAILs e bloqueios anteriores permanecem abaixo como histórico, sem dispensa retroativa. Nenhum novo E2E_INTEGRAL_PASS ou ativação. A/P5 adicional zero; TEST lacrado e frentes suspensas preservados.
 
 | Item vigente | Estado efetivo e evidência | Dependência / responsável | Próxima ação e decisão PO |

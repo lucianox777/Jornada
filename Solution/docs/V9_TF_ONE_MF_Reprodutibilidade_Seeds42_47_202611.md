@@ -227,3 +227,8 @@ A inferência entre seeds é favorável. Os testes por identidade também são f
 3. Validar a independência entre identidades e medir falsas criações e P95 operacional.
 4. Fazer um replay comparável da V8 antes de qualquer afirmação contra ela.
 5. Ativação somente pela DT-15, com autoridade separada.
+
+
+## Rastreabilidade administrativa absorvida da#1836 — 14/12/2026
+
+O registro histórico21/11 sobre#1275 tratou do cumprimento administrativo das quatro campanhasseeds44–47, runs41942914164/41942917704/41942921106/41942924301 e consolidação42–47, com PR1276 e LOCK822648cc3cca71368b77afad1fe816ae1ee9f87583311e1b25f18e19f01bfba3. Não é nova validação dos artefatos nem novo encerramento de issue nesta rodada. Preservam-se seed44 já exposta, Hoeffding sem rejeição e independência não validada; não certificar FDR/TEST/DT-15/produção por esse fechamento administrativo. [Origem, digest da fonte e absorção](Reconciliacao_Tres_Pendencias_20261214.md#pr1836--absorção-sem-merge-redundante). Nenhuma campanha executada ou autorizada por esta nota.
