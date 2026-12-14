@@ -45,6 +45,7 @@ MANIFEST = {
 }
 PERSON = {
     "idPessoaEntrega": "UI-SYNTH-1", "cpf": "11144477735",
+    "codigoPessoaOrigem": "UI-SYNTH-SOURCE-1",
     "cpfAusenteMotivo": None, "nomeCompleto": "Pessoa Browser Sintetica",
     "dataNascimento": "1990-01-02", "nomeMae": "Mae Browser Sintetica",
     "sourceTransactionId": "UI-SYNTH-TX-1", "atributosTransversais": [],
@@ -62,7 +63,7 @@ TEMPLATE = {
     "natureza": "BENEFICIO", "codigoTipo": "AA01", "tipoVersao": 1,
     "pessoaSchemaVersao": 1, "nomeCompleto": PERSON["nomeCompleto"],
     "dataNascimento": PERSON["dataNascimento"], "nomeMae": PERSON["nomeMae"],
-    "idPessoaEntrega": PERSON["idPessoaEntrega"], "codigoPessoaOrigem": "UI-SYNTH-SOURCE-1",
+    "idPessoaEntrega": PERSON["idPessoaEntrega"], "codigoPessoaOrigem": PERSON["codigoPessoaOrigem"],
     "cpf": PERSON["cpf"], "codigoRegistroOrigem": FACT["codigoRegistroOrigem"],
     "manifestJson": json.dumps(MANIFEST), "pessoasJsonl": json.dumps(PERSON),
     "registrosJsonl": json.dumps(FACT),
@@ -138,6 +139,8 @@ def verify_browser_zip(page, browser_context, base: str, *,
         person = json.loads(person_lines[0])
         require(person.get("idPessoaEntrega") == expected_person_id,
                 "The Browser ZIP was not generated from the edited HTML form")
+        require(person.get("codigoPessoaOrigem") == PERSON["codigoPessoaOrigem"],
+                "Browser ZIP lost the explicit persistent source code")
         if expected_no_cpf:
             require(person.get("cpf") is None
                     and person.get("cpfAusenteMotivo") == "NAO_INFORMADO_ORIGEM",

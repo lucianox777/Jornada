@@ -4,6 +4,8 @@ import io
 import json
 from pathlib import Path
 import re
+import runpy
+import types
 import subprocess
 import sys
 import tempfile
@@ -37,6 +39,19 @@ class OriginContractProspectiveFixtureTests(unittest.TestCase):
         self.assertEqual(receipt['schema'], 'P3_DIRECTED_FACT_V2')
         self.assertFalse(receipt['statisticsIncluded'])
         self.assertEqual(receipt['packageSha256'], directed.PACKAGE_SHA)
+
+    def test_browser_fixture_has_the_same_persistent_key_in_form_and_json(self):
+        package = types.ModuleType("playwright")
+        package.__path__ = []
+        browser = types.ModuleType("playwright.sync_api")
+        browser.sync_playwright = lambda: None
+        with patch.dict(sys.modules, {"playwright": package, "playwright.sync_api": browser}):
+            fixture = runpy.run_path(str(ROOT / 'scripts/test-devconsole-browser-ui.py'))
+        person = fixture['PERSON']
+        template = fixture['TEMPLATE']
+        self.assertEqual(person.get('codigoPessoaOrigem'), 'UI-SYNTH-SOURCE-1')
+        self.assertEqual(json.loads(template['pessoasJsonl'])['codigoPessoaOrigem'],
+                         template['codigoPessoaOrigem'])
 
     def test_catalog_diagnostic_does_not_export_private_or_arbitrary_text(self):
         action = (ROOT.parent / '.github/actions/v9-dev-full-1k/action.yml').read_text()

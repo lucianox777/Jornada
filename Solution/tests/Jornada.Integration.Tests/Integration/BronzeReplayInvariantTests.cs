@@ -59,6 +59,12 @@ public sealed partial class BronzeReplayInvariantTests
             await AssertCurrentProjectionAsync(connectionString, deliveryId, lotId, canonicalUuid);
             await store.VerifyAsync(objectKey, sha256, payload.LongLength, CancellationToken.None);
 
+            var confirmationId = await ScalarLongAsync(connectionString,
+                "SELECT confirmacao_id FROM silver.pessoa_confirmacao_cadastral WHERE lote_id=@lote AND codigo_entrega='PESSOA-AA01-001'",
+                ("@lote", lotId));
+            var personItemId = await ScalarLongAsync(connectionString,
+                "SELECT item_processado_id FROM ingestao.item_processado WHERE lote_id=@lote AND classe_item='PESSOA' AND codigo_origem='PESSOA-AA01-001'",
+                ("@lote", lotId));
             await RemoveDerivedProjectionAndReopenAsync(
                 connectionString, deliveryId, lotId, canonicalUuid, firstFactObservation);
 
@@ -99,6 +105,12 @@ public sealed partial class BronzeReplayInvariantTests
                     "A observação factual removida deve ter sido reconstruída a partir do Bronze.");
             }));
             await AssertCurrentProjectionAsync(connectionString, deliveryId, lotId, canonicalUuid);
+            Assert.That(await ScalarLongAsync(connectionString,
+                "SELECT confirmacao_id FROM silver.pessoa_confirmacao_cadastral WHERE lote_id=@lote AND codigo_entrega='PESSOA-AA01-001'",
+                ("@lote", lotId)), Is.EqualTo(confirmationId), "A7 deve preservar a confirmação original no replay.");
+            Assert.That(await ScalarLongAsync(connectionString,
+                "SELECT item_processado_id FROM ingestao.item_processado WHERE lote_id=@lote AND classe_item='PESSOA' AND codigo_origem='PESSOA-AA01-001'",
+                ("@lote", lotId)), Is.EqualTo(personItemId), "O ledger durável de Pessoa não é projeção descartável.");
         }
         finally
         {
@@ -270,7 +282,9 @@ public sealed partial class BronzeReplayInvariantTests
             DECLARE @gestor bigint=(SELECT gestor_id FROM ref.gestor WHERE codigo='SEHAB');
             DECLARE @gpv bigint=(SELECT gestor_pessoa_versao_id FROM ref.gestor_pessoa_versao WHERE gestor_id=@gestor AND versao=7);
             IF @gpv IS NULL THROW 51000, 'Fixture AA01_v2 exige o contrato Pessoa corrente v1 para SEHAB.', 1;
-            DELETE FROM ingestao.item_processado WHERE lote_id=@lote;
+            -- Only the removed fact is replayed. Keep the durable person/A7 ledger
+            -- that belongs to the retained Silver person, not to a discarded projection.
+            DELETE FROM ingestao.item_processado WHERE lote_id=@lote AND classe_item='REGISTRO';
             UPDATE ingestao.entrega
                SET gestor_pessoa_versao_id=@gpv,payload_sha256=@sha,bytes_recebidos=@bytes,status='RECEBIDA',
                    data_referencia='2026-08-27T00:00:00-03:00',ultima_atualizacao=SYSUTCDATETIME()
