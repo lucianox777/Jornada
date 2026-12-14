@@ -250,7 +250,7 @@ public sealed class DevTestConsoleContractTests
             Assert.That(page,Does.Contain("Entrada manual para o ZIP"));
             Assert.That(page,Does.Contain("ID temporário nesta entrega"));
             Assert.That(page,Does.Contain("não identifica a Pessoa entre entregas"));
-            Assert.That(page,Does.Contain("Código da pessoa na origem (opcional)"));
+            Assert.That(page,Does.Contain("Código da pessoa na origem (obrigatório)"));
             Assert.That(page,Does.Contain("CPF (opcional)"));
             Assert.That(page,Does.Contain("await loadGoldTemplate();\n    setZipMode('form');\n    zipDialog.showModal();"));
             Assert.That(page,Does.Contain("Falha ao carregar contratos para gerar o arquivo:"));
@@ -258,7 +258,7 @@ public sealed class DevTestConsoleContractTests
             Assert.That(page,Does.Not.Contain("zipDialog.showModal();\n  await loadZipContracts();"));
             Assert.That(page,Does.Contain("zipPessoaOrigem.value=t.codigoPessoaOrigem||''"));
             Assert.That(page,Does.Contain("zipCpf.value=t.cpf||''"));
-            Assert.That(page,Does.Contain("if(codigoPessoaOrigem)pessoa.codigoPessoaOrigem=codigoPessoaOrigem"));
+            Assert.That(page,Does.Contain("pessoa.codigoPessoaOrigem=codigoPessoaOrigem"));
             Assert.That(page,Does.Not.Contain("codigoPessoaOrigem:codigoPessoaOrigem||null"));
             Assert.That(page,Does.Contain("cpf:cpf||null"));
             Assert.That(page,Does.Contain("cpfAusenteMotivo:cpf?null:'NAO_INFORMADO_ORIGEM'"));
@@ -275,7 +275,7 @@ public sealed class DevTestConsoleContractTests
             Assert.That(page,Does.Contain("zipFormDirty"));
             Assert.That(page,Does.Contain("Trocar o contrato substituirá os dados preenchidos neste formulário."));
             Assert.That(page,Does.Contain("Substituir os dados preenchidos pelos dados do exemplo da Gold?"));
-            Assert.That(runtime,Does.Contain("var pessoaOriginCode=$\"DEV-PESSOA-{suffix}\""));
+            Assert.That(runtime,Does.Not.Contain("var pessoaOriginCode=$\"DEV-PESSOA-{suffix}\""));
             Assert.That(runtime,Does.Contain("[\"codigoPessoaOrigem\"]=pessoaOriginCode"));
             Assert.That(page,Does.Contain("Contrato para gerar o ZIP"));
             Assert.That(page,Does.Contain("id=\"zipContract\""));
@@ -698,10 +698,10 @@ public sealed class DevTestConsoleContractTests
         var root=Root();
         var seed=File.ReadAllText(Path.Combine(root,"Solution","database","Jornada_Seed_Dev.sql"));
         var expectedHashes=new Dictionary<string,string>{
-            ["SEHAB"]="AB2C2F9A4143E9DC3764120410838DE925F9763BA2E86257A2DDB08BDD7B84AF",
-            ["SMADS"]="14DB124D56932DA12319417BD9CCC2F322FCFE687191CE11B2EE456ECFEC9B35",
-            ["SMDET"]="63084F70A5DE00EE2CD22CB80B208F5AD5CBEB4844462224709E801DC26EAA65",
-            ["SMS"]="5E2B8E1FF19C9FF81634FD2AE7991A2C835EE3C6DB95DEB9660EB8B0A201CBDC"
+            ["SEHAB"]="F7E222984BC492C4A2F6C281AC1C9BA1B6A1C0830F8FE803807EC399999FE1C9",
+            ["SMADS"]="50992C0C46BE4C0D9F46A81FA480F916BC61D7E695851F2ADB430E6688135EC1",
+            ["SMDET"]="6F77442FFA9E2975785C8B50FCEEB36065C91013F69FF08E35CE2E0AB3DD9E6B",
+            ["SMS"]="368BFCDF5DEA304423B6537D7FF2F2158261EDDFE9FA81CC2CF2C3D96C6D1DAC"
         };
 
         foreach(var gestor in expectedHashes.Keys)
@@ -715,7 +715,7 @@ public sealed class DevTestConsoleContractTests
             var schemaHash=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(schemaPath)));
 
             Assert.Multiple((Action)(()=>{
-                Assert.That(required,Is.EqualTo(new[]{"idPessoaEntrega","dataReferenciaCadastral"}),gestor);
+                Assert.That(required,Is.EqualTo(new[]{"idPessoaEntrega","dataReferenciaCadastral","codigoPessoaOrigem"}),gestor);
                 Assert.That(schemaHash,Is.EqualTo(expectedHashes[gestor]),gestor);
                 Assert.That(nomeTypes,Does.Contain("null"),gestor);
                 Assert.That(nascimentoTypes,Does.Contain("null"),gestor);

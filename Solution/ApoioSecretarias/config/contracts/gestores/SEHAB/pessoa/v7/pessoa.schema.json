@@ -4,14 +4,16 @@
   "type": "object",
   "required": [
     "idPessoaEntrega",
-    "dataReferenciaCadastral"
+    "dataReferenciaCadastral",
+    "codigoPessoaOrigem"
   ],
   "properties": {
     "codigoPessoaOrigem": {
       "type": "string",
       "minLength": 1,
       "maxLength": 255,
-      "description": "Código persistente opcional da Pessoa no sistema de origem. Quando informado, é materializado como identificador CODIGO_BASE_ORIGEM e não substitui a coleção identificadores."
+      "description": "Código persistente obrigatório fornecido pela origem, sem substituto por CPF, UUID Jornada ou ID temporário.",
+      "pattern": "\\S"
     },
     "cpf": {
       "type": [

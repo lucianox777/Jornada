@@ -30,7 +30,7 @@
   "contratos": {
     "pessoas": {
       "arquivo": "esquemas/pessoa.sintetica.schema.json",
-      "sha256": "21bebacf5d05abcb7dd9fcdcecef2513759e822b09143442f6d2ab2d0a740167",
+      "sha256": "62bbde9c2c25cb54337eed8749a9336f8ed409890c09025fa2ddad9221906cec",
       "versao": 7
     }
   }

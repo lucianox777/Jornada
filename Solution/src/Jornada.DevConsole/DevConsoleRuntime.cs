@@ -312,7 +312,9 @@ sealed class GoldZipTemplateService(IWebHostEnvironment env)
 
         var suffix=uuid.Replace("-","",StringComparison.Ordinal).ToUpperInvariant()[..8];
         var pessoaId=$"DEV-GOLD-{suffix}";
-        var pessoaOriginCode=$"DEV-PESSOA-{suffix}";
+        // O exemplo de atributos não inventa uma chave de origem a partir do UUID Jornada.
+        // O formulário exige que a origem forneça sua chave antes de montar o ZIP.
+        var pessoaOriginCode=string.Empty;
         var registroId=$"DEV-{contract.CodigoTipo}-{suffix}";
         var now=DateTimeOffset.Now;
         var today=DateTime.Today;

@@ -1,3 +1,5 @@
+> **PO,14/12/2026 — [E04 resolvido por suspensão expressa do S4b](Aditivo_Conclusao_Contrato_Origem_20261214.md).** Workflow430369192 desabilitado oficialmente; arquivo/histórico preservados, sem execução experimental nem reativação. Retomar a própria#2091 com fixtureV2, custódia funcional e todos os gates necessários. TetoB21600s continua desde13/12 22:26BRT, incluindo752s anteriores; nenhuma nova dotaçãoB ouA/P5. Provas locais reutilizadas; validação física/merge ainda pendentes. Não confundir E02preparado, E03autorizado, E04suspenso e implementação integrada.
+
 # Conclusão do contrato obrigatório de origem — autorização e admissão
 
 **ID:** GOV-ORIGEM-CONCLUSAO-2091-20261213. **Autoridade:** PO, mandato recebido em13/12/2026. **Estado:** DECIDIDO; implementação candidata local, integração técnica ainda não admitida. Base protegida `444a308f590d584fd3f5b38185b03a6e14564458` (#2093). [Regra de origem](Decisao_Codigo_Pessoa_Origem_Obrigatorio_20261213.md), [DC-ID-01](Decisoes_Canonicas_Identidade_Linkage_20260929.md), [registro histórico de E03](Reconciliacao_1946_AA01_CRA1_20261213.md). O registro anterior e o desvio de previsão não são apagados.

@@ -13,8 +13,8 @@ import uuid
 from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
-FIXTURE = ROOT / "tests/fixtures/ingestao/P3_fato_sem_atribuicao"
-PACKAGE_SHA = "61c07e702d7ee3f038eda36b3f6eae496bf3f65fec4d909e2c5aa95418f36b9a"
+FIXTURE = ROOT / "tests/fixtures/ingestao/P3_fato_sem_atribuicao_v2"
+PACKAGE_SHA = "b5abb397adb710fca6029079e69b7ccff518b64e6942f4093bdc6a079db24da3"
 WINNER = "6655a82cdda7f46f95896ce0a9abe26cc17ff290665a8347adb1a13683ec68ee"
 
 
@@ -52,7 +52,7 @@ def history(sql_rows):
 def verify_rows(sql, delivery, ordinal, get):
     # Oracle below is authored independently of the payload, schema and scorer.
     args = f"DECLARE @delivery uniqueidentifier='{uuid.UUID(delivery)}'; "
-    check = (Path(__file__).with_name("incremental-directed-fact.sql")).read_text()
+    check = (Path(__file__).with_name("incremental-directed-fact-v2.sql")).read_text()
     summary = sql(args + check)
     reference, positive_id, pending_id = summary.split("|")
     reference = str(uuid.UUID(reference))
@@ -76,7 +76,7 @@ def verify_rows(sql, delivery, ordinal, get):
 
 
 def receipt(sha, run, attempt, ordinal):
-    return dict(schema="P3_DIRECTED_FACT_V1", sha=sha, run=run, attempt=attempt, ordinal=ordinal,
+    return dict(schema="P3_DIRECTED_FACT_V2", sha=sha, run=run, attempt=attempt, ordinal=ordinal,
                 packageSha256=PACKAGE_SHA, silverFacts=2, goldFacts=2, servingFacts=2,
                 unattributed=1, attributedControls=1, personViewsChecked=2, personRoutesChecked=2,
                 historicalRowsPreserved=True, identicalReplay=True, statisticsIncluded=False)

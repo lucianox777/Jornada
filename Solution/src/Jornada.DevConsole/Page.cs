@@ -216,7 +216,7 @@ th,td{border-bottom:1px solid #ddd;padding:7px;text-align:left;vertical-align:to
         <label>Versão do tipo<input id="zipTipoVersao" type="number" readonly></label>
         <label>Versão Pessoa utilizável<input id="zipPessoaSchemaVersao" type="number" readonly></label>
         <label>ID temporário nesta entrega<input id="zipPessoaId"><span class="small">Liga a Pessoa aos registros deste ZIP; não identifica a Pessoa entre entregas.</span></label>
-        <label>Código da pessoa na origem (opcional)<input id="zipPessoaOrigem"><span class="small">Chave estável do sistema de origem. Use o mesmo valor em novas entregas da mesma Pessoa.</span></label>
+        <label>Código da pessoa na origem (obrigatório)<input id="zipPessoaOrigem" required><span class="small">Informe a chave persistente do sistema de origem. Não use CPF, UUID Jornada ou ID temporário da entrega.</span></label>
         <label>CPF (opcional)<input id="zipCpf" inputmode="numeric" autocomplete="off"><span class="small">Quando informado, segue a rota determinística de CPF; vazio mantém o teste sem CPF.</span></label>
         <label>Nome completo (opcional)<input id="zipNome"></label>
         <label>Data de nascimento (opcional)<input id="zipNascimento" type="date"></label>
@@ -976,6 +976,7 @@ function syncFormToJson(){
   const idPessoaEntrega=zipPessoaId.value.trim();
   const cpf=zipCpf.value.replace(/\D/g,'').trim();
   const codigoPessoaOrigem=zipPessoaOrigem.value.trim();
+  if(!codigoPessoaOrigem){alert('Código persistente da pessoa na origem é obrigatório.');zipPessoaOrigem.focus();return false}
   const nomeCompleto=zipNome.value.trim();
   const dataNascimento=zipNascimento.value.trim();
   if(!idPessoaEntrega){alert('ID temporário nesta entrega é obrigatório.');zipPessoaId.focus();return false}
@@ -988,7 +989,7 @@ function syncFormToJson(){
     nomeCompleto:nomeCompleto||null,dataNascimento:dataNascimento||null,nomeMae:zipMae.value.trim()||null,
     sourceTransactionId:'DEV-'+idPessoaEntrega,atributosTransversais:[]
   };
-  if(codigoPessoaOrigem)pessoa.codigoPessoaOrigem=codigoPessoaOrigem;
+  pessoa.codigoPessoaOrigem=codigoPessoaOrigem;
   const registro=natureza==='SERVICO'
     ?{
       idPessoaEntrega:zipPessoaId.value,codigoRegistroOrigem:zipRegistroId.value,operacao:'INCLUSAO',

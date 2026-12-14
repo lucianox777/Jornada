@@ -777,7 +777,7 @@ public sealed class ProcessorRepositoryTests
     }
 
     [Test]
-    public async Task V4_originless_person_with_zero_identifiers_is_persisted_and_left_for_linkage()
+    public async Task V7_person_with_persistent_origin_without_external_identifiers_is_left_for_linkage()
     {
         var connectionString = RequireIntegrationConnection();
         await PrepareDatabaseAsync(connectionString);
@@ -787,11 +787,11 @@ public sealed class ProcessorRepositoryTests
         Assert.That(batch, Is.Not.Null);
 
         var person = new ParsedPerson(batch!.DataReferencia,
-            "DELIVERY-V4-NO-ID", null, new string('7', 64), "TX-V4-NO-ID", null, "SEM_CPF",
+            "DELIVERY-V4-NO-ID", "FONTE-SQL-SEM-DOCUMENTO", new string('7', 64), "TX-V4-NO-ID", null, "NAO_INFORMADO_ORIGEM",
             "Pessoa V4 Sem Identificador", new DateOnly(1993, 5, 17), "Mae V4 Sem Identificador",
-            [], [], Array.Empty<ParsedPersonIdentifier>());
+            [], [], [SyntheticOriginIdentifier("FONTE-SQL-SEM-DOCUMENTO")]);
         var manifest = new IngestionPackageManifest(
-            2, 4, batch!.CodigoSistemaOrigem, null, null, null, batch.DataReferencia);
+            2, PersonContractRules.CurrentSchemaVersion, batch!.CodigoSistemaOrigem, null, null, null, batch.DataReferencia);
 
         await repository.PersistValidatedAsync(
             batch, new ParsedPackage(manifest, [person], []), CancellationToken.None);
@@ -802,7 +802,7 @@ public sealed class ProcessorRepositoryTests
         query.CommandText = """
             SELECT po.pessoa_origem_id,po.codigo_pessoa_origem,
                    (SELECT COUNT(*) FROM silver.pessoa_identificador_observacao i
-                     WHERE i.pessoa_observacao_id=po.pessoa_observacao_id),
+                     WHERE i.pessoa_observacao_id=po.pessoa_observacao_id AND i.tipo_identificador_codigo<>'CODIGO_BASE_ORIGEM'),
                    vc.status,vc.metodo_resolucao,
                    (SELECT COUNT(*) FROM ingestao.item_processado ip
                      WHERE ip.lote_id=po.lote_id AND ip.classe_item='PESSOA'
@@ -820,20 +820,20 @@ public sealed class ProcessorRepositoryTests
         Assert.That(await reader.ReadAsync(), Is.True);
         Assert.Multiple((Action)(() =>
         {
-            Assert.That(reader.IsDBNull(0), Is.True);
-            Assert.That(reader.IsDBNull(1), Is.True);
+            Assert.That(reader.IsDBNull(0), Is.False);
+            Assert.That(reader.GetString(1), Is.EqualTo("FONTE-SQL-SEM-DOCUMENTO"));
             Assert.That(reader.GetInt32(2), Is.Zero);
             Assert.That(reader.GetString(3), Is.EqualTo("NAO_RESOLVIDO"));
             Assert.That(reader.GetString(4), Is.EqualTo("PENDENTE_PROBABILISTICO"));
             Assert.That(reader.GetInt32(5), Is.EqualTo(1));
             Assert.That(reader.GetString(6), Is.EqualTo("CPF_AUSENTE"),
-                "Pessoa sem origem persistente também deve aparecer no QC/BI.");
+                "Pessoa com origem persistente e sem CPF deve aparecer no QC/BI.");
             Assert.That(reader.GetInt32(7), Is.EqualTo(1));
         }));
     }
 
     [Test]
-    public async Task V4_two_originless_people_in_same_delivery_keep_distinct_delivery_links()
+    public async Task V7_two_source_people_in_same_delivery_keep_distinct_delivery_links()
     {
         var connectionString = RequireIntegrationConnection();
         await PrepareDatabaseAsync(connectionString);
@@ -843,15 +843,15 @@ public sealed class ProcessorRepositoryTests
         Assert.That(batch, Is.Not.Null);
 
         var first = new ParsedPerson(batch!.DataReferencia,
-            "DELIVERY-ORIGINLESS-A", null, new string('1',64), "TX-ORIGINLESS-A", null, "SEM_CPF",
+            "DELIVERY-ORIGINLESS-A", "FONTE-SQL-DISTINTA-ALFA", new string('1',64), "TX-ORIGINLESS-A", null, "NAO_INFORMADO_ORIGEM",
             "Pessoa Sem Origem A", new DateOnly(1990,1,2), "Mae A",
-            [], [], Array.Empty<ParsedPersonIdentifier>());
+            [], [], [SyntheticOriginIdentifier("FONTE-SQL-DISTINTA-ALFA")]);
         var second = new ParsedPerson(batch!.DataReferencia,
-            "DELIVERY-ORIGINLESS-B", null, new string('2',64), "TX-ORIGINLESS-B", null, "SEM_CPF",
+            "DELIVERY-ORIGINLESS-B", "FONTE-SQL-DISTINTA-BETA", new string('2',64), "TX-ORIGINLESS-B", null, "NAO_INFORMADO_ORIGEM",
             "Pessoa Sem Origem B", new DateOnly(1991,2,3), "Mae B",
-            [], [], Array.Empty<ParsedPersonIdentifier>());
+            [], [], [SyntheticOriginIdentifier("FONTE-SQL-DISTINTA-BETA")]);
         var manifest = new IngestionPackageManifest(
-            2, 4, batch!.CodigoSistemaOrigem, null, null, null, batch.DataReferencia);
+            2, PersonContractRules.CurrentSchemaVersion, batch!.CodigoSistemaOrigem, null, null, null, batch.DataReferencia);
 
         await repository.PersistValidatedAsync(
             batch, new ParsedPackage(manifest, [first, second], []), CancellationToken.None);
@@ -861,7 +861,7 @@ public sealed class ProcessorRepositoryTests
         await using var query = verify.CreateCommand();
         query.CommandText = """
             SELECT COUNT(*),COUNT(DISTINCT id_pessoa_entrega),
-                   SUM(CASE WHEN pessoa_origem_id IS NULL AND codigo_pessoa_origem IS NULL THEN 1 ELSE 0 END),
+                   SUM(CASE WHEN pessoa_origem_id IS NOT NULL AND codigo_pessoa_origem IN('FONTE-SQL-DISTINTA-ALFA','FONTE-SQL-DISTINTA-BETA') THEN 1 ELSE 0 END),
                    (SELECT COUNT(*) FROM ingestao.item_processado ip
                      WHERE ip.lote_id=@lote AND ip.classe_item='PESSOA'
                        AND ip.codigo_origem IN('DELIVERY-ORIGINLESS-A','DELIVERY-ORIGINLESS-B'))
@@ -882,7 +882,7 @@ public sealed class ProcessorRepositoryTests
     }
 
     [Test]
-    public async Task V4_fact_links_to_originless_person_by_delivery_id()
+    public async Task V7_fact_links_to_source_person_by_delivery_id()
     {
         var connectionString = RequireIntegrationConnection();
         await PrepareDatabaseAsync(connectionString);
@@ -915,15 +915,15 @@ public sealed class ProcessorRepositoryTests
 
         const string deliveryPersonId = "DELIVERY-V4-FACT-NO-SOURCE";
         var person = new ParsedPerson(batch!.DataReferencia,
-            deliveryPersonId, null, new string('6',64), "TX-V4-FACT-NO-SOURCE", null, "SEM_CPF",
+            deliveryPersonId, "FONTE-SQL-FATO-PENDENTE", new string('6',64), "TX-V4-FACT-NO-SOURCE", null, "NAO_INFORMADO_ORIGEM",
             "Pessoa V4 Fato Sem Codigo Local", new DateOnly(1994,6,18), "Mae V4 Fato Sem Codigo Local",
-            [], [], Array.Empty<ParsedPersonIdentifier>());
+            [], [], [SyntheticOriginIdentifier("FONTE-SQL-FATO-PENDENTE")]);
         var fact = new ParsedFact(
             deliveryPersonId, "REG-V4-FACT-NO-SOURCE", RegistroOperacao.INCLUSAO, new string('5',64),
             DateOnly.FromDateTime(DateTime.UtcNow.Date), null, null, null, null, null,
             "VIGENTE", null, null, 15m, null, null);
         var manifest = new IngestionPackageManifest(
-            2, 4, batch.CodigoSistemaOrigem, batch.Natureza, batch.CodigoTipo, batch.TipoVersao, batch.DataReferencia);
+            2, PersonContractRules.CurrentSchemaVersion, batch.CodigoSistemaOrigem, batch.Natureza, batch.CodigoTipo, batch.TipoVersao, batch.DataReferencia);
 
         await repository.PersistValidatedAsync(
             batch, new ParsedPackage(manifest, [person], [fact]), CancellationToken.None);
@@ -947,14 +947,14 @@ public sealed class ProcessorRepositoryTests
         Assert.That(await reader.ReadAsync(), Is.True);
         Assert.Multiple((Action)(() =>
         {
-            Assert.That(reader.IsDBNull(0), Is.True, "Pessoa sem código local não cria pessoa_origem artificial.");
-            Assert.That(reader.IsDBNull(1), Is.True);
+            Assert.That(reader.IsDBNull(0), Is.False, "A chave explícita deve persistir a mesma origem nas três camadas.");
+            Assert.That(reader.GetString(1), Is.EqualTo("FONTE-SQL-FATO-PENDENTE"));
             Assert.That(reader.GetInt64(2), Is.GreaterThan(0), "O vínculo obrigatório do fato é pessoa_observacao_id.");
-            Assert.That(reader.IsDBNull(3), Is.True);
-            Assert.That(reader.IsDBNull(4), Is.True);
+            Assert.That(reader.GetInt64(3), Is.EqualTo(reader.GetInt64(0)));
+            Assert.That(reader.GetString(4), Is.EqualTo("FONTE-SQL-FATO-PENDENTE"));
             Assert.That(reader.GetString(5), Is.EqualTo("PENDENTE_IDENTIDADE"));
-            Assert.That(reader.IsDBNull(6), Is.True);
-            Assert.That(reader.IsDBNull(7), Is.True);
+            Assert.That(reader.GetInt64(6), Is.EqualTo(reader.GetInt64(0)));
+            Assert.That(reader.GetString(7), Is.EqualTo("FONTE-SQL-FATO-PENDENTE"));
             Assert.That(reader.GetString(8), Is.EqualTo("PENDENTE_IDENTIDADE"));
         }));
     }
@@ -1033,7 +1033,7 @@ public sealed class ProcessorRepositoryTests
     }
 
     [Test]
-    public async Task V4_jornada_uuid_feedback_reuses_existing_canonical_person_without_creating_external_map()
+    public async Task V7_jornada_uuid_feedback_with_source_reuses_canonical_person_without_external_map()
     {
         var connectionString = RequireIntegrationConnection();
         await PrepareDatabaseAsync(connectionString);
@@ -1056,11 +1056,11 @@ public sealed class ProcessorRepositoryTests
             "UUID_JORNADA", "JORNADA", uuid.ToString("D"), uuid.ToString("D"),
             null, null, "DECLARADO", null, null, false);
         var person = new ParsedPerson(batch!.DataReferencia,
-            "DELIVERY-V4-UUID", null, new string('9', 64), "TX-V4-UUID", null, "SEM_CPF",
+            "DELIVERY-V4-UUID", "FONTE-SQL-RETROALIMENTACAO", new string('9', 64), "TX-V4-UUID", null, "NAO_INFORMADO_ORIGEM",
             "Pessoa V4 UUID Jornada", new DateOnly(1995, 2, 11), "Mae V4 UUID Jornada",
-            [], [], [identifier]);
+            [], [], [identifier, SyntheticOriginIdentifier("FONTE-SQL-RETROALIMENTACAO")]);
         var manifest = new IngestionPackageManifest(
-            2, 4, batch!.CodigoSistemaOrigem, null, null, null, batch.DataReferencia);
+            2, PersonContractRules.CurrentSchemaVersion, batch!.CodigoSistemaOrigem, null, null, null, batch.DataReferencia);
 
         await repository.PersistValidatedAsync(
             batch, new ParsedPackage(manifest, [person], []), CancellationToken.None);
@@ -2576,4 +2576,8 @@ public sealed class ProcessorRepositoryTests
             """;
         await reset.ExecuteNonQueryAsync();
     }
+    // Persistent keys are declared by each synthetic source, never derived from CPF/UUID/line.
+    private static ParsedPersonIdentifier SyntheticOriginIdentifier(string code) =>
+        new("CODIGO_BASE_ORIGEM", null, code, code, null, null, "DECLARADO", null, null, true);
+
 }

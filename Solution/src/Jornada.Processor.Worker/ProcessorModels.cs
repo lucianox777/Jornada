@@ -181,18 +181,16 @@ internal sealed class IngestionPackageParser(string repositoryRoot, ProcessorOpt
                 throw new InvalidDataException($"pessoas.jsonl: idPessoaEntrega duplicado: {deliveryPersonId}.");
 
             var legacyCpf = OptionalString(json, "cpf");
-            var sourceCode = OptionalString(json, "codigoPessoaOrigem");
+            var sourceCode = PersonContractRules.RequireOriginCode(json);
 
-            // codigoPessoaOrigem é opcional e nunca é derivado de CPF ou de atributos cadastrais.
+            // A origem fornece sua chave persistente; CPF, UUID e identificadores não substituem o campo.
             var identifiers = PersonIdentifierParsing.Parse(
                 json,
                 legacyCpf,
                 sourceCode,
                 manifest.CodigoBasePessoaOrigem);
 
-            var sourceIdentifier = identifiers.SingleOrDefault(i => i.Tipo == "CODIGO_BASE_ORIGEM");
-            sourceCode ??= sourceIdentifier?.ValorNormalizado;
-            if (!string.IsNullOrWhiteSpace(sourceCode) && !sourceCodes.Add(sourceCode))
+            if (!sourceCodes.Add(sourceCode))
             {
                 var failure = new InvalidDataException($"pessoas.jsonl: codigoPessoaOrigem duplicado: {sourceCode}.");
                 failure.Data["ValidationRule"] = "CODIGO_PESSOA_ORIGEM_DUPLICADO";

@@ -13,6 +13,9 @@
 
 ## DC-ID-01 — Dois UUIDs, sem atribuição artificial
 
+> **Execução autorizada pelo PO,14/12:** [aditivo de conclusão](Aditivo_Conclusao_Contrato_Origem_20261214.md) resolveE04 por suspensão oficialS4b e mantém o contrato obrigatório definitivo, sem mudar a chave/UUIDs ou demais decisões. A integração e validação são estados separados da decisão; provas físicas e SHA final no checkpoint da#1851.
+
+
 > **Emenda explícita do PO,13/12/2026 — DECIDIDO:** `codigoPessoaOrigem` passa a ser **obrigatório**, persistente e fornecido pela origem; sem substituto por CPF, UUID Jornada, linha, ID temporário ou código inventado pelo receptor. Preservar exatamente `(base_pessoa_origem_id,codigo_pessoa_origem)` e UUIDs existentes; demais disposições DC-ID-01/DC-ID-02 mantidas. Supera somente a opcionalidade histórica abaixo. **Implementação ainda não integrada:** PR#2091em rascunho, bloqueiosE02/E03; não declarar que a master já rejeita a ausência. SomenteDEV, sem compatibilidade; confirmação institucional por gestor antes deHML/PROD não bloqueiaDEV. [Mandato](Mandato_Higiene_Origem_Grupo_Coeso_20261213.md) · [estado/evidências](Reconciliacao_1946_AA01_CRA1_20261213.md).
 
 - `initial_uuid` é imutável, aleatório e exclusivo da identidade **persistente de origem** admitida, quando houver chave estável `(base_pessoa_origem_id,codigo_pessoa_origem)`. `codigoPessoaOrigem` é opcional no recebimento; sua ausência não autoriza inventar código de origem ou `initial_uuid`. O identificador inicial é proveniência, nunca feature de blocking ou score.

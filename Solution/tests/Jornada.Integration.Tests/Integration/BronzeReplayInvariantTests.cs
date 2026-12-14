@@ -59,8 +59,21 @@ public sealed partial class BronzeReplayInvariantTests
             await AssertCurrentProjectionAsync(connectionString, deliveryId, lotId, canonicalUuid);
             await store.VerifyAsync(objectKey, sha256, payload.LongLength, CancellationToken.None);
 
+            var confirmationId = await ScalarLongAsync(connectionString,
+                "SELECT confirmacao_id FROM silver.pessoa_confirmacao_cadastral WHERE lote_id=@lote AND codigo_entrega='PESSOA-AA01-001'",
+                ("@lote", lotId));
+            var personItemId = await ScalarLongAsync(connectionString,
+                "SELECT item_processado_id FROM ingestao.item_processado WHERE lote_id=@lote AND classe_item='PESSOA' AND codigo_origem='PESSOA-AA01-001'",
+                ("@lote", lotId));
             await RemoveDerivedProjectionAndReopenAsync(
                 connectionString, deliveryId, lotId, canonicalUuid, firstFactObservation);
+
+            Assert.That(await ScalarLongAsync(connectionString,
+                "SELECT confirmacao_id FROM silver.pessoa_confirmacao_cadastral WHERE lote_id=@lote AND codigo_entrega='PESSOA-AA01-001'",
+                ("@lote", lotId)), Is.EqualTo(confirmationId), "A perda simulada não pode apagar a confirmação durável.");
+            Assert.That(await ScalarLongAsync(connectionString,
+                "SELECT item_processado_id FROM ingestao.item_processado WHERE lote_id=@lote AND classe_item='PESSOA' AND codigo_origem='PESSOA-AA01-001'",
+                ("@lote", lotId)), Is.EqualTo(personItemId), "A perda simulada é factual, não do ledger de Pessoa.");
 
             Assert.That(await ScalarCountAsync(connectionString,
                 "SELECT COUNT(*) FROM silver.registro_observacao WHERE lote_id=@lote AND codigo_registro_origem=@codigo",
@@ -99,6 +112,12 @@ public sealed partial class BronzeReplayInvariantTests
                     "A observação factual removida deve ter sido reconstruída a partir do Bronze.");
             }));
             await AssertCurrentProjectionAsync(connectionString, deliveryId, lotId, canonicalUuid);
+            Assert.That(await ScalarLongAsync(connectionString,
+                "SELECT confirmacao_id FROM silver.pessoa_confirmacao_cadastral WHERE lote_id=@lote AND codigo_entrega='PESSOA-AA01-001'",
+                ("@lote", lotId)), Is.EqualTo(confirmationId), "A7 deve preservar a confirmação original no replay.");
+            Assert.That(await ScalarLongAsync(connectionString,
+                "SELECT item_processado_id FROM ingestao.item_processado WHERE lote_id=@lote AND classe_item='PESSOA' AND codigo_origem='PESSOA-AA01-001'",
+                ("@lote", lotId)), Is.EqualTo(personItemId), "O ledger durável de Pessoa não é projeção descartável.");
         }
         finally
         {
@@ -176,7 +195,59 @@ public sealed partial class BronzeReplayInvariantTests
         }
     }
 
-    private static byte[] BuildFixtureZip(bool duplicateSource = false)
+    [TestCase("ABSENT")]
+    [TestCase("NULL")]
+    [TestCase("")]
+    [TestCase(" \t ")]
+    public async Task Missing_source_code_rejects_multilot_delivery_without_partial_effects(string invalidCode)
+    {
+        var connection = RequireIntegrationConnection();
+        await PrepareDatabaseAsync(connection);
+        var directory = Directory.CreateTempSubdirectory("jornada-origin-required-");
+        try
+        {
+            var bytes = BuildFixtureZip(invalidSource: invalidCode);
+            var sha = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+            var store = new FileSystemBronzeObjectStore(directory.FullName);
+            using var payload = new MemoryStream(bytes);
+            var context = new AccessContext(Guid.NewGuid(), AccessCredentialType.GESTOR, "SEHAB", "SEHAB",
+                null, ["jornada.ingestao.write"], []);
+            var manifest = IngestionPackageInspector.ParseAndValidate(bytes);
+            var receiver = new SqlIngestionService(new OperationalSqlAdapter(connection), store);
+            var receipt = await receiver.ReceivePackageAsync(context, Guid.NewGuid().ToString("N"), manifest,
+                IngestionPackageInspector.GetCanonicalFileName(manifest, context, sha), payload, bytes.Length, sha, CancellationToken.None);
+            await using (var sql = new SqlConnection(connection))
+            {
+                await sql.OpenAsync();
+                await using var command = sql.CreateCommand();
+                command.CommandText = """
+                    UPDATE ingestao.lote SET lote_total=2 WHERE entrega_id=@delivery;
+                    INSERT ingestao.lote(lote_id,entrega_id,lote_seq,lote_total,status)
+                    VALUES(NEWID(),@delivery,2,2,'PENDENTE');
+                    """;
+                command.Parameters.AddWithValue("@delivery", receipt.EntregaId);
+                await command.ExecuteNonQueryAsync();
+            }
+            var options = new ProcessorOptions();
+            var worker = new IngestionProcessor(new SqlProcessorRepositoryAdapter(CreateRepository(connection)),
+                new IngestionPackageParser(AppContext.BaseDirectory, options), store,
+                new SqlProcessorPipelineCoordinatorAdapter(new SqlPipelineCoordinator(connection)),
+                new ProcessorRuntimeIdentity("origin-required-test"), options, new ValidationLog());
+            Assert.That(await worker.ProcessNextAsync(receipt.EntregaId, CancellationToken.None), Is.True);
+            Assert.That(await ScalarCountAsync(connection,
+                "SELECT COUNT(*) FROM ingestao.entrega WHERE entrega_id=@id AND status='REJEITADA'", ("@id", receipt.EntregaId)), Is.EqualTo(1));
+            Assert.That(await ScalarCountAsync(connection, """
+                SELECT (SELECT COUNT(*) FROM silver.pessoa_observacao p JOIN ingestao.lote l ON l.lote_id=p.lote_id WHERE l.entrega_id=@id)
+                     + (SELECT COUNT(*) FROM silver.registro_observacao p JOIN ingestao.lote l ON l.lote_id=p.lote_id WHERE l.entrega_id=@id)
+                     + (SELECT COUNT(*) FROM ingestao.item_processado p JOIN ingestao.lote l ON l.lote_id=p.lote_id WHERE l.entrega_id=@id)
+                """, ("@id", receipt.EntregaId)), Is.Zero);
+            Assert.That(await ScalarCountAsync(connection,
+                "SELECT COUNT(*) FROM silver.pessoa_origem WHERE codigo_pessoa_origem='FONTE-NEGATIVO-001'"), Is.Zero);
+        }
+        finally { directory.Delete(true); }
+    }
+
+    private static byte[] BuildFixtureZip(bool duplicateSource = false, string? invalidSource = null)
     {
         var fixtureRoot = Path.Combine(AppContext.BaseDirectory, "fixtures", "ingestao", "AA01_v2");
         using var output = new MemoryStream();
@@ -188,14 +259,16 @@ public sealed partial class BronzeReplayInvariantTests
                 entry.LastWriteTime = new DateTimeOffset(2026, 8, 27, 12, 0, 0, TimeSpan.Zero);
                 using var target = entry.Open();
                 using var source = File.OpenRead(Path.Combine(fixtureRoot, name));
-                if (duplicateSource && name == "pessoas.jsonl")
+                if ((duplicateSource || invalidSource is not null) && name == "pessoas.jsonl")
                 {
                     using var reader = new StreamReader(source);
                     var person = System.Text.Json.Nodes.JsonNode.Parse(reader.ReadLine()!)!.AsObject();
-                    person["codigoPessoaOrigem"] = "DUP-001";
+                    person["codigoPessoaOrigem"] = duplicateSource ? "DUP-001" : "FONTE-NEGATIVO-001";
                     using var writer = new StreamWriter(target);
                     writer.WriteLine(person.ToJsonString());
                     person["idPessoaEntrega"] = "OUTRA-LINHA";
+                    if (invalidSource == "ABSENT") person.Remove("codigoPessoaOrigem");
+                    else if (invalidSource is not null) person["codigoPessoaOrigem"] = invalidSource == "NULL" ? null : invalidSource;
                     writer.WriteLine(person.ToJsonString());
                 }
                 else source.CopyTo(target);
@@ -258,7 +331,9 @@ public sealed partial class BronzeReplayInvariantTests
             DELETE FROM qualidade.divergencia_gestor WHERE registro_observacao_id=@registro;
             DELETE FROM silver.registro_observacao WHERE registro_observacao_id=@registro;
             DELETE FROM gold.pessoa WHERE pessoa_uuid=@uuid;
-            DELETE FROM ingestao.item_processado WHERE lote_id=@lote;
+            -- Only the removed fact is replayed. Keep the durable person/A7 ledger
+            -- that belongs to the retained Silver person, not to a discarded projection.
+            DELETE FROM ingestao.item_processado WHERE lote_id=@lote AND classe_item='REGISTRO';
             UPDATE ingestao.lote
                SET status='PENDENTE',erro_codigo=NULL,qtd_pessoas=0,qtd_registros=0,
                    lease_id=NULL,lease_owner=NULL,lease_adquirido_em=NULL,lease_expira_em=NULL,heartbeat_em=NULL,

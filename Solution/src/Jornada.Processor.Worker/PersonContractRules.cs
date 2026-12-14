@@ -1,4 +1,5 @@
 using Jornada.Contracts;
+using System.Text.Json;
 
 namespace Jornada.Processor.Worker;
 
@@ -18,6 +19,17 @@ internal static class PersonContractRules
         "COM_DOCUMENTACAO_SEM_CPF_CONHECIDO",
         "EM_REGULARIZACAO"
     };
+
+    public static string RequireOriginCode(JsonElement person)
+    {
+        if (person.TryGetProperty("codigoPessoaOrigem", out var value) && value.ValueKind == JsonValueKind.String
+            && !string.IsNullOrWhiteSpace(value.GetString()))
+            return value.GetString()!;
+
+        var failure = new InvalidDataException("codigoPessoaOrigem persistente fornecido pela origem é obrigatório.");
+        failure.Data["ValidationRule"] = "CODIGO_PESSOA_ORIGEM_OBRIGATORIO";
+        throw failure;
+    }
 
     public static void ValidateCpfAbsence(int pessoaSchemaVersao, string? cpf, string? cpfAbsenceReason)
     {

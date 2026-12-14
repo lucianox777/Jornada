@@ -11,6 +11,20 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ApoioTestes(unittest.TestCase):
+    def test_codigo_persistente_obrigatorio_sem_substituto(self):
+        for value in (None, "", " ", "\t", 0, False):
+            with self.subTest(tipo=type(value).__name__):
+                person = {"idPessoaEntrega": "TEMP-1", "codigoPessoaOrigem": value}
+                with self.assertRaises(core.Falha) as caught:
+                    core._checar_identidade(person, "pessoas.jsonl", 1)
+                self.assertEqual(caught.exception.codigo, "CODIGO_PESSOA_ORIGEM_OBRIGATORIO")
+
+    def test_codigo_da_origem_preservado(self):
+        person = {"idPessoaEntrega": "TEMP-1", "codigoPessoaOrigem": "00.FONTE-001",
+                  "cpf": None, "cpfAusenteMotivo": "NAO_INFORMADO_ORIGEM"}
+        core._checar_identidade(person, "pessoas.jsonl", 1)
+        self.assertEqual(person["codigoPessoaOrigem"], "00.FONTE-001")
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)

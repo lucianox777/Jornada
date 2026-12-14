@@ -46,6 +46,7 @@ public sealed class PersonContractTests
         {
           "dataReferenciaCadastral":"2026-10-01T10:00:00-03:00",
           "idPessoaEntrega":"P-CURRENT-1",
+          "codigoPessoaOrigem":"FONTE-CONTRATO-1",
           "cpf":null,
           "cpfAusenteMotivo":"NAO_INFORMADO_ORIGEM",
           "nomeCompleto":"Pessoa Sintetica",
@@ -76,6 +77,7 @@ public sealed class PersonContractTests
         {
           "dataReferenciaCadastral":"2026-10-01T10:00:00-03:00",
           "idPessoaEntrega":"P-CURRENT-2",
+          "codigoPessoaOrigem":"FONTE-CONTRATO-2",
           "cpf":null,
           "cpfAusenteMotivo":"SEM_DOCUMENTACAO_BASE_DECLARADA",
           "nomeCompleto":"Pessoa Sintetica",
@@ -177,7 +179,7 @@ public sealed class PersonContractTests
             Assert.Multiple((Action)(() =>
             {
                 Assert.That(actual, Is.EqualTo(expected), $"{gestor} contrato corrente divergiu do inventário.");
-                Assert.That(required, Is.EqualTo(new[] { "idPessoaEntrega", "dataReferenciaCadastral" }), $"{gestor} não deve exigir campos do núcleo.");
+                Assert.That(required, Is.EqualTo(new[] { "idPessoaEntrega", "dataReferenciaCadastral", "codigoPessoaOrigem" }), $"{gestor} exige chave persistente e carimbo, sem exigir o núcleo.");
                 for (var oldVersion = 2; oldVersion <= 6; oldVersion++)
                 {
                     var oldPath = Path.Combine(root, "Solution", "config", "contracts", "gestores", gestor, "pessoa", $"v{oldVersion}", "pessoa.schema.json");
