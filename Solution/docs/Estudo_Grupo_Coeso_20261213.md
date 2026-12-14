@@ -42,6 +42,8 @@ A continuidadeDT-10 foi **simulada em memória**, por liderança versão/ID; nã
 
 Na primeira onda há1957versões e1392pares verdadeiros; na final2349/2405. Recall parcial não usa denominador final. Duas rodadas frente à única: +43TP para(i),+28para(ii), porém4/6pessoas desdobradas, já presentes na primeira rodada. Mais oportunidades temporais podem melhorar associações e também fixar referências separadas; o segundo corte não apagou essas divisões. Zero novo desdobramento na segunda rodada não significa zero estoque de desdobramentos.306versões antigas resolvidas na rodada2de(ii), contra10em(i), evidenciam efeito histórico nesse desenho, sem provar o mecanismo incremental atual.
 
+**Diferença causal importante:** a recuperação histórica foi identificada nas categorias`SEM_INDICIO` do desenho da época. Ela não demonstra o efeito em origens atuais com candidatoGold efetivamente rejeitado, objeto da exceção proposta. A categoria futura“sem candidatoGold” continua reservada ao PO. Portanto1028/1692não autorizam ampliar a elegibilidade ou prever o benefício da regra candidata atual. Os agregados não permitem reconstruir uma correspondência individual entre esses universos.
+
 O fatorial não discriminou b1/b2/resumo ou r1/r2 na identidade dessa massa. Não autoriza equivalência populacional, uso de resumoGold como evidência segura ou herança r2. A alternativa(ii) usou fundador hipotético e atualizações em memória; não resolveu institucionalmente a autoridade fundadora. O runtime atual é INCREMENTAL, com D4–D6, origem/carimbo/ordem durável, reancoragemCPF, fila/publicação atômica e vínculo vigente; os doisFULLs antigos não são esse regime. Não transferir1692pares ou93,76% como ganho previsto atual.
 
 ### Limites dos contrastes10k de25/11
@@ -74,7 +76,7 @@ Duas origens distintas não demonstram independência estatística; não multipl
 |Amplificação|novas referências atraem terceiros ou contaminam versões/fatos em cortes futuros?|comparar pessoas/famílias quando disponíveis, versões contaminadas e falsos pares adicionais; preservar perdas |
 |Efeitos publicados|ledger, vigência,Gold,índice,Serving e propagação atuais/históricas concordam?|uma proposta correta em memória pode falhar em publicação; nenhuma evidência antiga dispensa prova física futura |
 
-Um líder determinístico seria representante técnico, **não** fonte automaticamente confiável. Propor ordem durável da admissão e chaves persistentes, semUUIDs aleatórios, não decide quem pode fundar autoridade. O PO precisa definir a interação com b1; resumoGold ou consenso entre fontes dependentes não podem substituí-la silenciosamente.
+Um líder determinístico seria representante técnico, **não** fonte automaticamente confiável. Uma identidade coletiva não autoriza modificar/reciclar `initial_uuid` ou apagar UUIDs históricos: DC-ID-01/DC-ID-02 permanecem. O rótulo canônico e a autoridade precisam de regra governada própria, preservando proveniência e transições. Propor ordem durável da admissão e chaves persistentes, semUUIDs aleatórios, não decide quem pode fundar autoridade. O PO precisa definir a interação com b1; resumoGold ou consenso entre fontes dependentes não podem substituí-la silenciosamente.
 
 A criação isolada ampla(iii) é comparação conceitual/histórica, não terceiro braço autorizado. Pode resolver rótuloINDEFINIDA sem resolver a pessoa e elevar duplicação/fragmentação. Não recomendada como atalho; nem sua ausência deFP na amostra justifica adoção.
 
