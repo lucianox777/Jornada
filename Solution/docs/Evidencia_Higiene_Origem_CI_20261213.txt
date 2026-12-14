@@ -59,5 +59,13 @@
   "scientificAAccumulatedSeconds": 115312,
   "p5BalanceSeconds": 3681,
   "globalABalanceSeconds": 57488,
-  "aP5DedicatedDispatches": 0
+  "aP5DedicatedDispatches": 0,
+  "planningDeviationBeforeCorrectivePush": {
+    "completed": 1317,
+    "live": 0,
+    "remaining": 14400,
+    "projectedAggregate": 15717,
+    "cap": 21600,
+    "interpretation": "Conservative incurred+remaining projection 15717s exceeded the 14400s planning target; record deviation, not PO waiver or authorized expansion; actual B remains within cap; technical front suspended"
+  }
 }
