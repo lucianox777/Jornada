@@ -13,7 +13,7 @@ class CatalogSeedTests(unittest.TestCase):
     def test_exact_reviewed_seed_without_person_fixture(self):
         raw = (ROOT / "database/Jornada_Seed_Dev.sql").read_bytes()
         sql = CAT.derive(raw)
-        self.assertEqual(hashlib.sha256(sql.encode()).hexdigest(), "1555e6bf4fbe81ab6da8177c195fe2a8eceab536cb7f6fe5eb618fcb8a46de98")
+        self.assertEqual(hashlib.sha256(sql.encode()).hexdigest(), "3baf6aaf30079d56c0a8fc2b0681c6612f3fe01544b708507641d2b0497c4c44")
         self.assertIn("MERGE ref.gestor", sql)
         self.assertIn("INSERT controle.credencial_api", sql)
         self.assertNotIn("INSERT gold.pessoa", sql)

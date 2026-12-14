@@ -10,7 +10,7 @@ import hashlib
 from pathlib import Path
 import re
 
-SEED_BLOB = "939779c47332630ffd86801f491bbcd0e18a6168"
+SEED_BLOB = "d667f59cce1ff6467a09d4e99d28f94afad97c30"
 DEMO_DELIVERIES = "-- Entregas de demonstração do seed DEV."
 CREDENTIALS = "-- Credenciais no banco guardam somente secret_ref."
 PERSON = "-- Pessoas Golden sintéticas iniciais:"
