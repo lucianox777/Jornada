@@ -1,3 +1,5 @@
+> **PO,14/12/2026 — [E04 resolvido por suspensão expressa do S4b](Aditivo_Conclusao_Contrato_Origem_20261214.md).** Workflow430369192 desabilitado oficialmente; arquivo/histórico preservados, sem execução experimental nem reativação. Retomar a própria#2091 com fixtureV2, custódia funcional e todos os gates necessários. TetoB21600s continua desde13/12 22:26BRT, incluindo752s anteriores; nenhuma nova dotaçãoB ouA/P5. Provas locais reutilizadas; validação física/merge ainda pendentes. Não confundir E02preparado, E03autorizado, E04suspenso e implementação integrada.
+
 > **Continuação aprovada em13/12:** [E02/E03 e condições de admissão](Mandato_Conclusao_Contrato_Origem_20261213.md). A autorização prospectiva substitui a suspensão histórica abaixo somente no alcance funcional; não reescreve fixture/recibos nem autoriza ciência. Implementação ainda candidata, E04 bloqueia a sincronização da#2091.
 
 # Código persistente da pessoa obrigatório na origem

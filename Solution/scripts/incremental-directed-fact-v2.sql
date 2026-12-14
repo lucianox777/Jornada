@@ -17,6 +17,7 @@ JOIN gold.beneficio_concedido bc ON bc.registro_observacao_id=ro.registro_observ
 JOIN serving.registro_integrado ri ON ri.registro_observacao_id=ro.registro_observacao_id AND ri.entrega_id=l.entrega_id
 JOIN silver.pessoa_origem source_origin ON source_origin.pessoa_origem_id=po.pessoa_origem_id
   AND source_origin.codigo_pessoa_origem=po.codigo_pessoa_origem
+JOIN ref.base_pessoa_origem source_base ON source_base.base_pessoa_origem_id=source_origin.base_pessoa_origem_id
 JOIN identidade.v_vinculo_corrente vc ON vc.pessoa_observacao_id=po.pessoa_observacao_id
 WHERE po.id_pessoa_entrega=x.person_id AND ro.natureza='BENEFICIO' AND ri.entrega_completa=1
   AND bc.codigo_registro_origem=x.record_code AND ri.codigo_registro_origem=x.record_code
@@ -35,7 +36,14 @@ WHERE po.id_pessoa_entrega=x.person_id AND ro.natureza='BENEFICIO' AND ri.entreg
   AND ro.valor_concedido=x.amount AND bc.valor_concedido=x.amount AND ri.valor_concedido=x.amount
   AND ((x.assigned=0 AND po.cpf IS NULL AND po.pessoa_origem_id IS NOT NULL AND po.codigo_pessoa_origem=N'FONTE-ENG-P3-PENDENTE'
         AND po.nome_completo IS NULL AND po.nome_mae IS NULL AND po.data_nascimento IS NULL
-        AND NOT EXISTS(SELECT 1 FROM silver.pessoa_identificador_observacao i WHERE i.pessoa_observacao_id=po.pessoa_observacao_id)
+        AND (SELECT COUNT(*) FROM silver.pessoa_identificador_observacao i WHERE i.pessoa_observacao_id=po.pessoa_observacao_id)=1
+        AND EXISTS(SELECT 1 FROM silver.pessoa_identificador_observacao i
+                   WHERE i.pessoa_observacao_id=po.pessoa_observacao_id
+                     AND i.tipo_identificador_codigo='CODIGO_BASE_ORIGEM'
+                     AND i.namespace_codigo=source_base.codigo
+                     AND i.base_pessoa_origem_id=source_origin.base_pessoa_origem_id
+                     AND i.valor_original=N'FONTE-ENG-P3-PENDENTE'
+                     AND i.valor_normalizado=N'FONTE-ENG-P3-PENDENTE')
         AND vc.pessoa_uuid IS NULL AND vc.status='NAO_RESOLVIDO'
         AND bc.pessoa_uuid IS NULL AND ri.pessoa_uuid IS NULL
         AND bc.estado_atribuicao_identidade='PENDENTE_IDENTIDADE' AND ri.estado_atribuicao_identidade='PENDENTE_IDENTIDADE')

@@ -90,6 +90,15 @@ public sealed class PersonOriginCodeContractTests
             using var person = JsonDocument.Parse(line);
             Assert.DoesNotThrow((Action)(() => validator.ParseAndValidate(line, "pessoas.jsonl", 1)));
             Assert.That(keys.Add(PersonContractRules.RequireOriginCode(person.RootElement)), Is.True);
+            if (person.RootElement.GetProperty("idPessoaEntrega").GetString() == "P3-FUNCIONAL-PENDENTE")
+            {
+                var identifiers = PersonIdentifierParsing.Parse(person.RootElement, null,
+                    PersonContractRules.RequireOriginCode(person.RootElement), null);
+                Assert.That(identifiers, Has.Count.EqualTo(1));
+                Assert.That(identifiers[0].Tipo, Is.EqualTo("CODIGO_BASE_ORIGEM"));
+                Assert.That(identifiers[0].ValorOriginal, Is.EqualTo("FONTE-ENG-P3-PENDENTE"));
+                Assert.That(identifiers[0].ValorNormalizado, Is.EqualTo("FONTE-ENG-P3-PENDENTE"));
+            }
         }
         Assert.That(keys, Does.Contain("FONTE-ENG-P3-PENDENTE"));
     }
