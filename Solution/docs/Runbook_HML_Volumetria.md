@@ -1,3 +1,5 @@
+> **Precedência e escopo,14/12/2026:** este runbook é procedimento de referência para eventual organização adotante, não obrigação de execução pela IA nem autorizaçãoHML. A absorção da#1836 preserva o caráter open source/agnóstico de implantador: #93/#378/#379/#407 não são reabertas; parametrização/logging internos e limites vigentes do software são distintos de sizing, coleta/alertas e infraestrutura externos. DefaultsDEV não certificamHML/PROD. Nenhuma alteração de limites ou ensaio é aprovada aqui;70k/100k e demais escalas continuam suspensos. [Cotejo da fonte e precedência](Reconciliacao_Tres_Pendencias_20261214.md#pr1836--absorção-sem-merge-redundante).
+
 # Jornada — Runbook de Volumetria HML
 
 ## Objetivo
@@ -236,3 +238,10 @@ A parte de volumetria pode ser considerada evidenciada quando existir, para o me
 - execução estrita dos gates aplicáveis sem usar massa sintética como substituto de HML.
 
 Isso não encerra a decisão institucional de finalidade/compartilhamento da #93 e não encerra a homologação estatística do Linkage da #31.
+
+
+## Conteúdo útil da avaliação21/11 preservado em14/12
+
+Limites por bytes e por cardinalidade são complementares: protegem transporte/descompressão/memória e quantidade deitens/transação/locks, respectivamente. Não trocar um pelo outro, elevar tetos ou generalizar defaults por inferência. A proposta intermediária de10MB e faixas25k/50k nunca foi decisão de novo teto; o antigo desenho de dezZIPs1k não prevalece sobre decisões posteriores de coorte. Valores reais e configuração devem ser conferidos na versão admitida, sem prescrever aqui constantes de21/11 como estado atual.
+
+Para trabalho técnico futuro já vinculado a#1348, preservar defaults e reutilizar appsettings/logger/telemetria existentes, sem monitor/logger paralelo. Detalhe de erro é privado emDEV/HML sob controles de acesso e retenção; PROD tem resposta pública mínima e código seguro; CI não deve publicar exceções integrais/segredos. A recomendação intermediária da#1836 de sanitização obrigatória deHML foi revogada pela retificação final, que reafirma GOV-SEC-1253. Coleta externa não é comprovada pela mera emissão do evento; falha que não chega ao processo exige observação externa. Não reativarFULL/replay operacional: custódia e reprodução científica#1830/#1835 têm escopo distinto e preservado.

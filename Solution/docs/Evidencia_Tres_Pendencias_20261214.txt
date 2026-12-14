@@ -1,0 +1,341 @@
+{
+  "mandate": "GOV-TRES-PENDENCIAS-20261214",
+  "base": "6d8382991037edb382036018f08122debeb7092c",
+  "sourcePr": 1836,
+  "sourceHead": "a802c8861df99a40ee980e7ecfc0bca5a9e100d2",
+  "sourceFiles": [
+    {
+      "path": "Solution/docs/Decisao_GOV_Encerramento_Issue_1275_20261121.md",
+      "sha256": "966248de67c6c60047ee551e24054b03081db895d033a66a4749c6f25d612b9e"
+    },
+    {
+      "path": "Solution/docs/Decisao_GOV_V9_Responsabilidades_Calibrador_Contrato_Runner_20261121.md",
+      "sha256": "e5f793559d4ce32f73c86a2777b73e66c415accc395e76d8b78295977cf3fcf9"
+    },
+    {
+      "path": "Solution/docs/V9_Auditoria_Codigo_Runner_Beta_20261121.md",
+      "sha256": "4d821db23725fef41f09f02daf027cd66a1f87caf752dda2872796f0027e8601"
+    },
+    {
+      "path": "Solution/docs/V9_Auditoria_Incremental_Issue946_PRs_Fechadas_20261121.md",
+      "sha256": "80d4d82e3fbb2831c7ccc602fd630b113d6d20857404885c869a3856bab29bc5"
+    },
+    {
+      "path": "Solution/docs/V9_Avaliacao_Volumetria_Ingestao_20261121.md",
+      "sha256": "13b8cc095739d31a6a403b92fc870f08ca0328236e5ad0cc2c5fe8544dc6dcf6"
+    }
+  ],
+  "sourceIndexDiffSha256": "8ced88104b4f089be57a041fb002891e104da5dc73c96193277edd8d05029e63",
+  "initialOpenInventory": {
+    "coverage": "complete paginated open items at capture, not historical closed audit",
+    "pages": 1,
+    "issues": 60,
+    "prs": 21,
+    "issueNumbers": [
+      31,
+      79,
+      392,
+      393,
+      401,
+      402,
+      404,
+      405,
+      408,
+      409,
+      411,
+      413,
+      414,
+      416,
+      424,
+      434,
+      449,
+      494,
+      496,
+      497,
+      500,
+      501,
+      506,
+      539,
+      612,
+      613,
+      861,
+      903,
+      1089,
+      1186,
+      1200,
+      1209,
+      1344,
+      1348,
+      1349,
+      1365,
+      1488,
+      1584,
+      1626,
+      1632,
+      1718,
+      1827,
+      1828,
+      1830,
+      1831,
+      1832,
+      1833,
+      1834,
+      1835,
+      1840,
+      1851,
+      1854,
+      1895,
+      1926,
+      1931,
+      1947,
+      1966,
+      1968,
+      1972,
+      1982
+    ],
+    "prNumbers": [
+      1352,
+      1356,
+      1429,
+      1441,
+      1459,
+      1564,
+      1567,
+      1576,
+      1604,
+      1613,
+      1641,
+      1720,
+      1751,
+      1758,
+      1767,
+      1768,
+      1836,
+      1941,
+      1942,
+      1943,
+      1973
+    ]
+  },
+  "issueSnapshots": [
+    {
+      "number": 1089,
+      "state": "open",
+      "commentIds": [
+        6183948513,
+        6243217859,
+        6422432441,
+        6476601583,
+        6538307680,
+        6538552586,
+        6647581479,
+        6647999672,
+        6648387544,
+        6648603277,
+        6648845611,
+        6649260331,
+        6649547021,
+        6650086231,
+        6657828412,
+        6658287976,
+        6658997218,
+        6659114105,
+        6660048067,
+        7068135139,
+        7068383822,
+        7075435831
+      ]
+    },
+    {
+      "number": 1488,
+      "state": "open",
+      "commentIds": [
+        6861956896,
+        6862670583,
+        6871176290,
+        6871578675,
+        6871840585,
+        6872032727,
+        6872367448,
+        6872706426,
+        6953753250,
+        7054100915,
+        7068384418,
+        7068477864,
+        7085970635,
+        7086487958
+      ]
+    },
+    {
+      "number": 1584,
+      "state": "open",
+      "commentIds": [
+        6919096355,
+        6919125980,
+        6920096818,
+        6920585777,
+        6920695252,
+        6921382761,
+        6923053388,
+        6953752078,
+        7029191938,
+        7029621369,
+        7031562505,
+        7033734773,
+        7033803069,
+        7033841650,
+        7033933633,
+        7041528313,
+        7041528987,
+        7041575766,
+        7042527258,
+        7058423917,
+        7068136157,
+        7068384878,
+        7068478432,
+        7075436687,
+        7075738746,
+        7082908729,
+        7085225002,
+        7085555222,
+        7085719244,
+        7085802054,
+        7086374941,
+        7086687316,
+        7103476281
+      ]
+    },
+    {
+      "number": 1828,
+      "state": "open",
+      "commentIds": [
+        7066930793,
+        7066970729,
+        7066988622,
+        7067008761,
+        7067030018,
+        7067101632,
+        7067134003,
+        7067152290,
+        7067298069,
+        7067335660,
+        7067397041,
+        7067461954,
+        7067477996,
+        7067565898,
+        7067598301,
+        7067634520,
+        7067674827,
+        7067736804,
+        7067823919,
+        7067857802,
+        7067952796,
+        7068013263,
+        7068139690
+      ]
+    },
+    {
+      "number": 903,
+      "state": "open",
+      "commentIds": [
+        7072895389
+      ]
+    },
+    {
+      "number": 1575,
+      "state": "closed",
+      "commentIds": []
+    },
+    {
+      "number": 1478,
+      "state": "closed",
+      "commentIds": []
+    }
+  ],
+  "903ReadOnlyPreparedUtc": "2026-12-14T19:48:06.783706+00:00",
+  "903ConservativeElapsedSeconds": 472,
+  "existingEvidence": {
+    "sqlRun": 49317522437,
+    "attempt": 1,
+    "codeSha": "f3591fb4c30859897d1b93ec3ff7a4ff906b136a",
+    "documentaryStep": "Documentary Silver/Gold schema smoke on disposable SQL database (#903)",
+    "stepConclusion": "success",
+    "scope": "structural, not behavioral acceptance"
+  },
+  "budgets": {
+    "currentBCapSeconds": 900,
+    "forecastSeconds": 780,
+    "aP5": 0,
+    "previousKnownPartialB": 159186,
+    "previousKnownPartialC": 274498,
+    "aAccumulated": 115312,
+    "p5Balance": 3681,
+    "globalABalance": 57488
+  },
+  "scope": "read-only analysis and documentation; no product test, SQL execution, model access or campaign",
+  "prePushAdmission": {
+    "observedUtc": "2026-12-14T19:49:04.444877+00:00",
+    "completedBSeconds": 0,
+    "activeSeconds": 0,
+    "forecastSeconds": 780,
+    "capSeconds": 900,
+    "classification": {
+      "classification": "docs-only",
+      "docs_only": true,
+      "run_full": false,
+      "run_unit_full": false,
+      "run_dt10": false,
+      "paths": [
+        "Solution/docs/Decisao_Calibrador_Unico_Adaptativo_Bootstrap_20261014.md",
+        "Solution/docs/Evidencia_Tres_Pendencias_20261214.txt",
+        "Solution/docs/Gold_Documental_RG_Proveniencia.md",
+        "Solution/docs/Indice_Acervo_Documental.md",
+        "Solution/docs/Indice_Decisoes_Vigentes.md",
+        "Solution/docs/Mandato_IA_Ciclo_Desenvolvimento_Continuo.md",
+        "Solution/docs/Reconciliacao_Tres_Pendencias_20261214.md",
+        "Solution/docs/Registro_Consolidado_Pendencias.md",
+        "Solution/docs/Runbook_HML_Volumetria.md",
+        "Solution/docs/V9_Auditoria_Integracao_Runner_Beta_20261118.md",
+        "Solution/docs/V9_Production_Error_Code_Contract.md",
+        "Solution/docs/V9_TF_ONE_MF_Reprodutibilidade_Seeds42_47_202611.md"
+      ],
+      "docs": [
+        "Solution/docs/Decisao_Calibrador_Unico_Adaptativo_Bootstrap_20261014.md",
+        "Solution/docs/Evidencia_Tres_Pendencias_20261214.txt",
+        "Solution/docs/Gold_Documental_RG_Proveniencia.md",
+        "Solution/docs/Indice_Acervo_Documental.md",
+        "Solution/docs/Indice_Decisoes_Vigentes.md",
+        "Solution/docs/Mandato_IA_Ciclo_Desenvolvimento_Continuo.md",
+        "Solution/docs/Reconciliacao_Tres_Pendencias_20261214.md",
+        "Solution/docs/Registro_Consolidado_Pendencias.md",
+        "Solution/docs/Runbook_HML_Volumetria.md",
+        "Solution/docs/V9_Auditoria_Integracao_Runner_Beta_20261118.md",
+        "Solution/docs/V9_Production_Error_Code_Contract.md",
+        "Solution/docs/V9_TF_ONE_MF_Reprodutibilidade_Seeds42_47_202611.md"
+      ],
+      "substantive": []
+    },
+    "workflowStates": {
+      "430369192": {
+        "state": "disabled_manually",
+        "path": ".github/workflows/jornada-v9-phase4-s4b-1k.yml"
+      },
+      "413987447": {
+        "state": "disabled_manually",
+        "path": ".github/workflows/v9-100k-watch.yml"
+      },
+      "401692432": {
+        "state": "disabled_manually",
+        "path": ".github/workflows/jornada-continuity-watchdog.yml"
+      },
+      "381768203": {
+        "state": "active",
+        "path": ".github/workflows/ci-watchdog.yml"
+      }
+    },
+    "expectedPr": "jornada-pr-required-fast documentary path",
+    "expectedMaster": "jornada-ci impact, required-fast, auxiliary documentation classifiers and matching Diagnostics",
+    "productTestsDispatched": false,
+    "scientificModesDispatched": false
+  }
+}

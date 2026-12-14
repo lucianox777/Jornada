@@ -38,3 +38,10 @@
 - PRs: #1640, #1642, #1643, #1645, #1646, #1650, #1652, #1654, #1655, #1658, #1659, #1677, #1680, #1491.
 - Workflow científico independente: #44329203788.
 - Governança: GOV-DOC-01; decisões vigentes de runtime imutável, grafo operacional e gates de ativação mantêm precedência.
+
+
+## Atualização documental de14/12/2026 — avançoDEV e bloqueio operacional distintos
+
+Absorve os dois pareceres deRunner da#1836, HEAD a802c8861df99a40ee980e7ecfc0bca5a9e100d2, sem transformar a auditoria estática de21/11 em status atual. O loader imutável, o núcleo compartilhado e o caminhoDEV controlado possuem provas posteriores: E01 incremental noSHAcc8e7385, etapas3/4 reais#38 na run48665196999, e gatefuncional49317522331/SQL49317522437 noSHAf3591fb4c. Não são nova autorização operacional nem certificação estatística.
+
+Na master6d8382991, `Program.cs` valida `V9SelectionFile`/versão e chama `V9OperationalRunBoundary.EnsureProductiveCertified()`, que ainda lança incondicionalmente `RUNNER_V9_PRODUCTIVE_ADAPTER_NOT_CERTIFIED`; `RunV9Async` mantém a recusa e `RunAsync` proíbe fallback ao modeloSQL legado. Não remover essas defesas. #1488 conserva o resíduo da configuração/compatibilidade administrativa; #1584 conserva adaptador/prova operacional. UI não é obrigatória se seleção manual cumprir o contrato; DT-15/ativação são separados. A provaDEV não justifica fechar escopo operacional maior. [Matriz atual e limites](Reconciliacao_Tres_Pendencias_20261214.md#issues108914881584--requisito-prova-e-resíduo). #1575/#1478 e PRs históricas permanecem fechadas; não reimplementar suas entregas.
