@@ -176,7 +176,59 @@ public sealed partial class BronzeReplayInvariantTests
         }
     }
 
-    private static byte[] BuildFixtureZip(bool duplicateSource = false)
+    [TestCase("ABSENT")]
+    [TestCase("NULL")]
+    [TestCase("")]
+    [TestCase(" \t ")]
+    public async Task Missing_source_code_rejects_multilot_delivery_without_partial_effects(string invalidCode)
+    {
+        var connection = RequireIntegrationConnection();
+        await PrepareDatabaseAsync(connection);
+        var directory = Directory.CreateTempSubdirectory("jornada-origin-required-");
+        try
+        {
+            var bytes = BuildFixtureZip(invalidSource: invalidCode);
+            var sha = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+            var store = new FileSystemBronzeObjectStore(directory.FullName);
+            using var payload = new MemoryStream(bytes);
+            var context = new AccessContext(Guid.NewGuid(), AccessCredentialType.GESTOR, "SEHAB", "SEHAB",
+                null, ["jornada.ingestao.write"], []);
+            var manifest = IngestionPackageInspector.ParseAndValidate(bytes);
+            var receiver = new SqlIngestionService(new OperationalSqlAdapter(connection), store);
+            var receipt = await receiver.ReceivePackageAsync(context, Guid.NewGuid().ToString("N"), manifest,
+                IngestionPackageInspector.GetCanonicalFileName(manifest, context, sha), payload, bytes.Length, sha, CancellationToken.None);
+            await using (var sql = new SqlConnection(connection))
+            {
+                await sql.OpenAsync();
+                await using var command = sql.CreateCommand();
+                command.CommandText = """
+                    UPDATE ingestao.lote SET lote_total=2 WHERE entrega_id=@delivery;
+                    INSERT ingestao.lote(lote_id,entrega_id,lote_seq,lote_total,status)
+                    VALUES(NEWID(),@delivery,2,2,'PENDENTE');
+                    """;
+                command.Parameters.AddWithValue("@delivery", receipt.EntregaId);
+                await command.ExecuteNonQueryAsync();
+            }
+            var options = new ProcessorOptions();
+            var worker = new IngestionProcessor(new SqlProcessorRepositoryAdapter(CreateRepository(connection)),
+                new IngestionPackageParser(AppContext.BaseDirectory, options), store,
+                new SqlProcessorPipelineCoordinatorAdapter(new SqlPipelineCoordinator(connection)),
+                new ProcessorRuntimeIdentity("origin-required-test"), options, new ValidationLog());
+            Assert.That(await worker.ProcessNextAsync(receipt.EntregaId, CancellationToken.None), Is.True);
+            Assert.That(await ScalarCountAsync(connection,
+                "SELECT COUNT(*) FROM ingestao.entrega WHERE entrega_id=@id AND status='REJEITADA'", ("@id", receipt.EntregaId)), Is.EqualTo(1));
+            Assert.That(await ScalarCountAsync(connection, """
+                SELECT (SELECT COUNT(*) FROM silver.pessoa_observacao p JOIN ingestao.lote l ON l.lote_id=p.lote_id WHERE l.entrega_id=@id)
+                     + (SELECT COUNT(*) FROM silver.registro_observacao p JOIN ingestao.lote l ON l.lote_id=p.lote_id WHERE l.entrega_id=@id)
+                     + (SELECT COUNT(*) FROM ingestao.item_processado p JOIN ingestao.lote l ON l.lote_id=p.lote_id WHERE l.entrega_id=@id)
+                """, ("@id", receipt.EntregaId)), Is.Zero);
+            Assert.That(await ScalarCountAsync(connection,
+                "SELECT COUNT(*) FROM silver.pessoa_origem WHERE codigo_pessoa_origem='FONTE-NEGATIVO-001'"), Is.Zero);
+        }
+        finally { directory.Delete(true); }
+    }
+
+    private static byte[] BuildFixtureZip(bool duplicateSource = false, string? invalidSource = null)
     {
         var fixtureRoot = Path.Combine(AppContext.BaseDirectory, "fixtures", "ingestao", "AA01_v2");
         using var output = new MemoryStream();
@@ -188,14 +240,16 @@ public sealed partial class BronzeReplayInvariantTests
                 entry.LastWriteTime = new DateTimeOffset(2026, 8, 27, 12, 0, 0, TimeSpan.Zero);
                 using var target = entry.Open();
                 using var source = File.OpenRead(Path.Combine(fixtureRoot, name));
-                if (duplicateSource && name == "pessoas.jsonl")
+                if ((duplicateSource || invalidSource is not null) && name == "pessoas.jsonl")
                 {
                     using var reader = new StreamReader(source);
                     var person = System.Text.Json.Nodes.JsonNode.Parse(reader.ReadLine()!)!.AsObject();
-                    person["codigoPessoaOrigem"] = "DUP-001";
+                    person["codigoPessoaOrigem"] = duplicateSource ? "DUP-001" : "FONTE-NEGATIVO-001";
                     using var writer = new StreamWriter(target);
                     writer.WriteLine(person.ToJsonString());
                     person["idPessoaEntrega"] = "OUTRA-LINHA";
+                    if (invalidSource == "ABSENT") person.Remove("codigoPessoaOrigem");
+                    else if (invalidSource is not null) person["codigoPessoaOrigem"] = invalidSource == "NULL" ? null : invalidSource;
                     writer.WriteLine(person.ToJsonString());
                 }
                 else source.CopyTo(target);

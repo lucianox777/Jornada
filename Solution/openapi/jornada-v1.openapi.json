@@ -3,7 +3,7 @@
   "info": {
     "title": "Jornada do Cidadão API v1",
     "version": "1.0.0",
-    "description": "Contrato de superfície HTTP da Fase 1. O gate automatizado exige correspondência exata entre método/rota e o host Minimal API, incluindo módulos registrados explicitamente. As respostas bem-sucedidas são tipadas conforme DTOs C# existentes e as projeções de monitor; a projeção pessoa.dados segue o schemaRef autorizado, não um formato global único. A publicação 202 da Entrega e o desfecho 204 são os estados HTTP reais."
+    "description": "Contrato de superfície HTTP da Fase 1. O gate automatizado exige correspondência exata entre método/rota e o host Minimal API, incluindo módulos registrados explicitamente. As respostas bem-sucedidas são tipadas conforme DTOs C# existentes e as projeções de monitor; a projeção pessoa.dados segue o schemaRef autorizado, não um formato global único. A publicação 202 da Entrega e o desfecho 204 são os estados HTTP reais. Emenda DC-ID-01 de13/12/2026: codigoPessoaOrigem obrigatório em cada Pessoa de pessoas.jsonl, persistente e fornecido pela origem; ausência, null, vazio ou apenas espaços rejeitam o pacote antes de efeitos de processamento. Sem substituto por CPF, UUID Jornada ou ID temporário."
   },
   "paths": {
     "/health": {

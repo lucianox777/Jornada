@@ -59,7 +59,7 @@ public sealed class DevConsoleManualZipV1Tests
         var root=Root();
         var schema=Path.Combine(root,"Solution","config","contracts","gestores","SEHAB","pessoa","v7","pessoa.schema.json");
         var validator=JsonSchemaSubsetValidator.Load(schema);
-        const string json="""{"dataReferenciaCadastral":"2026-08-01T12:00:00Z","idPessoaEntrega":"DEV-ONLY-ID","cpf":null,"cpfAusenteMotivo":"NAO_INFORMADO_ORIGEM","nomeCompleto":null,"dataNascimento":null,"nomeMae":null}""";
+        const string json="""{"dataReferenciaCadastral":"2026-08-01T12:00:00Z","idPessoaEntrega":"DEV-ONLY-ID","codigoPessoaOrigem":"FONTE-CONSOLE-001","cpf":null,"cpfAusenteMotivo":"NAO_INFORMADO_ORIGEM","nomeCompleto":null,"dataNascimento":null,"nomeMae":null}""";
 
         Assert.DoesNotThrow((Action)(()=>validator.ParseAndValidate(json,"pessoas.jsonl",1)));
     }

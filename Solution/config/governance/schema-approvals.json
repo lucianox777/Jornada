@@ -25,7 +25,7 @@
     },
     {
       "path": "config/contracts/gestores/SEHAB/pessoa/v7/pessoa.schema.json",
-      "sha256": "ab2c2f9a4143e9dc3764120410838de925f9763ba2e86257a2ddb08bdd7b84af",
+      "sha256": "f7e222984bc492c4a2f6c281ac1c9ba1b6a1c0830f8fe803807ec399999fe1c9",
       "status": "PENDENTE",
       "approval": null
     },
@@ -49,7 +49,7 @@
     },
     {
       "path": "config/contracts/gestores/SMADS/pessoa/v7/pessoa.schema.json",
-      "sha256": "14db124d56932da12319417bd9ccc2f322fcfe687191ce11b2ee456ecfec9b35",
+      "sha256": "50992c0c46be4c0d9f46a81fa480f916bc61d7e695851f2adb430e6688135ec1",
       "status": "PENDENTE",
       "approval": null
     },
@@ -73,7 +73,7 @@
     },
     {
       "path": "config/contracts/gestores/SMDET/pessoa/v7/pessoa.schema.json",
-      "sha256": "63084f70a5de00ee2cd22cb80b208f5ad5cbeb4844462224709e801dc26eaa65",
+      "sha256": "6f77442ffa9e2975785c8b50fceeb36065c91013f69ff08e35ce2e0ab3dd9e6b",
       "status": "PENDENTE",
       "approval": null
     },
@@ -97,7 +97,7 @@
     },
     {
       "path": "config/contracts/gestores/SMS/pessoa/v7/pessoa.schema.json",
-      "sha256": "5e2b8e1ff19c9ff81634fd2ae7991a2c835ee3c6db95deb9660eb8b0a201cbdc",
+      "sha256": "368bfcdf5dea304423b6537d7ff2f2158261eddfe9fa81cc2cf2c3d96c6d1dac",
       "status": "PENDENTE",
       "approval": null
     },

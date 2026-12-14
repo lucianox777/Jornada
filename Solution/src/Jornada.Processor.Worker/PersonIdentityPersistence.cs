@@ -26,7 +26,7 @@ internal sealed partial class SqlProcessorRepository
         CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(codigoPessoaOrigem))
-            return null;
+            throw new InvalidDataException("codigoPessoaOrigem persistente fornecido pela origem é obrigatório.");
 
         var explicitBase = identifiers
             .Where(i => i.Tipo == "CODIGO_BASE_ORIGEM" && !string.IsNullOrWhiteSpace(i.Namespace))

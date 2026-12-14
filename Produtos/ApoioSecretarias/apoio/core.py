@@ -216,6 +216,9 @@ def _validar(item: dict, schema: dict, arquivo: str, linha: int):
 
 
 def _checar_identidade(obj: dict, arquivo: str, linha: int, *, csv_input: bool = False) -> None:
+    code = obj.get("codigoPessoaOrigem")
+    if not isinstance(code, str) or not code.strip():
+        raise Falha("CODIGO_PESSOA_ORIGEM_OBRIGATORIO", "Informe o código persistente fornecido pela origem", arquivo, linha, "codigoPessoaOrigem")
     cpf = obj.get("cpf")
     if cpf is not None and (not isinstance(cpf, str) or not re.fullmatch(r"[0-9]{11}", cpf)):
         raise Falha("CPF_INVALIDO", "CPF exige 11 dígitos; não há normalização implícita", arquivo, linha, "cpf")

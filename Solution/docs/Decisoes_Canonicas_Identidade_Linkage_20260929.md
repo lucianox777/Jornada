@@ -13,6 +13,8 @@
 
 ## DC-ID-01 — Dois UUIDs, sem atribuição artificial
 
+> **Emenda expressa do PO,13/12/2026:** `codigoPessoaOrigem` passa a ser **obrigatório** no recebimento. Supera somente a opcionalidade descrita no texto histórico abaixo. Preservar exatamente `(base_pessoa_origem_id,codigo_pessoa_origem)` e UUIDs existentes, sem substituto por CPF, UUID Jornada, linha ou ID transitório; demais regras DC-ID-01/DC-ID-02 intactas. Somente DEV, sem compatibilidade, migração ou ativação institucional. [Alcance, implementação, testes e impedimento congelado E02](Decisao_Codigo_Pessoa_Origem_Obrigatorio_20261213.md).
+
 - `initial_uuid` é imutável, aleatório e exclusivo da identidade **persistente de origem** admitida, quando houver chave estável `(base_pessoa_origem_id,codigo_pessoa_origem)`. `codigoPessoaOrigem` é opcional no recebimento; sua ausência não autoriza inventar código de origem ou `initial_uuid`. O identificador inicial é proveniência, nunca feature de blocking ou score.
 - `canonical_uuid` é a referência da **identidade corrente**, quando resolvida; pode mudar somente por transição governada, atômica, versionada e auditada. `PROVISORIA`, `REFERENCIA`, `INDEFINIDA` descrevem estados progressivos; não substituir esses conceitos por `RESOLVIDO` do vínculo factual.
 - UUID histórico não é reciclado nem apagado, mesmo vazio. Pessoa histórica sem registros correntes não entra nas contagens correntes Gold/BI. Fatos, linhagem, decisões e recibos permanecem preservados.

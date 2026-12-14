@@ -1,3 +1,5 @@
+> **PO,13/12/2026 — [código persistente obrigatório e emenda DC-ID-01](Decisao_Codigo_Pessoa_Origem_Obrigatorio_20261213.md).** Contratos DEV v7 dos quatro gestores, Processor/Apoio/gerador, testes e impedimento E02 de pacote funcional selado. Sem compatibilidade, campanha ou alteração de identidade.
+
 > **13/12/2026 — [Pendências simples e encerramentos](Fechamento_Pendencias_Simples_20261213.md), [diagnóstico documental das INDEFINIDAS](Diagnostico_Documental_Indefinidas_20261213.md) e [agregados com procedência](Evidencia_Indefinidas_Documental_20261213.txt).** E01 aceita como consolidação histórica;70k/100k/inferior suspensos; sem nova certificação, acesso#38 ou campanha.
 
 > **13/12/2026 — [Matriz completa de aceite E2E incremental](Matriz_Aceite_E2E_Incremental_20261213.md), [evidência da reconciliação](Evidencia_Reconciliacao_E2E_Incremental_20261213.txt) e [preparo70k](Plano_Escala_70k_20261213.md).** Cobertura requisito por requisito, artefatos/SHA/run/attempt, estados reais, limites e classeE01; cenários com25%, custódia/recuperação e orçamento sem autorização de execução.
