@@ -1,0 +1,1152 @@
+{
+  "scope": "public aggregate receipts only; no model or individual data",
+  "validatedCodeSha": "f3591fb4c30859897d1b93ec3ff7a4ff906b136a",
+  "candidate": {
+    "sql": {
+      "run": 49311278342,
+      "sha": "537c5e0940f0a087b61e3bfedd3915f6cbed703a",
+      "artifactId": 16768081787,
+      "digest": "sha256:6f9e1812293cb1da805204ddeb039eacd759c6c0d4d0701956d50997a1f92aef",
+      "trxSha256": "8f165cfaa455865542d8d83e683373b227a73f70bd0784d1c7fb39b2efe0697a",
+      "counters": {
+        "total": "224",
+        "executed": "224",
+        "passed": "224",
+        "failed": "0",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      },
+      "mandatoryCases": {
+        "Missing_source_code_rejects_multilot_delivery_without_partial_effects": [
+          {
+            "testName": "Missing_source_code_rejects_multilot_delivery_without_partial_effects(\"ABSENT\")",
+            "outcome": "Passed"
+          },
+          {
+            "testName": "Missing_source_code_rejects_multilot_delivery_without_partial_effects(\"NULL\")",
+            "outcome": "Passed"
+          },
+          {
+            "testName": "Missing_source_code_rejects_multilot_delivery_without_partial_effects(\"\")",
+            "outcome": "Passed"
+          },
+          {
+            "testName": "Missing_source_code_rejects_multilot_delivery_without_partial_effects(\" \\t \")",
+            "outcome": "Passed"
+          }
+        ],
+        "Duplicate_source_code_rejects_whole_package_before_silver": [
+          {
+            "testName": "Duplicate_source_code_rejects_whole_package_before_silver",
+            "outcome": "Passed"
+          }
+        ],
+        "Bronze_and_identity_ledger_reconstruct_current_silver_gold_and_serving_projections": [
+          {
+            "testName": "Bronze_and_identity_ledger_reconstruct_current_silver_gold_and_serving_projections",
+            "outcome": "Passed"
+          }
+        ],
+        "V7_jornada_uuid_feedback_with_source_reuses_canonical_person_without_external_map": [
+          {
+            "testName": "V7_jornada_uuid_feedback_with_source_reuses_canonical_person_without_external_map",
+            "outcome": "Passed"
+          }
+        ],
+        "V7_two_source_people_in_same_delivery_keep_distinct_delivery_links": [
+          {
+            "testName": "V7_two_source_people_in_same_delivery_keep_distinct_delivery_links",
+            "outcome": "Passed"
+          }
+        ],
+        "V7_person_with_persistent_origin_without_external_identifiers_is_left_for_linkage": [
+          {
+            "testName": "V7_person_with_persistent_origin_without_external_identifiers_is_left_for_linkage",
+            "outcome": "Passed"
+          }
+        ],
+        "V7_fact_links_to_source_person_by_delivery_id": [
+          {
+            "testName": "V7_fact_links_to_source_person_by_delivery_id",
+            "outcome": "Passed"
+          }
+        ]
+      },
+      "namedCoverageDiagnosticOnly": {
+        "revok": 0,
+        "revog": 0,
+        "concurr": 4,
+        "concorr": 0,
+        "A7": 9,
+        "vigencia": 1,
+        "SMADS": 2,
+        "replay": 13
+      }
+    },
+    "ui": {
+      "run": 49311278342,
+      "sha": "537c5e0940f0a087b61e3bfedd3915f6cbed703a",
+      "artifacts": [
+        {
+          "name": "unit-test-evidence",
+          "artifactId": 16763398658,
+          "digest": "sha256:2510b8a6323324acb871c60eef6807a34a9a154d07360db0b263056e5b961cf8",
+          "counters": {
+            "total": "2565",
+            "executed": "2565",
+            "passed": "2565",
+            "failed": "0",
+            "error": "0",
+            "timeout": "0",
+            "aborted": "0",
+            "inconclusive": "0",
+            "passedButRunAborted": "0",
+            "notRunnable": "0",
+            "notExecuted": "0",
+            "disconnected": "0",
+            "warning": "0",
+            "completed": "0",
+            "inProgress": "0",
+            "pending": "0"
+          },
+          "browserScenarios": 14,
+          "browserChecks": [
+            "desktop navigation and independent command rendering",
+            "Enviar arquivo HTTP 409 is visible, no phantom run, retry enabled",
+            "network abort: visible error, no phantom execution, retry available",
+            "HTTP 503 with Retry-After: visible reason, no phantom run",
+            "keyboard Enter opens modal ZIP dialog; Escape restores focus",
+            "dynamic synthetic catalog renders two selectable contracts",
+            "friendly contract-bound form → JSON preserves edits and contract",
+            "clicked HTML form → JSONL without facts → real ZIP + SSE",
+            "browser history → reopen successful ZIP",
+            "browser activity modal exposes persisted execution",
+            "HTML form without CPF → typed absence in physical Pessoa-only ZIP",
+            "browser session counters reset without destructive operations",
+            "invalid JSONL → visible failure, no download, history",
+            "mobile 390px viewport: tools/history/home navigation"
+          ],
+          "browserScope": "real Chromium UI+SSE+ZIP, mocked catalog/Gold template reads",
+          "notCovered": [
+            "Real SQL-backed contract/Gold catalog lookup",
+            "Browser button Enviar arquivo / API+Silver (covered separately by SQL E2E via HTTP)",
+            "Probabilistic linkage without CPF"
+          ]
+        },
+        {
+          "name": "openapi-runtime-evidence",
+          "artifactId": 16764596362,
+          "digest": "sha256:5e2849d6e5fafb4a9f6ba542f9ca1eb9154aa29b29894c297b4f0f710d9699e0",
+          "counters": {
+            "total": "82",
+            "executed": "82",
+            "passed": "82",
+            "failed": "0",
+            "error": "0",
+            "timeout": "0",
+            "aborted": "0",
+            "inconclusive": "0",
+            "passedButRunAborted": "0",
+            "notRunnable": "0",
+            "notExecuted": "0",
+            "disconnected": "0",
+            "warning": "0",
+            "completed": "0",
+            "inProgress": "0",
+            "pending": "0"
+          }
+        }
+      ]
+    },
+    "physical": {
+      "run": 49310746405,
+      "sha": "537c5e0940f0a087b61e3bfedd3915f6cbed703a",
+      "artifactId": 16765165559,
+      "envelopeSha256": "a902ced10d67045471dc804a5b8537d0c7b3532c0b603e61b071f6b27979889c",
+      "physical": {
+        "schema": "V9_DEV_INCREMENTAL_PHYSICAL_1K_V1",
+        "sha": "537c5e0940f0a087b61e3bfedd3915f6cbed703a",
+        "run": "49310746405",
+        "attempt": "1",
+        "publishedRuns": 8,
+        "currentLinkOracleCuts": 8,
+        "versionsByCut": [
+          478,
+          961,
+          1460,
+          1957,
+          2060,
+          2147,
+          2246,
+          2349
+        ],
+        "winner": "6655a82cdda7f46f95896ce0a9abe26cc17ff290665a8347adb1a13683ec68ee",
+        "baseIdentities": 1000,
+        "cpfReviewByCut": [
+          {
+            "ordinal": 1,
+            "cpfReview": {
+              "reanchorings": 0,
+              "selected": 0,
+              "thirdWinners": 0,
+              "transfers": 0,
+              "confirmations": 0,
+              "abstentions": 0
+            }
+          },
+          {
+            "ordinal": 2,
+            "cpfReview": {
+              "reanchorings": 0,
+              "selected": 0,
+              "thirdWinners": 0,
+              "transfers": 0,
+              "confirmations": 0,
+              "abstentions": 0
+            }
+          },
+          {
+            "ordinal": 3,
+            "cpfReview": {
+              "reanchorings": 0,
+              "selected": 0,
+              "thirdWinners": 0,
+              "transfers": 0,
+              "confirmations": 0,
+              "abstentions": 0
+            }
+          },
+          {
+            "ordinal": 4,
+            "cpfReview": {
+              "reanchorings": 0,
+              "selected": 0,
+              "thirdWinners": 0,
+              "transfers": 0,
+              "confirmations": 0,
+              "abstentions": 0
+            }
+          },
+          {
+            "ordinal": 5,
+            "cpfReview": {
+              "reanchorings": 0,
+              "selected": 0,
+              "thirdWinners": 0,
+              "transfers": 0,
+              "confirmations": 0,
+              "abstentions": 0
+            }
+          },
+          {
+            "ordinal": 6,
+            "cpfReview": {
+              "reanchorings": 0,
+              "selected": 0,
+              "thirdWinners": 0,
+              "transfers": 0,
+              "confirmations": 0,
+              "abstentions": 0
+            }
+          },
+          {
+            "ordinal": 7,
+            "cpfReview": {
+              "reanchorings": 0,
+              "selected": 0,
+              "thirdWinners": 0,
+              "transfers": 0,
+              "confirmations": 0,
+              "abstentions": 0
+            }
+          },
+          {
+            "ordinal": 8,
+            "cpfReview": {
+              "reanchorings": 0,
+              "selected": 0,
+              "thirdWinners": 0,
+              "transfers": 0,
+              "confirmations": 0,
+              "abstentions": 0
+            }
+          }
+        ],
+        "cpfReview": {
+          "totals": {
+            "reanchorings": 0,
+            "selected": 0,
+            "thirdWinners": 0,
+            "transfers": 0,
+            "confirmations": 0,
+            "abstentions": 0
+          },
+          "thirdDestinationCoverage": "cenário não exercitado nessa massa"
+        },
+        "corpusParity": "f21d96de5cf3894f4fdd9cd72fa9f8ed449499675e387f3165f80c1f0660281d",
+        "identity": {
+          "schema": "V9_P3_1K_IDENTITY_CENSUS_V1",
+          "status": "PASS",
+          "baseIdentities": 1000,
+          "sourceVersions": 2349,
+          "crossOriginCpfAssociations": 49,
+          "versions": 2349,
+          "people": 1000,
+          "resolved": 2305,
+          "truePairs": 2405,
+          "predictedPairs": 2211,
+          "tp": 2211,
+          "fp": 0,
+          "fn": 194,
+          "recall": 0.9193347193347193,
+          "fdr": 0.0,
+          "fusedGold": 0,
+          "fusedBases": 0,
+          "splitBases": 49
+        },
+        "facts": 16,
+        "attributed": 16,
+        "unattributed": 0
+      },
+      "directed": {
+        "schema": "P3_DIRECTED_FACT_V2",
+        "sha": "537c5e0940f0a087b61e3bfedd3915f6cbed703a",
+        "run": "49310746405",
+        "attempt": "1",
+        "ordinal": 2,
+        "packageSha256": "b5abb397adb710fca6029079e69b7ccff518b64e6942f4093bdc6a079db24da3",
+        "silverFacts": 2,
+        "goldFacts": 2,
+        "servingFacts": 2,
+        "unattributed": 1,
+        "attributedControls": 1,
+        "personViewsChecked": 2,
+        "personRoutesChecked": 2,
+        "historicalRowsPreserved": true,
+        "identicalReplay": true,
+        "statisticsIncluded": false,
+        "recoveredPoisonAttempts": 2,
+        "terminalOrdinal": 1
+      }
+    }
+  },
+  "master": {
+    "ci": {
+      "run": 49317522437,
+      "sha": "f3591fb4c30859897d1b93ec3ff7a4ff906b136a",
+      "conclusion": "success",
+      "browserAndPreviouslyUnreachedSteps": {
+        "T0.1e Console actual Chromium browser click acceptance (no SQL)": "success",
+        "Prove Python-to-CSharp synthetic corpus rule equivalence": "success",
+        "Unit tests must execute without skips": "success",
+        "Upload OpenAPI runtime evidence": "success"
+      },
+      "jobs": {
+        "impact": "success",
+        "dependency-lock": "success",
+        "ddl-upgrade": "success",
+        "unit-runtime": "success",
+        "security-codeql": "success",
+        "security-guards": "success",
+        "unit-contracts": "success",
+        "e2e-console": "success",
+        "deterministic-build": "success",
+        "harness-smoke": "success",
+        "e2e-private-sql": "success",
+        "dt10-evidence / dt10-evidence": "success",
+        "scale-harness": "skipped",
+        "bronze-restore-drill": "skipped",
+        "integration-sql": "success",
+        "unit": "success",
+        "e2e": "success",
+        "security-analysis": "success",
+        "release-promotion": "skipped",
+        "rc-evidence": "skipped",
+        "rc-publish": "skipped"
+      }
+    },
+    "sql": {
+      "run": 49317522437,
+      "sha": "f3591fb4c30859897d1b93ec3ff7a4ff906b136a",
+      "artifactId": 16767104902,
+      "digest": "sha256:3f0e24a3f3951b5878ce3830a6a3ff9f0c66c5e7e21dfec1b98f83848452650d",
+      "trxSha256": "64c3087fe6dd7c93f0432f46929d56a59f3c395768f57afcc5376c8f5699a71f",
+      "counters": {
+        "total": "224",
+        "executed": "224",
+        "passed": "224",
+        "failed": "0",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      },
+      "mandatoryCases": {
+        "Missing_source_code_rejects_multilot_delivery_without_partial_effects": [
+          {
+            "testName": "Missing_source_code_rejects_multilot_delivery_without_partial_effects(\" \\t \")",
+            "outcome": "Passed"
+          },
+          {
+            "testName": "Missing_source_code_rejects_multilot_delivery_without_partial_effects(\"NULL\")",
+            "outcome": "Passed"
+          },
+          {
+            "testName": "Missing_source_code_rejects_multilot_delivery_without_partial_effects(\"\")",
+            "outcome": "Passed"
+          },
+          {
+            "testName": "Missing_source_code_rejects_multilot_delivery_without_partial_effects(\"ABSENT\")",
+            "outcome": "Passed"
+          }
+        ],
+        "Duplicate_source_code_rejects_whole_package_before_silver": [
+          {
+            "testName": "Duplicate_source_code_rejects_whole_package_before_silver",
+            "outcome": "Passed"
+          }
+        ],
+        "Bronze_and_identity_ledger_reconstruct_current_silver_gold_and_serving_projections": [
+          {
+            "testName": "Bronze_and_identity_ledger_reconstruct_current_silver_gold_and_serving_projections",
+            "outcome": "Passed"
+          }
+        ],
+        "V7_jornada_uuid_feedback_with_source_reuses_canonical_person_without_external_map": [
+          {
+            "testName": "V7_jornada_uuid_feedback_with_source_reuses_canonical_person_without_external_map",
+            "outcome": "Passed"
+          }
+        ],
+        "V7_two_source_people_in_same_delivery_keep_distinct_delivery_links": [
+          {
+            "testName": "V7_two_source_people_in_same_delivery_keep_distinct_delivery_links",
+            "outcome": "Passed"
+          }
+        ],
+        "V7_person_with_persistent_origin_without_external_identifiers_is_left_for_linkage": [
+          {
+            "testName": "V7_person_with_persistent_origin_without_external_identifiers_is_left_for_linkage",
+            "outcome": "Passed"
+          }
+        ],
+        "V7_fact_links_to_source_person_by_delivery_id": [
+          {
+            "testName": "V7_fact_links_to_source_person_by_delivery_id",
+            "outcome": "Passed"
+          }
+        ]
+      },
+      "namedCoverageDiagnosticOnly": {
+        "revok": 0,
+        "revog": 0,
+        "concurr": 4,
+        "concorr": 0,
+        "A7": 9,
+        "vigencia": 1,
+        "SMADS": 2,
+        "replay": 13
+      }
+    },
+    "ui": {
+      "run": 49317522437,
+      "sha": "f3591fb4c30859897d1b93ec3ff7a4ff906b136a",
+      "artifacts": [
+        {
+          "name": "unit-test-evidence",
+          "artifactId": 16769412927,
+          "digest": "sha256:8961262fd593febe127ecadf54d5d4e005c98101c6c2067f365b067ff35c30e3",
+          "counters": {
+            "total": "2565",
+            "executed": "2565",
+            "passed": "2565",
+            "failed": "0",
+            "error": "0",
+            "timeout": "0",
+            "aborted": "0",
+            "inconclusive": "0",
+            "passedButRunAborted": "0",
+            "notRunnable": "0",
+            "notExecuted": "0",
+            "disconnected": "0",
+            "warning": "0",
+            "completed": "0",
+            "inProgress": "0",
+            "pending": "0"
+          },
+          "browserScenarios": 14,
+          "browserChecks": [
+            "desktop navigation and independent command rendering",
+            "Enviar arquivo HTTP 409 is visible, no phantom run, retry enabled",
+            "network abort: visible error, no phantom execution, retry available",
+            "HTTP 503 with Retry-After: visible reason, no phantom run",
+            "keyboard Enter opens modal ZIP dialog; Escape restores focus",
+            "dynamic synthetic catalog renders two selectable contracts",
+            "friendly contract-bound form → JSON preserves edits and contract",
+            "clicked HTML form → JSONL without facts → real ZIP + SSE",
+            "browser history → reopen successful ZIP",
+            "browser activity modal exposes persisted execution",
+            "HTML form without CPF → typed absence in physical Pessoa-only ZIP",
+            "browser session counters reset without destructive operations",
+            "invalid JSONL → visible failure, no download, history",
+            "mobile 390px viewport: tools/history/home navigation"
+          ],
+          "browserScope": "real Chromium UI+SSE+ZIP, mocked catalog/Gold template reads",
+          "notCovered": [
+            "Real SQL-backed contract/Gold catalog lookup",
+            "Browser button Enviar arquivo / API+Silver (covered separately by SQL E2E via HTTP)",
+            "Probabilistic linkage without CPF"
+          ]
+        },
+        {
+          "name": "openapi-runtime-evidence",
+          "artifactId": 16768297777,
+          "digest": "sha256:631b254fcf332de5a9d110403db24772bf23ea31d58b570c91a848496d8d429e",
+          "counters": {
+            "total": "82",
+            "executed": "82",
+            "passed": "82",
+            "failed": "0",
+            "error": "0",
+            "timeout": "0",
+            "aborted": "0",
+            "inconclusive": "0",
+            "passedButRunAborted": "0",
+            "notRunnable": "0",
+            "notExecuted": "0",
+            "disconnected": "0",
+            "warning": "0",
+            "completed": "0",
+            "inProgress": "0",
+            "pending": "0"
+          }
+        }
+      ]
+    },
+    "physical": {
+      "run": 49317522331,
+      "sha": "f3591fb4c30859897d1b93ec3ff7a4ff906b136a",
+      "artifactId": 16766769323,
+      "envelopeSha256": "49679215c36aba4bc46646f7eec675015eb9017059f64d3276b41630d40dcc79",
+      "physical": {
+        "schema": "V9_DEV_INCREMENTAL_PHYSICAL_1K_V1",
+        "sha": "f3591fb4c30859897d1b93ec3ff7a4ff906b136a",
+        "run": "49317522331",
+        "attempt": "1",
+        "publishedRuns": 8,
+        "currentLinkOracleCuts": 8,
+        "versionsByCut": [
+          478,
+          961,
+          1460,
+          1957,
+          2060,
+          2147,
+          2246,
+          2349
+        ],
+        "winner": "6655a82cdda7f46f95896ce0a9abe26cc17ff290665a8347adb1a13683ec68ee",
+        "baseIdentities": 1000,
+        "cpfReviewByCut": [
+          {
+            "ordinal": 1,
+            "cpfReview": {
+              "reanchorings": 0,
+              "selected": 0,
+              "thirdWinners": 0,
+              "transfers": 0,
+              "confirmations": 0,
+              "abstentions": 0
+            }
+          },
+          {
+            "ordinal": 2,
+            "cpfReview": {
+              "reanchorings": 0,
+              "selected": 0,
+              "thirdWinners": 0,
+              "transfers": 0,
+              "confirmations": 0,
+              "abstentions": 0
+            }
+          },
+          {
+            "ordinal": 3,
+            "cpfReview": {
+              "reanchorings": 0,
+              "selected": 0,
+              "thirdWinners": 0,
+              "transfers": 0,
+              "confirmations": 0,
+              "abstentions": 0
+            }
+          },
+          {
+            "ordinal": 4,
+            "cpfReview": {
+              "reanchorings": 0,
+              "selected": 0,
+              "thirdWinners": 0,
+              "transfers": 0,
+              "confirmations": 0,
+              "abstentions": 0
+            }
+          },
+          {
+            "ordinal": 5,
+            "cpfReview": {
+              "reanchorings": 0,
+              "selected": 0,
+              "thirdWinners": 0,
+              "transfers": 0,
+              "confirmations": 0,
+              "abstentions": 0
+            }
+          },
+          {
+            "ordinal": 6,
+            "cpfReview": {
+              "reanchorings": 0,
+              "selected": 0,
+              "thirdWinners": 0,
+              "transfers": 0,
+              "confirmations": 0,
+              "abstentions": 0
+            }
+          },
+          {
+            "ordinal": 7,
+            "cpfReview": {
+              "reanchorings": 0,
+              "selected": 0,
+              "thirdWinners": 0,
+              "transfers": 0,
+              "confirmations": 0,
+              "abstentions": 0
+            }
+          },
+          {
+            "ordinal": 8,
+            "cpfReview": {
+              "reanchorings": 0,
+              "selected": 0,
+              "thirdWinners": 0,
+              "transfers": 0,
+              "confirmations": 0,
+              "abstentions": 0
+            }
+          }
+        ],
+        "cpfReview": {
+          "totals": {
+            "reanchorings": 0,
+            "selected": 0,
+            "thirdWinners": 0,
+            "transfers": 0,
+            "confirmations": 0,
+            "abstentions": 0
+          },
+          "thirdDestinationCoverage": "cenário não exercitado nessa massa"
+        },
+        "corpusParity": "b3c53fae5ce1a2f625bb0991c6cd9f6fc03240b0930bf367435fc4ac1d433f8a",
+        "identity": {
+          "schema": "V9_P3_1K_IDENTITY_CENSUS_V1",
+          "status": "PASS",
+          "baseIdentities": 1000,
+          "sourceVersions": 2349,
+          "crossOriginCpfAssociations": 49,
+          "versions": 2349,
+          "people": 1000,
+          "resolved": 2305,
+          "truePairs": 2405,
+          "predictedPairs": 2211,
+          "tp": 2211,
+          "fp": 0,
+          "fn": 194,
+          "recall": 0.9193347193347193,
+          "fdr": 0.0,
+          "fusedGold": 0,
+          "fusedBases": 0,
+          "splitBases": 49
+        },
+        "facts": 16,
+        "attributed": 16,
+        "unattributed": 0
+      },
+      "directed": {
+        "schema": "P3_DIRECTED_FACT_V2",
+        "sha": "f3591fb4c30859897d1b93ec3ff7a4ff906b136a",
+        "run": "49317522331",
+        "attempt": "1",
+        "ordinal": 2,
+        "packageSha256": "b5abb397adb710fca6029079e69b7ccff518b64e6942f4093bdc6a079db24da3",
+        "silverFacts": 2,
+        "goldFacts": 2,
+        "servingFacts": 2,
+        "unattributed": 1,
+        "attributedControls": 1,
+        "personViewsChecked": 2,
+        "personRoutesChecked": 2,
+        "historicalRowsPreserved": true,
+        "identicalReplay": true,
+        "statisticsIncluded": false,
+        "recoveredPoisonAttempts": 2,
+        "terminalOrdinal": 1
+      }
+    },
+    "diagnostics": {
+      "diagnosticsRun": 49320414008,
+      "ciRun": 49317522437,
+      "sha": "f3591fb4c30859897d1b93ec3ff7a4ff906b136a",
+      "artifactId": 16772135174,
+      "envelopeSha256": "9fbfdb2bfe77bd3dc7c77e206000f95ea56d33955f2cdf44854253523626046d",
+      "receipt": {
+        "failing_jobs": [],
+        "head_sha": "f3591fb4c30859897d1b93ec3ff7a4ff906b136a",
+        "incident_id": "4995ef62c53c72d0ae337328",
+        "passed_jobs": 16,
+        "required_follow_up": "Read authenticated job logs; verify head SHA, runner proof, mandatory gates, and branch protections independently before any action.",
+        "retry_authorization": "none_read_only_observation",
+        "run_attempt": 1,
+        "run_conclusion": "success",
+        "run_id": 49317522437,
+        "schema_version": 1,
+        "skipped_jobs": 5,
+        "total_jobs": 21,
+        "workflow": "jornada-ci"
+      }
+    }
+  },
+  "postmergeRuns": [
+    {
+      "run": 49320413867,
+      "name": "jornada-ci-watchdog",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "skipped",
+      "runnerSeconds": 0,
+      "jobs": [
+        {
+          "name": "supervise",
+          "conclusion": "skipped"
+        }
+      ]
+    },
+    {
+      "run": 49320414008,
+      "name": "jornada-ci-diagnostics",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "runnerSeconds": 19,
+      "jobs": [
+        {
+          "name": "report",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "run": 49317522250,
+      "name": "jornada-contract-v1-preflight",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "runnerSeconds": 7,
+      "jobs": [
+        {
+          "name": "contract-inventory",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "run": 49317522335,
+      "name": "jornada-schema-inventory",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "runnerSeconds": 9,
+      "jobs": [
+        {
+          "name": "inventory",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "run": 49317522355,
+      "name": "Apoio Secretarias Independente",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "runnerSeconds": 88,
+      "jobs": [
+        {
+          "name": "testes",
+          "conclusion": "success"
+        },
+        {
+          "name": "docker",
+          "conclusion": "success"
+        },
+        {
+          "name": "windows-executaveis",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "run": 49317522328,
+      "name": "jornada-pr-required-fast",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "runnerSeconds": 196,
+      "jobs": [
+        {
+          "name": "classify-impact",
+          "conclusion": "success"
+        },
+        {
+          "name": "unit-runtime",
+          "conclusion": "success"
+        },
+        {
+          "name": "security-guards",
+          "conclusion": "success"
+        },
+        {
+          "name": "premerge-integrity",
+          "conclusion": "success"
+        },
+        {
+          "name": "deterministic-build",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "run": 49317522361,
+      "name": "jornada-windows-production-installer",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "runnerSeconds": 164,
+      "jobs": [
+        {
+          "name": "windows-production-bundle",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "run": 49317522392,
+      "name": "v9-mu-tf0-controlled-same-frame",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "runnerSeconds": 302,
+      "jobs": [
+        {
+          "name": "classify-docs",
+          "conclusion": "success"
+        },
+        {
+          "name": "V2 × V3 / TF0 × ONE_MF / seed42 physical SQL with same frame",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "run": 49317522346,
+      "name": "v9-mu-seed42-technical-regression",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "runnerSeconds": 284,
+      "jobs": [
+        {
+          "name": "classify-docs",
+          "conclusion": "success"
+        },
+        {
+          "name": "V9 M/U V2 x V3 physical SQL seed42 (non-confirmatory)",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "run": 49317522254,
+      "name": "v9-v3-surname-dependence-plan",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "runnerSeconds": 363,
+      "jobs": [
+        {
+          "name": "classify-docs",
+          "conclusion": "success"
+        },
+        {
+          "name": "Both surname assumptions in one V3 plan",
+          "conclusion": "success"
+        },
+        {
+          "name": "CSharp calibrator and paired diagnostic compile",
+          "conclusion": "success"
+        },
+        {
+          "name": "V3 plan.json to CSharp SQL paired TRAIN (diagnostic only)",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "run": 49317522290,
+      "name": "jornada-cluster-topology",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "runnerSeconds": 503,
+      "jobs": [
+        {
+          "name": "cluster-smoke",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "run": 49317522331,
+      "name": "Jornada V9 DEV 1k physical INCREMENTAL",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "runnerSeconds": 388,
+      "jobs": [
+        {
+          "name": "dev-1k-physical",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "run": 49317522350,
+      "name": "v9-physical-seed42-probe",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "runnerSeconds": 386,
+      "jobs": [
+        {
+          "name": "V9 30k - classify impact",
+          "conclusion": "success"
+        },
+        {
+          "name": "V9 full physical 30k SQL TRAIN (when impacted)",
+          "conclusion": "success"
+        },
+        {
+          "name": "SQL físico 30k clean — FS blind Rank-Resolve TF0",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "run": 49317522516,
+      "name": "v9-v3-direct-physical",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "runnerSeconds": 413,
+      "jobs": [
+        {
+          "name": "classify-docs",
+          "conclusion": "success"
+        },
+        {
+          "name": "V3-only plan regression (no SQL)",
+          "conclusion": "success"
+        },
+        {
+          "name": "V3-only CSharp SQL 30k TRAIN (non-confirmatory)",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "run": 49317522395,
+      "name": "jornada-linkage-independent-validation",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "runnerSeconds": 686,
+      "jobs": [
+        {
+          "name": "independent-validation",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "run": 49317522437,
+      "name": "jornada-ci",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "runnerSeconds": 2743,
+      "jobs": [
+        {
+          "name": "impact",
+          "conclusion": "success"
+        },
+        {
+          "name": "dependency-lock",
+          "conclusion": "success"
+        },
+        {
+          "name": "ddl-upgrade",
+          "conclusion": "success"
+        },
+        {
+          "name": "unit-runtime",
+          "conclusion": "success"
+        },
+        {
+          "name": "security-codeql",
+          "conclusion": "success"
+        },
+        {
+          "name": "security-guards",
+          "conclusion": "success"
+        },
+        {
+          "name": "unit-contracts",
+          "conclusion": "success"
+        },
+        {
+          "name": "e2e-console",
+          "conclusion": "success"
+        },
+        {
+          "name": "deterministic-build",
+          "conclusion": "success"
+        },
+        {
+          "name": "harness-smoke",
+          "conclusion": "success"
+        },
+        {
+          "name": "e2e-private-sql",
+          "conclusion": "success"
+        },
+        {
+          "name": "dt10-evidence / dt10-evidence",
+          "conclusion": "success"
+        },
+        {
+          "name": "scale-harness",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "bronze-restore-drill",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "integration-sql",
+          "conclusion": "success"
+        },
+        {
+          "name": "unit",
+          "conclusion": "success"
+        },
+        {
+          "name": "e2e",
+          "conclusion": "success"
+        },
+        {
+          "name": "security-analysis",
+          "conclusion": "success"
+        },
+        {
+          "name": "release-promotion",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "rc-evidence",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "rc-publish",
+          "conclusion": "skipped"
+        }
+      ]
+    },
+    {
+      "run": 49317522442,
+      "name": "v9-v3-broad-train-regression",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "runnerSeconds": 4985,
+      "jobs": [
+        {
+          "name": "classify-docs",
+          "conclusion": "success"
+        },
+        {
+          "name": "V3 1% FDR — surname seed57 (TRAIN only)",
+          "conclusion": "success"
+        },
+        {
+          "name": "V3 1% FDR — surname seed43 (TRAIN only)",
+          "conclusion": "success"
+        },
+        {
+          "name": "V3 1% FDR — surname seed42 (TRAIN only)",
+          "conclusion": "success"
+        },
+        {
+          "name": "V3 1% FDR — first_name seed57 (TRAIN only)",
+          "conclusion": "success"
+        },
+        {
+          "name": "V3 1% FDR — first_name seed43 (TRAIN only)",
+          "conclusion": "success"
+        },
+        {
+          "name": "V3 1% FDR — first_name seed42 (TRAIN only)",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ],
+  "accountingCut": {
+    "startUtc": "2026-12-14T01:26:00Z",
+    "observedUtc": "2026-12-14T15:38:42.992160+00:00",
+    "coverage": "paginated accounting window; partial historical coverage",
+    "completedBSeconds": 22672,
+    "liveBSeconds": 0,
+    "bCap": 32400,
+    "aP5": 0
+  },
+  "closingForecastSeconds": 600
+}
