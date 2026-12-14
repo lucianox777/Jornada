@@ -1,0 +1,63 @@
+{
+  "schema": "ORIGEM_HIGIENE_ENGINEERING_EVIDENCE_V1",
+  "base": "586ac6586611da9009aaadce0173576798a5da22",
+  "localUnitTests": {
+    "before": {
+      "total": 28,
+      "passed": 12,
+      "failed": 16,
+      "skipped": 0
+    },
+    "after": {
+      "total": 2564,
+      "passed": 2564,
+      "failed": 0,
+      "skipped": 0
+    },
+    "apoio": {
+      "total": 41,
+      "passed": 41
+    }
+  },
+  "integration": "compiled 0 errors/0 warnings; four new SQL cases NOT physically executed; full candidate CI NOT dispatched",
+  "technicalPr": 2091,
+  "candidate": "d21c7f3c42d7057123374879db1b8729745917fc",
+  "state": "draft, not merged, no further technical push admitted",
+  "firstFailedRequiredRun": 49185466309,
+  "catalogPinReview": {
+    "oldBlob": "939779c47332630ffd86801f491bbcd0e18a6168",
+    "newBlob": "d667f59cce1ff6467a09d4e99d28f94afad97c30",
+    "oldDerivedSqlSha256": "1555e6bf4fbe81ab6da8177c195fe2a8eceab536cb7f6fe5eb618fcb8a46de98",
+    "newDerivedSqlSha256": "3baf6aaf30079d56c0a8fc2b0681c6612f3fe01544b708507641d2b0497c4c44",
+    "scope": "Mutable catalog-only DEV instrumentation, exact four schema hashes; not scientific corpus/receipt; guards unchanged"
+  },
+  "scopeViolation": {
+    "run": 49186291899,
+    "attempt": 1,
+    "job": 151310627667,
+    "sha": "d21c7f3c42d7057123374879db1b8729745917fc",
+    "conclusion": "failure",
+    "jobStarted": "2026-12-14T00:38:04Z",
+    "jobCompleted": "2026-12-14T00:39:39Z",
+    "runnerSeconds": 93,
+    "winner38Recovery": "completed success, outside mandate; official custody hashes passed",
+    "failure": "E2E_CHAIN_LISTENER_PROOF_FAILED before incremental admission script",
+    "cancellation": "requested only after completion; not cancelled",
+    "cleanup": "step completed success; hosted ephemeral runner by construction; not independent forensic disk inspection",
+    "publishedArtifacts": 0,
+    "localModelRecovery": false,
+    "guardsChanged": false
+  },
+  "preDocumentaryInventory": {
+    "observedUtc": "2026-12-14T00:48:08.684196+00:00",
+    "taskBSeconds": 2346,
+    "liveSeconds": 0,
+    "scheduledObserversSeparately": []
+  },
+  "knownPartialPreviousBSeconds": 133714,
+  "knownPartialPreviousTotalSeconds": 249026,
+  "scientificAAccumulatedSeconds": 115312,
+  "p5BalanceSeconds": 3681,
+  "globalABalanceSeconds": 57488,
+  "aP5DedicatedDispatches": 0
+}

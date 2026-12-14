@@ -13,6 +13,8 @@
 
 ## DC-ID-01 — Dois UUIDs, sem atribuição artificial
 
+> **Emenda explícita do PO,13/12/2026 — DECIDIDO:** `codigoPessoaOrigem` passa a ser **obrigatório**, persistente e fornecido pela origem; sem substituto por CPF, UUID Jornada, linha, ID temporário ou código inventado pelo receptor. Preservar exatamente `(base_pessoa_origem_id,codigo_pessoa_origem)` e UUIDs existentes; demais disposições DC-ID-01/DC-ID-02 mantidas. Supera somente a opcionalidade histórica abaixo. **Implementação ainda não integrada:** PR#2091em rascunho, bloqueiosE02/E03; não declarar que a master já rejeita a ausência. SomenteDEV, sem compatibilidade; confirmação institucional por gestor antes deHML/PROD não bloqueiaDEV. [Mandato](Mandato_Higiene_Origem_Grupo_Coeso_20261213.md) · [estado/evidências](Reconciliacao_1946_AA01_CRA1_20261213.md).
+
 - `initial_uuid` é imutável, aleatório e exclusivo da identidade **persistente de origem** admitida, quando houver chave estável `(base_pessoa_origem_id,codigo_pessoa_origem)`. `codigoPessoaOrigem` é opcional no recebimento; sua ausência não autoriza inventar código de origem ou `initial_uuid`. O identificador inicial é proveniência, nunca feature de blocking ou score.
 - `canonical_uuid` é a referência da **identidade corrente**, quando resolvida; pode mudar somente por transição governada, atômica, versionada e auditada. `PROVISORIA`, `REFERENCIA`, `INDEFINIDA` descrevem estados progressivos; não substituir esses conceitos por `RESOLVIDO` do vínculo factual.
 - UUID histórico não é reciclado nem apagado, mesmo vazio. Pessoa histórica sem registros correntes não entra nas contagens correntes Gold/BI. Fatos, linhagem, decisões e recibos permanecem preservados.
