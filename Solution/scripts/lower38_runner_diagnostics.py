@@ -30,6 +30,12 @@ RUNNER_V9_R1_DECISIONS_INCOMPLETE ENGINEERING_COVERAGE""".split())
 GUARDS.update("""STOCK2097_D7_CENSUS_INCONSISTENT_STOP STOCK2097_D7_CENSUS_MISSING
 STOCK2097_D7_DIAGNOSTIC_REQUIRED STOCK2097_D7_RECEIPT_COVERAGE STOCK2097_D7_DUPLICATE_SOURCE
 STOCK2097_PAIR_CENSUS_MISSING STOCK2097_INPUT_CONTRACT STOCK2097_GRAPH_CONTRACT STOCK2097_PAIR_CONTRACT""".split())
+STOCK2097_SQL_SITES = {
+    53071: "STOCK2097_PROPOSAL_MEMBERSHIP",
+    53072: "STOCK2097_FROZEN_PARAMETERS",
+    53073: "STOCK2097_CENSUS_MEMBERSHIP",
+}
+GUARDS.update(STOCK2097_SQL_SITES.values())
 POINTS = {"UNOBSERVED":"unobserved", "V9_PREPARE_CPF_TRANSLATION":"translation-cpf",
     "V9_PREPARE_TRANSLATED_COVERAGE":"translation-coverage", "V9_THRESHOLD_REGION":"threshold-region",
     "V9_THRESHOLD_DIAGNOSTIC_OBSERVER":"diagnostic-observer", "V9_THRESHOLD_GRANTED_OBSERVER":"granted-observer",
@@ -46,7 +52,7 @@ SQL_NUMBERS = {-2, 102, 156, 207, 208, 229, 245, 515, 547, 701, 1101, 1105,
     51804, 51805, 51806, 51807, 51808, 51809, 51810, 51811, 51812, 51813, 51814, 51815,
     51816, 51817, 51818, 51819, 51820, 51821, 51822, 51825, 51826, 51830, 51831, 51832,
     51835, 51940, 51941, 51956, 51957, 51960, 51965, 52980, 52981, 52982, 52983, 52984,
-    52970, 52971, 52972, 52973, 52985, 52990, 53005}
+    52970, 52971, 52972, 52973, 52985, 52990, 53005, 53071, 53072, 53073}
 CATEGORIES = {"ok","sql_timeout","deadlock","memory","disk","instrument_assertion","other",
               "sql_other","cancelled","timeout","contract_guard"}
 CODES = {"OK","GUARD_REJECTED","SQL_TIMEOUT","SQL_DEADLOCK","CANCELLED","TIMEOUT",
@@ -97,6 +103,9 @@ def summarize(raw, arm, cut, parent_seconds, *, failed=False, timed_out=False, s
                 or row["Operation"] not in OPERATIONS or row["Category"] not in CATEGORIES or row["Code"] not in CODES
                 or row["Guard"] is not None and row["Guard"] not in GUARDS
                 or row["SqlNumber"] is not None and (type(row["SqlNumber"]) is not int or row["SqlNumber"] not in SQL_NUMBERS)
+                or row["SqlNumber"] in STOCK2097_SQL_SITES and row["Guard"] != STOCK2097_SQL_SITES[row["SqlNumber"]]
+                or row["Guard"] in STOCK2097_SQL_SITES.values() and row["SqlNumber"] != next(
+                    n for n,g in STOCK2097_SQL_SITES.items() if g==row["Guard"])
                 or row["Transaction"] not in {"INDETERMINADO","ROLLBACK_CONFIRMADO","COMMIT_CONFIRMADO"}
                 or row["Publication"] not in {"INDETERMINADO","CONFIRMADA"}
                 or (row["Transaction"]=="COMMIT_CONFIRMADO") != (row["Publication"]=="CONFIRMADA")

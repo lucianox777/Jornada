@@ -131,5 +131,17 @@
     "NUnit ambiguous async assertion; explicit Func<Task> fixed before new diagnostic tests",
     "source-footer reconstruction failed6; corrected immutable-source reconstruction, final7PASS"
   ],
-  "privacy": "No model/private key/credential/row-level identity output; networkless disposable SQL removed"
+  "privacy": "No model/private key/credential/row-level identity output; networkless disposable SQL removed",
+  "postPushInstrumentCorrection": {
+    "failedRun": 49593306542,
+    "failedHead": "4e0b7361174db34120cbb9210329bddb322b0150",
+    "scope": "INSTRUMENT_ONLY_READER_CLOSED_VOCABULARY",
+    "cause": "CSharp new SQL guards absent from independent Python reader",
+    "readerTests": 17,
+    "exactEssentialStepSuites": 69,
+    "exactEssentialStepTests": 779,
+    "allPassed": true,
+    "runtimeTreeUnchanged": "297a1fa471c0568835a9fd7872e79aa03aca1fb6",
+    "reuse": "2582 units and 8 SQL tests remain valid; no scientific execution"
+  }
 }
