@@ -9,7 +9,7 @@ namespace Jornada.Linkage.Runner;
 /// </summary>
 public static class V9Stock2097Snapshot
 {
-    public const string Policy = "V9_STOCK_INDEFINIDA_2097_D1_D4_V1";
+    public const string Policy = "V9_STOCK_INDEFINIDA_2097_D1_D4_D8_V2";
 
     public static V9FittedSnapshot Derive(V9FittedSnapshot parent, string verifiedParentSha256)
     {

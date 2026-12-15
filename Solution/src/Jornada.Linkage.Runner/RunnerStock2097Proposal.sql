@@ -37,7 +37,7 @@ CREATE UNIQUE CLUSTERED INDEX ix_stock2097_proposal ON #stock2097_proposal(id);
 CREATE INDEX ix_stock2097_proposal_group ON #stock2097_proposal([group],id);
 CREATE INDEX ix_stock2097_proposal_origin ON #stock2097_proposal(pessoa_origem_id,id) INCLUDE(destination_uuid,kind);
 IF (SELECT COUNT_BIG(*) FROM #stock2097_proposal)<>(SELECT COUNT_BIG(*) FROM OPENJSON(@stock_witness))
- THROW 52971,'STOCK2097_PROPOSAL_MEMBERSHIP',1;
+ THROW 53071,'STOCK2097_PROPOSAL_MEMBERSHIP',1;
 SELECT * INTO #stock2097_pair FROM OPENJSON(@stock_pairs) WITH (
  source bigint '$.Source',target bigint '$.Target',posterior decimal(38,28) '$.Posterior');
 CREATE UNIQUE CLUSTERED INDEX ix_stock2097_pair ON #stock2097_pair(source,target);
@@ -53,7 +53,9 @@ WHILE @stock_removed>0
 BEGIN
  DELETE p FROM #stock2097_proposal p WHERE p.[group] IN(
   SELECT q.[group] FROM #stock2097_proposal q
-  WHERE NOT EXISTS(SELECT 1 FROM identidade.fn_vigencia_publicacao_linkage(@run_id) v
+  WHERE NOT EXISTS(SELECT 1 FROM #runner_members current_version WHERE current_version.pessoa_observacao_id=q.id
+      AND current_version.pessoa_origem_id=q.pessoa_origem_id)
+   OR NOT EXISTS(SELECT 1 FROM identidade.fn_vigencia_publicacao_linkage(@run_id) v
       WHERE v.pessoa_origem_id=q.pessoa_origem_id AND v.estado='VIGENTE_NO_RUN')
    OR EXISTS(SELECT 1 FROM identidade.pessoa_origem_progressiva source WHERE source.pessoa_origem_id=q.pessoa_origem_id
        AND (source.estado='REFERENCIA' OR source.ultimo_destino_externo_uuid IS NOT NULL))

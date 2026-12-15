@@ -79,10 +79,15 @@ BEGIN
         @cap=TRY_CONVERT(int,JSON_VALUE(CONVERT(varchar(max),o.payload_fitted),'$.CandidateGrouping.MaximumObservationsPerIdentity'))
  FROM #runner_scope s JOIN identidade.modelo_linkage_v9_operacional o ON o.modelo_id=s.model_id;
  IF @lower<>.05 OR @lower IS NULL OR @upper<>.95 OR @upper IS NULL OR @minimum<>.99 OR @minimum IS NULL OR @cap<2 OR @cap IS NULL
- OR COALESCE(JSON_VALUE(@json,'$.schema'),'')<>'V9_STOCK_INDEFINIDA_2097_D1_D4_V1'
- THROW 52971,'STOCK2097_FROZEN_PARAMETERS',1;
- IF EXISTS(SELECT pessoa_observacao_id FROM #runner_members EXCEPT SELECT id FROM #stock2097_member)
- OR EXISTS(SELECT id FROM #stock2097_member EXCEPT SELECT pessoa_observacao_id FROM #runner_members)
+ OR COALESCE(JSON_VALUE(@json,'$.schema'),'')<>'V9_STOCK_INDEFINIDA_2097_D1_D4_D8_V2'
+ THROW 53072,'STOCK2097_FROZEN_PARAMETERS',1;
+ -- The scorer partitions the ENTIRE frozen run, including historical pending
+ -- versions. Vigencia is a different subset, used below for creation eligibility
+ -- and full origin consensus; it must not redefine the authenticated run census.
+ IF EXISTS(SELECT pessoa_observacao_id FROM identidade.linkage_run_item WHERE linkage_run_id=@run_id
+      EXCEPT SELECT id FROM #stock2097_member)
+ OR EXISTS(SELECT id FROM #stock2097_member EXCEPT SELECT pessoa_observacao_id
+      FROM identidade.linkage_run_item WHERE linkage_run_id=@run_id)
  OR EXISTS(SELECT 1 FROM #stock2097_member WHERE id IS NULL OR [group] IS NULL)
  OR EXISTS(SELECT 1 FROM #stock2097_edge e WHERE e.a>=e.b
       OR NOT EXISTS(SELECT 1 FROM #stock2097_member WHERE id=e.a)
@@ -90,7 +95,7 @@ BEGIN
  OR EXISTS(SELECT 1 FROM #stock2097_pair p WHERE p.source=p.target OR p.posterior<0 OR p.posterior>1
       OR NOT EXISTS(SELECT 1 FROM #stock2097_edge e WHERE e.a=CASE WHEN p.source<p.target THEN p.source ELSE p.target END
           AND e.b=CASE WHEN p.source<p.target THEN p.target ELSE p.source END))
- THROW 52971,'STOCK2097_CENSUS_MEMBERSHIP',1;
+ THROW 53073,'STOCK2097_CENSUS_MEMBERSHIP',1;
  IF EXISTS(SELECT 1 FROM #stock2097_proposal p
   JOIN identidade.linkage_resultado r ON r.linkage_resultado_id=p.linkage_resultado_id
   JOIN identidade.pessoa_origem_progressiva source ON source.pessoa_origem_id=p.pessoa_origem_id
@@ -147,7 +152,7 @@ BEGIN
  AND study_input_hash=@configuration AND lower_threshold=TRY_CONVERT(decimal(38,28),JSON_VALUE(@json,'$.parameters.lower'))
  AND upper_threshold=TRY_CONVERT(decimal(38,28),JSON_VALUE(@json,'$.parameters.upper')))
  THROW 52982,'RUNNER_THRESHOLD_GRANT_UNAVAILABLE',1;
- IF COALESCE(JSON_VALUE(@json,'$.schema'),'')<>'V9_STOCK_INDEFINIDA_2097_D1_D4_V1'
+ IF COALESCE(JSON_VALUE(@json,'$.schema'),'')<>'V9_STOCK_INDEFINIDA_2097_D1_D4_D8_V2'
  OR NOT EXISTS(SELECT 1 FROM runner_dev.stock2097_model WHERE winner=@winner AND attempt=@attempt)
  THROW 52970,'STOCK2097_MODEL_AUTHORIZATION',1;
  EXEC runner_dev.validate_stock2097_proposals @run_id,@report;

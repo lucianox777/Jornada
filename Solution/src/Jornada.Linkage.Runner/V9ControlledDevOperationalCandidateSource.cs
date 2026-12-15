@@ -197,7 +197,7 @@ public static class V9ControlledDevOperationalCandidateSource
         int maximumCandidatesPerObservation,
         CancellationToken cancellationToken, bool useIsolatedProjection = false,
         string? effectiveEnvironment = null, Action<string>? diagnosticPhase = null,
-        bool captureOriginCreationProvenance = false)
+        bool captureOriginCreationProvenance = false, bool stock2097Foundations = false)
     {
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(pinnedWinner);
@@ -466,7 +466,8 @@ public static class V9ControlledDevOperationalCandidateSource
         diagnosticPhase?.Invoke("read-secure-origins");
         var secureOriginFacts = await V9ControlledDevSecureOriginReader.ReadAsync(
             connection, snapshot, result.Values.SelectMany(v => v)
-                .Select(v => v.PessoaUuid).Distinct().ToArray(), cancellationToken, captureOriginCreationProvenance);
+                .Select(v => v.PessoaUuid).Distinct().ToArray(), cancellationToken, captureOriginCreationProvenance,
+                stock2097Foundations ? winner.ContentSha256 : null);
         // Physical Silver graph uses the same verified source values and
         // SNAPSHOT as the Gold candidate census: no inter-snapshot repair.
         diagnosticPhase?.Invoke("read-silver-graph");

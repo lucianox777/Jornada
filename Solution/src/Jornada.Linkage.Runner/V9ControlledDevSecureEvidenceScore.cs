@@ -81,6 +81,12 @@ internal static class V9ControlledDevSecureEvidenceScore
         if (origin.HasPublishedFounderProof && origin.State == "REFERENCIA"
             && origin.InitialUuid == origin.PersonUuid)
             return true;
+        // PO D8: an authenticated D1/D2 creation is a foundation in the
+        // selected experimental arm only. A D2 non-leader legitimately has
+        // a different initial UUID; current canonical/protected checks above
+        // still apply. Provenance flags/motive text alone never grant this bit.
+        if (origin.HasPublishedStockCreationFoundation && origin.State == "REFERENCIA")
+            return true;
         // PO decision: a returned UUID does not distinguish automated echo
         // from human confirmation and cannot ratify a prior probabilistic
         // assignment. A future distinct governed attendant-choice method

@@ -21,6 +21,7 @@ internal static class V9ControlledDevSecureOriginReader
     {
         internal bool HasPublishedLowerCreation { get; init; }
         internal int PublishedExperimentalCreationKind { get; init; }
+        internal bool HasPublishedStockCreationFoundation { get; init; }
     }
 
     // Read ALL versions, not only blocking hits, latest observations or
@@ -30,7 +31,7 @@ internal static class V9ControlledDevSecureOriginReader
     internal static async Task<IReadOnlyDictionary<Guid, IReadOnlyList<OriginFacts>>> ReadAsync(
         SqlConnection connection, SqlTransaction snapshot,
         IReadOnlyCollection<Guid> candidatePeople, CancellationToken ct,
-        bool captureCreationProvenance = false)
+        bool captureCreationProvenance = false, string? stock2097WinnerSha256 = null)
     {
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(snapshot);
@@ -42,6 +43,9 @@ internal static class V9ControlledDevSecureOriginReader
         if (ids.Count != candidatePeople.Count || ids.Contains(Guid.Empty))
             throw new InvalidDataException("RUNNER_V9_DEV_B1_CANDIDATE_UNIVERSE_INVALID");
 
+        if (stock2097WinnerSha256 is not null && (stock2097WinnerSha256.Length != 64
+            || !stock2097WinnerSha256.All(Uri.IsHexDigit)))
+            throw new InvalidDataException("STOCK2097_D8_WINNER_BINDING");
         var byPerson = ids.ToDictionary(x => x, _ => new List<OriginFacts>());
         if (ids.Count == 0)
             return Freeze(byPerson);
@@ -66,6 +70,11 @@ internal static class V9ControlledDevSecureOriginReader
                   AND prior.publicado_em IS NOT NULL AND pr.status=N'PUBLICADO' AND pr.publicado_em IS NOT NULL
                 ORDER BY prior.motivo_publicacao COLLATE Latin1_General_100_BIN2),0)
             """ : "0";
+        // D8 is selected only by the verified experimental grant. The default
+        // path emits a literal zero and does not even query this provenance.
+        // Proposals, motive text and old substituted events do not suffice.
+        var stockFoundationModel = StockFoundationModelSql(stock2097WinnerSha256 is not null);
+        var stockFoundation = StockFoundationSql(stock2097WinnerSha256 is not null);
         await using var command = new SqlCommand($$"""
             CREATE TABLE #b1_people(pessoa_uuid uniqueidentifier PRIMARY KEY);
             INSERT #b1_people SELECT pessoa_uuid
@@ -107,6 +116,7 @@ internal static class V9ControlledDevSecureOriginReader
             SELECT c.pessoa_uuid,v.pessoa_origem_id FROM #b1_people c
             JOIN #b1_links v ON v.pessoa_uuid=c.pessoa_uuid AND v.status=N'RESOLVIDO';
 
+            {{stockFoundationModel}}
             WITH origin_links AS (
                 SELECT t.pessoa_uuid,t.pessoa_origem_id,
                        MAX(CASE WHEN v.status=N'RESOLVIDO' AND v.pessoa_uuid=t.pessoa_uuid
@@ -195,13 +205,15 @@ internal static class V9ControlledDevSecureOriginReader
             SELECT f.pessoa_uuid,f.pessoa_origem_id,f.initial_uuid,f.canonical_uuid,f.estado,f.versao,
                    f.cpf,f.correction,f.feedback,f.conflict,f.prior_association,f.founder_proof,
                    po.pessoa_observacao_id,po.nome_completo,po.data_nascimento,po.nome_mae,
-                   {{lowerCreation}} AS diagnostic_lower_creation
+                   {{lowerCreation}} AS diagnostic_lower_creation, {{stockFoundation}} AS stock_foundation
               FROM origin_facts f
               JOIN silver.pessoa_observacao po ON po.pessoa_origem_id=f.pessoa_origem_id
              ORDER BY f.pessoa_uuid,f.pessoa_origem_id,po.pessoa_observacao_id;
             """, connection, snapshot) { CommandTimeout = 120 };
         command.Parameters.Add("@people", SqlDbType.NVarChar, -1).Value =
             JsonSerializer.Serialize(ids.OrderBy(x => x).ToArray());
+        if (stock2097WinnerSha256 is not null)
+            command.Parameters.Add("@stock2097_winner", SqlDbType.VarChar, 64).Value = stock2097WinnerSha256;
         var facts = new Dictionary<(Guid Person, long Origin), (OriginFacts Facts,
             List<V9ControlledDevSecureEvidenceScore.Evidence> Records)>();
         var seen = new HashSet<(Guid Person, long Observation)>();
@@ -223,7 +235,8 @@ internal static class V9ControlledDevSecureOriginReader
                     reader.GetInt32(6) == 1, reader.GetInt32(7) == 1, reader.GetInt32(8) == 1,
                     reader.GetInt32(9) == 1, reader.GetInt32(10) == 1, reader.GetInt32(11) == 1,
                     records.AsReadOnly()) { HasPublishedLowerCreation = reader.GetInt32(16) == 1,
-                        PublishedExperimentalCreationKind = reader.GetInt32(16) };
+                        PublishedExperimentalCreationKind = reader.GetInt32(16),
+                        HasPublishedStockCreationFoundation = reader.GetInt32(17) == 1 };
                 entry = (header, records);
                 facts.Add(key, entry);
                 byPerson[person].Add(header);
@@ -234,6 +247,47 @@ internal static class V9ControlledDevSecureOriginReader
                     reader.IsDBNull(15) ? null : reader.GetString(15))));
         }
         return Freeze(byPerson);
+    }
+
+    internal static string StockFoundationModelSql(bool enabled)
+    {
+        return enabled ? """
+            DECLARE @stock_foundation_model uniqueidentifier;
+            SELECT @stock_foundation_model=modelo_id FROM identidade.modelo_linkage_v9_operacional
+            WHERE winner_snapshot_sha256=@stock2097_winner
+              AND HASHBYTES('SHA2_256',payload_fitted)=CONVERT(binary(32),@stock2097_winner,2)
+              AND JSON_VALUE(CONVERT(varchar(max),payload_fitted),'$.UnpublishedTermPolicy')='2';
+            """ : "";
+    }
+
+    internal static string StockFoundationSql(bool enabled)
+    {
+        return enabled ? """
+            CASE WHEN f.estado=N'REFERENCIA' AND f.canonical_uuid=f.pessoa_uuid AND EXISTS(
+                SELECT 1 FROM identidade.pessoa_origem_progressiva_evento e
+                JOIN identidade.linkage_run lr ON lr.linkage_run_id=e.linkage_run_id
+                JOIN identidade.linkage_resultado r ON r.linkage_run_id=lr.linkage_run_id
+                JOIN silver.pessoa_observacao founder ON founder.pessoa_observacao_id=r.pessoa_observacao_id
+                WHERE e.pessoa_origem_id=f.pessoa_origem_id AND e.versao=f.versao
+                  AND e.tipo=N'RESOLUCAO' AND e.estado=N'REFERENCIA' AND e.resultado=N'NOVA_IDENTIDADE'
+                  AND e.completo=1 AND e.canonical_uuid=f.pessoa_uuid AND e.target_uuid IS NULL
+                  AND lr.status=N'PUBLICADO' AND lr.publicado_em IS NOT NULL
+                  AND lr.avaliados=lr.registros_elegiveis
+                  AND founder.pessoa_origem_id=f.pessoa_origem_id
+                  AND r.pessoa_origem_id_publicado=f.pessoa_origem_id AND r.progressiva_versao=e.versao
+                  AND r.modelo_id=lr.modelo_id AND r.modelo_versao=lr.modelo_versao
+                  AND r.resultado_publicacao=N'NOVA_IDENTIDADE' AND r.status_publicacao=N'RESOLVIDO'
+                  AND r.motivo_publicacao IN(N'NOVA_IDENTIDADE_ESTOQUE_2097_ISOLADO',N'NOVA_IDENTIDADE_ESTOQUE_2097_GRUPO_COESO')
+                  AND r.politica_publicacao_versao=N'RUNNER_STOCK2097_DEV'
+                  AND e.politica_versao=r.politica_publicacao_versao
+                  AND r.pessoa_uuid_publicado=f.pessoa_uuid AND r.publicado_em IS NOT NULL
+                  AND r.status=N'NAO_RESOLVIDO' AND r.pessoa_uuid_resolvido IS NULL
+                  AND lr.modelo_id=@stock_foundation_model
+                  AND e.universo_referencia=r.universo_referencia
+                  AND r.universo_referencia=CONCAT(N'V9_SNAPSHOT_SHA256:',CONVERT(varchar(64),CONVERT(binary(32),@stock2097_winner,2),2))
+                  AND e.evidencia_referencia=CONCAT(N'LINKAGE_RUN:',CONVERT(nvarchar(36),lr.linkage_run_id),
+                      N':OBS:',CONVERT(nvarchar(30),r.pessoa_observacao_id))) THEN 1 ELSE 0 END
+            """ : "0";
     }
 
     private static IReadOnlyDictionary<Guid, IReadOnlyList<OriginFacts>> Freeze(

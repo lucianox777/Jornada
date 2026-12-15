@@ -615,6 +615,11 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                             derivation["CandidateGrouping"]["MaximumObservationsPerIdentity"])
                     if os.environ.get("JORNADA_STOCK2097") == "true":
                         from collections import Counter
+                        from stock2097_split_bases import CPF_PRESENCE_SQL, split_bases
+                        cpf_rows = [json.loads(line) for line in sql(db,CPF_PRESENCE_SQL,json_rows=True).splitlines() if line.strip()]
+                        quality["stock2097SplitBases"] = split_bases(cuts[:i],rows,cpf_rows)
+                        require(quality["stock2097SplitBases"]["splitBases"]==quality["versionPairs"]["splitBases"],
+                                "STOCK2097_SPLIT_INDEPENDENT_BALANCE")
                         quality["rawReasons"] = dict(Counter(r["Raw"]["Motivo"] or "RESOLVIDO" for r in receipt["observations"]))
                         quality["r1Reasons"] = dict(Counter(r["Translated"]["Motivo"] or "RESOLVIDO" for r in receipt["observations"]))
                         quality["originStates"] = dict(Counter(r["estado"] for r in rows["origins"]))

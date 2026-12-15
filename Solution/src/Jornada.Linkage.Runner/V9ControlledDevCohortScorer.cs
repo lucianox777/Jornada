@@ -181,7 +181,7 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
         var verified = await V9ControlledDevOperationalCandidateSource.ReadAsync(
             connection, winner, attemptId, runId, frozenRows,
             maximumGoldCandidates, ct, Maintenance is not null, Maintenance?.EffectiveEnvironment,
-            DiagnosticPhaseObserver, OriginEvidenceDiagnosticObserver is not null);
+            DiagnosticPhaseObserver, OriginEvidenceDiagnosticObserver is not null, Grant?.Stock2097 == true);
         ThresholdInputObserver?.Invoke(verified, frozenRows);
         var readMs = phaseClock.Elapsed.TotalMilliseconds;
         phaseClock.Restart();

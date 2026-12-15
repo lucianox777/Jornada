@@ -47,7 +47,7 @@ def main():
     save(report,dest)
     try:
         if stock2097:
-            report.update(schema="STOCK_INDEFINIDA_2097_PAIRED20K_V1", admission=admission, phase="derive-policy-only-model")
+            report.update(schema="STOCK_INDEFINIDA_2097_D8_PAIRED20K_V2", admission=admission, phase="derive-policy-only-model")
             save(report,dest)
             subprocess.run(["dotnet","tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll",
                             "stock2097-derive",str(root/"stock2097")],check=True)
@@ -55,6 +55,9 @@ def main():
             report["configurationRole"] = "PARENT_PARAMETER_PROVENANCE_NOT_CHILD_CERTIFICATION"
             report["experimentalConfigurationSha256"] = report["derivation"]["configurationSha256"]
             report["historicalReferenceRun"] = 49118902397
+            report["previousExperimentRun"] = 49462709082
+            report["amendment"] = "D8_20261215"
+            report["experimentKind"] = "NEW_EXPERIMENT_NOT_RETRY"
             report["inputScope"] = "FROZEN_LOGICAL_CORPUS_B16_ONE_MATERIALIZATION_BYTE_IDENTICAL_BETWEEN_ARMS"
         cuts, proof = runpy.run_path("scripts/incremental-p5-groups.py")["materialize_threshold_contrast"](root)
         save(dict(cuts=cuts,proof=proof),root/"sealed.json")
@@ -160,6 +163,11 @@ def main():
             "STOCK2097_COMPARISON_REASON_COVERAGE",
             "STOCK2097_COMPARISON_REASON_KEY",
             "STOCK2097_INVALID_COUNT",
+            "P5_STOCK2097_SPLIT_CPF_COVERAGE",
+            "P5_STOCK2097_SPLIT_ORACLE_COVERAGE",
+            "P5_STOCK2097_SPLIT_CREATION_TARGET",
+            "P5_STOCK2097_SPLIT_PARTITION",
+            "P5_STOCK2097_SPLIT_INDEPENDENT_BALANCE",
         }
         report["failure"] = next((code for code in known if str(exc).split(" ",1)[0] == code),"INSTRUMENT_OR_COVERAGE")
         if report["phase"] in ("stage-3","stage-4"):

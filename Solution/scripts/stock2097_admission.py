@@ -15,8 +15,10 @@ REPOSITORY = 'lucianox777/Jornada'
 BRANCH = 'feat/2097-estoque-indefinida'
 PR = 2098
 SOURCE_BODY_SHA256 = 'b41420db2f3ba4a492f69f5e86fd86d721047de42552d570e7efda2ce1633ace'
-COMMENT_HASHES = {7718150147:'91da15ee31833019c29c63866fef5e29759e803439a934a780b0a9eaa752d877',
-                  7718150435:'e0db7a7f429103bb04e816ca0d065749b022f790ecf4978c91e0a5f5ad118354'}
+COMMENT_HASHES = {7718150147: '91da15ee31833019c29c63866fef5e29759e803439a934a780b0a9eaa752d877',
+ 7718150435: 'e0db7a7f429103bb04e816ca0d065749b022f790ecf4978c91e0a5f5ad118354',
+ 7725289134: 'a44520da0cc23fce42ea0bd21a6ed1d5258b9ef5295f76317ec39a55f8436483',
+ 7741201751: '33624aee7eb3962d55971af6e2c414860cd51a0dad9032485892f79398a4b576'}
 FAST = {'classify-impact', 'premerge-integrity', 'unit-runtime', 'deterministic-build', 'security-guards'}
 WORKFLOWS = {'.github/workflows/ci.yml', '.github/workflows/schema-consolidation-370.yml'}
 

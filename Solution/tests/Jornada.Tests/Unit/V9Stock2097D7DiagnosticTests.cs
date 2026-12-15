@@ -22,6 +22,44 @@ public sealed class V9Stock2097D7DiagnosticTests
         Assert.That(scored.EvidenceReceipt.ComparedRecords, Is.Zero);
     }
 
+    [TestCase(2, false)]
+    [TestCase(3, true)]
+    public void D8_verified_foundation_scores_the_origin_including_D2_nonleader(int kind, bool nonLeader)
+    {
+        var origin=Origin(Source) with { PublishedExperimentalCreationKind=kind,
+            InitialUuid=nonLeader ? Guid.Parse("22222222-2222-4222-8222-222222222222") : Person,
+            HasPublishedStockCreationFoundation=true };
+        Assert.That(V9ControlledDevSecureEvidenceScore.IsSecureOrigin(origin),Is.True);
+        var winner=V9FittedSnapshotTests.CompleteTf4OperationalWinner();
+        var scored=Score(winner,Source,origin);
+        Assert.That(scored.EvidenceReceipt.ComparedRecords,Is.EqualTo(1));
+        Assert.That(scored.EvidenceReceipt.ScoreableRecords,Is.EqualTo(1));
+        Assert.That(scored.Decision,Is.EqualTo(winner.ResolvePreview(
+            V9OperationalSqlModelConverter.ModelIdFromWinnerSha(winner.ContentSha256),Source,
+            [origin.Observations.Single().Candidate])));
+        foreach(var revoked in new[]{origin with{HasConflictingProtectedLink=true},
+            origin with{State="INDEFINIDA"},origin with{CanonicalUuid=Guid.NewGuid()},
+            origin with{HasPublishedStockCreationFoundation=false}})
+            Assert.That(V9ControlledDevSecureEvidenceScore.IsSecureOrigin(revoked),Is.False);
+    }
+
+    [Test]
+    public void D8_does_not_relax_all_or_nothing_when_another_candidate_has_no_safe_origin()
+    {
+        var winner=V9FittedSnapshotTests.CompleteTf4OperationalWinner();
+        var safe=Origin(Source) with{HasPublishedStockCreationFoundation=true};
+        var other=Guid.Parse("33333333-3333-4333-8333-333333333333");
+        var result=V9ControlledDevSecureEvidenceScore.ScoreFromOrigins(winner,
+            V9OperationalSqlModelConverter.ModelIdFromWinnerSha(winner.ContentSha256),Source,
+            [Person,other],new Dictionary<Guid,IReadOnlyList<V9ControlledDevSecureOriginReader.OriginFacts>>
+            {[Person]=[safe],[other]=[]});
+        Assert.That(result.EvidenceReceipt.CandidatePeople,Is.EqualTo(2));
+        Assert.That(result.EvidenceReceipt.ComparedRecords,Is.EqualTo(1));
+        Assert.That(result.EvidenceReceipt.PeopleWithoutScoreableEvidence,Is.EqualTo(1));
+        Assert.That(result.Decision.Status,Is.EqualTo(ResolutionStatus.NAO_RESOLVIDO));
+        Assert.That(result.Decision.Motivo,Is.EqualTo(V9ControlledDevSecureEvidenceScore.NoSecureEvidence));
+    }
+
     private static readonly Guid Person = Guid.Parse("11111111-1111-4111-8111-111111111111");
     private static readonly IdentityObservation Source = new(null, "SEM_CPF", "MARIA SILVA",
         new DateOnly(1980, 5, 6), "ANA COSTA");
