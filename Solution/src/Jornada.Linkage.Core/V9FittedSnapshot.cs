@@ -326,8 +326,8 @@ public sealed class V9FittedSnapshot
             }
             bool IsScoreable(IdentityObservation o, LinkageCandidate c)
             {
-                // Explicit opt-in abstention must survive snapshot portability.
-                // The default nominal policy still imputes unpublished terms.
+                // Explicit abstention survives snapshot portability. Rejection
+                // remains in CreateTf; #2097 imputation is a distinct opt-in policy.
                 if (Payload.UnpublishedTermPolicy != V9TfUnpublishedTermPolicyV9.AbstainCandidate)
                     return true;
                 foreach (var side in new[] { CompositeNominalTfSideV9.Person, CompositeNominalTfSideV9.Mother })

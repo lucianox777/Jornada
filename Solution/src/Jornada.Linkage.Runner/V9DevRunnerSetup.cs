@@ -14,6 +14,17 @@ internal static class V9DevRunnerSetup
     internal const string Campaign38Winner = "6655a82cdda7f46f95896ce0a9abe26cc17ff290665a8347adb1a13683ec68ee";
 
     internal static async Task InsertDevModelAnchorAsync(SqlConnection connection, Guid modelId, string frame)
+        => await InsertAnchorAsync(connection, modelId, frame, Campaign38Winner);
+
+    internal static async Task InsertStock2097AnchorAsync(SqlConnection connection, V9FittedSnapshot parent,
+        V9FittedSnapshot child)
+    {
+        V9Stock2097Configuration.VerifySnapshots(parent, child);
+        await InsertAnchorAsync(connection, V9OperationalSqlModelConverter.ModelIdFromWinnerSha(child.ContentSha256),
+            V9Stock2097Snapshot.Policy, child.ContentSha256);
+    }
+
+    private static async Task InsertAnchorAsync(SqlConnection connection, Guid modelId, string frame, string sha256)
     {
         await using var anchor = new SqlCommand("""
             INSERT identidade.modelo_linkage(
@@ -29,7 +40,7 @@ internal static class V9DevRunnerSetup
         anchor.Parameters.Add("@algo", SqlDbType.NVarChar, 120).Value =
             LinkageParameterCatalog.CompositeNominalDecisionEvidenceAlgorithmVersion;
         anchor.Parameters.Add("@normalization", SqlDbType.NVarChar, 80).Value = IdentityComparison.NormalizationVersion;
-        anchor.Parameters.Add("@sha", SqlDbType.Char, 64).Value = Campaign38Winner;
+        anchor.Parameters.Add("@sha", SqlDbType.Char, 64).Value = sha256;
         if (Convert.ToInt32(await anchor.ExecuteScalarAsync(), CultureInfo.InvariantCulture) != 1)
             throw new InvalidDataException("RUNNER_V9_DEV_E2E_MODEL_LEDGER_INVALID");
     }

@@ -34,6 +34,10 @@ class CatalogSeedTests(unittest.TestCase):
         self.assertIsNotNone(pin)
         self.assertEqual(hashlib.sha256(sql.encode()).hexdigest(), pin.group(1))
         self.assertNotEqual(hashlib.sha256((sql + "\n").encode()).hexdigest(), pin.group(1))
+        helper = (ROOT / "scripts/incremental-local-first-cut.py").read_text()
+        local_pin = re.search(r'^CATALOG = "([a-f0-9]{64})"', helper, re.MULTILINE)
+        self.assertIsNotNone(local_pin)
+        self.assertEqual(local_pin.group(1), pin.group(1))
 
     def test_seed_drift_rejected(self):
         raw = (ROOT / "database/Jornada_Seed_Dev.sql").read_bytes()

@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using System.Text.Json;
 using Jornada.Contracts;
+using Jornada.Linkage.Core;
 using Jornada.Linkage.Parameters.Worker;
 using Jornada.Operational.Sql;
 using Microsoft.Extensions.Configuration;
@@ -38,9 +39,14 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
     internal Action<V9ControlledDevOperationalCandidateSource.VerifiedRunCandidates, IReadOnlyList<V9FrozenRunObservation>>? ThresholdInputObserver { get; set; }
 
     internal Action<ThresholdObservation>? GrantedDecisionObserver { get; set; }
+    internal Action<Guid, long, V9Stock2097EvidenceDiagnostic.Receipt>? OriginEvidenceDiagnosticObserver { get; set; }
 
     internal RunnerThresholdGrant? Grant { get; private init; }
     internal List<RunnerThresholdGrant.Witness> LowerWitnesses { get; } = [];
+    internal List<RunnerThresholdGrant.StockWitness> StockWitnesses { get; } = [];
+    internal List<V9Stock2097CreationPolicy.Pair> StockPairs { get; } = [];
+    internal List<RunnerThresholdGrant.StockEdge> StockEdges { get; } = [];
+    internal List<RunnerThresholdGrant.StockMember> StockMembers { get; } = [];
 
 
     // Explicitly installed only by the disposable 1k command, after C07 verification.
@@ -88,6 +94,8 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
         var diagnostic = configuration.GetValue<bool>(DiagnosticFixtureSetting);
         if (enabled == diagnostic)
             throw new InvalidOperationException("RUNNER_V9_BLOCKING_EXPLICIT_PATH_REQUIRED");
+        if (diagnostic && verified.Grant?.Stock2097 == true)
+            throw new InvalidOperationException("STOCK2097_OPERATIONAL_PATH_REQUIRED");
         if (diagnostic)
             return new(sql, verified.Runtime, disposableAttemptId);
 
@@ -155,6 +163,8 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
         ct.ThrowIfCancellationRequested();
         if (preparedRunId != Guid.Empty || prepared is not null || runId == Guid.Empty)
             throw new InvalidOperationException("RUNNER_V9_DEV_SCORER_SINGLE_USE");
+        if (Grant?.Stock2097 == true && OriginEvidenceDiagnosticObserver is null)
+            throw new InvalidOperationException("STOCK2097_D7_DIAGNOSTIC_REQUIRED");
         V9ControlledDevSelection.VerifyRunModelPin(model, winner.WinnerSha256);
         if (frozenRows.Any(x => x is null || x.PessoaObservacaoId <= 0
                 || x.Observation is null || x.Observation.Cpf is not null
@@ -171,7 +181,7 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
         var verified = await V9ControlledDevOperationalCandidateSource.ReadAsync(
             connection, winner, attemptId, runId, frozenRows,
             maximumGoldCandidates, ct, Maintenance is not null, Maintenance?.EffectiveEnvironment,
-            DiagnosticPhaseObserver);
+            DiagnosticPhaseObserver, OriginEvidenceDiagnosticObserver is not null);
         ThresholdInputObserver?.Invoke(verified, frozenRows);
         var readMs = phaseClock.Elapsed.TotalMilliseconds;
         phaseClock.Restart();
@@ -198,7 +208,7 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
         var groupingEdges = reviewed.Count == 0 ? physical.Edges : physical.Edges
             .Where(edge => !reviewed.Contains(frozenRows[edge.A - 1].PessoaObservacaoId)
                 && !reviewed.Contains(frozenRows[edge.B - 1].PessoaObservacaoId)).ToArray();
-        var grouped = DiagnosticObserver is null
+        var grouped = DiagnosticObserver is null && Grant?.Stock2097 != true
             ? winner.ScoreControlledDevCohort(cohort, groupingEdges)
             : winner.ScoreControlledDevCohort(cohort, groupingEdges, values => directions = values);
         if (grouped.SnapshotSha256 != winner.WinnerSha256
@@ -245,6 +255,10 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
                 winner.FrozenWinner, winner.ModelId, source, candidateReceipt.CandidateUuids, originFacts,
                 observe: goldScores is null ? null : values => goldScores.AddRange(values.Select(v =>
                     new GoldScore(row.PessoaObservacaoId,v.ObservationId,v.Person,v.Posterior,v.LogOdds))));
+            if (OriginEvidenceDiagnosticObserver is not null)
+                OriginEvidenceDiagnosticObserver(runId, row.PessoaObservacaoId,
+                    V9Stock2097EvidenceDiagnostic.Capture(candidateReceipt.CandidateUuids, originFacts,
+                        scored.EvidenceReceipt, scored.Decision.Motivo == V9ControlledDevSecureEvidenceScore.EvidenceLimit));
             if (!raw.TryAdd(row.PessoaObservacaoId, scored.Decision)
                 || !receipts.TryAdd(row.PessoaObservacaoId, scored.EvidenceReceipt))
                 throw new InvalidDataException("RUNNER_V9_DEV_B1_DUPLICATE_SOURCE");
@@ -302,6 +316,35 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
                     || !ready.TryAdd(row.PessoaObservacaoId, (row.Observation, decision)))
                     throw new InvalidDataException("RUNNER_V9_DEV_RAW_DECISIONS_INCOMPLETE");
             }
+            if (Grant?.Stock2097 == true)
+            {
+                var noPass = verified.NoEligibleBlockingPassObservationIds
+                    ?? throw new InvalidDataException("STOCK2097_BLOCKING_CENSUS_MISSING");
+                var input = frozenRows.Select(row => new V9Stock2097CreationPolicy.Input(
+                    row.PessoaObservacaoId, groups[row.PessoaObservacaoId], raw[row.PessoaObservacaoId],
+                    receipts[row.PessoaObservacaoId].CandidatePeople, receipts[row.PessoaObservacaoId].CompleteForThreshold,
+                    noPass.Contains(row.PessoaObservacaoId), reviewed.Contains(row.PessoaObservacaoId)
+                        || priorLinks.ContainsKey(row.PessoaObservacaoId) || !string.IsNullOrWhiteSpace(row.Observation.Cpf))).ToArray();
+                var edges = physical.Edges.Select(edge => (
+                    Math.Min(frozenRows[edge.A - 1].PessoaObservacaoId, frozenRows[edge.B - 1].PessoaObservacaoId),
+                    Math.Max(frozenRows[edge.A - 1].PessoaObservacaoId, frozenRows[edge.B - 1].PessoaObservacaoId))).ToArray();
+                var pairs = (directions ?? throw new InvalidDataException("STOCK2097_PAIR_CENSUS_MISSING"))
+                    .Select(pair => new V9Stock2097CreationPolicy.Pair(
+                        frozenRows[pair.Source - 1].PessoaObservacaoId, frozenRows[pair.Target - 1].PessoaObservacaoId, pair.Posterior)).ToArray();
+                var proposals = V9Stock2097CreationPolicy.Propose(input, edges, pairs,
+                    winner.FrozenWinner.Payload.CandidateGrouping
+                        ?? throw new InvalidDataException("STOCK2097_GROUPING_MISSING"), Grant.Parameters);
+                StockPairs.AddRange(pairs);
+                StockMembers.AddRange(groups.Select(x => new RunnerThresholdGrant.StockMember(x.Key, x.Value)));
+                StockEdges.AddRange(edges.Select(edge => new RunnerThresholdGrant.StockEdge(edge.Item1, edge.Item2)));
+                foreach (var p in proposals)
+                {
+                    var receipt = receipts[p.Observation];
+                    StockWitnesses.Add(new(p.Observation, p.Leader, p.Kind, p.GroupSize, groups[p.Observation],
+                        receipt.CandidatePeople, receipt.CompleteForThreshold, receipt.EvidenceMembershipSha256,
+                        raw[p.Observation].MelhorScore));
+                }
+            }
             var diagnostic = ThresholdObserver;
             if (diagnostic is not null && Grant is not null)
                 throw new InvalidDataException("RUNNER_V9_THRESHOLD_DIAGNOSTIC_WITH_GRANT");
@@ -314,7 +357,8 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
                     var receipt = receipts[id];
                     var complete = receipt.CompleteForThreshold;
                     var blockingLoss = verified.NoEligibleBlockingPassObservationIds!.Contains(id);
-                    var region = parameters.Region(item.Decision, receipt.CandidatePeople, complete, blockingLoss);
+                    var region = parameters.Region(item.Decision, receipt.CandidatePeople, complete, blockingLoss,
+                        Grant?.Stock2097 == true);
                     if (diagnostic is not null)
                     {
                         DiagnosticPointObserver?.Invoke("V9_THRESHOLD_DIAGNOSTIC_OBSERVER");
@@ -326,7 +370,7 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
                     GrantedDecisionObserver?.Invoke(new(runId, id, raw[id], item.Decision, complete, blockingLoss,
                         reviewed.Contains(id), receipt, region));
                     DiagnosticPointObserver?.Invoke("V9_THRESHOLD_LOWER_WITNESS");
-                    if (region == "ELEGIVEL_NOVA_IDENTIDADE" && item.Decision == raw[id] && !reviewed.Contains(id))
+                    if (Grant?.Stock2097 != true && region == "ELEGIVEL_NOVA_IDENTIDADE" && item.Decision == raw[id] && !reviewed.Contains(id))
                         LowerWitnesses.Add(new(id, item.Decision.MelhorCandidatoUuid!.Value, item.Decision.MelhorScore,
                             receipt.EvidenceMembershipSha256, receipt.CandidatePeople));
                     DiagnosticPointObserver?.Invoke("V9_THRESHOLD_RESOLUTION_GUARD");

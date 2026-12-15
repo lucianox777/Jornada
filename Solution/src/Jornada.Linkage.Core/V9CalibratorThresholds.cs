@@ -12,7 +12,8 @@ public sealed record V9CalibratorThresholds(decimal Upper = .95m, decimal Lower 
     }
 
     // Eligibility only. The caller must supply the evidence and blocking guards for this observation.
-    public string Region(ProbabilisticLinkageDecision decision, int candidatePeople, bool evidenceComplete, bool identifiedBlockingLoss)
+    public string Region(ProbabilisticLinkageDecision decision, int candidatePeople, bool evidenceComplete,
+        bool identifiedBlockingLoss, bool completenessOnlyForCreation = false)
     {
         Validate();
         ArgumentOutOfRangeException.ThrowIfNegative(candidatePeople);
@@ -24,7 +25,8 @@ public sealed record V9CalibratorThresholds(decimal Upper = .95m, decimal Lower 
             return emptySearch ? "SEM_CANDIDATO" : "INDEFINIDA";
         }
         if (decision.MelhorCandidatoUuid is null) return "INDEFINIDA";
-        if (decision.Status == ResolutionStatus.CONFLITO || identifiedBlockingLoss || !evidenceComplete)
+        if (decision.Status == ResolutionStatus.CONFLITO || identifiedBlockingLoss
+            || (!evidenceComplete && !completenessOnlyForCreation))
             return "INDEFINIDA";
         if (decision.MelhorScore is < 0 or > 1) throw new InvalidDataException("Posterior inválido.");
         if (!(decision.Status == ResolutionStatus.RESOLVIDO && decision.Motivo is null ||
@@ -36,7 +38,8 @@ public sealed record V9CalibratorThresholds(decimal Upper = .95m, decimal Lower 
         if (decision.Status == ResolutionStatus.NAO_RESOLVIDO &&
             (decision.MelhorScore >= Upper || decision.PessoaUuidResolvido.HasValue))
             return "INDEFINIDA";
-        if (decision.MelhorScore < Lower) return "ELEGIVEL_NOVA_IDENTIDADE";
+        if (decision.MelhorScore < Lower)
+            return evidenceComplete ? "ELEGIVEL_NOVA_IDENTIDADE" : "INDEFINIDA";
         return decision.MelhorScore >= Upper ? "ELEGIVEL_VINCULO" : "INDEFINIDA";
     }
 }

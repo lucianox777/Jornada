@@ -26,7 +26,7 @@ import uuid
 IMAGE = "mcr.microsoft.com/mssql/server:2022-CU26-ubuntu-22.04@sha256:ba4c8329f48fb8f02e1416be6a930ebfd71268caee78aa985f3af4315e457c89"
 TREE = "cd15cda528ed329f150d79d92cc6aac750ebc265"
 WINNER = "6655a82cdda7f46f95896ce0a9abe26cc17ff290665a8347adb1a13683ec68ee"
-CATALOG = "1555e6bf4fbe81ab6da8177c195fe2a8eceab536cb7f6fe5eb618fcb8a46de98"
+CATALOG = "3baf6aaf30079d56c0a8fc2b0681c6612f3fe01544b708507641d2b0497c4c44"
 PRIVATE = Path("/private")
 SOLUTION = Path(__file__).resolve().parents[1]
 

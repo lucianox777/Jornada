@@ -17,7 +17,10 @@ internal static class V9ControlledDevSecureOriginReader
         string State, long Version, bool HasCpf, bool HasGovernedCorrection,
         bool HasUuidFeedback, bool HasConflictingProtectedLink,
         bool HasPriorProbabilisticAssociation, bool HasPublishedFounderProof,
-        IReadOnlyList<V9ControlledDevSecureEvidenceScore.Evidence> Observations);
+        IReadOnlyList<V9ControlledDevSecureEvidenceScore.Evidence> Observations)
+    {
+        internal bool HasPublishedLowerCreation { get; init; }
+    }
 
     // Read ALL versions, not only blocking hits, latest observations or
     // observations with a protected link. The authority is per origin.
@@ -25,7 +28,8 @@ internal static class V9ControlledDevSecureOriginReader
     // physical revocation/feedback regressions.
     internal static async Task<IReadOnlyDictionary<Guid, IReadOnlyList<OriginFacts>>> ReadAsync(
         SqlConnection connection, SqlTransaction snapshot,
-        IReadOnlyCollection<Guid> candidatePeople, CancellationToken ct)
+        IReadOnlyCollection<Guid> candidatePeople, CancellationToken ct,
+        bool captureCreationProvenance = false)
     {
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(snapshot);
@@ -45,7 +49,19 @@ internal static class V9ControlledDevSecureOriginReader
         // link precedence. Keep canonical state and direct link provenance
         // separate: neither a matching UUID nor a probabilistic link is
         // sufficient to establish secure origin membership.
-        await using var command = new SqlCommand("""
+        var lowerCreation = captureCreationProvenance ? """
+            CASE WHEN EXISTS (
+                SELECT 1 FROM identidade.linkage_resultado prior
+                JOIN identidade.linkage_run pr ON pr.linkage_run_id=prior.linkage_run_id
+                JOIN silver.pessoa_observacao ps ON ps.pessoa_observacao_id=prior.pessoa_observacao_id
+                WHERE ps.pessoa_origem_id=f.pessoa_origem_id AND prior.pessoa_origem_id_publicado=f.pessoa_origem_id
+                  AND prior.pessoa_uuid_publicado=f.pessoa_uuid AND prior.resultado_publicacao=N'NOVA_IDENTIDADE'
+                  AND prior.status_publicacao=N'RESOLVIDO'
+                  AND prior.motivo_publicacao=N'NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO'
+                  AND prior.publicado_em IS NOT NULL AND pr.status=N'PUBLICADO' AND pr.publicado_em IS NOT NULL
+            ) THEN 1 ELSE 0 END
+            """ : "0";
+        await using var command = new SqlCommand($$"""
             CREATE TABLE #b1_people(pessoa_uuid uniqueidentifier PRIMARY KEY);
             INSERT #b1_people SELECT pessoa_uuid
             FROM OPENJSON(@people) WITH (pessoa_uuid uniqueidentifier '$');
@@ -173,7 +189,8 @@ internal static class V9ControlledDevSecureOriginReader
             )
             SELECT f.pessoa_uuid,f.pessoa_origem_id,f.initial_uuid,f.canonical_uuid,f.estado,f.versao,
                    f.cpf,f.correction,f.feedback,f.conflict,f.prior_association,f.founder_proof,
-                   po.pessoa_observacao_id,po.nome_completo,po.data_nascimento,po.nome_mae
+                   po.pessoa_observacao_id,po.nome_completo,po.data_nascimento,po.nome_mae,
+                   {{lowerCreation}} AS diagnostic_lower_creation
               FROM origin_facts f
               JOIN silver.pessoa_observacao po ON po.pessoa_origem_id=f.pessoa_origem_id
              ORDER BY f.pessoa_uuid,f.pessoa_origem_id,po.pessoa_observacao_id;
@@ -200,7 +217,7 @@ internal static class V9ControlledDevSecureOriginReader
                     reader.IsDBNull(3) ? null : reader.GetGuid(3), reader.GetString(4), reader.GetInt64(5),
                     reader.GetInt32(6) == 1, reader.GetInt32(7) == 1, reader.GetInt32(8) == 1,
                     reader.GetInt32(9) == 1, reader.GetInt32(10) == 1, reader.GetInt32(11) == 1,
-                    records.AsReadOnly());
+                    records.AsReadOnly()) { HasPublishedLowerCreation = reader.GetInt32(16) == 1 };
                 entry = (header, records);
                 facts.Add(key, entry);
                 byPerson[person].Add(header);

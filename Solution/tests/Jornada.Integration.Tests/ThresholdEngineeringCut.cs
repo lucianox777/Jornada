@@ -125,17 +125,37 @@ internal static class ThresholdEngineeringCut
         var auditDecisions = args[1] == "3" || hosted || Environment.GetEnvironmentVariable("JORNADA_THRESHOLD_PARITY_AUDIT") == "1";
         var fixture = hosted ? CampaignWinner : ControlWinner;
         var config = Host.CreateApplicationBuilder(Array.Empty<string>()).Configuration;
+        var stock2097 = config.GetValue<bool>(V9Stock2097Configuration.EnabledSetting);
+        var stockEvidence = new Dictionary<long,V9Stock2097EvidenceDiagnostic.Receipt>();
+        if (stock2097)
+        {
+            if (!hosted || args[1] != "4" || Environment.GetEnvironmentVariable("JORNADA_STOCK2097") != "true")
+                throw new InvalidDataException("STOCK2097_EXPERIMENTAL_ARM_ONLY");
+            var selected = JsonSerializer.Deserialize<V9ConfiguredArtifactLoader.Selection>(
+                File.ReadAllBytes(config["Linkage:V9SelectionFile"]!), JsonSerializerOptions.Web)!;
+            if (!selected.Stock2097) throw new InvalidDataException("STOCK2097_SELECTION_REQUIRED");
+            fixture = selected.WinnerSha256;
+        }
         var attempt = Guid.ParseExact(Environment.GetEnvironmentVariable("JORNADA_V9_DEV_ATTEMPT")!, "D");
         if (args.Length != 4 || args[1] is not ("3" or "4" or "rollback") || !Guid.TryParse(args[2], out var delivery)
             || !int.TryParse(args[3], out var cut) || cut is < 1 or > 16
             || hosted && (args[1] == "rollback" || V9DevRunnerSetup.Campaign38Winner != CampaignWinner)
             || !hosted && Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != null
             || Directory.GetDirectories("/sys/class/net").Length != 1 || !Directory.Exists("/sys/class/net/lo")
-            || !V9DevQueueCommand.QueueEnabled(config, attempt, fixture))
+            || !V9DevQueueCommand.QueueEnabled(config, attempt, stock2097 ? CampaignWinner : fixture))
             throw new InvalidDataException("ENGINEERING_SCOPE");
         var sql = new OperationalSqlAdapter(config.GetConnectionString("Jornada")!);
         Phase("model-load");
         var scorer = await V9ControlledDevCohortScorer.CreateAsync(config, sql, attempt, default, "Development");
+        if (stock2097)
+        {
+            if (scorer.Grant?.Stock2097 != true || scorer.Grant.WinnerSha256 != fixture)
+                throw new InvalidDataException("STOCK2097_RUNNER_BINDING");
+            scorer.OriginEvidenceDiagnosticObserver = (run, id, receipt) =>
+            {
+                if (!stockEvidence.TryAdd(id, receipt)) throw new InvalidDataException("STOCK2097_D7_DUPLICATE_SOURCE");
+            };
+        }
         Phase("runner-prepare");
         await using var db = await sql.OpenAsync(default);
         if (scorer.WinnerSha256 != fixture || (scorer.Grant != null) != (args[1] != "3")
@@ -200,9 +220,10 @@ internal static class ThresholdEngineeringCut
                 independentReplayMs += replayClock.Elapsed.TotalMilliseconds;
                 Phase("runner-post-replay");
             };
-            var reportPath = Path.Combine("/private/selection", hosted ? "calibrator-thresholds-v1.json" : "engineering-threshold-receipt.json");
+            var reportPath = Path.Combine("/private/selection", stock2097 ? "stock2097-configuration.json"
+                : hosted ? "calibrator-thresholds-v1.json" : "engineering-threshold-receipt.json");
             var reportBytes = File.ReadAllBytes(reportPath);
-            var digest = hosted ? CampaignReport : "93bb45f3a68f47f05665ee03ba9158da59c7ae97ccd9db8baf0815bf0d241e3e";
+            var digest = stock2097 ? scorer.Grant!.Configuration : hosted ? CampaignReport : "93bb45f3a68f47f05665ee03ba9158da59c7ae97ccd9db8baf0815bf0d241e3e";
             if (Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(reportBytes)) != digest)
                 throw new InvalidDataException("DIAGNOSTIC_CONFIG_DIGEST");
             using var reportDocument = JsonDocument.Parse(reportBytes);
@@ -211,7 +232,8 @@ internal static class ThresholdEngineeringCut
             {
                 var parityStart = System.Diagnostics.Stopwatch.GetTimestamp();
                 if (!expected.Remove(row.ObservationId, out var replay) || replay != (row.Raw, row.Translated) ||
-                    parameters.Region(replay.Translated, row.Census.CandidatePeople, row.Census.CompleteForThreshold, row.IdentifiedBlockingLoss) != row.Region)
+                    parameters.Region(replay.Translated, row.Census.CandidatePeople, row.Census.CompleteForThreshold,
+                        row.IdentifiedBlockingLoss, stock2097) != row.Region)
                     throw new InvalidDataException("CALIBRATOR_INDEPENDENT_PARITY");
                 observations.Add(row.ObservationId, row);
                 parityTicks += System.Diagnostics.Stopwatch.GetTimestamp()-parityStart;
@@ -296,6 +318,8 @@ internal static class ThresholdEngineeringCut
         if (result.Status != LinkageRunStatus.PUBLICADO || result.Elegiveis != result.Avaliados
             || auditDecisions && (result.Avaliados != observations.Count || observations.Values.Any(r => r.RunId != result.RunId)))
             throw new InvalidDataException("ENGINEERING_PUBLICATION");
+        if (stock2097 && (!stockEvidence.Keys.ToHashSet().SetEquals(observations.Keys) || stockEvidence.Count != result.Avaliados))
+            throw new InvalidDataException("STOCK2097_D7_RECEIPT_COVERAGE");
         journal?.PublicationReturned();
         if (diagnosticFault == "after-commit-before-receipt")
         {
@@ -313,7 +337,8 @@ internal static class ThresholdEngineeringCut
         using var stream = new FileStream($"/private/round-2/threshold-{cut}.json", FileMode.CreateNew);
         await JsonSerializer.SerializeAsync(stream, new { attempt, delivery, cut, result, grant = scorer.Grant?.Id,
             observations = observations.Values.OrderBy(r => r.ObservationId), phases, elapsedMs = phaseClock.ElapsedMilliseconds,
-            timingSchema = 2, candidateReadAuditObservations, rankWitnesses, groupWitnesses, observerMilliseconds = new {
+            timingSchema = 2, candidateReadAuditObservations, rankWitnesses, groupWitnesses,
+            stock2097, stockEvidence, stockProposals = scorer.StockWitnesses, observerMilliseconds = new {
                 preparationMs, independentReplayMs, censusVerificationMs, candidateReadAuditMs,
                 classificationParityMs = parityTicks*1000d/System.Diagnostics.Stopwatch.Frequency,
                 scope = "SUBSETS_OF_PHASE_INTERVALS_DO_NOT_ADD" } });

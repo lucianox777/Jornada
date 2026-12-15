@@ -22,7 +22,7 @@ def require(value, code):
         raise RuntimeError(code)
 
 
-def trajectory(build, root, stage, prior=None, controls=False, positive_rollback=False, custody=None, combined_check=False, on_cut=None, on_phase=None, profile_input=None, profile_layout="none", budget_history=None, on_diagnostic=None, diagnostic_fault=None, publication_sql_failure=False, engineering_stop_after=None, policy_snapshot_fault=False, engineering_load_profile=False):
+def trajectory(build, root, stage, prior=None, controls=False, positive_rollback=False, custody=None, combined_check=False, on_cut=None, on_phase=None, profile_input=None, profile_layout="none", budget_history=None, on_diagnostic=None, diagnostic_fault=None, publication_sql_failure=False, engineering_stop_after=None, policy_snapshot_fault=False, engineering_load_profile=False, stock2097=False):
     require(stage in (3,4), "ENGINEERING_STAGE")
     hosted = custody is not None
     require(engineering_stop_after is None or not hosted and stage==4 and profile_input is not None
@@ -33,6 +33,8 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
     require(not engineering_load_profile or not hosted and profile_input is not None and combined_check,
             "ENGINEERING_LOAD_PROFILE_SCOPE")
     scale = hosted and os.environ.get("JORNADA_P3_TARGET_ORDER") == "lower38-20k"
+    require(not stock2097 or scale and stage == 4 and os.environ.get("JORNADA_STOCK2097") == "true"
+            and not controls and not positive_rollback and profile_input is None, "STOCK2097_ARM_SCOPE")
     require(not publication_sql_failure or positive_rollback and not hosted,
             "ENGINEERING_PUBLICATION_FAULT_SCOPE")
     require(diagnostic_fault is None or not hosted and diagnostic_fault in
@@ -131,6 +133,9 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             runner_call = (len(argv)==6 and argv[0]=="dotnet" and argv[2]==command
                            and argv[3] in ("3","4","rollback") and str(argv[5]).isdecimal())
             if runner_call:
+                if stock2097:
+                    env["Linkage__V9Stock2097__Enabled"] = "true"
+                    args += ["-e", "Linkage__V9Stock2097__Enabled"]
                 diagnostic_sequence += 1
                 require(not (folder/f"runner-diagnostic-{int(argv[5])}-{diagnostic_sequence}.jsonl").exists(),
                         "ENGINEERING_DIAGNOSTIC_SEQUENCE_REUSE")
@@ -169,6 +174,12 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
         app=name+"-application"
         mounts=[(SOLUTION,SOLUTION,True),(SOLUTION.parent/"Produtos/ApoioSecretarias/apoio",SOLUTION.parent/"Produtos/ApoioSecretarias/apoio",True),
                 (sdk,"/dotnet",True),(packages,"/transport",True),(selection,"/private/selection",True),(folder,"/private/round-2",False)]
+        if stock2097:
+            # Mount only the two model areas, never the independent gabarito.
+            mounts.extend([(custody/"selection", Path("/private/custody/selection"), True),
+                           (custody/"stock2097", Path("/private/custody/stock2097"), True)])
+            config.update(JORNADA_STOCK2097="true", GITHUB_ACTIONS="true", RUNNER_ENVIRONMENT="github-hosted",
+                          JORNADA_P3_TARGET_ORDER="lower38-20k", JORNADA_V9_E2E_PRIVATE_ROOT="/private/custody")
         if combined_check or hosted:
             config["JORNADA_THRESHOLD_PARITY_AUDIT"]="1"
         if profile_input is not None:
@@ -214,6 +225,24 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                 "        UPDATE #runner_policy SET snapshot_bytes=snapshot_bytes+0x20;\n"+marker)
             injected_publisher_sha=hashlib.sha256(publisher_sql.encode()).hexdigest()
         sql(db,publisher_sql)
+        if stock2097:
+            invoke("dotnet",probe+"/Jornada.Integration.Tests.dll","stock2097-install",
+                   "/private/custody/stock2097",identity=("sa",password))
+            derivation = json.loads((custody/"stock2097/derivation-receipt.json").read_bytes())
+            require(derivation["parentSha256"] == winner_sha and derivation["fieldsChanged"] == ["UnpublishedTermPolicy"]
+                    and derivation["refitted"] is False and derivation["testOpened"] is False
+                    and derivation["scientificVerification"] == "NAO_AVALIADO", "STOCK2097_DERIVATION_RECEIPT")
+            parent_name = winner.name
+            winner_sha = derivation["winnerSha256"]
+            winner = custody/"stock2097"/(winner_sha+".operational.json")
+            report = custody/"stock2097/stock2097-configuration.json"
+            report_sha = derivation["configurationSha256"]
+            require(hashlib.sha256(winner.read_bytes()).hexdigest() == winner_sha
+                    and hashlib.sha256(report.read_bytes()).hexdigest() == report_sha, "STOCK2097_DERIVED_BYTES")
+            shutil.copyfile(winner, selection/winner.name)
+            shutil.copyfile(report, selection/report.name)
+            selected = dict(ArtifactPath="/private/selection/"+winner.name, WinnerSha256=winner_sha,
+                            Stock2097=True, ParentArtifactPath="/private/selection/"+parent_name)
         sql(db,"ALTER ROLE runner_threshold_operator ADD MEMBER eng_operator; ALTER ROLE runner_threshold_consumer ADD MEMBER eng_runner;")
         for schema in ("ingestao","identidade","silver","gold","auditoria","serving","bronze","staging","catalogo","monitor"):
             for user in ("eng_services","eng_runner"):
@@ -239,6 +268,10 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                    "runner_dev.revoke_threshold_grant","runner_dev.consume_threshold_grant")]
         checks += [("qualidade","SCHEMA","EXECUTE",0),("qualidade","SCHEMA","ALTER",0),
                    ("identidade.linkage_resultado","OBJECT","ALTER",0),("runner_dev.threshold_grant","OBJECT","UPDATE",0)]
+        if stock2097:
+            checks += [(p,"OBJECT","EXECUTE",1) for p in ("runner_dev.publish_stock2097", "runner_dev.validate_stock2097_proposals")]
+            checks += [(p,"OBJECT","EXECUTE",0) for p in ("runner_dev.issue_stock2097_grant", "runner_dev.register_stock2097_model")]
+            checks += [("runner_dev.stock2097_model","OBJECT","UPDATE",0)]
         values = ",".join(f"('{obj}','{kind}','{perm}',{expected})" for obj,kind,perm,expected in checks)
         audit = sql(db,f"""EXECUTE AS USER='eng_runner';
             SELECT CONCAT(obj,'/',perm) FROM (VALUES {values}) AS c(obj,kind,perm,expected)
@@ -305,7 +338,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
         creations = 0
         if scale or combined_check:
             from incremental_threshold_stock import StockHistory
-            history = StockHistory(cuts)
+            history = StockHistory(cuts, stock2097=stock2097)
         cut_durations = budget_history if scale and budget_history is not None else []
         clocks, names = {}, {}
         repeat = runpy.run_path("scripts/v9-incremental-repeat.py")
@@ -350,6 +383,9 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                 require(hashlib.sha256((prior/"packages"/cut["file"]).read_bytes()).hexdigest()==cut["sha"], "INPUT_PARITY")
                 op,secret=principals["eng_operator"]
                 issue=f"SET NOCOUNT ON; DECLARE @g uniqueidentifier,@e datetime2=DATEADD(minute,{30 if scale else 10},SYSUTCDATETIME()); EXEC runner_dev.issue_threshold_grant '{attempt}',0x{report_sha},@e,@g OUTPUT; SELECT @g;"
+                if stock2097:
+                    issue = issue.replace("runner_dev.issue_threshold_grant", "runner_dev.issue_stock2097_grant")
+                    issue = issue.replace(f"'{attempt}',0x{report_sha}", f"'{attempt}',0x{winner_sha},0x{report_sha}")
                 out=subprocess.run(["docker","exec","-i","-e","SQLCMDPASSWORD",sid,"/opt/mssql-tools18/bin/sqlcmd","-S","tcp:127.0.0.1,1433","-C","-b","-U",op,"-d",db,"-h","-1","-W"],input=issue,text=True,capture_output=True,env={**os.environ,"SQLCMDPASSWORD":secret},check=True)
                 grant=str(uuid.UUID(out.stdout.strip()))
                 (selection/"selection.json").write_text(json.dumps(dict(selected,CalibratorThresholdsPath=report.name,RunnerThresholdGrant=grant)))
@@ -483,11 +519,12 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             if stage == 4:
                 require(str(uuid.UUID(receipt["grant"]))==grant, "GRANT_RECEIPT")
                 require(sql(db,f"SELECT COUNT(*) FROM runner_dev.threshold_grant WHERE grant_id='{grant}' AND attempt='{attempt}' AND run_id='{run}' AND configuration=0x{report_sha} AND winner=0x{winner_sha} AND issued_by='eng_operator' AND consumed_at IS NOT NULL AND revoked_at IS NULL")=="1","GRANT_CONSUMPTION")
-                lower = int(sql(db,f"SELECT COUNT(*) FROM identidade.linkage_resultado WHERE linkage_run_id='{run}' AND motivo_publicacao='NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO'"))
+                creation_reasons = "'NOVA_IDENTIDADE_ESTOQUE_2097_ISOLADO','NOVA_IDENTIDADE_ESTOQUE_2097_GRUPO_COESO'" if stock2097 else "'NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO'"
+                lower = int(sql(db,f"SELECT COUNT(*) FROM identidade.linkage_resultado WHERE linkage_run_id='{run}' AND motivo_publicacao IN({creation_reasons})"))
                 matched = int(sql(db,f"""SELECT COUNT(*) FROM identidade.linkage_resultado r
                     JOIN gold.pessoa g ON g.pessoa_uuid=r.pessoa_uuid_publicado JOIN serving.v_pessoa s ON s.pessoa_uuid=g.pessoa_uuid
-                    WHERE r.linkage_run_id='{run}' AND r.motivo_publicacao='NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO'
-                    AND r.motivo='ABAIXO_T_LINKAGE' AND r.resultado_publicacao='NOVA_IDENTIDADE'
+                    WHERE r.linkage_run_id='{run}' AND r.motivo_publicacao IN({creation_reasons})
+                    AND {"r.motivo IN('ABAIXO_T_LINKAGE','V9_R1_INDEFINIDO_SEM_INDICIO','V9_R1_INDEFINIDO_CANDIDATO_FRACO')" if stock2097 else "r.motivo='ABAIXO_T_LINKAGE'"} AND r.resultado_publicacao='NOVA_IDENTIDADE'
                     AND EXISTS(SELECT 1 FROM identidade.linkage_transicao_semantica t WHERE t.pessoa_observacao_id=r.pessoa_observacao_id AND t.linkage_run_id=r.linkage_run_id)"""))
                 require(matched==lower,"LOWER_PUBLICATION")
                 creations += lower
@@ -497,8 +534,10 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                     eligible = {r["ObservationId"] for r in receipt["observations"]
                                 if r["Region"]=="ELEGIVEL_NOVA_IDENTIDADE" and r["Raw"]==r["Translated"]
                                 and r["CompleteEvidence"] and not r["CpfReview"] and not r["IdentifiedBlockingLoss"]}
+                    if stock2097:
+                        eligible = {p["id"] for p in receipt["stockProposals"]}
                     published = sql(db,f"""SELECT pessoa_observacao_id FROM identidade.linkage_resultado
-                        WHERE linkage_run_id='{run}' AND motivo_publicacao='NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO'""")
+                        WHERE linkage_run_id='{run}' AND motivo_publicacao IN({creation_reasons})""")
                     require({int(x) for x in published.split()} <= eligible,"LOWER_ELIGIBILITY")
                 # Persist only anonymous digests and counters outside SQL custody.
                 from incremental_rank_diagnostic import labels
@@ -554,6 +593,27 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                     phase("quality")
                     quality = stock_quality(cuts[:i], rows)
                     quality["sourceVersions"] = history.observe(i, rows)
+                    if stock2097:
+                        from stock2097_receipts import summarize
+                        published_rows = sql(db,f"""SELECT (SELECT r.pessoa_observacao_id AS id,
+                            REPLACE(r.motivo_publicacao,'NOVA_IDENTIDADE_','') AS kind
+                            FOR JSON PATH,WITHOUT_ARRAY_WRAPPER)
+                            FROM identidade.linkage_resultado r WHERE r.linkage_run_id='{run}'
+                            AND r.motivo_publicacao IN({creation_reasons}) AND r.resultado_publicacao='NOVA_IDENTIDADE'""", json_rows=True)
+                        actual = [json.loads(line) for line in published_rows.splitlines() if line.strip()]
+                        require(len({r["id"] for r in actual}) == len(actual) == lower, "STOCK2097_SQL_RECEIPT_BALANCE")
+                        quality["stock2097"] = summarize(receipt, {r["id"]:r["kind"] for r in actual},
+                            derivation["CandidateGrouping"]["MaximumObservationsPerIdentity"])
+                    if os.environ.get("JORNADA_STOCK2097") == "true":
+                        from collections import Counter
+                        quality["rawReasons"] = dict(Counter(r["Raw"]["Motivo"] or "RESOLVIDO" for r in receipt["observations"]))
+                        quality["r1Reasons"] = dict(Counter(r["Translated"]["Motivo"] or "RESOLVIDO" for r in receipt["observations"]))
+                        quality["originStates"] = dict(Counter(r["estado"] for r in rows["origins"]))
+                        pairs = quality["versionPairs"]
+                        quality["pairSafety"] = dict(numerator=pairs["fp"], denominator=pairs["predictedPairs"],
+                            threshold="0.01", unit="SOURCE_VERSION_PAIRS", confidenceCertification=False,
+                            status="NAO_CALCULAVEL" if pairs["predictedPairs"] == 0 else
+                                "PASS" if 100*pairs["fp"] <= pairs["predictedPairs"] else "FAIL")
                     quality["processorInternal"] = processor_internal
                     if profile_input is not None:
                         quality["candidateReadAuditObservations"] = receipt.get("candidateReadAuditObservations",0)
@@ -569,7 +629,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                 phase("integrity")
                 state_path = root/f"stock-{i}.json"
                 state_path.write_text(json.dumps(state))
-                if stage == 4 and creations == 0:
+                if stage == 4 and creations == 0 and not stock2097:
                     require(state==json.loads((prior/state_path.name).read_text()), "STOCK_BEFORE_POLICY_DIFFERENCE")
                 # Every propagated current link must agree with the published origin.
                 require(sql(db,"""SELECT COUNT_BIG(*) FROM identidade.v_vinculo_corrente v
@@ -605,6 +665,8 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                 (root/f"quality-{i}.json").write_text(json.dumps(quality))
             if on_cut is not None:
                 on_cut(i)
+            if os.environ.get("JORNADA_STOCK2097") == "true":
+                require(quality["pairSafety"]["status"] != "FAIL", "STOCK2097_PAIR_FDR_SAFETY_STOP")
             full_window = cut_timer.receipt()
             cut_durations.append(full_window["cutSeconds"])
             print(f"stage={stage} cut={i} published totalSeconds={full_window['cutSeconds']:.6f}",flush=True)
@@ -636,7 +698,8 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             (root/"physical-layout-audit.json").write_text(json.dumps(sql_layout.apply(sql,db,attempt,profile_layout)))
         require(not positive_rollback,"POSITIVE_ROLLBACK_NOT_OBSERVED")
         if stage==4:
-            require(creations>0,"NO_POSITIVE_CREATION")
+            if not stock2097:
+                require(creations>0,"NO_POSITIVE_CREATION")
             print(f"stage=4 creations={creations} consumed=16",flush=True)
 
 

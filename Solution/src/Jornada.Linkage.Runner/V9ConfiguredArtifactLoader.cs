@@ -16,7 +16,8 @@ public static class V9ConfiguredArtifactLoader
         UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow
     };
 
-    public sealed record Selection(string ArtifactPath, string WinnerSha256, string? CalibratorThresholdsPath = null, Guid? RunnerThresholdGrant = null);
+    public sealed record Selection(string ArtifactPath, string WinnerSha256, string? CalibratorThresholdsPath = null,
+        Guid? RunnerThresholdGrant = null, bool Stock2097 = false, string? ParentArtifactPath = null);
 
     internal static V9CalibratorThresholds VerifyThresholdReport(byte[] bytes, string winner, decimal upper, byte[] approvedDigest)
     {
@@ -58,7 +59,8 @@ public static class V9ConfiguredArtifactLoader
         await LoadControlledAsync(selectionFile, null, Guid.Empty, ct);
 
     internal static async Task<Loaded> LoadControlledAsync(string selectionFile, Func<Guid,CancellationToken,Task<byte[]>>? authorization,
-        Guid attempt, CancellationToken ct)
+        Guid attempt, CancellationToken ct,
+        Func<Guid,string,CancellationToken,Task<byte[]>>? stockAuthorization = null)
     {
         if (string.IsNullOrWhiteSpace(selectionFile))
             throw new InvalidDataException("RUNNER_V9_SELECTION_MISSING");
@@ -93,6 +95,30 @@ public static class V9ConfiguredArtifactLoader
         var snapshot = await V9ValidatedOperationalModelFile.ReadPinnedAsync(artifact, ct);
         if (!string.Equals(snapshot.ContentSha256, selection.WinnerSha256, StringComparison.Ordinal))
             throw new InvalidDataException("RUNNER_V9_ARTIFACT_SHA_MISMATCH");
+        if (selection.Stock2097)
+        {
+            if (stockAuthorization is null || attempt == Guid.Empty || selection.RunnerThresholdGrant is not Guid stockGrant
+                || selection.ParentArtifactPath is null || selection.CalibratorThresholdsPath is null)
+                throw new InvalidOperationException("STOCK2097_EXPLICIT_GRANT_REQUIRED");
+            var parentPath = Path.GetFullPath(selection.ParentArtifactPath, Path.GetDirectoryName(selectionPath)!);
+            var reportPath = Path.GetFullPath(selection.CalibratorThresholdsPath, Path.GetDirectoryName(selectionPath)!);
+            if (!File.Exists(parentPath) || new FileInfo(parentPath).LinkTarget is not null
+                || Path.GetFileName(parentPath) != V9ValidatedOperationalModelFile.FileName(V9DevRunnerSetup.Campaign38Winner)
+                || !File.Exists(reportPath) || new FileInfo(reportPath).LinkTarget is not null
+                || new FileInfo(reportPath).Length is 0 or > 65536)
+                throw new InvalidDataException("STOCK2097_ARTIFACT_BINDING");
+            var parent = await V9ValidatedOperationalModelFile.ReadPinnedAsync(parentPath, ct);
+            V9Stock2097Configuration.VerifySnapshots(parent, snapshot);
+            var approved = await stockAuthorization(stockGrant, snapshot.ContentSha256, ct);
+            var report = await File.ReadAllBytesAsync(reportPath, ct);
+            var parameters = V9Stock2097Configuration.Verify(report, approved, parent, snapshot);
+            return new Loaded(artifact, snapshot.ContentSha256, snapshot)
+            { Grant = new(stockGrant, attempt, Convert.ToHexStringLower(approved), Convert.ToBase64String(report), parameters)
+                { Stock2097 = true, WinnerSha256 = snapshot.ContentSha256 } };
+        }
+        if (selection.ParentArtifactPath is not null
+            || snapshot.Payload.UnpublishedTermPolicy == Jornada.Contracts.V9TfUnpublishedTermPolicyV9.ImputeContextPopulation)
+            throw new InvalidOperationException("STOCK2097_DISABLED");
         if (selection.CalibratorThresholdsPath is not null)
         {
             var report = new FileInfo(Path.GetFullPath(selection.CalibratorThresholdsPath, Path.GetDirectoryName(selectionPath)!));

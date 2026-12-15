@@ -53,7 +53,11 @@ public static class V9ControlledDevSelection
         await using var connection = await operationalSql.OpenAsync(cancellationToken);
         await VerifyDisposableAttemptDatabaseAsync(connection, attemptId, cancellationToken);
         var loaded = await V9ConfiguredArtifactLoader.LoadControlledAsync(configuration["Linkage:V9SelectionFile"]!,
-            (id, token) => RunnerThresholdGrant.ReadAsync(connection, id, attemptId, token), attemptId, cancellationToken);
+            (id, token) => RunnerThresholdGrant.ReadAsync(connection, id, attemptId, token), attemptId, cancellationToken,
+            configuration.GetValue<bool>(V9Stock2097Configuration.EnabledSetting)
+                ? (id, winner, token) => RunnerThresholdGrant.ReadAsync(connection, id, attemptId, token, winner) : null);
+        if (configuration.GetValue<bool>(V9Stock2097Configuration.EnabledSetting) != (loaded.Grant?.Stock2097 == true))
+            throw new InvalidOperationException("STOCK2097_SWITCH_SELECTION_MISMATCH");
         var boundary = new V9OperationalRunBoundary(V9OperationalPinnedCohortRuntime.FromVerifiedFileSnapshot(loaded.Snapshot))
             { Grant = loaded.Grant };
         return boundary;

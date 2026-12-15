@@ -1,0 +1,82 @@
+{
+  "schema": "STOCK2097_ENGINEERING_PARTIAL_V1",
+  "sourceBase": "c04e819861fe205563969e42445d39975d89d383",
+  "tests": {
+    "stock2097-first-policy-controls.trx": {
+      "sha256": "70c7c172d99400c4a0b92144036842982bf46979560ea247d7f47e36c63cd5f7",
+      "counters": {
+        "total": "24",
+        "executed": "24",
+        "passed": "24",
+        "failed": "0",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      }
+    },
+    "stock2097-selection.trx": {
+      "sha256": "8875d32b862217ca29572ab8608300e22887e61cb1522b97c24981d03b8c0bee",
+      "counters": {
+        "total": "14",
+        "executed": "14",
+        "passed": "14",
+        "failed": "0",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      }
+    }
+  },
+  "pythonTests": {
+    "secondaryReceipts": 5,
+    "catalogPin": 3,
+    "historicalStock": 10
+  },
+  "sql": {
+    "freshInstallation": true,
+    "reapplication": true,
+    "runtimePublicationProved": false,
+    "privateWinnerAccessed": false,
+    "cleanupCompleted": true,
+    "seconds": 29.769
+  },
+  "probeBuild": {
+    "result": "SUCCESS",
+    "warnings": 0,
+    "errors": 0
+  },
+  "hosted": {
+    "run": 49432551662,
+    "attempt": 1,
+    "sha": "ac6d16090536d86d4a735151faafce00bcbd7596",
+    "result": "SUCCESS",
+    "BRunnerSeconds": 34,
+    "ARunnerSeconds": 0
+  },
+  "knownPartialCounters": {
+    "A": 115312,
+    "B": 159369,
+    "total": 274681
+  },
+  "scientificExperimentDispatched": false,
+  "merged": false,
+  "activated": false
+}

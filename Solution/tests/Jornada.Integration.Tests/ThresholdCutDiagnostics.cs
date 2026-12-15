@@ -41,7 +41,11 @@ internal sealed class ThresholdCutDiagnostics : IDisposable
         "RUNNER_V9_R1_RESOLVED_WITHOUT_PASS", "RUNNER_V9_R1_RESOLVED_GOLD_UNAUTHENTICATED",
         "RUNNER_V9_R1_UNRESOLVED_HAS_DESTINATION", "RUNNER_V9_R1_GOLD_LINK_INVALID",
         "RUNNER_V9_R1_CANDIDATE_NOT_AUTHENTICATED", "RUNNER_V9_R1_FALSE_NO_CANDIDATE",
-        "RUNNER_V9_R1_DECISIONS_INCOMPLETE", "ENGINEERING_COVERAGE"
+        "RUNNER_V9_R1_DECISIONS_INCOMPLETE", "ENGINEERING_COVERAGE",
+        "STOCK2097_D7_CENSUS_INCONSISTENT_STOP", "STOCK2097_D7_CENSUS_MISSING",
+        "STOCK2097_D7_DIAGNOSTIC_REQUIRED", "STOCK2097_D7_RECEIPT_COVERAGE",
+        "STOCK2097_D7_DUPLICATE_SOURCE", "STOCK2097_PAIR_CENSUS_MISSING",
+        "STOCK2097_INPUT_CONTRACT", "STOCK2097_GRAPH_CONTRACT", "STOCK2097_PAIR_CONTRACT"
     };
     internal static readonly IReadOnlyDictionary<string,string> Points = new Dictionary<string,string>(StringComparer.Ordinal)
     {
@@ -65,7 +69,7 @@ internal sealed class ThresholdCutDiagnostics : IDisposable
         51804, 51805, 51806, 51807, 51808, 51809, 51810, 51811, 51812, 51813, 51814, 51815,
         51816, 51817, 51818, 51819, 51820, 51821, 51822, 51825, 51826, 51830, 51831, 51832,
         51835, 51940, 51941, 51956, 51957, 51960, 51965, 52980, 52981, 52982, 52983, 52984,
-        52985, 52990, 53005];
+        52970, 52971, 52972, 52973, 52985, 52990, 53005];
     internal sealed record Entry(int Schema, int Arm, int Cut, int Sequence, long ElapsedMs, string Operation,
         string Category, string Code, int? SqlNumber, string? Guard, string Transaction, string Publication, long? ServerUs,
         string? ExceptionType = null, string? CodePoint = null, string? Phase = null, string? Subphase = null,
