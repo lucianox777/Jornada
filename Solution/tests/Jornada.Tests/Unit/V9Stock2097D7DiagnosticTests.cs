@@ -6,6 +6,22 @@ namespace Jornada.Tests.Unit;
 [TestFixture, Category("Unit")]
 public sealed class V9Stock2097D7DiagnosticTests
 {
+    [TestCase(2, "D1_CREATION_WITHOUT_CURRENT_B1_AUTHORITY")]
+    [TestCase(3, "D2_CREATION_WITHOUT_CURRENT_B1_AUTHORITY")]
+    public void D7_creation_provenance_does_not_grant_b1_authority(int kind, string reason)
+    {
+        var origin = Origin(Source) with { PublishedExperimentalCreationKind = kind };
+        var winner = V9FittedSnapshotTests.CompleteTf4OperationalWinner();
+        var scored = Score(winner, Source, origin);
+        var receipt = V9Stock2097EvidenceDiagnostic.Capture([Person],
+            new Dictionary<Guid, IReadOnlyList<V9ControlledDevSecureOriginReader.OriginFacts>> { [Person] = [origin] },
+            scored.EvidenceReceipt);
+        Assert.That(receipt.WithoutSecureRecords, Is.EqualTo(1));
+        Assert.That(receipt.CandidateReasons[reason], Is.EqualTo(1));
+        Assert.That(scored.Decision.Motivo, Is.EqualTo(V9ControlledDevSecureEvidenceScore.NoSecureEvidence));
+        Assert.That(scored.EvidenceReceipt.ComparedRecords, Is.Zero);
+    }
+
     private static readonly Guid Person = Guid.Parse("11111111-1111-4111-8111-111111111111");
     private static readonly IdentityObservation Source = new(null, "SEM_CPF", "MARIA SILVA",
         new DateOnly(1980, 5, 6), "ANA COSTA");

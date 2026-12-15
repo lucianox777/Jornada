@@ -99,10 +99,11 @@ BEGIN
    OR p.[group] IS NULL OR p.size IS NULL OR p.score IS NULL OR p.score<0 OR p.score>=@upper
    OR r.motivo IS NULL OR r.score_melhor IS NULL OR p.id<>r.pessoa_observacao_id OR r.linkage_run_id<>@run_id OR r.status<>'NAO_RESOLVIDO'
    OR r.pessoa_uuid_resolvido IS NOT NULL OR CONVERT(decimal(9,8),p.score)<>r.score_melhor
+   OR NOT EXISTS(SELECT 1 FROM #stock2097_member m WHERE m.id=p.id AND m.[group]=p.[group])
    OR r.modelo_id<>(SELECT model_id FROM #runner_scope) OR source.estado='REFERENCIA' OR source.ultimo_destino_externo_uuid IS NOT NULL
    OR NOT EXISTS(SELECT 1 FROM #runner_members m WHERE m.pessoa_observacao_id=p.id AND m.pessoa_origem_id=p.pessoa_origem_id)
    OR (p.candidates>0 AND (p.complete IS NULL OR p.complete<>1 OR r.melhor_candidato_uuid IS NULL
-       OR r.motivo NOT IN('ABAIXO_T_LINKAGE','V9_R1_INDEFINIDO_CANDIDATO_FRACO')))
+       OR r.motivo<>'ABAIXO_T_LINKAGE'))
    OR (p.candidates=0 AND (r.melhor_candidato_uuid IS NOT NULL OR r.segundo_candidato_uuid IS NOT NULL
        OR p.score<>0 OR r.motivo NOT IN('SEM_CANDIDATO_NO_RULESET_BLOCKING','V9_R1_INDEFINIDO_SEM_INDICIO','V9_R1_INDEFINIDO_CANDIDATO_FRACO')))
    OR EXISTS(SELECT 1 FROM silver.pessoa_observacao o JOIN identidade.vinculo_fonte f ON f.pessoa_observacao_id=o.pessoa_observacao_id
@@ -114,7 +115,7 @@ BEGIN
        WHERE v.pessoa_origem_id=p.pessoa_origem_id AND v.estado='VIGENTE_NO_RUN'))
  THROW 52972,'STOCK2097_CREATION_GUARDS',1;
  IF EXISTS(SELECT 1 FROM #stock2097_proposal p WHERE
-  (p.kind='ESTOQUE_2097_ISOLADO' AND (p.size<>1 OR p.leader<>p.id OR p.candidates=0 OR p.score>=@lower
+  (p.kind='ESTOQUE_2097_ISOLADO' AND (p.size<>1 OR (SELECT COUNT_BIG(*) FROM #stock2097_member m WHERE m.[group]=p.[group])<>1 OR p.leader<>p.id OR p.candidates=0 OR p.score>=@lower
     OR EXISTS(SELECT 1 FROM #stock2097_edge e LEFT JOIN #stock2097_pair pair
         ON pair.source=p.id AND pair.target=CASE WHEN e.a=p.id THEN e.b ELSE e.a END
         WHERE (e.a=p.id OR e.b=p.id) AND (pair.posterior IS NULL OR pair.posterior>=@lower))))
@@ -161,7 +162,7 @@ BEGIN
           WHERE s.run_id=@linkage_run_id AND s.attempt IS NOT NULL
             AND s.lower_threshold>=0 AND s.lower_threshold<s.upper_threshold AND s.upper_threshold<=1
             AND s.snapshot_hash IS NOT NULL AND s.study_input_hash IS NOT NULL
-            AND s.[authorization]='RUNNER_MASTER_DEV'
+            AND s.[authorization]='RUNNER_STOCK2097_DEV'
             AND DB_NAME() COLLATE Latin1_General_100_BIN2=
                 CONCAT('JornadaV9Dev_',REPLACE(LOWER(CONVERT(varchar(36),s.attempt)),'-',''))
             AND EXISTS(SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'Jornada.V9.DevAttempt'
@@ -557,7 +558,7 @@ BEGIN
               AND w.score>=0 AND w.score<s.lower_threshold
               AND r.status='NAO_RESOLVIDO' AND r.pessoa_uuid_resolvido IS NULL
               AND r.modelo_id=s.model_id AND m.status='RASCUNHO'
-              AND l.politica_publicacao_versao='RUNNER_MASTER_DEV'
+              AND l.politica_publicacao_versao='RUNNER_STOCK2097_DEV'
               AND l.universo_referencia=CONCAT('V9_SNAPSHOT_SHA256:',CONVERT(varchar(64),s.snapshot_hash,2))
               AND l.motivo_publicacao='NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO'))
         THROW 51941,'Lower38 experimental witness inconsistent with ranked observation.',1;

@@ -1,0 +1,11 @@
+{
+  "schema": "STOCK2097_CANONICAL_DDL_PREFLIGHT_V1",
+  "structuralFingerprintSha256": "f70567814aa93d9bba68e0b8766d0fec42dcda3461f4cd9d4c04072c0711d388",
+  "manifestSha256": "97fb5f7f655d05a66c38aaa5ac48d3874dedabdee916ead93e1d879aeb896f87",
+  "migrationSha256": "1cc349afe7a6c20d5bef9f0953338ff635eaebabf6b32d812d25125bf7e0a709",
+  "metadataLines": 2568,
+  "collation": "SQL_Latin1_General_CP1_CI_AS",
+  "reapplicationIdentical": true,
+  "privateWinnerAccessed": false,
+  "scientificRun": false
+}

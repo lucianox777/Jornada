@@ -7,6 +7,20 @@ namespace Jornada.Tests.Unit;
 [TestFixture]
 public sealed class V9PublicationDiagnosticsTests
 {
+    [Test]
+    public void Stock2097_publisher_keeps_the_same_closed_phase_markers_without_losing_its_guarded_SQL()
+    {
+        var stock = RunnerThresholdGrant.PublicationSql(Sql, stock2097: true);
+        Assert.That(V9PublicationDiagnostics.Instrument(stock, false), Is.SameAs(stock));
+        var instrumented = V9PublicationDiagnostics.Instrument(stock, true);
+        Assert.That(instrumented, Does.Contain("JORNADA_DIAGNOSTIC|publish-threshold-proposal"));
+        Assert.That(instrumented, Does.Contain("JORNADA_DIAGNOSTIC|publish-progressive"));
+        Assert.That(instrumented, Does.Contain("EXEC runner_dev.validate_stock2097_proposals"));
+        Assert.That(instrumented, Does.Contain("EXEC runner_dev.publish_stock2097"));
+        Assert.Throws<InvalidDataException>((Action)(() => V9PublicationDiagnostics.Instrument(
+            stock + "\nEXEC runner_dev.publish_thresholds @run_id;", true)));
+    }
+
     private const string Sql = """
         DECLARE @lock_result INT;
         DECLARE @status NVARCHAR(30), @count bigint;

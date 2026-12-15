@@ -41,8 +41,14 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             {"sql-timeout","sql-error","cancel","child-exit","after-commit-before-receipt"},
             "ENGINEERING_DIAGNOSTIC_FAULT_SCOPE")
     if hosted:
+        stock_candidate = False
+        if os.environ.get("JORNADA_STOCK2097") == "true":
+            from stock2097_admission import read_admission
+            read_admission()
+            stock_candidate = True
         require(not controls and not positive_rollback and build is None and os.environ.get("GITHUB_ACTIONS") == "true"
-                and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted" and os.environ.get("GITHUB_REF_PROTECTED") == "true"
+                and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted"
+                and (stock_candidate or os.environ.get("GITHUB_REF_PROTECTED") == "true")
                 and os.environ.get("JORNADA_P3_TARGET_ORDER") in ("lower38-parity", "lower38-20k") and custody.resolve() == custody
                 and custody == Path(os.environ["JORNADA_V9_E2E_PRIVATE_ROOT"]) and root.parent == custody,
                 "THRESHOLD_CUSTODY")

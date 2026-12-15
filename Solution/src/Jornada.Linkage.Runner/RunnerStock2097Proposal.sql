@@ -5,13 +5,13 @@ IF @@TRANCOUNT=0 OR NOT EXISTS(SELECT 1 FROM identidade.linkage_run WHERE linkag
     THROW 51960,'Native run binding refused.',1;
 SELECT @run_id run_id,@seal study_input_hash,@attempt attempt,@model model_id,@pin snapshot_hash,
        @lower lower_threshold,@upper upper_threshold,
-       N'RUNNER_MASTER_DEV' [authorization] INTO #runner_scope;
+       N'RUNNER_STOCK2097_DEV' [authorization] INTO #runner_scope;
 DECLARE @fingerprint binary(32);
 EXEC auditoria.sp_calcular_fingerprint_modelo_linkage @modelo_id=@model,@fingerprint=@fingerprint OUTPUT;
 SELECT @model modelo_id,9 modelo_versao,@fingerprint modelo_fingerprint,o.payload_fitted snapshot_bytes,
        @pin snapshot_sha256,CONVERT(binary(32),o.fit_fingerprint_sha256,2) fit_fingerprint,
        s.lower_threshold limiar_inferior,s.upper_threshold limiar_superior,
-       N'RUNNER_MASTER_DEV' politica_versao,1 habilitada INTO #runner_policy
+       N'RUNNER_STOCK2097_DEV' politica_versao,1 habilitada INTO #runner_policy
 FROM identidade.modelo_linkage_v9_operacional o CROSS JOIN #runner_scope s WHERE o.modelo_id=@model;
 SELECT linkage_run_id,pessoa_origem_id,pessoa_observacao_id INTO #runner_members
 FROM identidade.linkage_run_vigencia_versao WHERE linkage_run_id=@run_id;
@@ -53,7 +53,14 @@ WHILE @stock_removed>0
 BEGIN
  DELETE p FROM #stock2097_proposal p WHERE p.[group] IN(
   SELECT q.[group] FROM #stock2097_proposal q
-  WHERE EXISTS(SELECT 1 FROM #runner_members m WHERE m.pessoa_origem_id=q.pessoa_origem_id
+  WHERE NOT EXISTS(SELECT 1 FROM identidade.fn_vigencia_publicacao_linkage(@run_id) v
+      WHERE v.pessoa_origem_id=q.pessoa_origem_id AND v.estado='VIGENTE_NO_RUN')
+   OR EXISTS(SELECT 1 FROM identidade.pessoa_origem_progressiva source WHERE source.pessoa_origem_id=q.pessoa_origem_id
+       AND (source.estado='REFERENCIA' OR source.ultimo_destino_externo_uuid IS NOT NULL))
+   OR EXISTS(SELECT 1 FROM silver.pessoa_observacao o JOIN identidade.vinculo_fonte f ON f.pessoa_observacao_id=o.pessoa_observacao_id
+       WHERE o.pessoa_origem_id=q.pessoa_origem_id AND f.ativo=1 AND f.metodo_resolucao IN
+       ('CPF_DETERMINISTICO','UUID_JORNADA_RETROALIMENTACAO','CORRECAO_GOVERNADA','CONFLITO_GOVERNADO'))
+   OR EXISTS(SELECT 1 FROM #runner_members m WHERE m.pessoa_origem_id=q.pessoa_origem_id
    AND NOT EXISTS(SELECT 1 FROM #stock2097_proposal v WHERE v.id=m.pessoa_observacao_id
      AND v.destination_uuid=q.destination_uuid AND v.kind=q.kind)));
  SET @stock_removed=@@ROWCOUNT;
@@ -65,6 +72,6 @@ SELECT linkage_resultado_id,destination_uuid AS initial_uuid,kind AS motivo INTO
 FROM #stock2097_proposal;
 UPDATE r SET resultado_publicacao='NOVA_IDENTIDADE',pessoa_uuid_publicado=p.destination_uuid,
  status_publicacao='RESOLVIDO',motivo_publicacao=CONCAT('NOVA_IDENTIDADE_',p.kind),
- politica_publicacao_versao='RUNNER_MASTER_DEV',
+ politica_publicacao_versao='RUNNER_STOCK2097_DEV',
  universo_referencia=CONCAT('V9_SNAPSHOT_SHA256:',CONVERT(varchar(64),@pin,2))
 FROM identidade.linkage_resultado r JOIN #stock2097_proposal p ON p.linkage_resultado_id=r.linkage_resultado_id;

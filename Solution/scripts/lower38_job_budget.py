@@ -40,10 +40,15 @@ def job_budget(payload, sha, run_id, now, monotonic):
 
 def main():
     env = os.environ
+    stock_candidate = False
+    if env.get("JORNADA_STOCK2097") == "true":
+        from stock2097_admission import read_admission
+        read_admission(env)
+        stock_candidate = True
     if not (env["GITHUB_REPOSITORY"] == "lucianox777/Jornada"
             and env["GITHUB_EVENT_NAME"] == "workflow_dispatch"
-            and env["GITHUB_REF"] == "refs/heads/master"
-            and env["GITHUB_REF_PROTECTED"] == "true"
+            and (stock_candidate or env["GITHUB_REF"] == "refs/heads/master"
+                 and env["GITHUB_REF_PROTECTED"] == "true")
             and env["RUNNER_ENVIRONMENT"] == "github-hosted"
             and env["JORNADA_P3_TARGET_ORDER"] == "lower38-20k"
             and env["GITHUB_ACTOR"] == env["GITHUB_TRIGGERING_ACTOR"] == env["GITHUB_REPOSITORY_OWNER"]):

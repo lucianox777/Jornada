@@ -70,6 +70,8 @@ internal static class V9Stock2097EvidenceDiagnostic
             || o.State == "PROVISORIA" && o.CanonicalUuid is not null) return "CURRENT_CANONICAL_MISMATCH";
         if (o.HasUuidFeedback && o.HasPriorProbabilisticAssociation) return "UUID_ECHO_OF_PROBABILISTIC_ASSOCIATION";
         if (o.HasPublishedLowerCreation) return "LOWER_CREATION_WITHOUT_CURRENT_B1_AUTHORITY";
+        if (o.PublishedExperimentalCreationKind == 2) return "D1_CREATION_WITHOUT_CURRENT_B1_AUTHORITY";
+        if (o.PublishedExperimentalCreationKind == 3) return "D2_CREATION_WITHOUT_CURRENT_B1_AUTHORITY";
         if (o.HasPriorProbabilisticAssociation) return "PROBABILISTIC_ASSOCIATION_WITHOUT_INDEPENDENT_AUTHORITY";
         return "NO_INDEPENDENT_B1_FOUNDATION_PROOF";
     }

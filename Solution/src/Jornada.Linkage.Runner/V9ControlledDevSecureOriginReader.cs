@@ -20,6 +20,7 @@ internal static class V9ControlledDevSecureOriginReader
         IReadOnlyList<V9ControlledDevSecureEvidenceScore.Evidence> Observations)
     {
         internal bool HasPublishedLowerCreation { get; init; }
+        internal int PublishedExperimentalCreationKind { get; init; }
     }
 
     // Read ALL versions, not only blocking hits, latest observations or
@@ -50,16 +51,20 @@ internal static class V9ControlledDevSecureOriginReader
         // separate: neither a matching UUID nor a probabilistic link is
         // sufficient to establish secure origin membership.
         var lowerCreation = captureCreationProvenance ? """
-            CASE WHEN EXISTS (
-                SELECT 1 FROM identidade.linkage_resultado prior
+            COALESCE((SELECT TOP(1) CASE prior.motivo_publicacao
+                WHEN N'NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO' THEN 1
+                WHEN N'NOVA_IDENTIDADE_ESTOQUE_2097_ISOLADO' THEN 2
+                WHEN N'NOVA_IDENTIDADE_ESTOQUE_2097_GRUPO_COESO' THEN 3 END
+                FROM identidade.linkage_resultado prior
                 JOIN identidade.linkage_run pr ON pr.linkage_run_id=prior.linkage_run_id
                 JOIN silver.pessoa_observacao ps ON ps.pessoa_observacao_id=prior.pessoa_observacao_id
                 WHERE ps.pessoa_origem_id=f.pessoa_origem_id AND prior.pessoa_origem_id_publicado=f.pessoa_origem_id
                   AND prior.pessoa_uuid_publicado=f.pessoa_uuid AND prior.resultado_publicacao=N'NOVA_IDENTIDADE'
                   AND prior.status_publicacao=N'RESOLVIDO'
-                  AND prior.motivo_publicacao=N'NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO'
+                  AND prior.motivo_publicacao IN(N'NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO',
+                      N'NOVA_IDENTIDADE_ESTOQUE_2097_ISOLADO',N'NOVA_IDENTIDADE_ESTOQUE_2097_GRUPO_COESO')
                   AND prior.publicado_em IS NOT NULL AND pr.status=N'PUBLICADO' AND pr.publicado_em IS NOT NULL
-            ) THEN 1 ELSE 0 END
+                ORDER BY prior.motivo_publicacao COLLATE Latin1_General_100_BIN2),0)
             """ : "0";
         await using var command = new SqlCommand($$"""
             CREATE TABLE #b1_people(pessoa_uuid uniqueidentifier PRIMARY KEY);
@@ -217,7 +222,8 @@ internal static class V9ControlledDevSecureOriginReader
                     reader.IsDBNull(3) ? null : reader.GetGuid(3), reader.GetString(4), reader.GetInt64(5),
                     reader.GetInt32(6) == 1, reader.GetInt32(7) == 1, reader.GetInt32(8) == 1,
                     reader.GetInt32(9) == 1, reader.GetInt32(10) == 1, reader.GetInt32(11) == 1,
-                    records.AsReadOnly()) { HasPublishedLowerCreation = reader.GetInt32(16) == 1 };
+                    records.AsReadOnly()) { HasPublishedLowerCreation = reader.GetInt32(16) == 1,
+                        PublishedExperimentalCreationKind = reader.GetInt32(16) };
                 entry = (header, records);
                 facts.Add(key, entry);
                 byPerson[person].Add(header);

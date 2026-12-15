@@ -18,6 +18,10 @@ public sealed class V9Stock2097CoreTests
         Assert.That(parent.SerializeUtf8(), Is.EqualTo(bytes));
         Assert.That(child.ContentSha256, Is.Not.EqualTo(parent.ContentSha256));
         Assert.That(child.Payload.UnpublishedTermPolicy, Is.EqualTo(V9TfUnpublishedTermPolicyV9.ImputeContextPopulation));
+        var operational = V9OperationalSqlModelConverter.VerifyConversion(child);
+        Assert.That(operational.ByteExactRoundTrip, Is.True);
+        Assert.That(operational.FitFingerprintSha256, Is.EqualTo(parent.Payload.FitFingerprintSha256));
+        Assert.That(operational.Active || operational.Published, Is.False);
         Assert.That(V9FittedSnapshot.Create(child.Payload with
             { UnpublishedTermPolicy = parent.Payload.UnpublishedTermPolicy }).SerializeUtf8(), Is.EqualTo(bytes));
         Assert.Throws<InvalidDataException>((Action)(() => V9Stock2097Snapshot.Derive(parent, new string('0', 64))));

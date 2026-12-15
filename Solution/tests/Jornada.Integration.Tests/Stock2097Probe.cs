@@ -12,6 +12,26 @@ namespace Jornada.Tests.Integration;
 /// <summary>Custody preparation only. Does not issue, consume, activate or publish.</summary>
 internal static class Stock2097Probe
 {
+    internal static async Task DeriveEngineeringControl(string[] args)
+    {
+        // Test assembly only, never an operational loader/publication route.
+        // This command admits exactly the already documented PUBLIC fixture.
+        const string control = "eb07231bad9e5fe065b83541e0d526ba235d3deb5e562ed35e66fd1e5492aa09";
+        if (!OperatingSystem.IsLinux() || args.Length != 3 || Environment.GetEnvironmentVariable("GITHUB_ACTIONS") is not null
+            || Directory.Exists(args[2])) throw new InvalidDataException("STOCK2097_PUBLIC_CONTROL_ONLY");
+        var parent = await V9ValidatedOperationalModelFile.ReadPinnedAsync(args[1]);
+        if (parent.ContentSha256 != control) throw new InvalidDataException("STOCK2097_PUBLIC_CONTROL_ONLY");
+        var child = V9Stock2097Snapshot.Derive(parent, control);
+        Directory.CreateDirectory(args[2]);
+        File.SetUnixFileMode(args[2], UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        await File.WriteAllBytesAsync(Path.Combine(args[2], V9ValidatedOperationalModelFile.FileName(child.ContentSha256)), child.SerializeUtf8());
+        await File.WriteAllBytesAsync(Path.Combine(args[2], "control-derivation.json"), JsonSerializer.SerializeToUtf8Bytes(new {
+            scope = "PUBLIC_ENGINEERING_CONTROL_NOT_38", parent = control, child = child.ContentSha256,
+            model = V9OperationalSqlModelConverter.ModelIdFromWinnerSha(child.ContentSha256), refitted = false, scientificValidation = false
+        }));
+        Console.WriteLine("STOCK2097_PUBLIC_CONTROL_DERIVED_NOT_AUTHORIZED");
+    }
+
     internal static async Task Execute(string[] args)
     {
         var root = Environment.GetEnvironmentVariable("JORNADA_V9_E2E_PRIVATE_ROOT");
