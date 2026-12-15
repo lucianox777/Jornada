@@ -1,3 +1,12 @@
+> **PO14/12/2026 — [estoque INDEFINIDA, fonte única#2097](Mandato_Estoque_Indefinida_2097_20261214.md).** D1–D4 autorizados somente no braço novo, atrás de chave desligada, PR **sem merge**;D5levanta a suspensão do piso/completude apenas nesta frente. Sem tetoA/B para esta frente sobD6, consumo cumulativo registrado e≤6h/job. PrimeiroD7: se defeito do censo, reportar antes de corrigir; D3 com recalibração também para. Experimento pareado20k único conforme§5, sem novo parâmetro além dos atuais#38+piso0,05. TEST/custódia oficial/desabilitações e semHML/PROD/ativação preservados. Estado inicial: DECIDIDO, implementação e medição ainda não realizadas. Demais frentes suspensas inalteradas.
+
+| Frente2097 | Estado inicial / evidência | Responsável e dependência | Próxima ação / parada |
+|---|---|---|---|
+| D7,candidatos sem registros comparados | relatório12/12 distingue3666/5100/6772incidências de abstençãoTF; causalidade individual histórica não preservada | Codex, diagnóstico do censo/caminho antes de implementar | explicar e contar por motivo; defeito de censo vai aoPO antes de correção |
+| D1–D4,isolado/grupo/imputação/completude | DECIDIDO, ainda não implementado; fonte#2097§2–3 | Codex, apósD7 e preservação de guardas/referência | chaveOFF, PRsemmerge; D3 com recalibração é parada |
+| D5–D6,confronto20k | suspensão levantada para esta frente; custos sem tetoA/B,≤6h/job, uma execução válida | Codex, gates/recibos/custódia e§5 | ciência não iniciada; sem novos limiares/grades/S4b/ativação |
+| Efeitos§6 |1926/1931/424/PR1429 e1851/1488/494/861/1584 vinculados ao resultado | Codex ao concluir experimento / PO na decisão final | nenhum encerramento antecipado; relatar e parar |
+
 > **PO14/12/2026 — [três pendências, somente leitura e documentação](Reconciliacao_Tres_Pendencias_20261214.md).** Janela local90min e B900s incluindo gates/pós/Diagnostics; A/P5zero. Absorver conteúdo útil da#1836 e fechá-la sem merge após integração; #1828 superada pelo Registro, não auditoria integralmente executada. #1089/#1488/#1584 permanecem abertas pelos resíduos documentados; #903 atualizada e aberta, revisão limitada a30min. #1575/#1478 já fechadas, sem novo encerramento. Restrições e frentes suspensas preservadas. Encerramentos administrativos e custo final serão confirmados na#1851 após o merge.
 
 | Item atualizado | Estado e evidência | Dependência / responsável | Próxima ação, marco e decisãoPO |

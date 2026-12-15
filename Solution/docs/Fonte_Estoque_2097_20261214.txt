@@ -1,0 +1,33 @@
+{
+  "issue": 2097,
+  "url": "https://github.com/lucianox777/Jornada/issues/2097",
+  "updatedAt": "2026-12-15T00:44:03Z",
+  "bodySha256": "b41420db2f3ba4a492f69f5e86fd86d721047de42552d570e7efda2ce1633ace",
+  "comments": [
+    {
+      "id": 7718150147,
+      "url": "https://github.com/lucianox777/Jornada/issues/2097#issuecomment-7718150147",
+      "updatedAt": "2026-12-15T00:28:11Z",
+      "bodySha256": "91da15ee31833019c29c63866fef5e29759e803439a934a780b0a9eaa752d877",
+      "role": "simulator source; not operational code"
+    },
+    {
+      "id": 7718150435,
+      "url": "https://github.com/lucianox777/Jornada/issues/2097#issuecomment-7718150435",
+      "updatedAt": "2026-12-15T00:01:51Z",
+      "bodySha256": "e0db7a7f429103bb04e816ca0d065749b022f790ecf4978c91e0a5f5ad118354",
+      "role": "simulation evidence; not acceptance criteria"
+    }
+  ],
+  "base": "c04e819861fe205563969e42445d39975d89d383",
+  "startUtc": "2026-12-15T00:45:21Z",
+  "initialAccounting": {
+    "knownPartialA": 115312,
+    "knownPartialB": 159335,
+    "knownPartialTotal": 274647,
+    "newA": 0,
+    "newB": 0
+  },
+  "budget": "No A/B cap for this front under D6; preserve cumulative actual consumption; one valid execution, technical retry only after diagnosis/correction; <=6h/job",
+  "status": "DECIDIDO; NOT_IMPLEMENTED_NOT_MEASURED_NOT_ACTIVATED"
+}
