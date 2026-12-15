@@ -114,3 +114,8 @@
     "failure": "CandidateInfo manifest binding; corrected with measured DDL provenance"
   }
 }
+
+PREVOO_COMPARACAO_FINAL_20261215
+Original: P5_CONTRAST_METRIC_SCHEMA reproduzido antes de campanha, para campo diagnóstico exclusivo de B.
+Corrigido: 16/16 controles Python #2097 PASS, incluindo preservação dos recibos, contadores esparsos e schemas de criação por grupo.
+Comparador histórico fora de stock2097 preservado. Ciência desta frente ainda A0; nenhum acesso local ao #38.

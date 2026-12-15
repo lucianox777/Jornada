@@ -105,9 +105,18 @@ def main():
                 "creationMetrics":json.loads((folder/"creation-metrics.json").read_bytes()),
                 "resources":resources.receipt(sum(c["versions"] for c in cuts))}
             previous=folder
-        report["differences"] = [dict(cut=i+1, metrics=differences(a,b)) for i,(a,b) in enumerate(
+        quality_difference = differences
+        creation_difference = differences
+        if stock2097:
+            from stock2097_receipts import paired_differences
+            quality_difference = paired_differences
+            creation_difference = lambda a,b: paired_differences(a,b,creation=True)
+            report["comparisonScope"] = dict(sharedMetrics="ALL_COMMON_MEASURES_STRICT_SCHEMA",
+                experimentalOnlyDiagnostics=["quality.stock2097", "creationMetrics.stock2097Creations"],
+                diagnosticsRetainedIn="stages.4", sparseCounters="rawReasons,r1Reasons,originStates")
+        report["differences"] = [dict(cut=i+1, metrics=quality_difference(a,b)) for i,(a,b) in enumerate(
             zip(report["stages"]["3"]["quality"], report["stages"]["4"]["quality"], strict=True))]
-        report["creationDifferences"] = [dict(cut=a["cut"], metrics=differences(a["metrics"],b["metrics"]))
+        report["creationDifferences"] = [dict(cut=a["cut"], metrics=creation_difference(a["metrics"],b["metrics"]))
             for a,b in zip(report["stages"]["3"]["creationMetrics"],report["stages"]["4"]["creationMetrics"],strict=True)]
         report["phase"]="complete"
         if stock2097:
@@ -124,7 +133,10 @@ def main():
                  "PROPAGATION","LOWER_ELIGIBILITY","LOWER_PUBLICATION","NO_POSITIVE_CREATION",
                  "STOCK_BEFORE_POLICY_DIFFERENCE","QUEUE_INDEX_RECEIPT","GRANT_CONSUMPTION","SERVING",
                  "P5_CONTRAST_SOURCE","P5_CONTRAST_LOGICAL_INPUT","P5_CONTRAST_RECEIPTS","P5_CONTRAST_DENOMINATORS","CONTRAST_SAFE_CLOSURE","P5_CONTRAST_SEAL","P5_CONTRAST_POPULATION","CUT_TIMING_CLOCK","CUT_TIMING_PHASE","CUT_TIMING_BALANCE",
-                 "P5_STOCK2097_PAIR_FDR_SAFETY_STOP"}
+                 "P5_STOCK2097_PAIR_FDR_SAFETY_STOP", "P5_CONTRAST_METRIC_SCHEMA",
+                 "STOCK2097_COMPARISON_CREATION_SCOPE", "STOCK2097_COMPARISON_CREATION_KINDS",
+                 "STOCK2097_COMPARISON_GROUPS", "STOCK2097_COMPARISON_DIAGNOSTIC_SCOPE",
+                 "STOCK2097_COMPARISON_REASON_COVERAGE", "STOCK2097_COMPARISON_REASON_KEY", "STOCK2097_INVALID_COUNT"}
         report["failure"] = next((code for code in known if str(exc).split(" ",1)[0] == code),"INSTRUMENT_OR_COVERAGE")
         if report["phase"] in ("stage-3","stage-4"):
             log = root/report["phase"]/"aggregate.jsonl"

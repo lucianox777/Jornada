@@ -3,7 +3,7 @@ import sys
 import unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts'))
-from stock2097_receipts import summarize, KINDS
+from stock2097_receipts import summarize, paired_differences, KINDS
 
 
 def receipt():
@@ -67,6 +67,40 @@ class Stock2097ReceiptsTests(unittest.TestCase):
         with self.assertRaises(ValueError): summarize(receipt(), {}, 1)
         r = receipt(); r['stockProposals'][1]['leader'] = 2
         with self.assertRaises(ValueError): summarize(r, {}, 16)
+
+
+    def test_compares_all_shared_measures_and_preserves_experimental_diagnostics(self):
+        a = dict(pendingOrigins=20, rawReasons={'old':3}, r1Reasons={}, originStates={'INDEFINIDA':20})
+        b = dict(pendingOrigins=10, rawReasons={'new':4}, r1Reasons={}, originStates={'INDEFINIDA':10},
+                 stock2097={'cohesiveGroupsCreated':2})
+        before = copy.deepcopy((a,b))
+        result = paired_differences(a,b)
+        self.assertEqual(result['pendingOrigins']['absolute'],-10)
+        self.assertEqual(result['rawReasons']['old']['experimental'],0)
+        self.assertEqual(result['rawReasons']['new']['reference'],0)
+        self.assertEqual((a,b),before)
+        self.assertNotIn('stock2097',result)
+        for broken in (dict(b,unexpectedMetric=2), {k:v for k,v in b.items() if k!='pendingOrigins'},
+                       {k:v for k,v in b.items() if k!='stock2097'}):
+            with self.assertRaises(ValueError): paired_differences(a,broken)
+        for value in (True,-1,'3',None):
+            broken=copy.deepcopy(b);broken['rawReasons']['new']=value
+            with self.assertRaises(ValueError): paired_differences(a,broken)
+
+    def test_creation_comparison_retains_b_only_kinds_in_each_group_without_hiding_other_fields(self):
+        own = {'NOVA_IDENTIDADE_'+kind:dict(created=1) for kind in KINDS}
+        a = dict(allCreations=dict(created=3),groups={'1':dict(allCreations=dict(created=2))})
+        b = dict(allCreations=dict(created=5),stock2097Creations=copy.deepcopy(own),
+                 groups={'1':dict(allCreations=dict(created=4),stock2097Creations=copy.deepcopy(own))})
+        before=copy.deepcopy((a,b))
+        result=paired_differences(a,b,creation=True)
+        self.assertEqual(result['allCreations']['created']['absolute'],2)
+        self.assertEqual(result['groups']['1']['allCreations']['created']['absolute'],2)
+        self.assertEqual((a,b),before)
+        broken=copy.deepcopy(b);broken['groups']['1']['allCreations']['extra']=1
+        with self.assertRaises(ValueError): paired_differences(a,broken,creation=True)
+        broken=copy.deepcopy(b);broken['stock2097Creations'].pop(next(iter(own)))
+        with self.assertRaises(ValueError): paired_differences(a,broken,creation=True)
 
 
 if __name__ == '__main__': unittest.main()

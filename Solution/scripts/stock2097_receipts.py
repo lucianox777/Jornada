@@ -69,3 +69,42 @@ def summarize(private, published, cap):
                 proposedObservations=len(proposals), publishedObservations=len(published),
                 publishedByKind=dict(Counter(published.values())), cohesiveGroupsCreated=created_groups,
                 cohesiveGroupSizes=dict(sizes), frozenMaximumObservationsPerIdentity=cap)
+
+
+def paired_differences(reference, experimental, *, creation=False):
+    """Compare shared measures; retain B-only diagnostics in their original receipt.
+
+    No arbitrary intersection of keys: only the explicitly scoped experimental
+    diagnostics may be absent in A. Sparse reason counters mean zero occurrences,
+    not missing measurements. Every other schema discrepancy still fails closed.
+    """
+    import copy
+    from incremental_threshold_stock import differences
+    left, right = copy.deepcopy(reference), copy.deepcopy(experimental)
+    if creation:
+        def remove_own_diagnostics(a, b):
+            _require('stock2097Creations' not in a and 'stock2097Creations' in b,
+                     'COMPARISON_CREATION_SCOPE')
+            own = b.pop('stock2097Creations')
+            _require(set(own) == {'NOVA_IDENTIDADE_' + kind for kind in KINDS},
+                     'COMPARISON_CREATION_KINDS')
+            if 'groups' in a or 'groups' in b:
+                _require('groups' in a and 'groups' in b and a['groups'].keys() == b['groups'].keys(),
+                         'COMPARISON_GROUPS')
+                for group in a['groups']:
+                    remove_own_diagnostics(a['groups'][group], b['groups'][group])
+        remove_own_diagnostics(left, right)
+    else:
+        _require('stock2097' not in left and 'stock2097' in right, 'COMPARISON_DIAGNOSTIC_SCOPE')
+        right.pop('stock2097')
+        for field in ('rawReasons', 'r1Reasons', 'originStates'):
+            _require(field in left and field in right and isinstance(left[field], dict)
+                     and isinstance(right[field], dict), 'COMPARISON_REASON_COVERAGE')
+            for counts in (left[field], right[field]):
+                for key, value in counts.items():
+                    _require(type(key) is str and bool(key), 'COMPARISON_REASON_KEY')
+                    _count(value)
+            names = left[field].keys() | right[field].keys()
+            left[field] = {key:left[field].get(key, 0) for key in names}
+            right[field] = {key:right[field].get(key, 0) for key in names}
+    return differences(left, right)
