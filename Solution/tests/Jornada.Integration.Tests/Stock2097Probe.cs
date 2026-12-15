@@ -17,7 +17,8 @@ internal static class Stock2097Probe
         // Test assembly only, never an operational loader/publication route.
         // This command admits exactly the already documented PUBLIC fixture.
         const string control = "eb07231bad9e5fe065b83541e0d526ba235d3deb5e562ed35e66fd1e5492aa09";
-        if (!OperatingSystem.IsLinux() || args.Length != 3 || Environment.GetEnvironmentVariable("GITHUB_ACTIONS") is not null
+        if (!OperatingSystem.IsLinux() || args.Length is not (3 or 4) || args.Length == 4 && args[3] is not ("parent-first" or "child-only")
+            || Environment.GetEnvironmentVariable("GITHUB_ACTIONS") is not null
             || Directory.Exists(args[2])) throw new InvalidDataException("STOCK2097_PUBLIC_CONTROL_ONLY");
         var parent = await V9ValidatedOperationalModelFile.ReadPinnedAsync(args[1]);
         if (parent.ContentSha256 != control) throw new InvalidDataException("STOCK2097_PUBLIC_CONTROL_ONLY");
@@ -29,6 +30,37 @@ internal static class Stock2097Probe
             scope = "PUBLIC_ENGINEERING_CONTROL_NOT_38", parent = control, child = child.ContentSha256,
             model = V9OperationalSqlModelConverter.ModelIdFromWinnerSha(child.ContentSha256), refitted = false, scientificValidation = false
         }));
+        if (args.Length == 4)
+        {
+            var config = Host.CreateApplicationBuilder(Array.Empty<string>()).Configuration;
+            if (!Guid.TryParse(Environment.GetEnvironmentVariable("JORNADA_V9_DEV_ATTEMPT"), out var attempt))
+                throw new InvalidDataException("STOCK2097_ATTEMPT_REQUIRED");
+            await using var db = new SqlConnection(config.GetConnectionString("Jornada"));
+            await db.OpenAsync();
+            await V9ControlledDevSelection.VerifyDisposableAttemptDatabaseAsync(db, attempt, default);
+            await V9DevDeliveryQueue.InstallAsync(db, attempt, default);
+            var first = args[3] == "parent-first" ? parent : child;
+            var second = args[3] == "parent-first" ? child : parent;
+            await V9OperationalSqlModelConverter.MaterializeOnceAsync(db, first);
+            try
+            {
+                await V9OperationalSqlModelConverter.MaterializeOnceAsync(db, second);
+                throw new InvalidDataException("STOCK2097_SECOND_WINNER_WAS_NOT_REJECTED");
+            }
+            catch (InvalidDataException e) when (e.Message == "TEST SQL já tem modelo operacional; segundo vencedor proibido.") { }
+            using var verify = new SqlCommand("""
+                SELECT COUNT_BIG(*) FROM identidade.modelo_linkage_v9_operacional
+                WHERE winner_snapshot_sha256=@sha AND status='TEST_ONLY'
+                  AND (SELECT COUNT_BIG(*) FROM identidade.modelo_linkage_v9_operacional)=1
+                  AND EXISTS(SELECT 1 FROM ingestao.v9_fila_cursor WHERE admitido=0 AND concluido=0)
+                  AND NOT EXISTS(SELECT 1 FROM identidade.linkage_run)
+                  AND NOT EXISTS(SELECT 1 FROM gold.pessoa);
+                """, db);
+            verify.Parameters.AddWithValue("@sha", first.ContentSha256);
+            if ((long)(await verify.ExecuteScalarAsync())! != 1)
+                throw new InvalidDataException("STOCK2097_BOOTSTRAP_CONTROL_FAILED");
+            Console.WriteLine("STOCK2097_SINGLE_WINNER_QUEUE_CONTROL_PASS " + args[3]);
+        }
         Console.WriteLine("STOCK2097_PUBLIC_CONTROL_DERIVED_NOT_AUTHORIZED");
     }
 
@@ -79,6 +111,9 @@ internal static class Stock2097Probe
         await using var db = new SqlConnection(config.GetConnectionString("Jornada"));
         await db.OpenAsync();
         await V9ControlledDevSelection.VerifyDisposableAttemptDatabaseAsync(db, attempt, default);
+        // Administrative setup only. Reuse the canonical queue installer without
+        // first materializing the parent: the converter still permits ONE winner.
+        await V9DevDeliveryQueue.InstallAsync(db, attempt, default);
         var stored = await V9OperationalSqlModelConverter.MaterializeOnceAsync(db, derived);
         await V9DevRunnerSetup.InsertStock2097AnchorAsync(db, parent, derived);
         using var register = new SqlCommand("EXEC runner_dev.register_stock2097_model @attempt,@parent,@child,@model", db)

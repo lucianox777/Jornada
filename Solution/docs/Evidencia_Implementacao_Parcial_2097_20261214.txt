@@ -140,3 +140,45 @@ Comparador histórico fora de stock2097 preservado. Ciência desta frente ainda 
   "bytesScanned": 69789060,
   "pythonAstIdentical": true
 }
+
+{
+  "schema": "STOCK2097_SINGLE_WINNER_BOOTSTRAP_CONTROL_V1",
+  "scope": "PUBLIC_ENGINEERING_FIXTURE_NOT_38",
+  "fixtureSha256": "eb07231bad9e5fe065b83541e0d526ba235d3deb5e562ed35e66fd1e5492aa09",
+  "controls": [
+    {
+      "mode": "parent-first",
+      "queueInstalled": true,
+      "exactlyOneWinner": true,
+      "secondWinnerRejected": true,
+      "publishedRuns": 0
+    },
+    {
+      "mode": "child-only",
+      "queueInstalled": true,
+      "exactlyOneWinner": true,
+      "secondWinnerRejected": true,
+      "publishedRuns": 0
+    }
+  ],
+  "guard51957Changed": false,
+  "converterChanged": false,
+  "scientificRun": false,
+  "privateWinnerAccessed": false,
+  "cleanupCompleted": true,
+  "elapsedSeconds": 22.371
+}
+
+{
+  "schema": "STOCK2097_FINAL_QUEUE_ADMISSION_CONTROLS_V1",
+  "affectedUnitTestsPassed": 17,
+  "fullOfflineUnitTestsPassed": 2579,
+  "failures": 0,
+  "skips": 0,
+  "trxSha256": "638a7645e37421828187c3396bbe1f310e4d4ead17066a528c0fa0d442130a3c",
+  "probeBuildWarnings": 0,
+  "probeBuildErrors": 0,
+  "ordinaryWinnerPinUnchanged": true,
+  "experimentalAdmissionRequiresBoundGrant": true,
+  "scientificRun": false
+}

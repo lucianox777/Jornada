@@ -209,7 +209,8 @@ public sealed class ProbabilisticLinkageBatchRunner(
         var incremental = request.Mode == LinkageRunType.INCREMENTAL;
         if (incremental && (request.CorrelationId == Guid.Empty || request.GestorCodigo is not null
             || request.PessoaObservacaoId is not null || request.MaxRecords is not null || request.Since is not null
-            || !V9DevQueueCommand.QueueEnabled(configuration, disposableAttemptId, devScorer.WinnerSha256)))
+            || !V9DevQueueCommand.QueueEnabled(configuration, disposableAttemptId, devScorer.WinnerSha256,
+                (devScorer as V9ControlledDevCohortScorer)?.Grant)))
             throw new InvalidOperationException("RUNNER_V9_DEV_INCREMENTAL_R1_PENDING");
 
         DevPhaseObserver?.Invoke("full-admission");

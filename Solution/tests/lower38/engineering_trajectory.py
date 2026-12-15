@@ -211,7 +211,10 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                         *[v for k in config for v in ("-e",k)],"-w",str(SOLUTION),"--entrypoint","sleep",local["IMAGE"],"infinity",
                         env={**os.environ,**config})
         stack.callback(local["output"],"docker","rm","-fv",app)
-        invoke("dotnet",binary+"/Jornada.Linkage.Runner.dll","--v9-dev-incremental-queue","install",identity=("sa",password))
+        if not stock2097:
+            invoke("dotnet",binary+"/Jornada.Linkage.Runner.dll","--v9-dev-incremental-queue","install",identity=("sa",password))
+        # The experimental installer below reuses V9DevDeliveryQueue.InstallAsync
+        # and materializes only the derived winner in this fresh database.
         principals={}
         for user in ("eng_services","eng_runner","eng_operator"):
             secret=secrets.token_hex(32)+"!2q"

@@ -142,11 +142,13 @@ internal static class ThresholdEngineeringCut
             || hosted && (args[1] == "rollback" || V9DevRunnerSetup.Campaign38Winner != CampaignWinner)
             || !hosted && Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != null
             || Directory.GetDirectories("/sys/class/net").Length != 1 || !Directory.Exists("/sys/class/net/lo")
-            || !V9DevQueueCommand.QueueEnabled(config, attempt, stock2097 ? CampaignWinner : fixture))
+            || !stock2097 && !V9DevQueueCommand.QueueEnabled(config, attempt, fixture))
             throw new InvalidDataException("ENGINEERING_SCOPE");
         var sql = new OperationalSqlAdapter(config.GetConnectionString("Jornada")!);
         Phase("model-load");
         var scorer = await V9ControlledDevCohortScorer.CreateAsync(config, sql, attempt, default, "Development");
+        if (!V9DevQueueCommand.QueueEnabled(config, attempt, fixture, scorer.Grant))
+            throw new InvalidDataException("ENGINEERING_SCOPE");
         if (stock2097)
         {
             if (scorer.Grant?.Stock2097 != true || scorer.Grant.WinnerSha256 != fixture)
