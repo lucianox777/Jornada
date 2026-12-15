@@ -84,3 +84,117 @@ O PO confirmou que o único achadoGitleaks é o hash público do envelopeZIP na 
 Reproduzido localmente na árvore versionada completa comGitleaks8.30.1/configuração do repositório:um achado`generic-api-key`, exatamente nesse arquivo/linha. A frase foi reescrita para colocar o hash antes da menção àAPI, preservando integralmente seu valor e todas as evidências científicas. Nenhuma allowlist, configuração do scanner, runtime, workflow ou guarda foi alterada. A contraprova usou a mesma árvore versionada completa após a correção: nenhum achado, “no leaks found”.
 
 Autorizada peloPO a novaCIcompleta noSHAeditorial; comtodosgates aprovados, prosseguir pelo pré-registro7743109861, atualizando seuSHA/custos, para **uma execução** do novo20kD1–D4+D8. TESTlacrado e PRsemmerge. Rápidos/schema/Diagnostics aplicáveis devem ser conferidos; nenhuma campanha adicional ou dispensa de segurança decorre desta correção.
+
+## Resultado medido — novo experimento D8, 15/12/2026
+
+**MEDIDO, não integrado nem ativado.** [Run49612417292/1](https://github.com/lucianox777/Jornada/actions/runs/49612417292) SUCCESS; uma execução, A16/B16, sem retry. SHA científico `eab5ee1c7fe654615b05eb1ef759f291637cf9bb`, runtime `297a1fa471c0568835a9fd7872e79aa03aca1fb6`. Master protegida c04e819861fe205563969e42445d39975d89d383 e PR#2098 sem merge, chaveOFF. A atualização documental posterior não certifica outro runtime ou a master.
+
+Admissão: CI49607465392/1, rápido49606225343 e demais gates aplicáveis aprovados; Diagnostics49610335751 autenticado/vinculado. TRX16914210922, SHA-256 `e1039bd66856f1d0e884fff0f4e98e24565b1c28aa1d39cd346320a43729d4a4`:232/232 SQLPASS, zero falhas/skips,8casos novosD8 aprovados individualmente. Pré-registros [7744494504](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7744494504) e [7745104728](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7745104728), despacho [7745119983](https://github.com/lucianox777/Jornada/issues/1851#issuecomment-7745119983). As CI/medição anteriores que falharam permanecem FAIL.
+
+### Autenticação, custódia e limites
+
+- Artefato16925365135, nome `stock2097-eab5ee1c7fe654615b05eb1ef759f291637cf9bb-49612417292-1`, único membro `threshold-contrast.json`. SHA-256 do ZIP `63000374ef3df7ac8bd9cfcfc2e951150836d3d5db1556aa9d1cba5826bf0c13`, conferido contra o metadado autenticado do GitHub. SHA-256 do recibo `45fe97b606607c7a8d4852d2c2c8da22b692ed14b45d4e1011687872c8babaee`.
+- [Cópia integral, somente agregados](Evidencia_Recibo_D8_Estoque_2097_20261215.txt) e [reconciliação independente dos contadores recebidos](Evidencia_Reconciliacao_D8_Estoque_2097_20261215.txt). Recalculados balanços de pares, taxas, censos, motivos, populações, regiões, D7, publicações, partições de divisões e intervalos de tempo a partir de cada corte, sem confiar apenas nos totais. Não é nova ciência, nova execução do modelo ou recuperação de dados privados.
+- Seed41709, dois grupos completos de10.000bases,46.659versões e38.619origens em cada braço. Selo único `50b3438f39f5911626d0e9542eeb08edadc4a587c7208cc72d6b43e9403885db`: mesmos ZIPs/materialização/ordem/gabarito entre os braços. Não afirmar igualdade física ou individual com a chave/ordem descartada da tentativa anterior. Corpus sem fatos: não substitui os aceites factuais históricos.
+- #38 original operacional `6655a82cdda7f46f95896ce0a9abe26cc17ff290665a8347adb1a13683ec68ee` intacto. FilhoD3 `9757ce36949211b087999b6a2ab7828cf53c78b72fdbfeb6a818cd7b3581f3de`; alteração somenteUnpublishedTermPolicy (AbstainCandidate→ImputeContextPopulation),20/11.911.337, sem refit. Configuração experimentalV2 `9cca4e2ffd5a252e9b11b5577c651aa0c420ef79aba6c0ddfe244bba0907b033`. Agrupamento0,99/cap16; vínculo0,95/piso0,05/margem0,5 preservados. Recibo declara scientificVerification=NAO_AVALIADO; certificação do pai não é transferida.
+-32diagnósticos individuais de execução, todosOK, publicaçãoCONFIRMADA eCOMMIT_CONFIRMADO; nenhuma guarda de resolução ou erro de contrato reportado. Concessão consumida pelo Runner em todos os16cortesB, ausente nos16A. Cinco digests por corte: versões, origens, Gold, fatos e índice. Limpeza remotaSUCESSO após publicação do recibo: contêineres dedicados e área privada eliminados pelo workflow. Nenhum modelo privado, chave, origem individual ou estadoSQL exportado.
+- Nome legado do jobdev-1k: modo efetivo foi somente20k pareado; o1k, demais campanhas eTEST foram pulados. Houve um timeoutTLS local do gh run watch; a run permaneceu ativa. Retomado só o acompanhamento, sem repetir/cancelar o experimento.
+
+### Segurança e qualidade no corte final
+
+| Indicador / unidade | Referência A | D1–D4+D8 B |
+|---|---:|---:|
+| INDEFINIDA /38.619origens | 7.030 (18.2035%) | 159 (0.4117%) |
+| Resolvidas /46.659versões | 38.259 | 46.467 |
+| TP /47.171pares verdadeiros de versões | 37.203 | 43.696 |
+| FP /pares publicados | 34 /37.237 | 21 /43.717 |
+| FN /47.171pares verdadeiros | 9.968 | 3.475 |
+| Recall de pares de versões | 78.8684% | 92.6332% |
+| FDR observado de pares | 0.0913% | 0.0480% |
+| TP /26.941pares verdadeiros de origens | 21.227 | 24.910 |
+| FP /pares publicados de origens | 18 /21.245 | 10 /24.920 |
+| FN /26.941pares verdadeiros de origens | 5.714 | 2.031 |
+| Recall por pares de origens | 78.7907% | 92.4613% |
+| Recall por fonte elegível (histórico próprio) | 20.948 /27.837 (75.2524%) | 25.687 /26.859 (95.6365%) |
+| Falsas associações /aceitas de fonte elegível | 21 /26.888 (0.0781%) | 14 /33.767 (0.0415%) |
+| Versões-fonte elegíveis acumuladas | 35.288 | 33.959 |
+| Versões vinculadas por propagação no estoque | 5.607 | 6.936 |
+| Bases divididas /20.000 | 829 (4,145%) | 1.069 (5,345%) |
+| Destinos misturados /bases afetadas por mistura | 7 /14 | 4 /8 |
+| Avaliações /reavaliações acumuladas (eventos) | 92.290 /57.002 | 35.616 /1.657 |
+
+Redução deINDEFINIDA:17,7918p.p. (-97,7383%relativo). Recall de pares:+13,7648p.p.; prejuízo de fragmentação:+240bases (+1,2p.p. da população,+28,9505%relativo). Menos mistura global não prova ausência de novas misturas individuais: os agregados não identificam a troca de pessoas afetadas. Os denominadores primários de fonte diferem legitimamente com os históricos de elegibilidade/propagação de cada braço; não transplantar um denominador para o outro ou declarar paridade por coincidência agregada.
+
+Barreira§5 registradaPASS nos dois braços finais: FDR por pares observado≤1%, zero erro de contrato e nenhuma guarda de resolução. Recalculada em todos os cortes calculáveis; B1 sem pares éNAO_CALCULAVEL, não aprovação fictícia. **Não é certificação estatística:** pairSafety.confidenceCertification=false, statisticalCertification=false e acceptanceEvaluated=false. A fonte eFOR mantêm limites superiores nulos/STATISTICALLY_INDETERMINATE pela trajetória dinâmica dependente; não fabricar intervaloIID, FPR sem denominador ou aprovação institucional. Paridade funcional, observação de qualidade e certificação permanecem distintas.
+
+Grupo1 final:23.464versões,19.357origens; INDEF1.759→64, recall dentro do grupo87,4943%→92,6209%, bases divididas471→537. Grupo2:23.195versões,19.262origens; INDEF5.271→95, recall dentro do grupo69,9543%→92,6459%, divisões358→532. Falsos pares incidentes entre grupos:14→6pares globais (cada grupo os conta como incidente; não somar os dois lados sem dividir por2).
+
+### Evolução por corte — A / B
+
+| Corte | INDEFINIDA (origens) | Recall pares de versões (%) | Falsos pares | Bases divididas | Reavaliações no corte |
+|---|---:|---:|---:|---:|---:|
+| B1 | 159 / 2 | NC / NC | 0 / 0 | 0 / 0 | 0 / 0 |
+| B2 | 650 / 10 | 89.1708 / 91.5723 | 0 / 0 | 171 / 182 | 159 / 2 |
+| B3 | 1220 / 41 | 88.1834 / 92.3514 | 0 / 0 | 303 / 340 | 650 / 10 |
+| B4 | 1823 / 93 | 87.1080 / 92.1629 | 4 / 4 | 471 / 537 | 1220 / 41 |
+| B5 | 1790 / 81 | 88.0989 / 92.4232 | 4 / 4 | 471 / 537 | 1823 / 93 |
+| B6 | 1782 / 77 | 87.9661 / 92.4181 | 4 / 4 | 471 / 537 | 1818 / 81 |
+| B7 | 1769 / 70 | 87.8632 / 92.5050 | 4 / 4 | 471 / 537 | 1887 / 77 |
+| B8 | 1761 / 64 | 87.4943 / 92.6209 | 7 / 7 | 471 / 537 | 1976 / 74 |
+| B9 | 3052 / 92 | 87.4943 / 92.6209 | 11 / 10 | 471 / 537 | 2095 / 74 |
+| B10 | 4425 / 110 | 85.8746 / 92.6281 | 16 / 12 | 577 / 687 | 3386 / 102 |
+| B11 | 5791 / 159 | 83.3274 / 92.5167 | 20 / 13 | 706 / 874 | 4759 / 120 |
+| B12 | 7120 / 218 | 80.7537 / 92.3534 | 21 / 13 | 828 / 1069 | 6125 / 169 |
+| B13 | 7077 / 195 | 80.4363 / 92.4838 | 28 / 17 | 828 / 1069 | 7454 / 228 |
+| B14 | 7060 / 179 | 79.9610 / 92.5969 | 34 / 21 | 829 / 1069 | 7649 / 206 |
+| B15 | 7044 / 169 | 79.4471 / 92.6382 | 34 / 21 | 829 / 1069 | 7874 / 191 |
+| B16 | 7030 / 159 | 78.8684 / 92.6332 | 34 / 21 | 829 / 1069 | 8127 / 189 |
+
+### Publicações, criação, D7 e divisõesD8
+
+PublicadoD1:4.135origens/4.135destinos; D2:76origens em38grupos de2,38destinos. Total4.211observações,4.173destinos criados por esses motivos. lowerPublications é nome legado paraD1+D2, não prova de posterior<0,05 para todos os membrosD2. lowerCreations antigo continuazero porque mede o motivo anterior; não apaga essas criações.
+
+Por ORIGEM criadaD1:49/4.135duplicatas imediatas (1,1850%); D2:4/76 (5,2632%). Publicação posterior de contraparte:2.174/4.135D1 (52,5756%) e30/76D2 (39,4737%). São contagens retrospectivas por snapshots/cortes: a última medida não comprova duplicação persistente no destino final nem separa todos os eventos intra-corte. Não somar com a imediata; upperBound=null, sem certificaçãoFOR. Globalmente, todas as criações por qualquer motivo:13.575→17.782origens e duplicatas imediatas182→257; denominadores de origens já representadas15.423→18.570 (1,1801%→1,3840%).
+
+D7 emB1–B16:52.039incidências de pessoas candidatas, todas com registro seguro; zero sem origem/sem registro seguro e zero todas-abstidas. Seguros=comparados=pontuáveis58.820; nenhum limite explícito de diagnóstico.25.368exclusões de origens PROBABILISTIC_ASSOCIATION_WITHOUT_INDEPENDENT_AUTHORITY persistem, unidade diferente e repetível por consulta; não somar como pessoas ou pendências. Não demonstrado defeito do censo neste braço; não corrigidoD7. A referência tem154.836incidências/210.889comparações/210.886pontuáveis e2incidências de pessoa sem evidência pontuável, que não devem ser confundidas com ausência de registro comparado. Os históricosB9–B11 e os3.885D1sem fundação da tentativa anterior permanecem históricos, sem reatribuição individual.
+
+Bases divididas finaisA/B: comCPF670/840; semCPF159/229. CPF×semCPF emdestinos distintos670/840 é subconjunto, não outra parcela a somar. Envolvendo destino criadoD1:0/240; D2:0/2; ambos0/0; nenhum829/827. PartiçãoB:827nenhum+240sóD1+2sóD2+0ambos=1.069. Grupo1:537divididas (413comCPF/124sem;65D1/1D2/471nenhum); grupo2:532 (427/105;175D1/1D2/356nenhum). CPF×semCPF é limitação medida, não mudança autorizada de política.
+
+### Custo observado, fases e recursos
+
+Job18:14:42→20:06:18UTC: **6.696s =1h51min36s A**, incluindo preparo, dois braços, verificações/publicação e limpeza. Reciboelapsed6.695,172s tem limite de observação distinto; não somar as duas durações. Provisão234min, sobra não consumida122min24s liberada; não é reembolso de consumo nem autorização de nova campanha.
+
+Janelas parentais somadas dos cortes:3018.157→3484.826s, **+15,4621%**; ResourceWindow por braço3.057,039→3.513,136s (+14,9196%), incluindo preparo interno do braço. Runner1.658,811→2.126,255s (+28,1794%), apesar de reavaliações-97,0931%. Janela observadaProcessor981,895→952,239s (-3,0204%) não é tempoSQL exclusivo. Menor número de avaliações não resultou em menor custo líquido neste ensaio.
+
+Intervalos internos acumulados (aninhados, não somar ao Runner): publicação114,976→135,983s; manutenção de índice após publicação497,457→595,573s; manutenção de blocking na leitura374,854→445,289s; abertura/leituraGold118,026→371,077s; replay22,686→4,599s. São callbacks/intervalos do instrumento, não durações exclusivasSQL; não atribuir toda piora aoGold nem iniciar correção sem mandato. B10–B12 concentram janelas maiores. Não extrapolar lei de crescimento, outras ordens,40k/70k/100k ou produção.
+
+| Corte | JanelaProcessor A/B (s) | Runner A/B (s) | Publicação interna A/B (s) | Índice após publicação A/B (s) | Total parental A/B (s) |
+|---|---:|---:|---:|---:|---:|
+| B1 | 91.526/91.446 | 44.157/47.869 | 0.384/0.408 | 15.042/15.151 | 142.134/146.190 |
+| B2 | 91.392/91.411 | 72.950/82.581 | 2.932/3.379 | 19.561/20.626 | 174.327/185.041 |
+| B3 | 91.439/61.386 | 93.816/106.897 | 4.259/4.735 | 22.953/26.711 | 198.589/182.874 |
+| B4 | 91.552/91.535 | 92.116/125.832 | 5.267/5.869 | 25.626/29.170 | 199.339/234.723 |
+| B5 | 31.277/31.302 | 69.879/72.190 | 5.771/6.616 | 22.353/24.751 | 117.155/121.145 |
+| B6 | 31.297/31.360 | 69.634/73.631 | 6.052/6.635 | 21.973/25.024 | 117.863/122.751 |
+| B7 | 31.287/31.289 | 72.578/72.594 | 5.921/6.657 | 21.982/24.944 | 121.452/122.165 |
+| B8 | 31.292/31.349 | 72.737/73.952 | 6.136/6.749 | 22.563/25.218 | 122.574/124.780 |
+| B9 | 91.462/91.392 | 102.518/141.415 | 6.655/7.196 | 34.964/43.274 | 217.957/259.194 |
+| B10 | 91.350/91.449 | 126.395/232.251 | 8.380/9.391 | 41.001/49.200 | 245.815/354.654 |
+| B11 | 91.417/91.423 | 143.233/238.206 | 9.704/11.434 | 41.596/51.141 | 265.746/363.071 |
+| B12 | 91.383/91.404 | 154.648/293.021 | 10.262/12.492 | 45.372/57.295 | 279.314/422.175 |
+| B13 | 31.313/31.378 | 135.145/142.682 | 10.924/13.543 | 41.207/50.261 | 201.498/211.445 |
+| B14 | 31.267/31.315 | 129.404/140.829 | 10.547/13.737 | 39.777/50.580 | 197.082/210.807 |
+| B15 | 31.286/31.443 | 136.927/140.824 | 10.840/13.543 | 40.198/50.811 | 205.582/210.938 |
+| B16 | 31.355/31.355 | 142.675/141.480 | 10.942/13.599 | 41.289/51.416 | 211.728/212.875 |
+
+Recursos máximosA/B: RSS agregado do host10.144.485.376/11.248.238.592bytes; disco usado do volume71.143.645.184/71.655.632.896bytes. EscopoHOST_SUM_PROCESS_RSS_AND_VOLUME_USED, não memória exclusiva do Runner nem bytes novos escritos. LeiturasSQL físicas não foram capturadas nesta campanha: não inferi-las dos contadores de candidatos.
+
+Contabilidade conhecida no corte20:07:28UTC: baselineD8 A119.905s/B187.924s; novoA6.696s/Bbranch11.959s+22sDiagnostics autenticados. Acumulado **A126.601s/B199.905s**, inventário globalparcial;33runs/attempts da janela branch paginada, nenhum jobpendente nesse recorte. Callbacks sem vínculo individual continuam não atribuídos, não são custo presumidozero. D6sem teto nesta frente; nenhum contador reiniciado, nenhuma realocação silenciosa.
+
+### Encaminhamento ao PO e parada
+
+As guardas técnicas e a barreira observada por pares passaram. Benefício forte em pendências/recall e redução de mistura global coexistem com **mais fragmentação e maior custo líquido**. Recomenda-se não inferir adoção do êxito do workflow: submeter ao PO esse trade-off, a incerteza estatística e os limites causais. O contraste mede o pacoteD1–D4+D8; não isola o efeito de cada emenda, não demonstra causalidade por pessoa, nem autoriza mudar critérios descritivos ou de segurança.
+
+Concluídos a execução única e o relatório de resultado; **parar e aguardar decisão do PO**, conforme mandato. Sem merge#2098, ativação, retry, novo20k ou outra escala. TEST permanece lacrado, JornadaLocal/NAS/IBGE preservados. Os aceites anteriores e o FAIL49462709082 não são reescritos; não declarar E2E_INTEGRAL_PASS da master atual.
+
+Itens§6 possuem agora resultado para reconciliação: #1926/#1931/#424 e PR#1429; demais destinos#1488/#494/#861/#1584 recebem este relatório como referência. Nenhum encerramento é apresentado como nova certificação ou como solução de escopos residuais não medidos. O presente registro documenta evidência; qualquer integração/adoção ou nova investigação continua pendente de decisão aplicável.
