@@ -25,3 +25,18 @@
   "ddlChanged": false,
   "runtimeChanged": false
 }
+
+{
+  "schema": "STOCK2097_CLEANUP_REGRESSION_V1",
+  "original51932Reproduced": true,
+  "unknownExternalForeignKeyStillRejected": true,
+  "modelAndDisposableBindingDeleted": true,
+  "foreignKeyEnabledAndTrusted": true,
+  "sourceSchemaChanged": false,
+  "privateWinnerAccessed": false,
+  "scientificRun": false,
+  "cleanupCompleted": true,
+  "elapsedSeconds": 14.093
+}
+
+SyntheticCalibrationDevContractTests: 7/7 PASS, zero skips; TRX SHA-256 429d0e3dd8c526238b0b5c881d124bc625c752feb9da390739d889a8131e3805.

@@ -281,6 +281,9 @@ public sealed class SyntheticCalibrationDevContractTests
             Assert.That(cleanup, Does.Contain("linkage_avaliacao_sintetica"));
             Assert.That(cleanup, Does.Contain("s.name IN(N'ingestao',N'bronze',N'silver',N'gold',N'serving',N'identidade',N'qualidade',N'auditoria')"));
             Assert.That(cleanup, Does.Contain("child_table.object_id IS NULL"));
+            Assert.That(cleanup, Does.Contain("OR (s.name=N'runner_dev' AND t.name=N'stock2097_model')"));
+            Assert.That(cleanup, Does.Not.Contain("N'auditoria',N'runner_dev'"),
+                "Somente o vínculo descartável conhecido entra na limpeza, sem autorizações/auditoria.");
             Assert.That(cleanup, Does.Contain("qc_registro_implementacao"));
             Assert.That(cleanup, Does.Contain("possibilidade_implementacao"));
         }));

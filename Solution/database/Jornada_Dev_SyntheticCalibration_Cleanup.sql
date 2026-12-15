@@ -39,7 +39,10 @@ INSERT @mutable(object_id,full_name)
 SELECT t.object_id,QUOTENAME(s.name)+N'.'+QUOTENAME(t.name)
 FROM sys.tables t
 JOIN sys.schemas s ON s.schema_id=t.schema_id
-WHERE s.name IN(N'ingestao',N'bronze',N'silver',N'gold',N'serving',N'identidade',N'qualidade',N'auditoria')
+-- The disposable #2097 binding belongs to the model being removed. Include
+-- only this known table, never all runner_dev grants or authorization audit.
+WHERE (s.name IN(N'ingestao',N'bronze',N'silver',N'gold',N'serving',N'identidade',N'qualidade',N'auditoria')
+       OR (s.name=N'runner_dev' AND t.name=N'stock2097_model'))
   AND NOT(
       s.name=N'auditoria'
       AND t.name IN(N'linkage_avaliacao_sintetica',N'linkage_avaliacao_sintetica_metrica'))
