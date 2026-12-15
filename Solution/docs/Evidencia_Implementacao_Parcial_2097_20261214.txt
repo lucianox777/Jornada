@@ -119,3 +119,24 @@ PREVOO_COMPARACAO_FINAL_20261215
 Original: P5_CONTRAST_METRIC_SCHEMA reproduzido antes de campanha, para campo diagnóstico exclusivo de B.
 Corrigido: 16/16 controles Python #2097 PASS, incluindo preservação dos recibos, contadores esparsos e schemas de criação por grupo.
 Comparador histórico fora de stock2097 preservado. Ciência desta frente ainda A0; nenhum acesso local ao #38.
+
+{
+  "schema": "STOCK2097_GITLEAKS_FALSE_POSITIVE_V1",
+  "run": 49454909984,
+  "job": 152241207588,
+  "sha": "a8e49aa341da6abf8335c77e727772a74044c768",
+  "artifact": 16838959064,
+  "artifactSha256": "sha256:6af228780497330a24a853e3357ccafbd9edf5341985fb99f9d8fc75ff6266dc",
+  "rule": "generic-api-key",
+  "file": "Solution/scripts/incremental-threshold-contrast.py",
+  "line": 139,
+  "classification": "DIAGNOSTIC_LITERAL_SEQUENCE_NOT_A_CREDENTIAL",
+  "correction": "ONE_LITERAL_PER_LINE_IDENTICAL_AST",
+  "scannerConfigurationChanged": false,
+  "allowlistAdded": false,
+  "localScannerVersion": "8.30.1",
+  "pinnedArchiveSha256": "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb",
+  "trackedTreeScan": "PASS_ZERO_FINDINGS",
+  "bytesScanned": 69789060,
+  "pythonAstIdentical": true
+}
