@@ -1,0 +1,124 @@
+{
+  "schema": "CPF2099_TIE_STOP_V1",
+  "scope": "PUBLIC_CONTROL_ENGINEERING_NOT_38",
+  "status": "STOP_BY_PO_NO_SCIENTIFIC_DISPATCH",
+  "candidate": "d40f0f9ac2574d871ea8fe4f36d02e4c8793c59e",
+  "runtime": "280ab167552de8d130b0ff411966f5fbe397317b",
+  "seed": 31709,
+  "people": 1000,
+  "modelParent": "eb07231bad9e5fe065b83541e0d526ba235d3deb5e562ed35e66fd1e5492aa09",
+  "logicalTruthSource": "INDEPENDENT_SEALED_CORPUS_ORACLE_NOT_SCORED_BY_RUNTIME",
+  "sealedInputSha256": "193f784941680217a391bf867664a8da152125375d2ef18f2631449dcd2d3157",
+  "review": [
+    {
+      "cut": 3,
+      "cpfOutcome": "REGRA_LINKAGE_NAO_APROVADA",
+      "approved": false,
+      "roles": [
+        {
+          "role": "SegundoCandidatoUuid",
+          "sameSingleTrueBase": false,
+          "leftTrueBases": 1,
+          "rightTrueBases": 1,
+          "distinctTrueBases": true
+        }
+      ],
+      "stop": false
+    },
+    {
+      "cut": 3,
+      "cpfOutcome": "CPF_PRIMEIRA_ANCORA_GOLD_2099",
+      "approved": true,
+      "roles": [
+        {
+          "role": "SegundoCandidatoUuid",
+          "sameSingleTrueBase": false,
+          "leftTrueBases": 1,
+          "rightTrueBases": 1,
+          "distinctTrueBases": true
+        }
+      ],
+      "stop": true
+    },
+    {
+      "cut": 4,
+      "cpfOutcome": "REGRA_LINKAGE_NAO_APROVADA",
+      "approved": false,
+      "roles": [
+        {
+          "role": "MelhorCandidatoUuid",
+          "sameSingleTrueBase": true,
+          "leftTrueBases": 1,
+          "rightTrueBases": 1,
+          "distinctTrueBases": false
+        },
+        {
+          "role": "SegundoCandidatoUuid",
+          "sameSingleTrueBase": true,
+          "leftTrueBases": 1,
+          "rightTrueBases": 1,
+          "distinctTrueBases": false
+        }
+      ],
+      "stop": false
+    }
+  ],
+  "decisionChecks": [
+    {
+      "cut": 3,
+      "cpfOutcome": "REGRA_LINKAGE_NAO_APROVADA",
+      "anchorApproved": false,
+      "changedRoles": [
+        "SegundoCandidatoUuid"
+      ],
+      "winnerUnchanged": true,
+      "publishedDestinationUnchanged": true,
+      "exactLogOddsTie": true,
+      "uniqueBest": false,
+      "rawScoresAndMarginUnchanged": true
+    },
+    {
+      "cut": 3,
+      "cpfOutcome": "CPF_PRIMEIRA_ANCORA_GOLD_2099",
+      "anchorApproved": true,
+      "changedRoles": [
+        "SegundoCandidatoUuid"
+      ],
+      "winnerUnchanged": true,
+      "publishedDestinationUnchanged": true,
+      "exactLogOddsTie": true,
+      "uniqueBest": true,
+      "rawScoresAndMarginUnchanged": true
+    },
+    {
+      "cut": 4,
+      "cpfOutcome": "REGRA_LINKAGE_NAO_APROVADA",
+      "anchorApproved": false,
+      "changedRoles": [
+        "MelhorCandidatoUuid",
+        "SegundoCandidatoUuid"
+      ],
+      "winnerUnchanged": false,
+      "publishedDestinationUnchanged": true,
+      "exactLogOddsTie": true,
+      "uniqueBest": false,
+      "rawScoresAndMarginUnchanged": true
+    }
+  ],
+  "privateEvidenceSha256": {
+    "baseline-on:B3": "200b59d45b897c6753669fced5fc9658aff273b329f9c176eeb9cf89f1632e3b",
+    "baseline-on:B4": "f6c87aca4c9495fd5440b6f413fa71d03913ed3826c7a65794b29db69ce8f69a",
+    "final-on:B3": "ca19afc6f702a13c6d9bc6c7da2020a37ccc01d20d2c807796d2d8e32bdde127",
+    "final-on:B4": "4b3ca30aa4d78df43e28d673661ff6b412fdde8c3f6c3bd4738e845efa1e9e6d",
+    "final-full-records-capture:B3": "a723ec7460b83178e5a815e495808fbbe7d2cca42f8b5db8e7cc05655e5c03a0",
+    "final-full-records-capture:B4": "f69bb1bd4eb64336aafb10ee82cbcd581ad9f5e24023c92ac1bac20ace374dda"
+  },
+  "newScientificASeconds": 0,
+  "model38UsedLocally": false,
+  "limitations": [
+    "Tie in SECOND only in the approved case; BEST remains unique and same destination is published.",
+    "No incorrect attachment or changed partition demonstrated in this case.",
+    "Original 26/11 text explicitly blocks a resolved tie in BEST; current PO instruction adds the broader stop condition applied here.",
+    "The public fixture cannot establish whether the private #38 will exhibit the same case. No #38 run authorized by this finding."
+  ]
+}
