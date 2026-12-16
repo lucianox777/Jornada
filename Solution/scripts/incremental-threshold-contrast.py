@@ -23,10 +23,16 @@ def main():
     os.umask(0o077)
     os.chdir(SOLUTION)
     env = os.environ
+    stock2097 = env.get("JORNADA_STOCK2097") == "true"
+    admission = None
+    if stock2097:
+        from stock2097_admission import read_admission
+        admission = read_admission(env)
     root = Path(env["JORNADA_V9_E2E_PRIVATE_ROOT"])
     require(env["GITHUB_ACTIONS"] == "true" and env["RUNNER_ENVIRONMENT"] == "github-hosted"
-            and env["GITHUB_REPOSITORY"] == "lucianox777/Jornada" and env["GITHUB_REF_PROTECTED"] == "true"
-            and env["GITHUB_REF"] == "refs/heads/master" and env["GITHUB_EVENT_NAME"] == "workflow_dispatch"
+            and env["GITHUB_REPOSITORY"] == "lucianox777/Jornada"
+            and (admission is not None or env["GITHUB_REF_PROTECTED"] == "true" and env["GITHUB_REF"] == "refs/heads/master")
+            and env["GITHUB_EVENT_NAME"] == "workflow_dispatch"
             and env["GITHUB_SHA"] == env["GITHUB_WORKFLOW_SHA"] == subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
             and env["JORNADA_P3_TARGET_ORDER"] == "lower38-20k" and root == root.resolve()
             and root.parent == Path(env["RUNNER_TEMP"]) and root.name.startswith("winner38.")
@@ -40,6 +46,19 @@ def main():
                   jobStartedAt=env["JORNADA_P5_JOB_STARTED_AT"], jobLimitMinutes=234, closureMinutes=15)
     save(report,dest)
     try:
+        if stock2097:
+            report.update(schema="STOCK_INDEFINIDA_2097_D8_PAIRED20K_V2", admission=admission, phase="derive-policy-only-model")
+            save(report,dest)
+            subprocess.run(["dotnet","tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll",
+                            "stock2097-derive",str(root/"stock2097")],check=True)
+            report["derivation"] = json.loads((root/"stock2097/derivation-receipt.json").read_bytes())
+            report["configurationRole"] = "PARENT_PARAMETER_PROVENANCE_NOT_CHILD_CERTIFICATION"
+            report["experimentalConfigurationSha256"] = report["derivation"]["configurationSha256"]
+            report["historicalReferenceRun"] = 49118902397
+            report["previousExperimentRun"] = 49462709082
+            report["amendment"] = "D8_20261215"
+            report["experimentKind"] = "NEW_EXPERIMENT_NOT_RETRY"
+            report["inputScope"] = "FROZEN_LOGICAL_CORPUS_B16_ONE_MATERIALIZATION_BYTE_IDENTICAL_BETWEEN_ARMS"
         cuts, proof = runpy.run_path("scripts/incremental-p5-groups.py")["materialize_threshold_contrast"](root)
         save(dict(cuts=cuts,proof=proof),root/"sealed.json")
         report.update(seal=aggregate_digest(proof), expectedPeople=20000, lower="0.05")
@@ -68,7 +87,7 @@ def main():
                 save(report,dest)
             with ResourceWindow(root) as resources:
                 trajectory(None,folder,stage,prior=previous,custody=root,on_cut=record_cut,on_phase=record_phase,
-                           budget_history=budget_history,on_diagnostic=record_diagnostic)
+                           budget_history=budget_history,on_diagnostic=record_diagnostic,stock2097=stock2097 and stage==4)
             rows = [json.loads(line) for line in (folder/"aggregate.jsonl").read_text().splitlines()]
             require([r["cut"] for r in rows]==list(range(1,17)) and all(set(r)=={"cut","evaluated","lowerPublications","grantConsumed","stockDigests"}
                     and set(r["stockDigests"])=={"versions","origins","gold","facts","index"}
@@ -89,19 +108,67 @@ def main():
                 "creationMetrics":json.loads((folder/"creation-metrics.json").read_bytes()),
                 "resources":resources.receipt(sum(c["versions"] for c in cuts))}
             previous=folder
-        report["differences"] = [dict(cut=i+1, metrics=differences(a,b)) for i,(a,b) in enumerate(
+        quality_difference = differences
+        creation_difference = differences
+        if stock2097:
+            from stock2097_receipts import paired_differences
+            quality_difference = paired_differences
+            creation_difference = lambda a,b: paired_differences(a,b,creation=True)
+            report["comparisonScope"] = dict(sharedMetrics="ALL_COMMON_MEASURES_STRICT_SCHEMA",
+                experimentalOnlyDiagnostics=["quality.stock2097", "creationMetrics.stock2097Creations"],
+                diagnosticsRetainedIn="stages.4", sparseCounters="rawReasons,r1Reasons,originStates")
+        report["differences"] = [dict(cut=i+1, metrics=quality_difference(a,b)) for i,(a,b) in enumerate(
             zip(report["stages"]["3"]["quality"], report["stages"]["4"]["quality"], strict=True))]
-        report["creationDifferences"] = [dict(cut=a["cut"], metrics=differences(a["metrics"],b["metrics"]))
+        report["creationDifferences"] = [dict(cut=a["cut"], metrics=creation_difference(a["metrics"],b["metrics"]))
             for a,b in zip(report["stages"]["3"]["creationMetrics"],report["stages"]["4"]["creationMetrics"],strict=True)]
         report["phase"]="complete"
+        if stock2097:
+            final = [report["stages"][side]["quality"][-1]["pairSafety"]["status"] for side in ("3","4")]
+            report["safetyCriteria"] = dict(pairFdrFinal=final, contractErrors=0, resolutionGuardsTriggered=0,
+                status="PASS" if final == ["PASS","PASS"] else "NAO_CALCULAVEL")
+            report["decisionRequired"] = "PO_AFTER_RESULTS_NO_OPERATIONAL_ACTIVATION"
+        report["mandatedSafetyCriteriaEvaluated"] = stock2097
         report["acceptanceEvaluated"] = False
         report["statisticalCertification"] = False
     except Exception as exc:
         # Only codes from a closed vocabulary may leave custody.
-        known = {"THRESHOLD_CLOSURE_WINDOW","ENGINEERING_PERMISSION_INVENTORY","ENGINEERING_CHILD_FAILED",
-                 "PROPAGATION","LOWER_ELIGIBILITY","LOWER_PUBLICATION","NO_POSITIVE_CREATION",
-                 "STOCK_BEFORE_POLICY_DIFFERENCE","QUEUE_INDEX_RECEIPT","GRANT_CONSUMPTION","SERVING",
-                 "P5_CONTRAST_SOURCE","P5_CONTRAST_LOGICAL_INPUT","P5_CONTRAST_RECEIPTS","P5_CONTRAST_DENOMINATORS","CONTRAST_SAFE_CLOSURE","P5_CONTRAST_SEAL","P5_CONTRAST_POPULATION","CUT_TIMING_CLOCK","CUT_TIMING_PHASE","CUT_TIMING_BALANCE"}
+        known = {
+            "THRESHOLD_CLOSURE_WINDOW",
+            "ENGINEERING_PERMISSION_INVENTORY",
+            "ENGINEERING_CHILD_FAILED",
+            "PROPAGATION",
+            "LOWER_ELIGIBILITY",
+            "LOWER_PUBLICATION",
+            "NO_POSITIVE_CREATION",
+            "STOCK_BEFORE_POLICY_DIFFERENCE",
+            "QUEUE_INDEX_RECEIPT",
+            "GRANT_CONSUMPTION",
+            "SERVING",
+            "P5_CONTRAST_SOURCE",
+            "P5_CONTRAST_LOGICAL_INPUT",
+            "P5_CONTRAST_RECEIPTS",
+            "P5_CONTRAST_DENOMINATORS",
+            "CONTRAST_SAFE_CLOSURE",
+            "P5_CONTRAST_SEAL",
+            "P5_CONTRAST_POPULATION",
+            "CUT_TIMING_CLOCK",
+            "CUT_TIMING_PHASE",
+            "CUT_TIMING_BALANCE",
+            "P5_STOCK2097_PAIR_FDR_SAFETY_STOP",
+            "P5_CONTRAST_METRIC_SCHEMA",
+            "STOCK2097_COMPARISON_CREATION_SCOPE",
+            "STOCK2097_COMPARISON_CREATION_KINDS",
+            "STOCK2097_COMPARISON_GROUPS",
+            "STOCK2097_COMPARISON_DIAGNOSTIC_SCOPE",
+            "STOCK2097_COMPARISON_REASON_COVERAGE",
+            "STOCK2097_COMPARISON_REASON_KEY",
+            "STOCK2097_INVALID_COUNT",
+            "P5_STOCK2097_SPLIT_CPF_COVERAGE",
+            "P5_STOCK2097_SPLIT_ORACLE_COVERAGE",
+            "P5_STOCK2097_SPLIT_CREATION_TARGET",
+            "P5_STOCK2097_SPLIT_PARTITION",
+            "P5_STOCK2097_SPLIT_INDEPENDENT_BALANCE",
+        }
         report["failure"] = next((code for code in known if str(exc).split(" ",1)[0] == code),"INSTRUMENT_OR_COVERAGE")
         if report["phase"] in ("stage-3","stage-4"):
             log = root/report["phase"]/"aggregate.jsonl"

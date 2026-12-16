@@ -29,10 +29,13 @@ internal static class V9PublicationDiagnostics
         sql=Before(sql,"DECLARE @status NVARCHAR(30)","publish-counts");
         sql=Before(sql,"DECLARE @run_modelo_id UNIQUEIDENTIFIER,","publish-integrity");
         sql=Before(sql,"IF @reavaliar_cpf=1 EXEC identidade.sp_publicar_reavaliacao_cpf","publish-cpf-review");
-        if (sql.Contains("EXEC runner_dev.publish_thresholds",StringComparison.Ordinal))
+        var stockPublisher = sql.Contains("EXEC runner_dev.publish_stock2097",StringComparison.Ordinal);
+        var thresholdPublisher = sql.Contains("EXEC runner_dev.publish_thresholds",StringComparison.Ordinal);
+        if (stockPublisher && thresholdPublisher) throw new InvalidDataException("RUNNER_V9_DIAGNOSTIC_SQL_SHAPE");
+        if (stockPublisher || thresholdPublisher)
         {
             sql=Before(sql,"DECLARE @model uniqueidentifier=@modelo_cpf","publish-threshold-proposal");
-            sql=Before(sql,"EXEC runner_dev.publish_thresholds","publish-progressive");
+            sql=Before(sql,stockPublisher ? "EXEC runner_dev.publish_stock2097" : "EXEC runner_dev.publish_thresholds","publish-progressive");
         }
         else sql=Before(sql,"EXEC identidade.sp_publicar_resolucao_progressiva_linkage_lote","publish-progressive");
         sql=Before(sql,"EXEC qualidade.sp_registrar_conflitos_linkage_publicados","publish-conflicts");

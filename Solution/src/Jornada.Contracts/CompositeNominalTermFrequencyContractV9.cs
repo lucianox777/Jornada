@@ -21,7 +21,10 @@ public enum NominalFrequencyUnitV9
 public enum V9TfUnpublishedTermPolicyV9
 {
     RejectOperation = 0,
-    AbstainCandidate = 1
+    AbstainCandidate = 1,
+    // PO #2097 D3: explicit experimental snapshot policy. Existing snapshots
+    // retain their bytes and disposition; no implicit fallback or refit.
+    ImputeContextPopulation = 2
 }
 
 /// <summary>

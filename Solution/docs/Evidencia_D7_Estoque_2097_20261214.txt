@@ -1,0 +1,146 @@
+{
+  "schema": "D7_STOCK_2097_ENGINEERING_V1",
+  "sourceBase": "c04e819861fe205563969e42445d39975d89d383",
+  "runtimeCensusChanged": false,
+  "privateWinnerAccessed": false,
+  "scientificRun": false,
+  "evidence": {
+    "existing": {
+      "trxSha256": "176941ce91bb41904dcac87b06c8372cf128830dc065d5996e1658ae5f7ac4ad",
+      "counters": {
+        "total": "11",
+        "executed": "11",
+        "passed": "11",
+        "failed": "0",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      },
+      "cases": [
+        {
+          "name": "B1_reference_uuid_permutation_distinguishes_tied_and_distinct_scores(True)",
+          "outcome": "Passed"
+        },
+        {
+          "name": "B1_origin_census_without_independent_authority_abstains_without_summary",
+          "outcome": "Passed"
+        },
+        {
+          "name": "B1_known_candidate_without_evidence_is_not_no_candidate_or_approval",
+          "outcome": "Passed"
+        },
+        {
+          "name": "B1_rejects_evidence_outside_census_or_duplicate_observation",
+          "outcome": "Passed"
+        },
+        {
+          "name": "B1_diagnostic_capture_preserves_decision_and_all_record_scores",
+          "outcome": "Passed"
+        },
+        {
+          "name": "B1_reference_uuid_permutation_distinguishes_tied_and_distinct_scores(False)",
+          "outcome": "Passed"
+        },
+        {
+          "name": "B1_origin_census_bridge_scores_all_versions_of_only_secure_origins",
+          "outcome": "Passed"
+        },
+        {
+          "name": "B1_limit_never_truncates_or_approves",
+          "outcome": "Passed"
+        },
+        {
+          "name": "B1_single_record_per_person_preserves_frozen_FS",
+          "outcome": "Passed"
+        },
+        {
+          "name": "B1_multiple_versions_use_maximum_and_distinct_competitor_not_second_record",
+          "outcome": "Passed"
+        },
+        {
+          "name": "B1_distinct_bigint_observations_do_not_alias_on_low_32_bits",
+          "outcome": "Passed"
+        }
+      ]
+    },
+    "initial": {
+      "trxSha256": "514b369bbb31fbc31bd06ce632eebf3770345d053303fd890aa8268336d6d742",
+      "counters": {
+        "total": "3",
+        "executed": "3",
+        "passed": "2",
+        "failed": "1",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      },
+      "cases": [
+        {
+          "name": "D7_empty_origin_list_preserves_the_authenticated_candidate_denominator",
+          "outcome": "Passed"
+        },
+        {
+          "name": "D7_unpublished_TF_is_a_compared_record_and_is_separate_from_zero_records",
+          "outcome": "Passed"
+        },
+        {
+          "name": "D7_candidate_and_existing_records_without_b1_authority_are_not_TF_abstention",
+          "outcome": "Failed"
+        }
+      ]
+    },
+    "corrected": {
+      "trxSha256": "4fd8d22331fbfa4f82f6fc21130048d7e0fb5501e2c683c61de023aaa61c28f1",
+      "counters": {
+        "total": "3",
+        "executed": "3",
+        "passed": "3",
+        "failed": "0",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      },
+      "cases": [
+        {
+          "name": "D7_candidate_and_existing_records_without_b1_authority_are_not_TF_abstention",
+          "outcome": "Passed"
+        },
+        {
+          "name": "D7_empty_origin_list_preserves_the_authenticated_candidate_denominator",
+          "outcome": "Passed"
+        },
+        {
+          "name": "D7_unpublished_TF_is_a_compared_record_and_is_separate_from_zero_records",
+          "outcome": "Passed"
+        }
+      ]
+    }
+  }
+}

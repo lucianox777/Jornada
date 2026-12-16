@@ -1,0 +1,184 @@
+{
+  "schema": "STOCK2097_ENGINEERING_PARTIAL_V1",
+  "sourceBase": "c04e819861fe205563969e42445d39975d89d383",
+  "tests": {
+    "stock2097-first-policy-controls.trx": {
+      "sha256": "70c7c172d99400c4a0b92144036842982bf46979560ea247d7f47e36c63cd5f7",
+      "counters": {
+        "total": "24",
+        "executed": "24",
+        "passed": "24",
+        "failed": "0",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      }
+    },
+    "stock2097-selection.trx": {
+      "sha256": "8875d32b862217ca29572ab8608300e22887e61cb1522b97c24981d03b8c0bee",
+      "counters": {
+        "total": "14",
+        "executed": "14",
+        "passed": "14",
+        "failed": "0",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      }
+    },
+    "stock2097-final-local-controls.trx": {
+      "sha256": "3ef3e76fa973a3692dd6e2bf2e3db0453132195c9942b84dc95a09701e96ac04",
+      "counters": {
+        "total": "22",
+        "executed": "22",
+        "passed": "22",
+        "failed": "0",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      }
+    }
+  },
+  "pythonTests": {
+    "secondaryReceipts": 5,
+    "catalogPin": 3,
+    "historicalStock": 10,
+    "stock2097": 14,
+    "requiredWorkflow": 36,
+    "diagnosticVocabulary": 16
+  },
+  "sql": {
+    "freshInstallation": true,
+    "reapplication": true,
+    "runtimePublicationProved": false,
+    "privateWinnerAccessed": false,
+    "cleanupCompleted": true,
+    "seconds": 29.769,
+    "controlBindingIssuanceRevocationRollback": true,
+    "controlSeconds": 10.964,
+    "controlIsSeparatePublicFixture": true
+  },
+  "probeBuild": {
+    "result": "SUCCESS",
+    "warnings": 0,
+    "errors": 0
+  },
+  "hosted": {
+    "run": 49432551662,
+    "attempt": 1,
+    "sha": "ac6d16090536d86d4a735151faafce00bcbd7596",
+    "result": "SUCCESS",
+    "BRunnerSeconds": 34,
+    "ARunnerSeconds": 0
+  },
+  "knownPartialCounters": {
+    "A": 115312,
+    "B": 159369,
+    "total": 274681
+  },
+  "scientificExperimentDispatched": false,
+  "merged": false,
+  "activated": false,
+  "canonicalFingerprint": "f70567814aa93d9bba68e0b8766d0fec42dcda3461f4cd9d4c04072c0711d388",
+  "offlineUnitInitial": {
+    "passed": 2576,
+    "failed": 1,
+    "skipped": 0,
+    "failure": "CandidateInfo manifest binding; corrected with measured DDL provenance"
+  }
+}
+
+PREVOO_COMPARACAO_FINAL_20261215
+Original: P5_CONTRAST_METRIC_SCHEMA reproduzido antes de campanha, para campo diagnóstico exclusivo de B.
+Corrigido: 16/16 controles Python #2097 PASS, incluindo preservação dos recibos, contadores esparsos e schemas de criação por grupo.
+Comparador histórico fora de stock2097 preservado. Ciência desta frente ainda A0; nenhum acesso local ao #38.
+
+{
+  "schema": "STOCK2097_GITLEAKS_FALSE_POSITIVE_V1",
+  "run": 49454909984,
+  "job": 152241207588,
+  "sha": "a8e49aa341da6abf8335c77e727772a74044c768",
+  "artifact": 16838959064,
+  "artifactSha256": "sha256:6af228780497330a24a853e3357ccafbd9edf5341985fb99f9d8fc75ff6266dc",
+  "rule": "generic-api-key",
+  "file": "Solution/scripts/incremental-threshold-contrast.py",
+  "line": 139,
+  "classification": "DIAGNOSTIC_LITERAL_SEQUENCE_NOT_A_CREDENTIAL",
+  "correction": "ONE_LITERAL_PER_LINE_IDENTICAL_AST",
+  "scannerConfigurationChanged": false,
+  "allowlistAdded": false,
+  "localScannerVersion": "8.30.1",
+  "pinnedArchiveSha256": "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb",
+  "trackedTreeScan": "PASS_ZERO_FINDINGS",
+  "bytesScanned": 69789060,
+  "pythonAstIdentical": true
+}
+
+{
+  "schema": "STOCK2097_SINGLE_WINNER_BOOTSTRAP_CONTROL_V1",
+  "scope": "PUBLIC_ENGINEERING_FIXTURE_NOT_38",
+  "fixtureSha256": "eb07231bad9e5fe065b83541e0d526ba235d3deb5e562ed35e66fd1e5492aa09",
+  "controls": [
+    {
+      "mode": "parent-first",
+      "queueInstalled": true,
+      "exactlyOneWinner": true,
+      "secondWinnerRejected": true,
+      "publishedRuns": 0
+    },
+    {
+      "mode": "child-only",
+      "queueInstalled": true,
+      "exactlyOneWinner": true,
+      "secondWinnerRejected": true,
+      "publishedRuns": 0
+    }
+  ],
+  "guard51957Changed": false,
+  "converterChanged": false,
+  "scientificRun": false,
+  "privateWinnerAccessed": false,
+  "cleanupCompleted": true,
+  "elapsedSeconds": 22.371
+}
+
+{
+  "schema": "STOCK2097_FINAL_QUEUE_ADMISSION_CONTROLS_V1",
+  "affectedUnitTestsPassed": 17,
+  "fullOfflineUnitTestsPassed": 2579,
+  "failures": 0,
+  "skips": 0,
+  "trxSha256": "638a7645e37421828187c3396bbe1f310e4d4ead17066a528c0fa0d442130a3c",
+  "probeBuildWarnings": 0,
+  "probeBuildErrors": 0,
+  "ordinaryWinnerPinUnchanged": true,
+  "experimentalAdmissionRequiresBoundGrant": true,
+  "scientificRun": false
+}

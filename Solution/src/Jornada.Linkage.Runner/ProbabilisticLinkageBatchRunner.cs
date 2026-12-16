@@ -209,7 +209,8 @@ public sealed class ProbabilisticLinkageBatchRunner(
         var incremental = request.Mode == LinkageRunType.INCREMENTAL;
         if (incremental && (request.CorrelationId == Guid.Empty || request.GestorCodigo is not null
             || request.PessoaObservacaoId is not null || request.MaxRecords is not null || request.Since is not null
-            || !V9DevQueueCommand.QueueEnabled(configuration, disposableAttemptId, devScorer.WinnerSha256)))
+            || !V9DevQueueCommand.QueueEnabled(configuration, disposableAttemptId, devScorer.WinnerSha256,
+                (devScorer as V9ControlledDevCohortScorer)?.Grant)))
             throw new InvalidOperationException("RUNNER_V9_DEV_INCREMENTAL_R1_PENDING");
 
         DevPhaseObserver?.Invoke("full-admission");
@@ -1113,7 +1114,7 @@ public sealed class ProbabilisticLinkageBatchRunner(
             var progressivePublication = ProgressivePublicationSql();
             var thresholdScorer = linkage as V9ControlledDevCohortScorer;
             if (thresholdScorer?.Grant is not null)
-                progressivePublication = RunnerThresholdGrant.PublicationSql(progressivePublication);
+                progressivePublication = RunnerThresholdGrant.PublicationSql(progressivePublication, thresholdScorer.Grant.Stock2097);
             var prepare = new SqlCommand(
                 $"""
                 DECLARE @lock_result INT;
@@ -1171,7 +1172,7 @@ public sealed class ProbabilisticLinkageBatchRunner(
             prepare.Parameters.Add("@avaliados", SqlDbType.BigInt).Value = evaluated;
             prepare.Parameters.Add("@elegiveis", SqlDbType.BigInt).Value = eligible;
             prepare.Parameters.Add("@fim", SqlDbType.DateTimeOffset).Value = finished;
-            thresholdScorer?.Grant?.Bind(prepare, thresholdScorer.LowerWitnesses);
+            thresholdScorer?.Grant?.Bind(prepare, thresholdScorer.LowerWitnesses, thresholdScorer);
             prepare.CommandText = V9PublicationDiagnostics.Instrument(prepare.CommandText,
                 maintenance is not null && DevPhaseObserver is not null);
             publicationStage = "progressive-ledger";

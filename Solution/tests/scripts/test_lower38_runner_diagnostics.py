@@ -20,6 +20,21 @@ def raw(*rows):
 
 
 class RunnerDiagnosticTests(unittest.TestCase):
+    def test_stock2097_distinct_sites_survive_reader_and_crossed_or_missing_codes_are_rejected(self):
+        for number,guard in [(53071,'STOCK2097_PROPOSAL_MEMBERSHIP'),
+                             (53072,'STOCK2097_FROZEN_PARAMETERS'),(53073,'STOCK2097_CENSUS_MEMBERSHIP')]:
+            error={**row(100,'publish-threshold-proposal'),'Cut':5,'Category':'contract_guard','Code':'GUARD_REJECTED',
+                'SqlNumber':number,'Guard':guard,'Transaction':'ROLLBACK_CONFIRMADO'}
+            measured=summarize(raw(error),4,5,.2,failed=True)
+            self.assertEqual((measured['sqlNumber'],measured['guard']),(number,guard))
+            for bad in ({**error,'SqlNumber':None},{**error,'SqlNumber':53074},
+                        {**error,'SqlNumber':53072 if number!=53072 else 53071},
+                        {**error,'Guard':None,'Category':'sql_other','Code':'SQL_ERROR'}):
+                with self.subTest(number=number,bad=bad),self.assertRaises(ValueError):summarize(raw(bad),4,5,.2,failed=True)
+        historical={**row(100,'publish-threshold-proposal'),'Cut':5,'Category':'sql_other','Code':'SQL_ERROR','SqlNumber':52971,
+            'Transaction':'ROLLBACK_CONFIRMADO'}
+        self.assertEqual(summarize(raw(historical),4,5,.2,failed=True)['sqlNumber'],52971)
+
     def test_producer_and_independent_reader_keep_the_same_closed_vocabulary(self):
         producer=(Path(__file__).resolve().parents[1]/'Jornada.Integration.Tests/ThresholdCutDiagnostics.cs').read_text()
         guards=producer.split('HashSet<string> Guards',1)[1].split('};',1)[0]

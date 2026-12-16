@@ -1,0 +1,973 @@
+{
+  "schema": "STOCK2097_PARTIAL_RECEIPT_RECONCILIATION_V1",
+  "receiptSha256": "51f8296591f896f4a177b367274c34c47661d0260f1e03cf6da8463c4badb427",
+  "completedCutChecks": 20,
+  "coverage": {
+    "A": 16,
+    "B": 4,
+    "failedAttemptedCutB": 5
+  },
+  "comparison": [
+    {
+      "cut": 1,
+      "people": 4864,
+      "origins": 4864,
+      "A": {
+        "pending": 159,
+        "pendingFraction": 0.032689144736842105,
+        "versionPairs": {
+          "fdr": null,
+          "fn": 0,
+          "fp": 0,
+          "fusedBases": 0,
+          "fusedGold": 0,
+          "people": 4864,
+          "predictedPairs": 0,
+          "recall": null,
+          "resolved": 4705,
+          "splitBases": 0,
+          "tp": 0,
+          "truePairs": 0,
+          "versions": 4864
+        },
+        "sourceVersions": {
+          "accepted": 4138,
+          "cut": 1,
+          "eligible": 4297,
+          "falseAccepted": 0,
+          "groups": {
+            "1": {
+              "accepted": 4138,
+              "eligible": 4297,
+              "evaluated": 4297,
+              "falseAccepted": 0,
+              "observedFdr": 0.0,
+              "origins": 4864,
+              "pendingOrigins": 159,
+              "recall": null,
+              "recallEligible": 0,
+              "recalled": 0,
+              "reevaluated": 0,
+              "resolvedVersions": 4705,
+              "trueAccepted": 4138,
+              "versions": 4864
+            },
+            "2": {
+              "accepted": 0,
+              "eligible": 0,
+              "evaluated": 0,
+              "falseAccepted": 0,
+              "observedFdr": null,
+              "origins": 0,
+              "pendingOrigins": 0,
+              "recall": null,
+              "recallEligible": 0,
+              "recalled": 0,
+              "reevaluated": 0,
+              "resolvedVersions": 0,
+              "trueAccepted": 0,
+              "versions": 0
+            }
+          },
+          "newOriginCoverage": {
+            "denominator": 4864,
+            "estimate": 0.9673108552631579,
+            "numerator": 4705
+          },
+          "observedFdr": 0.0,
+          "propagationVersions": 0,
+          "recall": null,
+          "recallEligible": 0,
+          "recalled": 0,
+          "statisticalBarrier": {
+            "reason": "DYNAMIC_DEPENDENT_TRAJECTORY",
+            "status": "STATISTICALLY_INDETERMINATE"
+          },
+          "trueAccepted": 4138
+        },
+        "originPairs": {
+          "fdr": null,
+          "fn": 0,
+          "fp": 0,
+          "fusedBases": 0,
+          "fusedGold": 0,
+          "origins": 4864,
+          "people": 4864,
+          "predictedPairs": 0,
+          "recall": null,
+          "resolved": 4705,
+          "splitBases": 0,
+          "tp": 0,
+          "truePairs": 0
+        },
+        "reevaluated": 0,
+        "cutSeconds": 140.47149783900005,
+        "phasesSeconds": {
+          "authorization": 0.0005010159999869757,
+          "canonicalization": 1.2729115910000246,
+          "creation-metrics": 0.017795007000017904,
+          "http": 0.33170923100004757,
+          "integrity": 0.07650102799999559,
+          "processor": 91.45092369599996,
+          "processor-diagnostics": 0.080139293000002,
+          "publication-validation": 0.7940558909999709,
+          "quality": 0.09144788899999412,
+          "receipts": 0.0005635630000142555,
+          "runner": 42.94286047300005,
+          "snapshot": 3.412089160999983
+        }
+      },
+      "B": {
+        "pending": 2,
+        "pendingFraction": 0.00041118421052631577,
+        "versionPairs": {
+          "fdr": null,
+          "fn": 0,
+          "fp": 0,
+          "fusedBases": 0,
+          "fusedGold": 0,
+          "people": 4864,
+          "predictedPairs": 0,
+          "recall": null,
+          "resolved": 4862,
+          "splitBases": 0,
+          "tp": 0,
+          "truePairs": 0,
+          "versions": 4864
+        },
+        "sourceVersions": {
+          "accepted": 4295,
+          "cut": 1,
+          "eligible": 4297,
+          "falseAccepted": 0,
+          "groups": {
+            "1": {
+              "accepted": 4295,
+              "eligible": 4297,
+              "evaluated": 4297,
+              "falseAccepted": 0,
+              "observedFdr": 0.0,
+              "origins": 4864,
+              "pendingOrigins": 2,
+              "recall": null,
+              "recallEligible": 0,
+              "recalled": 0,
+              "reevaluated": 0,
+              "resolvedVersions": 4862,
+              "trueAccepted": 4295,
+              "versions": 4864
+            },
+            "2": {
+              "accepted": 0,
+              "eligible": 0,
+              "evaluated": 0,
+              "falseAccepted": 0,
+              "observedFdr": null,
+              "origins": 0,
+              "pendingOrigins": 0,
+              "recall": null,
+              "recallEligible": 0,
+              "recalled": 0,
+              "reevaluated": 0,
+              "resolvedVersions": 0,
+              "trueAccepted": 0,
+              "versions": 0
+            }
+          },
+          "newOriginCoverage": {
+            "denominator": 4864,
+            "estimate": 0.9995888157894737,
+            "numerator": 4862
+          },
+          "observedFdr": 0.0,
+          "propagationVersions": 0,
+          "recall": null,
+          "recallEligible": 0,
+          "recalled": 0,
+          "statisticalBarrier": {
+            "reason": "DYNAMIC_DEPENDENT_TRAJECTORY",
+            "status": "STATISTICALLY_INDETERMINATE"
+          },
+          "trueAccepted": 4295
+        },
+        "originPairs": {
+          "fdr": null,
+          "fn": 0,
+          "fp": 0,
+          "fusedBases": 0,
+          "fusedGold": 0,
+          "origins": 4864,
+          "people": 4864,
+          "predictedPairs": 0,
+          "recall": null,
+          "resolved": 4862,
+          "splitBases": 0,
+          "tp": 0,
+          "truePairs": 0
+        },
+        "reevaluated": 0,
+        "cutSeconds": 145.81290227900035,
+        "phasesSeconds": {
+          "authorization": 0.08774721600002522,
+          "canonicalization": 1.3379490479997003,
+          "creation-metrics": 0.01941106899994338,
+          "http": 0.3405739250001716,
+          "integrity": 0.08254337800008216,
+          "processor": 91.4960137359999,
+          "processor-diagnostics": 0.08363921399995888,
+          "publication-validation": 1.1555592630002138,
+          "quality": 0.19616070500023852,
+          "receipts": 0.002578426000127365,
+          "runner": 47.804943271999946,
+          "snapshot": 3.2057830270000522
+        }
+      },
+      "pendingDifference": -157,
+      "pendingDifferencePp": -3.2277960526315788
+    },
+    {
+      "cut": 2,
+      "people": 7380,
+      "origins": 9587,
+      "A": {
+        "pending": 650,
+        "pendingFraction": 0.06780014603108377,
+        "versionPairs": {
+          "fdr": 0.0,
+          "fn": 239,
+          "fp": 0,
+          "fusedBases": 0,
+          "fusedGold": 0,
+          "people": 7380,
+          "predictedPairs": 1968,
+          "recall": 0.8917082011780698,
+          "resolved": 8937,
+          "splitBases": 171,
+          "tp": 1968,
+          "truePairs": 2207,
+          "versions": 9587
+        },
+        "sourceVersions": {
+          "accepted": 7794,
+          "cut": 2,
+          "eligible": 8444,
+          "falseAccepted": 0,
+          "groups": {
+            "1": {
+              "accepted": 7794,
+              "eligible": 8444,
+              "evaluated": 4306,
+              "falseAccepted": 0,
+              "observedFdr": 0.0,
+              "origins": 9587,
+              "pendingOrigins": 650,
+              "recall": 0.9115315776016364,
+              "recallEligible": 3911,
+              "recalled": 3565,
+              "reevaluated": 159,
+              "resolvedVersions": 8937,
+              "trueAccepted": 7794,
+              "versions": 9587
+            },
+            "2": {
+              "accepted": 0,
+              "eligible": 0,
+              "evaluated": 0,
+              "falseAccepted": 0,
+              "observedFdr": null,
+              "origins": 0,
+              "pendingOrigins": 0,
+              "recall": null,
+              "recallEligible": 0,
+              "recalled": 0,
+              "reevaluated": 0,
+              "resolvedVersions": 0,
+              "trueAccepted": 0,
+              "versions": 0
+            }
+          },
+          "newOriginCoverage": {
+            "denominator": 7440,
+            "estimate": 0.9141129032258064,
+            "numerator": 6801
+          },
+          "observedFdr": 0.0,
+          "propagationVersions": 0,
+          "recall": 0.9115315776016364,
+          "recallEligible": 3911,
+          "recalled": 3565,
+          "statisticalBarrier": {
+            "reason": "DYNAMIC_DEPENDENT_TRAJECTORY",
+            "status": "STATISTICALLY_INDETERMINATE"
+          },
+          "trueAccepted": 7794
+        },
+        "originPairs": {
+          "fdr": 0.0,
+          "fn": 239,
+          "fp": 0,
+          "fusedBases": 0,
+          "fusedGold": 0,
+          "origins": 9587,
+          "people": 7380,
+          "predictedPairs": 1968,
+          "recall": 0.8917082011780698,
+          "resolved": 8937,
+          "splitBases": 171,
+          "tp": 1968,
+          "truePairs": 2207
+        },
+        "reevaluated": 159,
+        "cutSeconds": 145.04422624800003,
+        "phasesSeconds": {
+          "authorization": 0.0007067799999731506,
+          "canonicalization": 2.0630685769999673,
+          "creation-metrics": 0.03690353799993318,
+          "http": 0.19106353199998694,
+          "integrity": 0.08071247099996981,
+          "processor": 61.34626208899999,
+          "processor-diagnostics": 0.07222281900004646,
+          "publication-validation": 1.6060454500000105,
+          "quality": 0.29210320700008197,
+          "receipts": 0.0008111650000728332,
+          "runner": 73.48251348000002,
+          "snapshot": 5.871813139999972
+        }
+      },
+      "B": {
+        "pending": 127,
+        "pendingFraction": 0.013247105455304057,
+        "versionPairs": {
+          "fdr": 0.0,
+          "fn": 265,
+          "fp": 0,
+          "fusedBases": 0,
+          "fusedGold": 0,
+          "people": 7380,
+          "predictedPairs": 1942,
+          "recall": 0.8799275033982782,
+          "resolved": 9460,
+          "splitBases": 182,
+          "tp": 1942,
+          "truePairs": 2207,
+          "versions": 9587
+        },
+        "sourceVersions": {
+          "accepted": 8317,
+          "cut": 2,
+          "eligible": 8444,
+          "falseAccepted": 0,
+          "groups": {
+            "1": {
+              "accepted": 8317,
+              "eligible": 8444,
+              "evaluated": 4149,
+              "falseAccepted": 0,
+              "observedFdr": 0.0,
+              "origins": 9587,
+              "pendingOrigins": 127,
+              "recall": 0.9036052160572744,
+              "recallEligible": 3911,
+              "recalled": 3534,
+              "reevaluated": 2,
+              "resolvedVersions": 9460,
+              "trueAccepted": 8317,
+              "versions": 9587
+            },
+            "2": {
+              "accepted": 0,
+              "eligible": 0,
+              "evaluated": 0,
+              "falseAccepted": 0,
+              "observedFdr": null,
+              "origins": 0,
+              "pendingOrigins": 0,
+              "recall": null,
+              "recallEligible": 0,
+              "recalled": 0,
+              "reevaluated": 0,
+              "resolvedVersions": 0,
+              "trueAccepted": 0,
+              "versions": 0
+            }
+          },
+          "newOriginCoverage": {
+            "denominator": 7380,
+            "estimate": 0.9940379403794037,
+            "numerator": 7336
+          },
+          "observedFdr": 0.0,
+          "propagationVersions": 0,
+          "recall": 0.9036052160572744,
+          "recallEligible": 3911,
+          "recalled": 3534,
+          "statisticalBarrier": {
+            "reason": "DYNAMIC_DEPENDENT_TRAJECTORY",
+            "status": "STATISTICALLY_INDETERMINATE"
+          },
+          "trueAccepted": 8317
+        },
+        "originPairs": {
+          "fdr": 0.0,
+          "fn": 265,
+          "fp": 0,
+          "fusedBases": 0,
+          "fusedGold": 0,
+          "origins": 9587,
+          "people": 7380,
+          "predictedPairs": 1942,
+          "recall": 0.8799275033982782,
+          "resolved": 9460,
+          "splitBases": 182,
+          "tp": 1942,
+          "truePairs": 2207
+        },
+        "reevaluated": 2,
+        "cutSeconds": 151.89465822400007,
+        "phasesSeconds": {
+          "authorization": 0.0764093560001129,
+          "canonicalization": 2.2684495840003365,
+          "creation-metrics": 0.050895355999273306,
+          "http": 0.19715347200008182,
+          "integrity": 0.07954838900059258,
+          "processor": 61.32453842499899,
+          "processor-diagnostics": 0.08121251000011398,
+          "publication-validation": 2.317082231000313,
+          "quality": 0.34158533699974214,
+          "receipts": 0.0028987040004722076,
+          "runner": 78.44972523100023,
+          "snapshot": 6.705159628999354
+        }
+      },
+      "pendingDifference": -523,
+      "pendingDifferencePp": -5.45530405757797
+    },
+    {
+      "cut": 3,
+      "people": 8965,
+      "origins": 14432,
+      "A": {
+        "pending": 1220,
+        "pendingFraction": 0.08453436807095344,
+        "versionPairs": {
+          "fdr": 0.0,
+          "fn": 791,
+          "fp": 0,
+          "fusedBases": 0,
+          "fusedGold": 0,
+          "people": 8965,
+          "predictedPairs": 5903,
+          "recall": 0.8818344786375859,
+          "resolved": 13212,
+          "splitBases": 303,
+          "tp": 5903,
+          "truePairs": 6694,
+          "versions": 14432
+        },
+        "sourceVersions": {
+          "accepted": 11522,
+          "cut": 3,
+          "eligible": 12742,
+          "falseAccepted": 0,
+          "groups": {
+            "1": {
+              "accepted": 11522,
+              "eligible": 12742,
+              "evaluated": 4948,
+              "falseAccepted": 0,
+              "observedFdr": 0.0,
+              "origins": 14432,
+              "pendingOrigins": 1220,
+              "recall": 0.8977101011275137,
+              "recallEligible": 8603,
+              "recalled": 7723,
+              "reevaluated": 650,
+              "resolvedVersions": 13212,
+              "trueAccepted": 11522,
+              "versions": 14432
+            },
+            "2": {
+              "accepted": 0,
+              "eligible": 0,
+              "evaluated": 0,
+              "falseAccepted": 0,
+              "observedFdr": null,
+              "origins": 0,
+              "pendingOrigins": 0,
+              "recall": null,
+              "recallEligible": 0,
+              "recalled": 0,
+              "reevaluated": 0,
+              "resolvedVersions": 0,
+              "trueAccepted": 0,
+              "versions": 0
+            }
+          },
+          "newOriginCoverage": {
+            "denominator": 9254,
+            "estimate": 0.8733520639723363,
+            "numerator": 8082
+          },
+          "observedFdr": 0.0,
+          "propagationVersions": 0,
+          "recall": 0.8977101011275137,
+          "recallEligible": 8603,
+          "recalled": 7723,
+          "statisticalBarrier": {
+            "reason": "DYNAMIC_DEPENDENT_TRAJECTORY",
+            "status": "STATISTICALLY_INDETERMINATE"
+          },
+          "trueAccepted": 11522
+        },
+        "originPairs": {
+          "fdr": 0.0,
+          "fn": 791,
+          "fp": 0,
+          "fusedBases": 0,
+          "fusedGold": 0,
+          "origins": 14432,
+          "people": 8965,
+          "predictedPairs": 5903,
+          "recall": 0.8818344786375859,
+          "resolved": 13212,
+          "splitBases": 303,
+          "tp": 5903,
+          "truePairs": 6694
+        },
+        "reevaluated": 650,
+        "cutSeconds": 166.75996341999996,
+        "phasesSeconds": {
+          "authorization": 0.0010518729999375864,
+          "canonicalization": 2.463506186000018,
+          "creation-metrics": 0.06851748899998711,
+          "http": 0.19914367100000163,
+          "integrity": 0.08053803000007065,
+          "processor": 61.37048131400002,
+          "processor-diagnostics": 0.07094542400000137,
+          "publication-validation": 2.4882561670000314,
+          "quality": 0.4493440859999964,
+          "receipts": 0.0007750459999442683,
+          "runner": 92.71417684599999,
+          "snapshot": 6.853227287999971
+        }
+      },
+      "B": {
+        "pending": 710,
+        "pendingFraction": 0.04919623059866962,
+        "versionPairs": {
+          "fdr": 0.0,
+          "fn": 1194,
+          "fp": 0,
+          "fusedBases": 0,
+          "fusedGold": 0,
+          "people": 8965,
+          "predictedPairs": 5500,
+          "recall": 0.8216313116223484,
+          "resolved": 13722,
+          "splitBases": 337,
+          "tp": 5500,
+          "truePairs": 6694,
+          "versions": 14432
+        },
+        "sourceVersions": {
+          "accepted": 12032,
+          "cut": 3,
+          "eligible": 12742,
+          "falseAccepted": 0,
+          "groups": {
+            "1": {
+              "accepted": 12032,
+              "eligible": 12742,
+              "evaluated": 4425,
+              "falseAccepted": 0,
+              "observedFdr": 0.0,
+              "origins": 14432,
+              "pendingOrigins": 710,
+              "recall": 0.854934325235383,
+              "recallEligible": 8603,
+              "recalled": 7355,
+              "reevaluated": 127,
+              "resolvedVersions": 13722,
+              "trueAccepted": 12032,
+              "versions": 14432
+            },
+            "2": {
+              "accepted": 0,
+              "eligible": 0,
+              "evaluated": 0,
+              "falseAccepted": 0,
+              "observedFdr": null,
+              "origins": 0,
+              "pendingOrigins": 0,
+              "recall": null,
+              "recallEligible": 0,
+              "recalled": 0,
+              "reevaluated": 0,
+              "resolvedVersions": 0,
+              "trueAccepted": 0,
+              "versions": 0
+            }
+          },
+          "newOriginCoverage": {
+            "denominator": 8980,
+            "estimate": 0.9811804008908686,
+            "numerator": 8811
+          },
+          "observedFdr": 0.0,
+          "propagationVersions": 0,
+          "recall": 0.854934325235383,
+          "recallEligible": 8603,
+          "recalled": 7355,
+          "statisticalBarrier": {
+            "reason": "DYNAMIC_DEPENDENT_TRAJECTORY",
+            "status": "STATISTICALLY_INDETERMINATE"
+          },
+          "trueAccepted": 12032
+        },
+        "originPairs": {
+          "fdr": 0.0,
+          "fn": 1194,
+          "fp": 0,
+          "fusedBases": 0,
+          "fusedGold": 0,
+          "origins": 14432,
+          "people": 8965,
+          "predictedPairs": 5500,
+          "recall": 0.8216313116223484,
+          "resolved": 13722,
+          "splitBases": 337,
+          "tp": 5500,
+          "truePairs": 6694
+        },
+        "reevaluated": 127,
+        "cutSeconds": 179.0386869619997,
+        "phasesSeconds": {
+          "authorization": 0.07983716099988669,
+          "canonicalization": 2.7856694710008014,
+          "creation-metrics": 0.09596159499960777,
+          "http": 0.19545113200001651,
+          "integrity": 0.08429256900035398,
+          "processor": 61.3488478499994,
+          "processor-diagnostics": 0.08102872900053626,
+          "publication-validation": 2.8854714760000206,
+          "quality": 0.5914187109992781,
+          "receipts": 0.003200222000486974,
+          "runner": 103.79042814199966,
+          "snapshot": 7.097079903999656
+        }
+      },
+      "pendingDifference": -510,
+      "pendingDifferencePp": -3.5338137472283813
+    },
+    {
+      "cut": 4,
+      "people": 10000,
+      "origins": 19357,
+      "A": {
+        "pending": 1823,
+        "pendingFraction": 0.09417781681045617,
+        "versionPairs": {
+          "fdr": 0.00033875338753387534,
+          "fn": 1747,
+          "fp": 4,
+          "fusedBases": 4,
+          "fusedGold": 2,
+          "people": 10000,
+          "predictedPairs": 11808,
+          "recall": 0.8710796251199173,
+          "resolved": 17534,
+          "splitBases": 471,
+          "tp": 11804,
+          "truePairs": 13551,
+          "versions": 19357
+        },
+        "sourceVersions": {
+          "accepted": 15227,
+          "cut": 4,
+          "eligible": 17050,
+          "falseAccepted": 6,
+          "groups": {
+            "1": {
+              "accepted": 15227,
+              "eligible": 17050,
+              "evaluated": 5528,
+              "falseAccepted": 6,
+              "observedFdr": 0.0003940369081237276,
+              "origins": 19357,
+              "pendingOrigins": 1823,
+              "recall": 0.8792592592592593,
+              "recallEligible": 13500,
+              "recalled": 11870,
+              "reevaluated": 1220,
+              "resolvedVersions": 17534,
+              "trueAccepted": 15221,
+              "versions": 19357
+            },
+            "2": {
+              "accepted": 0,
+              "eligible": 0,
+              "evaluated": 0,
+              "falseAccepted": 0,
+              "observedFdr": null,
+              "origins": 0,
+              "pendingOrigins": 0,
+              "recall": null,
+              "recallEligible": 0,
+              "recalled": 0,
+              "reevaluated": 0,
+              "resolvedVersions": 0,
+              "trueAccepted": 0,
+              "versions": 0
+            }
+          },
+          "newOriginCoverage": {
+            "denominator": 10648,
+            "estimate": 0.8375281743050338,
+            "numerator": 8918
+          },
+          "observedFdr": 0.0003940369081237276,
+          "propagationVersions": 0,
+          "recall": 0.8792592592592593,
+          "recallEligible": 13500,
+          "recalled": 11870,
+          "statisticalBarrier": {
+            "reason": "DYNAMIC_DEPENDENT_TRAJECTORY",
+            "status": "STATISTICALLY_INDETERMINATE"
+          },
+          "trueAccepted": 15221
+        },
+        "originPairs": {
+          "fdr": 0.00033875338753387534,
+          "fn": 1747,
+          "fp": 4,
+          "fusedBases": 4,
+          "fusedGold": 2,
+          "origins": 19357,
+          "people": 10000,
+          "predictedPairs": 11808,
+          "recall": 0.8710796251199173,
+          "resolved": 17534,
+          "splitBases": 471,
+          "tp": 11804,
+          "truePairs": 13551
+        },
+        "reevaluated": 1220,
+        "cutSeconds": 218.57331784300004,
+        "phasesSeconds": {
+          "authorization": 0.0015965299999152194,
+          "canonicalization": 2.9286524369999825,
+          "creation-metrics": 0.11512072200002876,
+          "http": 0.1828036830000883,
+          "integrity": 0.08288045099993724,
+          "processor": 91.36052981299997,
+          "processor-diagnostics": 0.07445381000002271,
+          "publication-validation": 3.3270275070000253,
+          "quality": 0.5844585290000168,
+          "receipts": 0.001026238999997986,
+          "runner": 112.15693034399999,
+          "snapshot": 7.7578377780000665
+        }
+      },
+      "B": {
+        "pending": 1537,
+        "pendingFraction": 0.07940280002066435,
+        "versionPairs": {
+          "fdr": 0.00037572797294758596,
+          "fn": 2909,
+          "fp": 4,
+          "fusedBases": 4,
+          "fusedGold": 2,
+          "people": 10000,
+          "predictedPairs": 10646,
+          "recall": 0.7853294959781566,
+          "resolved": 17820,
+          "splitBases": 525,
+          "tp": 10642,
+          "truePairs": 13551,
+          "versions": 19357
+        },
+        "sourceVersions": {
+          "accepted": 15513,
+          "cut": 4,
+          "eligible": 17050,
+          "falseAccepted": 6,
+          "groups": {
+            "1": {
+              "accepted": 15513,
+              "eligible": 17050,
+              "evaluated": 5018,
+              "falseAccepted": 6,
+              "observedFdr": 0.00038677238445175013,
+              "origins": 19357,
+              "pendingOrigins": 1537,
+              "recall": 0.8172592592592592,
+              "recallEligible": 13500,
+              "recalled": 11033,
+              "reevaluated": 710,
+              "resolvedVersions": 17820,
+              "trueAccepted": 15507,
+              "versions": 19357
+            },
+            "2": {
+              "accepted": 0,
+              "eligible": 0,
+              "evaluated": 0,
+              "falseAccepted": 0,
+              "observedFdr": null,
+              "origins": 0,
+              "pendingOrigins": 0,
+              "recall": null,
+              "recallEligible": 0,
+              "recalled": 0,
+              "reevaluated": 0,
+              "resolvedVersions": 0,
+              "trueAccepted": 0,
+              "versions": 0
+            }
+          },
+          "newOriginCoverage": {
+            "denominator": 10065,
+            "estimate": 0.9693989071038251,
+            "numerator": 9757
+          },
+          "observedFdr": 0.00038677238445175013,
+          "propagationVersions": 0,
+          "recall": 0.8172592592592592,
+          "recallEligible": 13500,
+          "recalled": 11033,
+          "statisticalBarrier": {
+            "reason": "DYNAMIC_DEPENDENT_TRAJECTORY",
+            "status": "STATISTICALLY_INDETERMINATE"
+          },
+          "trueAccepted": 15507
+        },
+        "originPairs": {
+          "fdr": 0.00037572797294758596,
+          "fn": 2909,
+          "fp": 4,
+          "fusedBases": 4,
+          "fusedGold": 2,
+          "origins": 19357,
+          "people": 10000,
+          "predictedPairs": 10646,
+          "recall": 0.7853294959781566,
+          "resolved": 17820,
+          "splitBases": 525,
+          "tp": 10642,
+          "truePairs": 13551
+        },
+        "reevaluated": 710,
+        "cutSeconds": 232.229767541,
+        "phasesSeconds": {
+          "authorization": 0.08164588300041942,
+          "canonicalization": 3.350933615000031,
+          "creation-metrics": 0.14780562499981897,
+          "http": 0.18055737299982866,
+          "integrity": 0.08707777400013583,
+          "processor": 91.39020883099965,
+          "processor-diagnostics": 0.07530881200000294,
+          "publication-validation": 3.699556274000315,
+          "quality": 0.7283595850003621,
+          "receipts": 0.0034493729999667266,
+          "runner": 124.35722868399989,
+          "snapshot": 8.127635711999574
+        }
+      },
+      "pendingDifference": -286,
+      "pendingDifferencePp": -1.4775016789791806
+    }
+  ],
+  "D7": {
+    "candidateIncidences": {
+      "AllSecureRecordsAbstained": 0,
+      "CandidateIncidences": 18659,
+      "ComparedRecords": 15688,
+      "ExplicitLimitObservations": 0,
+      "ScoreableRecords": 15688,
+      "SecureRecords": 15688,
+      "WithSecureRecords": 14774,
+      "WithoutOrigins": 0,
+      "WithoutSecureRecords": 3885
+    },
+    "zeroSecureRecordCandidateReasons": {
+      "D1_CREATION_WITHOUT_CURRENT_B1_AUTHORITY": 3885
+    },
+    "excludedOriginReasons": {
+      "D1_CREATION_WITHOUT_CURRENT_B1_AUTHORITY": 3885,
+      "PROBABILISTIC_ASSOCIATION_WITHOUT_INDEPENDENT_AUTHORITY": 5009
+    }
+  },
+  "publishedObservationsByKind": {
+    "ESTOQUE_2097_ISOLADO": 937,
+    "ESTOQUE_2097_GRUPO_COESO": 2
+  },
+  "publishedD2GroupSizes": {
+    "2": 1
+  },
+  "creationMetricsB4": {
+    "NOVA_IDENTIDADE_ESTOQUE_2097_GRUPO_COESO": {
+      "created": 2,
+      "distinctDestinations": 1,
+      "immediateDuplicates": 0,
+      "immediateFOR": {
+        "denominator": 2,
+        "inference": "DYNAMIC_DEPENDENT_TRAJECTORY",
+        "numerator": 0,
+        "observed": 0.0,
+        "upperBound": null
+      },
+      "retrospectiveCounterpartPublications": 0,
+      "retrospectiveFOR": {
+        "denominator": 2,
+        "inference": "DYNAMIC_DEPENDENT_TRAJECTORY",
+        "numerator": 0,
+        "observed": 0.0,
+        "upperBound": null
+      },
+      "unit": "ORIGINS"
+    },
+    "NOVA_IDENTIDADE_ESTOQUE_2097_ISOLADO": {
+      "created": 937,
+      "distinctDestinations": 937,
+      "immediateDuplicates": 14,
+      "immediateFOR": {
+        "denominator": 937,
+        "inference": "DYNAMIC_DEPENDENT_TRAJECTORY",
+        "numerator": 14,
+        "observed": 0.014941302027748132,
+        "upperBound": null
+      },
+      "retrospectiveCounterpartPublications": 40,
+      "retrospectiveFOR": {
+        "denominator": 937,
+        "inference": "DYNAMIC_DEPENDENT_TRAJECTORY",
+        "numerator": 40,
+        "observed": 0.042689434364994665,
+        "upperBound": null
+      },
+      "unit": "ORIGINS"
+    }
+  },
+  "costs": {
+    "jobSeconds": 4593,
+    "instrumentElapsedSeconds": 4592.89,
+    "completedCutSeconds": {
+      "3": 3596.270775256,
+      "4": 708.9760150060001
+    }
+  },
+  "terminalDiagnostic": {
+    "arm": 4,
+    "cut": 5,
+    "category": "sql_other",
+    "code": "SQL_ERROR",
+    "sqlNumber": 52971,
+    "guard": null,
+    "codePoint": "UNOBSERVED",
+    "phase": "publish-threshold-proposal",
+    "publication": "INDETERMINADO",
+    "transaction": "ROLLBACK_CONFIRMADO",
+    "parentSeconds": 71.579721436
+  },
+  "conclusion": "INCOMPLETE_STOPPED_ON_PUBLICATION_VALIDATION_GUARD_NOT_ACCEPTED_NOT_ACTIVATED"
+}

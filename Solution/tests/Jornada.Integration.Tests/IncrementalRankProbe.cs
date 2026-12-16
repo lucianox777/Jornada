@@ -20,6 +20,16 @@ internal static class IncrementalRankProbe
 
     public static async Task Main(string[] args)
     {
+        if (args.FirstOrDefault() == "stock2097-control-derive")
+        {
+            await Stock2097Probe.DeriveEngineeringControl(args);
+            return;
+        }
+        if (args.FirstOrDefault() is "stock2097-derive" or "stock2097-install")
+        {
+            await Stock2097Probe.Execute(args);
+            return;
+        }
         if (args.FirstOrDefault() is "threshold-receipts" or "threshold-custody-receipts")
         {
             ThresholdEngineeringCut.Reconcile(args);

@@ -379,7 +379,8 @@ class IntegralDevWorkflowTests(unittest.TestCase):
     def test_only_manual_dispatch_on_a_read_only_hosted_runner(self):
         self.assertEqual(list(self.workflow["on"]), ["workflow_dispatch"])
         inputs = self.workflow["on"]["workflow_dispatch"]["inputs"]
-        self.assertEqual(set(inputs), {"expected_sha", "http_cohort_10k", "incremental_1k", "paired_2011", "paired_processor", "causal_order", "p3_causal", "incremental_rank_diagnostic", "incremental_10k_orders", "incremental_order_a_diagnostic"})
+        self.assertEqual(set(inputs), {"expected_sha", "http_cohort_10k", "incremental_1k", "paired_2011", "paired_processor", "causal_order", "p3_causal", "incremental_rank_diagnostic", "incremental_10k_orders", "incremental_order_a_diagnostic", "stock2097"})
+        self.assertEqual((inputs["stock2097"]["type"], inputs["stock2097"]["default"]), ("boolean", "false"))
         self.assertEqual((inputs["incremental_rank_diagnostic"]["type"], inputs["incremental_rank_diagnostic"]["default"]), ("boolean", "false"))
         self.assertEqual((inputs["incremental_1k"]["type"], inputs["incremental_1k"]["default"]), ("boolean", "false"))
         self.assertEqual(inputs["expected_sha"]["required"], "true")

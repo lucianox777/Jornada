@@ -59,7 +59,7 @@ def stock_quality(cuts, rows, *, include_groups=True):
 
 class StockHistory:
     """Keep individual event membership private and return aggregate counters."""
-    def __init__(self, cuts):
+    def __init__(self, cuts, *, stock2097=False):
         self.oracle = {(c["manager"], code): base for c in cuts for code, base in c["origins"].items()}
         self.groups = {base:c.get("block",1) for c in cuts for base in c["origins"].values()}
         self.events = {}
@@ -69,6 +69,7 @@ class StockHistory:
         self.prior = {}
         self.eligible = {}
         self.records = []
+        self.stock2097 = stock2097
 
     def observe(self, cut, rows):
         from collections import defaultdict
@@ -106,7 +107,8 @@ class StockHistory:
                 continue
             self.events[origin] = dict(origin=origin, base=self.oracle[origin], cut=cut, target=row["publishedUuid"],
                                        immediate=self.oracle[origin] in represented,
-                                       lower=row["motivo_publicacao"] == "NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO")
+                                       lower=row["motivo_publicacao"] == "NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO",
+                                       creationKind=row["motivo_publicacao"] if self.stock2097 else None)
         members = defaultdict(set)
         truth = defaultdict(set)
         managers = defaultdict(set)
@@ -210,6 +212,15 @@ class StockHistory:
                     immediateDuplication=ratio(all_counts["immediateDuplicates"],sum(admitted)),
                     createdWithoutPriorReference=ratio(sum(not e["immediate"] for e in events),
                                                        sum(not represented for represented in admitted)))
+        if self.stock2097:
+            result["stock2097Creations"] = {}
+            for kind in ("NOVA_IDENTIDADE_ESTOQUE_2097_ISOLADO", "NOVA_IDENTIDADE_ESTOQUE_2097_GRUPO_COESO"):
+                selected = [e for e in events if e["creationKind"] == kind]
+                own = counts(selected)
+                result["stock2097Creations"][kind] = dict(own,
+                    unit="ORIGINS", distinctDestinations=len({e["target"] for e in selected}),
+                    immediateFOR=ratio(own["immediateDuplicates"], len(selected)),
+                    retrospectiveFOR=ratio(own["retrospectiveCounterpartPublications"], len(selected)))
         if group is None:
             result["groups"] = {g:self.creation_metrics(horizon,g,_publications=publications) for g in sorted(set(self.groups.values()))}
         return result

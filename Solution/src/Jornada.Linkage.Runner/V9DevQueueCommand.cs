@@ -13,9 +13,22 @@ internal static class V9DevQueueCommand
     internal const string Flag = "--v9-dev-incremental-queue";
 
     internal static bool QueueEnabled(IConfiguration config, Guid attempt, string winner) =>
+        winner == V9DevRunnerSetup.Campaign38Winner && QueueSettingsEnabled(config, attempt);
+
+    // The experimental grant is loaded from the authenticated model/configuration
+    // selection and revalidated by the Runner boundary and publication transaction.
+    // The ordinary three-argument admission remains restricted to the original #38.
+    internal static bool QueueEnabled(IConfiguration config, Guid attempt, string winner, RunnerThresholdGrant? grant) =>
+        QueueEnabled(config, attempt, winner) || grant is { Stock2097: true }
+        && config.GetValue<bool>(V9Stock2097Configuration.EnabledSetting)
+        && grant.Id != Guid.Empty && grant.Attempt == attempt
+        && string.Equals(grant.WinnerSha256, winner, StringComparison.Ordinal)
+        && QueueSettingsEnabled(config, attempt);
+
+    private static bool QueueSettingsEnabled(IConfiguration config, Guid attempt) =>
         Environment.GetEnvironmentVariable("JORNADA_RUNTIME_MODE") == "DEV" &&
         Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") == "Development" &&
-        config.GetValue<bool>("Linkage:V9DevDeliveryQueue") && winner == V9DevRunnerSetup.Campaign38Winner &&
+        config.GetValue<bool>("Linkage:V9DevDeliveryQueue") &&
         Guid.TryParse(Environment.GetEnvironmentVariable("JORNADA_V9_DEV_ATTEMPT"), out var configured)
         && attempt != Guid.Empty && configured == attempt &&
         config[V9BlockingMaintenanceGate.AttemptSetting] == attempt.ToString("D") &&

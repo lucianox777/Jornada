@@ -1,0 +1,147 @@
+{
+  "schema": "D8_ENGINEERING_EVIDENCE_V1",
+  "scope": "PUBLIC_SYNTHETIC_NO_38_NO_SCIENTIFIC_CAMPAIGN",
+  "reproduction": {
+    "scope": "ENGINEERING_B_PUBLIC_SEED_NO_38",
+    "result": "REPRODUCED",
+    "sql": 52971,
+    "guard": "STOCK2097_CENSUS_MEMBERSHIP",
+    "cause": "FROZEN_RUN_UNIVERSE_COMPARED_WITH_CURRENT_VERSIONS_SUBSET",
+    "published": false,
+    "elapsedSeconds": 14.859
+  },
+  "SQL": [
+    {
+      "scope": "ENGINEERING_B_PUBLIC_SYNTHETIC_CONTROL_NO_38",
+      "tests": {
+        "total": "4",
+        "executed": "4",
+        "passed": "4",
+        "failed": "0",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      },
+      "elapsedSeconds": 29.141,
+      "cleanAndReapplyFingerprint": "778337efc122bdeacd4ece6019d12dfe896d515dc918ee058ddd14cfec70f1ff",
+      "fingerprintLines": 2568,
+      "trxSha256": "9d88362dfd8ede0c31d38cfebd56b8c25eb5275e807f78250b1dc33a08613b39",
+      "publication": false,
+      "network": "none",
+      "newScientificTests": false
+    },
+    {
+      "scope": "ENGINEERING_B_PUBLIC_SYNTHETIC_CONTROL_NO_38",
+      "tests": {
+        "total": "3",
+        "executed": "3",
+        "passed": "3",
+        "failed": "0",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      },
+      "elapsedSeconds": 29.808,
+      "cleanAndReapplyFingerprint": "778337efc122bdeacd4ece6019d12dfe896d515dc918ee058ddd14cfec70f1ff",
+      "fingerprintLines": 2568,
+      "trxSha256": "a8ed8a99be00fccd28f59f1d269dd3de772690b5dda00ea8cc15b2c9574339a9",
+      "publication": false,
+      "network": "none",
+      "newScientificTests": false
+    },
+    {
+      "scope": "ENGINEERING_B_PUBLIC_SYNTHETIC_CONTROL_NO_38",
+      "tests": {
+        "total": "1",
+        "executed": "1",
+        "passed": "1",
+        "failed": "0",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      },
+      "elapsedSeconds": 26.901,
+      "cleanAndReapplyFingerprint": "778337efc122bdeacd4ece6019d12dfe896d515dc918ee058ddd14cfec70f1ff",
+      "fingerprintLines": 2568,
+      "trxSha256": "a71153c350f4d3928710c81418eedacc4c56c56d9c011281642192bebf2027af",
+      "publication": false,
+      "network": "none",
+      "newScientificTests": false
+    }
+  ],
+  "unit": {
+    "counters": {
+      "total": "2582",
+      "executed": "2582",
+      "passed": "2582",
+      "failed": "0",
+      "error": "0",
+      "timeout": "0",
+      "aborted": "0",
+      "inconclusive": "0",
+      "passedButRunAborted": "0",
+      "notRunnable": "0",
+      "notExecuted": "0",
+      "disconnected": "0",
+      "warning": "0",
+      "completed": "0",
+      "inProgress": "0",
+      "pending": "0"
+    },
+    "sha256": "7df010c772c17979c714905c50d2c830d027a1a9648b6a89bc5b1726c8171ffc"
+  },
+  "python": {
+    "distinctControls": 32,
+    "executions": "22 final affected controls; 10 unchanged stock metrics reused"
+  },
+  "scientificA": 0,
+  "hostedB": 0,
+  "failuresPreserved": [
+    "initial compile member-name error; corrected before tests",
+    "VSTest IPC permission denied before execution; rerun with required IPC",
+    "first SQL preparation readiness; no tests",
+    "SQL18=16PASS/2FAIL: missing DEV conversion setup and wrongly nonnullable temp-fixture field; 4 corrected cases PASS",
+    "NUnit ambiguous async assertion; explicit Func<Task> fixed before new diagnostic tests",
+    "source-footer reconstruction failed6; corrected immutable-source reconstruction, final7PASS"
+  ],
+  "privacy": "No model/private key/credential/row-level identity output; networkless disposable SQL removed",
+  "postPushInstrumentCorrection": {
+    "failedRun": 49593306542,
+    "failedHead": "4e0b7361174db34120cbb9210329bddb322b0150",
+    "scope": "INSTRUMENT_ONLY_READER_CLOSED_VOCABULARY",
+    "cause": "CSharp new SQL guards absent from independent Python reader",
+    "readerTests": 17,
+    "exactEssentialStepSuites": 69,
+    "exactEssentialStepTests": 779,
+    "allPassed": true,
+    "runtimeTreeUnchanged": "297a1fa471c0568835a9fd7872e79aa03aca1fb6",
+    "reuse": "2582 units and 8 SQL tests remain valid; no scientific execution"
+  }
+}

@@ -1,3 +1,16 @@
+> **PO15/12/2026 — [emendaD8 da#2097](Emenda_D8_Estoque_2097_20261215.md).** Origem que cria identidadeD1/D2 é fundação segura na b1, só no braço novo/chaveOFF, sem mudar “tudo ou nada” ou parâmetros. Autoriza diagnosticar/corrigirSQL52971 em engenharia e **novo**20kD1–D4+D8 naPR#2098 semmerge, com métricas de divisõesCPF×semCPF/D1/D2. Tentativa anterior/FAILs preservados; demais guardas e paradas vigentes. Estado:DECIDIDO/IMPLEMENTADO naPRsemmerge; engenharia local aprovada, gates/experimento ainda pendentes; sem ativação.
+
+> **Resultado15/12/2026 — [#2097, tentativa interrompida em guarda de publicação](Relatorio_Parcial_Estoque_2097_20261215.md).** PR#2098 sem merge, chaveOFF. Run49462709082/1: A16cortes, B4completos, B5SQL52971/rollbackconfirmado; código ambíguo entre validações de parâmetros/membresia, sem causa individual demonstrada. Parada§5, sem correção presumida/retry/aceite. D7B1–B4:3.885incidências sem evidência b1 por criaçãoD1, não abstençãoTF; históricoB9–B11 não reatribuído. Consumo desta frente no corte: A4.593s/B26.932s, gates documentais posteriores a debitar. TEST/custódia/desabilitações preservados. Reportar e aguardarPO; itens§6 sem encerramento antecipado por experimento incompleto.
+
+> **PO14/12/2026 — [estoque INDEFINIDA, fonte única#2097](Mandato_Estoque_Indefinida_2097_20261214.md).** D1–D4 autorizados somente no braço novo, atrás de chave desligada, PR **sem merge**;D5levanta a suspensão do piso/completude apenas nesta frente. Sem tetoA/B para esta frente sobD6, consumo cumulativo registrado e≤6h/job. PrimeiroD7: se defeito do censo, reportar antes de corrigir; D3 com recalibração também para. Experimento pareado20k único conforme§5, sem novo parâmetro além dos atuais#38+piso0,05. TEST/custódia oficial/desabilitações e semHML/PROD/ativação preservados. Estado inicial: DECIDIDO, implementação e medição ainda não realizadas. Demais frentes suspensas inalteradas.
+
+| Frente2097 | Estado inicial / evidência | Responsável e dependência | Próxima ação / parada |
+|---|---|---|---|
+| D7,candidatos sem registros comparados | relatório12/12 distingue3666/5100/6772incidências de abstençãoTF; causalidade individual histórica não preservada | Codex, diagnóstico do censo/caminho antes de implementar | explicar e contar por motivo; defeito de censo vai aoPO antes de correção |
+| D1–D4,isolado/grupo/imputação/completude | DECIDIDO, ainda não implementado; fonte#2097§2–3 | Codex, apósD7 e preservação de guardas/referência | chaveOFF, PRsemmerge; D3 com recalibração é parada |
+| D5–D6,confronto20k | suspensão levantada para esta frente; custos sem tetoA/B,≤6h/job, uma execução válida | Codex, gates/recibos/custódia e§5 | ciência não iniciada; sem novos limiares/grades/S4b/ativação |
+| Efeitos§6 |1926/1931/424/PR1429 e1851/1488/494/861/1584 vinculados ao resultado | Codex ao concluir experimento / PO na decisão final | nenhum encerramento antecipado; relatar e parar |
+
 > **PO14/12/2026 — [três pendências, somente leitura e documentação](Reconciliacao_Tres_Pendencias_20261214.md).** Janela local90min e B900s incluindo gates/pós/Diagnostics; A/P5zero. Absorver conteúdo útil da#1836 e fechá-la sem merge após integração; #1828 superada pelo Registro, não auditoria integralmente executada. #1089/#1488/#1584 permanecem abertas pelos resíduos documentados; #903 atualizada e aberta, revisão limitada a30min. #1575/#1478 já fechadas, sem novo encerramento. Restrições e frentes suspensas preservadas. Encerramentos administrativos e custo final serão confirmados na#1851 após o merge.
 
 | Item atualizado | Estado e evidência | Dependência / responsável | Próxima ação, marco e decisãoPO |
@@ -258,3 +271,13 @@ Cada entrada conserva descrição/origem e estado GitHub da captura inicial. Par
 **Captura:** 98 entradas únicas; 67 issues e 31 PRs. Os estados finais dos encerramentos e a PR deste registro são confirmados no checkpoint após integração. Não somar esta captura ao inventário histórico como se fossem novas pendências.
 
 <!-- CATALOGO_PENDENCIAS_END -->
+
+## Atualização da frente2097 — parada15/12/2026
+
+| Item/origem | Estado/evidência | Dependência e responsável | Impacto/prioridade/marco | Próxima ação e decisãoPO |
+|---|---|---|---|---|
+| D1–D4/#2098 | IMPLEMENTADO em57d285ba9, não integrado; testes/CI aprovados; publicaçãoD1/D2 físicaB1–B4 | Codex; PRsemmerge/chaveOFF | experimental bloqueado; conclusão§5 ausente | preservar; não ativar/integrar |
+| GuardaSQL52971/B5 | publicação experimental interrompida, rollback; três pontos possíveis,guardnão exportada | PO recebe reporte; Codex diagnóstico somente após tratamento da parada | bloqueante da experiência, não novo critério | distinguir parâmetro/membresia sem remover guarda; eventual defeitoD7 reportar antes de corrigir |
+| D7 |3.885incidênciasB1–B4 explicadas por autoridadeD1ausente; não reatribui histórico | referência técnica/b1 preservada | resultado parcial, sem provaB5–B16 | relatório aoPO; nenhuma correção de censo autorizada por inferência |
+| #1926/#1931/#424/PR#1429 | abertas; fechamento dependente de resultado§6 | PO no bloqueio; Codex após resultado válido | não comprovar100k/r2 nem fechar prematuramente | preservar até tratamento da parada/experimento |
+| #1851/#1488/#494/#861/#1584 | recebem relatório parcial, abertas | responsáveis originais/PO no reservado | escopos operacionais preservados | sem ativação ou aceite institucional |

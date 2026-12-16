@@ -2,7 +2,7 @@
 SET NOCOUNT ON;
 IF OBJECT_ID(N'jornada.schema_migration',N'U') IS NULL
     THROW 51366, 'DT06: ledger ausente.', 1;
-IF (SELECT COUNT(*) FROM jornada.schema_migration) <> 92
+IF (SELECT COUNT(*) FROM jornada.schema_migration) <> 93
     THROW 51367, 'DT06: conjunto de migrations incompleto ou inesperado.', 1;
 IF (SELECT COUNT(*) FROM jornada.schema_migration WHERE migration_name IN (
         N'migrations/20261129_DT10_Vigencia_Cadastral.sql',
@@ -124,3 +124,12 @@ IF EXISTS(
     THROW 51374, 'DT06: trigger append-only DT-15 desabilitada.', 1;
 SELECT N'DT06_VERIFY_OK' AS resultado, (SELECT COUNT(*) FROM jornada.schema_migration) AS migrations;
 GO
+
+-- #2097 installs a disabled DEV counterpart; it never replaces the ordinary publisher.
+IF NOT EXISTS(SELECT 1 FROM jornada.schema_migration WHERE migration_name=N'migrations/20261214_V9_Estoque_Indefinida_2097.sql')
+ OR OBJECT_ID(N'runner_dev.stock2097_model',N'U') IS NULL
+ OR OBJECT_ID(N'runner_dev.register_stock2097_model',N'P') IS NULL
+ OR OBJECT_ID(N'runner_dev.issue_stock2097_grant',N'P') IS NULL
+ OR OBJECT_ID(N'runner_dev.validate_stock2097_proposals',N'P') IS NULL
+ OR OBJECT_ID(N'runner_dev.publish_stock2097',N'P') IS NULL
+ THROW 51367,'DT06: contrato DEV experimental 2097 ausente.',1;
