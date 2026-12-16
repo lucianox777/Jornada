@@ -3,6 +3,7 @@ using Jornada.Bronze.Storage;
 using Jornada.Pipeline.Coordination;
 using Jornada.Contracts;
 using Jornada.Processor.Worker;
+using Jornada.Linkage.Runner;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -125,6 +126,8 @@ if (string.Equals(operationalDatabase.Provider, OperationalDatabaseProviders.Sql
     builder.Services.AddSingleton(pipelineCoordinator);
     builder.Services.AddSingleton<IProcessorPipelineCoordinator>(
         new SqlProcessorPipelineCoordinatorAdapter(pipelineCoordinator));
+    var firstCpf2099 = V9DevFirstCpf2099.Create(builder.Configuration, operationalSql, builder.Environment.EnvironmentName);
+    if (firstCpf2099 is not null) builder.Services.AddSingleton(_ => firstCpf2099);
     builder.Services.AddSingleton<IIdentityMapRepository, SqlIdentityMapRepository>();
     builder.Services.AddSingleton<SqlProcessorRepository>();
     builder.Services.AddSingleton<IProcessorRepository>(sp =>

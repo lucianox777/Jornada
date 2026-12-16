@@ -197,7 +197,8 @@ public static class V9ControlledDevOperationalCandidateSource
         int maximumCandidatesPerObservation,
         CancellationToken cancellationToken, bool useIsolatedProjection = false,
         string? effectiveEnvironment = null, Action<string>? diagnosticPhase = null,
-        bool captureOriginCreationProvenance = false, bool stock2097Foundations = false)
+        bool captureOriginCreationProvenance = false, bool stock2097Foundations = false,
+        bool candidateFirstGoldPlan = false)
     {
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(pinnedWinner);
@@ -449,7 +450,7 @@ public static class V9ControlledDevOperationalCandidateSource
         var candidateIndex = 0;
         await foreach (var frame in V9OperationalCandidateBatch.ReadAsync(connection, snapshot, planner,
             frozenRows.Select(row => row.Observation).ToArray(), maximumCandidatesPerObservation,
-            useIsolatedProjection, diagnosticPhase, cancellationToken))
+            useIsolatedProjection, diagnosticPhase, cancellationToken, forceOrder: candidateFirstGoldPlan))
         {
             var row = frozenRows[candidateIndex++];
             if (planner.Plan(row.Observation).Count == 0)

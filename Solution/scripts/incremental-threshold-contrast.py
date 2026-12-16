@@ -24,8 +24,14 @@ def main():
     os.chdir(SOLUTION)
     env = os.environ
     stock2097 = env.get("JORNADA_STOCK2097") == "true"
+    stock2099 = env.get("JORNADA_STOCK2099") == "true"
+    require(not (stock2097 and stock2099),"STOCK2099_EXCLUSIVE_MODE")
+    stock_policy = stock2097 or stock2099
     admission = None
-    if stock2097:
+    if stock2099:
+        from stock2099_admission import read_admission
+        admission = read_admission(env)
+    elif stock2097:
         from stock2097_admission import read_admission
         admission = read_admission(env)
     root = Path(env["JORNADA_V9_E2E_PRIVATE_ROOT"])
@@ -46,7 +52,7 @@ def main():
                   jobStartedAt=env["JORNADA_P5_JOB_STARTED_AT"], jobLimitMinutes=234, closureMinutes=15)
     save(report,dest)
     try:
-        if stock2097:
+        if stock_policy:
             report.update(schema="STOCK_INDEFINIDA_2097_D8_PAIRED20K_V2", admission=admission, phase="derive-policy-only-model")
             save(report,dest)
             subprocess.run(["dotnet","tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll",
@@ -59,6 +65,10 @@ def main():
             report["amendment"] = "D8_20261215"
             report["experimentKind"] = "NEW_EXPERIMENT_NOT_RETRY"
             report["inputScope"] = "FROZEN_LOGICAL_CORPUS_B16_ONE_MATERIALIZATION_BYTE_IDENTICAL_BETWEEN_ARMS"
+        if stock2099:
+            report.update(schema="GOLD_CPF_2099_D8_PAIRED20K_V1", previousExperimentRun=49612417292,
+                amendment="FIRST_CPF_2099_20261215", decisionRequired="PO_NO_MERGE_NO_ADOPTION",
+                arms={"3":"A_D1_D8", "4":"B_D1_D8_GOLD_PLAN_FIRST_CPF"})
         cuts, proof = runpy.run_path("scripts/incremental-p5-groups.py")["materialize_threshold_contrast"](root)
         save(dict(cuts=cuts,proof=proof),root/"sealed.json")
         report.update(seal=aggregate_digest(proof), expectedPeople=20000, lower="0.05")
@@ -87,13 +97,13 @@ def main():
                 save(report,dest)
             with ResourceWindow(root) as resources:
                 trajectory(None,folder,stage,prior=previous,custody=root,on_cut=record_cut,on_phase=record_phase,
-                           budget_history=budget_history,on_diagnostic=record_diagnostic,stock2097=stock2097 and stage==4)
+                           budget_history=budget_history,on_diagnostic=record_diagnostic,stock2097=stock2097 and stage==4,stock2099=stock2099)
             rows = [json.loads(line) for line in (folder/"aggregate.jsonl").read_text().splitlines()]
             require([r["cut"] for r in rows]==list(range(1,17)) and all(set(r)=={"cut","evaluated","lowerPublications","grantConsumed","stockDigests"}
                     and set(r["stockDigests"])=={"versions","origins","gold","facts","index"}
                     and all(len(h)==64 and set(h)<=set("0123456789abcdef") for h in r["stockDigests"].values())
                     and type(r["evaluated"]) is int and r["evaluated"]>=0 and type(r["lowerPublications"]) is int
-                    and r["lowerPublications"]>=0 and r["grantConsumed"] is (stage==4) for r in rows),"CONTRAST_RECEIPTS")
+                    and r["lowerPublications"]>=0 and r["grantConsumed"] is (stage==4 or stock2099) for r in rows),"CONTRAST_RECEIPTS")
             totals = Counter()
             regions = Counter()
             for i in range(1,17):
@@ -110,7 +120,13 @@ def main():
             previous=folder
         quality_difference = differences
         creation_difference = differences
-        if stock2097:
+        if stock2099:
+            from stock2099_receipts import paired_differences
+            quality_difference = paired_differences
+            creation_difference = lambda a,b: paired_differences(a,b,creation=True)
+            report["comparisonScope"] = dict(sharedMetrics="ALL_MEASURES_STRICT_SCHEMA", diagnostics="BOTH_ARMS",
+                sparseCounters="rawReasons,r1Reasons,originStates,stock2097", netEffectOnly=True)
+        elif stock2097:
             from stock2097_receipts import paired_differences
             quality_difference = paired_differences
             creation_difference = lambda a,b: paired_differences(a,b,creation=True)
@@ -122,18 +138,23 @@ def main():
         report["creationDifferences"] = [dict(cut=a["cut"], metrics=creation_difference(a["metrics"],b["metrics"]))
             for a,b in zip(report["stages"]["3"]["creationMetrics"],report["stages"]["4"]["creationMetrics"],strict=True)]
         report["phase"]="complete"
-        if stock2097:
+        if stock_policy:
             final = [report["stages"][side]["quality"][-1]["pairSafety"]["status"] for side in ("3","4")]
             report["safetyCriteria"] = dict(pairFdrFinal=final, contractErrors=0, resolutionGuardsTriggered=0,
                 status="PASS" if final == ["PASS","PASS"] else "NAO_CALCULAVEL")
             report["decisionRequired"] = "PO_AFTER_RESULTS_NO_OPERATIONAL_ACTIVATION"
-        report["mandatedSafetyCriteriaEvaluated"] = stock2097
+        report["mandatedSafetyCriteriaEvaluated"] = stock_policy
         report["acceptanceEvaluated"] = False
         report["statisticalCertification"] = False
     except Exception as exc:
         # Only codes from a closed vocabulary may leave custody.
         known = {
             "THRESHOLD_CLOSURE_WINDOW",
+            "STOCK2099_EXCLUSIVE_MODE",
+            "CPF2099_FROZEN_STATE_DRIFT_STOP",
+            "CPF2099_CONFIGURATION_DRIFT",
+            "CPF2099_GRANT_UNAVAILABLE",
+            "CPF2099_COMPARISON_SCHEMA",
             "ENGINEERING_PERMISSION_INVENTORY",
             "ENGINEERING_CHILD_FAILED",
             "PROPAGATION",

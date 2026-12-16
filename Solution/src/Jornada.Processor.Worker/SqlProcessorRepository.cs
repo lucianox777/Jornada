@@ -1,11 +1,12 @@
 using System.Data;
 using Jornada.Contracts;
+using Jornada.Linkage.Runner;
 using Jornada.Operational.Sql;
 using Microsoft.Data.SqlClient;
 
 namespace Jornada.Processor.Worker;
 
-internal sealed class SqlIdentityMapRepository(IOperationalSqlAdapter connections) : IIdentityMapRepository
+internal sealed class SqlIdentityMapRepository(IOperationalSqlAdapter connections, V9DevFirstCpf2099? firstCpf2099 = null) : IIdentityMapRepository
 {
     public async Task<InternalIdentityResolution> ResolveOrCreateByCpfAsync(
         string cpf,
@@ -21,7 +22,7 @@ internal sealed class SqlIdentityMapRepository(IOperationalSqlAdapter connection
             var result = await ResolveOrCreateByCpfAsync(
                 connection, tx, normalized,
                 new IdentityCore(observation.NomeCompleto, observation.DataNascimento, observation.NomeMae),
-                gestorId: null, sourceRecordId: null, ct);
+                gestorId: null, sourceRecordId: null, ct, firstCpf2099);
             await tx.CommitAsync(ct);
             return result;
         }
@@ -39,7 +40,7 @@ internal sealed class SqlIdentityMapRepository(IOperationalSqlAdapter connection
         IdentityCore incomingCore,
         long? gestorId,
         string? sourceRecordId,
-        CancellationToken ct)
+        CancellationToken ct, V9DevFirstCpf2099? firstCpf2099 = null, long? observationId = null)
     {
         // A âncora é a autoridade permanente. O range lock é adquirido antes do identity_map
         // para que duas primeiras aparições simultâneas do mesmo CPF nunca constituam UUIDs concorrentes.
@@ -142,7 +143,21 @@ internal sealed class SqlIdentityMapRepository(IOperationalSqlAdapter connection
                 ResolutionMethod.CPF_DETERMINISTICO);
         }
 
-        var created = Guid.NewGuid();
+        Guid? proposed = null;
+        // First constitution only: any historical map prevents this experiment.
+        // Existing anchors/current maps above remain entirely on the old route.
+        if (firstCpf2099 is not null)
+        {
+            await using var history = new SqlCommand("""
+                SELECT COUNT_BIG(*) FROM identidade.identity_map WITH(UPDLOCK,HOLDLOCK)
+                WHERE tipo='CPF' AND identificador=@cpf;
+                """, connection, transaction);
+            history.Parameters.Add("@cpf", SqlDbType.Char, 11).Value = cpf;
+            if (Convert.ToInt64(await history.ExecuteScalarAsync(ct), System.Globalization.CultureInfo.InvariantCulture) == 0)
+                proposed = await firstCpf2099.TryResolveAsync(connection, transaction, cpf, incomingCore, observationId, ct);
+        }
+        var created = proposed ?? Guid.NewGuid();
+        if (!proposed.HasValue)
         await using (var insertPerson = connection.CreateCommand())
         {
             insertPerson.Transaction = transaction;
@@ -157,11 +172,12 @@ internal sealed class SqlIdentityMapRepository(IOperationalSqlAdapter connection
 
         await InsertActiveCpfMapAsync(
             connection, transaction, created, cpf, gestorId, sourceRecordId,
-            "CPF_MAP_CRIADO", ct);
+            proposed.HasValue ? "CPF_MAP_PRIMEIRA_ANCORA_GOLD_2099" : "CPF_MAP_CRIADO", ct);
         return new InternalIdentityResolution(
             ResolutionStatus.RESOLVIDO,
             created,
-            ResolutionMethod.CPF_DETERMINISTICO);
+            ResolutionMethod.CPF_DETERMINISTICO,
+            Motivo: proposed.HasValue ? "CPF_PRIMEIRA_ANCORA_GOLD_2099" : null);
     }
 
     private static async Task<Guid?> LockCpfAnchorAsync(
@@ -321,10 +337,13 @@ internal sealed partial class SqlProcessorRepository
 {
     private readonly IOperationalSqlAdapter connections;
     private readonly RegistryQualityEngine quality;
+    private readonly V9DevFirstCpf2099? firstCpf2099;
 
-    public SqlProcessorRepository(IOperationalSqlAdapter connections, RegistryQualityEngine quality)
+    public SqlProcessorRepository(IOperationalSqlAdapter connections, RegistryQualityEngine quality,
+        V9DevFirstCpf2099? firstCpf2099 = null)
     {
         this.connections = connections;
         this.quality = quality;
+        this.firstCpf2099 = firstCpf2099;
     }
 }

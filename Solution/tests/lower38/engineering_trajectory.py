@@ -22,9 +22,17 @@ def require(value, code):
         raise RuntimeError(code)
 
 
-def trajectory(build, root, stage, prior=None, controls=False, positive_rollback=False, custody=None, combined_check=False, on_cut=None, on_phase=None, profile_input=None, profile_layout="none", budget_history=None, on_diagnostic=None, diagnostic_fault=None, publication_sql_failure=False, engineering_stop_after=None, policy_snapshot_fault=False, engineering_load_profile=False, stock2097=False):
+def trajectory(build, root, stage, prior=None, controls=False, positive_rollback=False, custody=None, combined_check=False, on_cut=None, on_phase=None, profile_input=None, profile_layout="none", budget_history=None, on_diagnostic=None, diagnostic_fault=None, publication_sql_failure=False, engineering_stop_after=None, policy_snapshot_fault=False, engineering_load_profile=False, stock2097=False, stock2099=False):
     require(stage in (3,4), "ENGINEERING_STAGE")
     hosted = custody is not None
+    stock_policy = stock2097 or stock2099
+    authorized = stage == 4 or stock2099
+    run_stage = 4 if stock2099 else stage
+    require(not (stock2097 and stock2099), "STOCK2099_EXCLUSIVE_MODE")
+    require(not stock2099 or (not controls and not positive_rollback and diagnostic_fault is None
+            and (hosted and os.environ.get("JORNADA_STOCK2099")=="true"
+                 or not hosted and os.environ.get("JORNADA_ENGINEERING_STOCK2099")=="true" and build is not None)),
+            "STOCK2099_SCOPE")
     require(engineering_stop_after is None or not hosted and stage==4 and profile_input is not None
             and combined_check and not controls and not positive_rollback and engineering_stop_after==2,
             "ENGINEERING_PARTIAL_MEASUREMENT_SCOPE")
@@ -42,7 +50,11 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             "ENGINEERING_DIAGNOSTIC_FAULT_SCOPE")
     if hosted:
         stock_candidate = False
-        if os.environ.get("JORNADA_STOCK2097") == "true":
+        if stock2099:
+            from stock2099_admission import read_admission
+            read_admission()
+            stock_candidate = True
+        elif os.environ.get("JORNADA_STOCK2097") == "true":
             from stock2097_admission import read_admission
             read_admission()
             stock_candidate = True
@@ -71,7 +83,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
         require(profile_input == profile_input.resolve() and profile_input.stat().st_mode & 0o077 == 0,
                 "ENGINEERING_PROFILE_INPUT")
         input_dir = profile_input
-    if stage == 4 and not scale:
+    if stage == 4 and not scale and not stock2099:
         require(prior is not None, "ETAPA_3_PASS_REQUIRED")
         probe = SOLUTION/"tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll"
         print(subprocess.check_output(["dotnet",probe,"threshold-custody-receipts" if hosted else "threshold-receipts",
@@ -106,8 +118,20 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
         require(Path(name).name==name,"PATH")
         shutil.copyfile(input_dir/"packages"/name,packages/name)
         require(hashlib.sha256((packages/name).read_bytes()).hexdigest()==digest==cut["sha"],"PACKAGE")
+    if stock2099 and not hosted:
+        staged=json.loads((build/"Solution/engineering-stock2099.json").read_bytes())
+        require(staged["scope"]=="PUBLIC_CONTROL_ONLY_NOT_38" and staged["parent"]==WINNER,
+                "STOCK2099_CONTROL_BUILD")
+        subprocess.run(["dotnet",build/"EngineeringConsumers/Jornada.Integration.Tests/Jornada.Integration.Tests.dll",
+                        "stock2099-control-derive",selection],check=True,stdout=subprocess.DEVNULL)
+        # The canonical schema is installed from the explicitly staged PUBLIC
+        # fixture tree. Shipping files/constraints and #38 admission stay intact.
+        local["disposable_sql"].__wrapped__.__globals__["SOLUTION"]=build/"Solution"
     with local["disposable_sql"](root, hosted_pilot=hosted) as state:
         stack,name,sid,password,db,attempt,sql = state
+        if stock2099 and not hosted:
+            require(sql(db,"SELECT CASE WHEN OBJECT_DEFINITION(OBJECT_ID('runner_dev.register_stock2097_model')) LIKE '%eb07231bad9e5fe065b83541e0d526ba235d3deb5e562ed35e66fd1e5492aa09%' THEN 1 ELSE 0 END;")=="1",
+                    "STOCK2099_STAGED_SCHEMA_PIN")
         folder=root/"round-2"
         sdk=Path(shutil.which("dotnet")).resolve().parent
         binary="src/Jornada.Linkage.Runner/bin/Release/net10.0"
@@ -139,7 +163,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             runner_call = (len(argv)==6 and argv[0]=="dotnet" and argv[2]==command
                            and argv[3] in ("3","4","rollback") and str(argv[5]).isdecimal())
             if runner_call:
-                if stock2097:
+                if stock_policy:
                     env["Linkage__V9Stock2097__Enabled"] = "true"
                     args += ["-e", "Linkage__V9Stock2097__Enabled"]
                 diagnostic_sequence += 1
@@ -175,23 +199,31 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                     print("ENGINEERING_CHILD_DIAGNOSTIC "+json.dumps(diagnostic,sort_keys=True),flush=True)
             if r.returncode:
                 (folder/"error.private").write_bytes(r.stderr)
+                (folder/"error.stdout.private").write_bytes(r.stdout)
                 raise RuntimeError("ENGINEERING_CHILD_FAILED")
             return r.stdout.decode().strip()
         app=name+"-application"
         mounts=[(SOLUTION,SOLUTION,True),(SOLUTION.parent/"Produtos/ApoioSecretarias/apoio",SOLUTION.parent/"Produtos/ApoioSecretarias/apoio",True),
                 (sdk,"/dotnet",True),(packages,"/transport",True),(selection,"/private/selection",True),(folder,"/private/round-2",False)]
-        if stock2097:
+        if stock_policy and hosted:
             # Mount only the two model areas, never the independent gabarito.
             mounts.extend([(custody/"selection", Path("/private/custody/selection"), True),
                            (custody/"stock2097", Path("/private/custody/stock2097"), True)])
-            config.update(JORNADA_STOCK2097="true", GITHUB_ACTIONS="true", RUNNER_ENVIRONMENT="github-hosted",
+            config.update(JORNADA_STOCK2097="true" if stock2097 else "false", GITHUB_ACTIONS="true", RUNNER_ENVIRONMENT="github-hosted",
                           JORNADA_P3_TARGET_ORDER="lower38-20k", JORNADA_V9_E2E_PRIVATE_ROOT="/private/custody")
+        if stock2099:
+            config.update(Linkage__V9Stock2097__Enabled="true",
+                          Linkage__V9GoldRead2099__Enabled="true" if stage==4 else "false",
+                          Linkage__V9Cpf2099__Enabled="true" if stage==4 else "false")
+            config["JORNADA_STOCK2099" if hosted else "JORNADA_ENGINEERING_STOCK2099"]="true"
         if combined_check or hosted:
             config["JORNADA_THRESHOLD_PARITY_AUDIT"]="1"
         if profile_input is not None:
             config["JORNADA_ENGINEERING_PRIVATE_RANKS"]="1"
         if not hosted and os.environ.get("JORNADA_ENGINEERING_SQL_AUDIT") == "1":
             config["JORNADA_ENGINEERING_SQL_AUDIT"]="1"
+        if not hosted and os.environ.get("JORNADA_ENGINEERING_GOLD2099") in ("true","false"):
+            config["Linkage__V9GoldRead2099__Enabled"] = os.environ["JORNADA_ENGINEERING_GOLD2099"]
         if not hosted:
             config["JORNADA_ENGINEERING_DIAGNOSTICS"] = os.environ.get("JORNADA_ENGINEERING_DIAGNOSTICS","1")
             require(config["JORNADA_ENGINEERING_DIAGNOSTICS"] in ("0","1"),"ENGINEERING_DIAGNOSTIC_SWITCH")
@@ -199,10 +231,23 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             mounts.extend([(stagebin,SOLUTION/binary,True),(stagebin/"Jornada.Linkage.Runner.dll",SOLUTION/probe/"Jornada.Linkage.Runner.dll",True)])
             # Every runtime consumer sees the selected variant of the SQL writer.
             # Runner already mounts its full staged bin directory above.
-            for destination in (probe,"src/Jornada.Api/bin/Release/net10.0",
-                                "src/Jornada.Processor.Worker/bin/Release/net10.0"):
-                mounts.append((stagebin/"Jornada.Operational.Sql.dll",
-                               SOLUTION/destination/"Jornada.Operational.Sql.dll",True))
+            frozen = build/"EngineeringConsumers"
+            if stock2099 or os.environ.get("JORNADA_ENGINEERING_GOLD2099") in ("true","false"):
+                expected = json.loads((frozen/"pins.json").read_bytes())
+                # No live-checkout per-file overlays in this mode. A rebuild of
+                # the host must not replace an admitted control DLL mid-cut.
+                mounts = [m for m in mounts if m[1] != SOLUTION/probe/"Jornada.Linkage.Runner.dll"]
+                for destination in (probe,"src/Jornada.Api/bin/Release/net10.0","src/Jornada.Processor.Worker/bin/Release/net10.0"):
+                    project=Path(destination).parts[-4]
+                    directory=frozen/project
+                    require({p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in directory.glob("*.dll")}==expected[project],
+                            "ENGINEERING_CONSUMER_PIN_CHANGED")
+                    mounts.append((directory,SOLUTION/destination,True))
+            else:
+                for destination in (probe,"src/Jornada.Api/bin/Release/net10.0",
+                                    "src/Jornada.Processor.Worker/bin/Release/net10.0"):
+                    mounts.append((stagebin/"Jornada.Operational.Sql.dll",
+                                   SOLUTION/destination/"Jornada.Operational.Sql.dll",True))
         flags=[v for src,dst,ro in mounts for v in ("--mount",f"type=bind,src={src},dst={dst}"+(",readonly" if ro else ""))]
         app_labels = ["--label", "jornada.threshold-contrast=" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]] if scale else []
         local["output"]("docker","run","-d","--name",app,*app_labels,"--network","container:"+sid,"--cap-drop","ALL",
@@ -211,7 +256,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                         *[v for k in config for v in ("-e",k)],"-w",str(SOLUTION),"--entrypoint","sleep",local["IMAGE"],"infinity",
                         env={**os.environ,**config})
         stack.callback(local["output"],"docker","rm","-fv",app)
-        if not stock2097:
+        if not stock_policy:
             invoke("dotnet",binary+"/Jornada.Linkage.Runner.dll","--v9-dev-incremental-queue","install",identity=("sa",password))
         # The experimental installer below reuses V9DevDeliveryQueue.InstallAsync
         # and materializes only the derived winner in this fresh database.
@@ -234,24 +279,33 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                 "        UPDATE #runner_policy SET snapshot_bytes=snapshot_bytes+0x20;\n"+marker)
             injected_publisher_sha=hashlib.sha256(publisher_sql.encode()).hexdigest()
         sql(db,publisher_sql)
-        if stock2097:
-            invoke("dotnet",probe+"/Jornada.Integration.Tests.dll","stock2097-install",
-                   "/private/custody/stock2097",identity=("sa",password))
-            derivation = json.loads((custody/"stock2097/derivation-receipt.json").read_bytes())
+        if stock_policy:
+            if hosted:
+                invoke("dotnet",probe+"/Jornada.Integration.Tests.dll","stock2097-install",
+                       "/private/custody/stock2097",identity=("sa",password))
+                derived_root=custody/"stock2097"
+            else:
+                invoke("dotnet",probe+"/Jornada.Integration.Tests.dll","stock2099-control-install",
+                       "/private/selection",identity=("sa",password))
+                derived_root=selection
+            derivation = json.loads((derived_root/"derivation-receipt.json").read_bytes())
             require(derivation["parentSha256"] == winner_sha and derivation["fieldsChanged"] == ["UnpublishedTermPolicy"]
                     and derivation["refitted"] is False and derivation["testOpened"] is False
                     and derivation["scientificVerification"] == "NAO_AVALIADO", "STOCK2097_DERIVATION_RECEIPT")
             parent_name = winner.name
             winner_sha = derivation["winnerSha256"]
-            winner = custody/"stock2097"/(winner_sha+".operational.json")
-            report = custody/"stock2097/stock2097-configuration.json"
+            winner = derived_root/(winner_sha+".operational.json")
+            report = derived_root/"stock2097-configuration.json"
             report_sha = derivation["configurationSha256"]
             require(hashlib.sha256(winner.read_bytes()).hexdigest() == winner_sha
                     and hashlib.sha256(report.read_bytes()).hexdigest() == report_sha, "STOCK2097_DERIVED_BYTES")
-            shutil.copyfile(winner, selection/winner.name)
-            shutil.copyfile(report, selection/report.name)
+            if winner != selection/winner.name:shutil.copyfile(winner, selection/winner.name)
+            if report != selection/report.name:shutil.copyfile(report, selection/report.name)
             selected = dict(ArtifactPath="/private/selection/"+winner.name, WinnerSha256=winner_sha,
                             Stock2097=True, ParentArtifactPath="/private/selection/"+parent_name)
+        if stock2099:
+            sql(db,(SOLUTION/"database/dev/CpfFirst2099.sql").read_text())
+            if stage==4:sql(db,"ALTER ROLE cpf2099_reader ADD MEMBER eng_services;")
         sql(db,"ALTER ROLE runner_threshold_operator ADD MEMBER eng_operator; ALTER ROLE runner_threshold_consumer ADD MEMBER eng_runner;")
         for schema in ("ingestao","identidade","silver","gold","auditoria","serving","bronze","staging","catalogo","monitor"):
             for user in ("eng_services","eng_runner"):
@@ -277,7 +331,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                    "runner_dev.revoke_threshold_grant","runner_dev.consume_threshold_grant")]
         checks += [("qualidade","SCHEMA","EXECUTE",0),("qualidade","SCHEMA","ALTER",0),
                    ("identidade.linkage_resultado","OBJECT","ALTER",0),("runner_dev.threshold_grant","OBJECT","UPDATE",0)]
-        if stock2097:
+        if stock_policy:
             checks += [(p,"OBJECT","EXECUTE",1) for p in ("runner_dev.publish_stock2097", "runner_dev.validate_stock2097_proposals")]
             checks += [(p,"OBJECT","EXECUTE",0) for p in ("runner_dev.issue_stock2097_grant", "runner_dev.register_stock2097_model")]
             checks += [("runner_dev.stock2097_model","OBJECT","UPDATE",0)]
@@ -347,10 +401,22 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
         creations = 0
         if scale or combined_check:
             from incremental_threshold_stock import StockHistory
-            history = StockHistory(cuts, stock2097=stock2097)
+            history = StockHistory(cuts, stock2097=stock_policy)
         cut_durations = budget_history if scale and budget_history is not None else []
         clocks, names = {}, {}
         repeat = runpy.run_path("scripts/v9-incremental-repeat.py")
+        def issue_grant():
+            op,secret=principals["eng_operator"]
+            issue=f"SET NOCOUNT ON; DECLARE @g uniqueidentifier,@e datetime2=DATEADD(minute,{30 if scale else 10},SYSUTCDATETIME()); EXEC runner_dev.issue_threshold_grant '{attempt}',0x{report_sha},@e,@g OUTPUT; SELECT @g;"
+            if stock_policy:
+                issue = issue.replace("runner_dev.issue_threshold_grant", "runner_dev.issue_stock2097_grant")
+                issue = issue.replace(f"'{attempt}',0x{report_sha}", f"'{attempt}',0x{winner_sha},0x{report_sha}")
+            out=subprocess.run(["docker","exec","-i","-e","SQLCMDPASSWORD",sid,"/opt/mssql-tools18/bin/sqlcmd","-S","tcp:127.0.0.1,1433","-C","-b","-U",op,"-d",db,"-h","-1","-W"],input=issue,text=True,capture_output=True,env={**os.environ,"SQLCMDPASSWORD":secret},check=True)
+            grant=str(uuid.UUID(out.stdout.strip()))
+            replacement=selection/"selection.next.json"
+            replacement.write_text(json.dumps(dict(selected,CalibratorThresholdsPath=report.name,RunnerThresholdGrant=grant)))
+            replacement.replace(selection/"selection.json")
+            return grant
         for cut in cuts:
             if hosted:
                 require(time.monotonic()-float(os.environ["JORNADA_P5_START"]) < (219 if scale else 65)*60,"THRESHOLD_CLOSURE_WINDOW")
@@ -370,6 +436,10 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                 print(f"stage={stage} cut={i} phase={name} elapsedSeconds={window['cutSeconds']:.6f}",flush=True)
                 if on_phase is not None:
                     on_phase(i,name,window)
+            if stock2099:
+                phase("authorization")
+                grant=issue_grant()
+                invoke("dotnet",probe+"/Jornada.Integration.Tests.dll","stock2099-index",identity=principals["eng_runner"])
             phase("http")
             sql_before = sql_profile.snapshot(sql,db) if profile_input is not None else None
             waits_before = sql_profile.wait_snapshot(sql,db) if profile_input is not None else None
@@ -388,16 +458,9 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             sql_processor = sql_profile.snapshot(sql,db) if profile_input is not None else None
             waits_processor = sql_profile.wait_snapshot(sql,db) if profile_input is not None else None
             phase("authorization")
-            if stage == 4:
+            if stage==4:
                 require(hashlib.sha256((prior/"packages"/cut["file"]).read_bytes()).hexdigest()==cut["sha"], "INPUT_PARITY")
-                op,secret=principals["eng_operator"]
-                issue=f"SET NOCOUNT ON; DECLARE @g uniqueidentifier,@e datetime2=DATEADD(minute,{30 if scale else 10},SYSUTCDATETIME()); EXEC runner_dev.issue_threshold_grant '{attempt}',0x{report_sha},@e,@g OUTPUT; SELECT @g;"
-                if stock2097:
-                    issue = issue.replace("runner_dev.issue_threshold_grant", "runner_dev.issue_stock2097_grant")
-                    issue = issue.replace(f"'{attempt}',0x{report_sha}", f"'{attempt}',0x{winner_sha},0x{report_sha}")
-                out=subprocess.run(["docker","exec","-i","-e","SQLCMDPASSWORD",sid,"/opt/mssql-tools18/bin/sqlcmd","-S","tcp:127.0.0.1,1433","-C","-b","-U",op,"-d",db,"-h","-1","-W"],input=issue,text=True,capture_output=True,env={**os.environ,"SQLCMDPASSWORD":secret},check=True)
-                grant=str(uuid.UUID(out.stdout.strip()))
-                (selection/"selection.json").write_text(json.dumps(dict(selected,CalibratorThresholdsPath=report.name,RunnerThresholdGrant=grant)))
+            if authorized and not stock2099:grant=issue_grant()
             if controls:
                 require(stage == 4 and i == 1, "CONTROL_SCOPE")
                 def must_fail(mode, expected):
@@ -425,7 +488,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                 (selection/"selection.json").write_text(json.dumps(dict(selected,CalibratorThresholdsPath=report.name,RunnerThresholdGrant=grant)))
             phase("runner")
             try:
-                invoke("dotnet",probe+"/Jornada.Integration.Tests.dll",command,str(stage),str(delivery),str(i),identity=principals["eng_runner"])
+                invoke("dotnet",probe+"/Jornada.Integration.Tests.dll",command,str(run_stage),str(delivery),str(i),identity=principals["eng_runner"])
             except RuntimeError:
                 # Separate the committed scoring batch from the rolled-back publication.
                 error = (folder/"error.private").read_text(errors="replace")
@@ -525,25 +588,25 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             require(sql(db,repeat["receipt_query"](i,str(delivery),cut["sha"].upper(),winner_sha))=="1","QUEUE_INDEX_RECEIPT")
             sql(db,"EXEC identidade.sp_conferir_vinculo_vigente;")
             require(sql(db,"SELECT COUNT(*) FROM gold.pessoa g FULL JOIN serving.v_pessoa s ON s.pessoa_uuid=g.pessoa_uuid WHERE g.pessoa_uuid IS NULL OR s.pessoa_uuid IS NULL OR g.estado_identidade<>s.estado_identidade")=="0","SERVING")
-            if stage == 4:
+            if authorized:
                 require(str(uuid.UUID(receipt["grant"]))==grant, "GRANT_RECEIPT")
                 require(sql(db,f"SELECT COUNT(*) FROM runner_dev.threshold_grant WHERE grant_id='{grant}' AND attempt='{attempt}' AND run_id='{run}' AND configuration=0x{report_sha} AND winner=0x{winner_sha} AND issued_by='eng_operator' AND consumed_at IS NOT NULL AND revoked_at IS NULL")=="1","GRANT_CONSUMPTION")
-                creation_reasons = "'NOVA_IDENTIDADE_ESTOQUE_2097_ISOLADO','NOVA_IDENTIDADE_ESTOQUE_2097_GRUPO_COESO'" if stock2097 else "'NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO'"
+                creation_reasons = "'NOVA_IDENTIDADE_ESTOQUE_2097_ISOLADO','NOVA_IDENTIDADE_ESTOQUE_2097_GRUPO_COESO'" if stock_policy else "'NOVA_IDENTIDADE_LIMIAR_INFERIOR_V9_GOVERNADO'"
                 lower = int(sql(db,f"SELECT COUNT(*) FROM identidade.linkage_resultado WHERE linkage_run_id='{run}' AND motivo_publicacao IN({creation_reasons})"))
                 matched = int(sql(db,f"""SELECT COUNT(*) FROM identidade.linkage_resultado r
                     JOIN gold.pessoa g ON g.pessoa_uuid=r.pessoa_uuid_publicado JOIN serving.v_pessoa s ON s.pessoa_uuid=g.pessoa_uuid
                     WHERE r.linkage_run_id='{run}' AND r.motivo_publicacao IN({creation_reasons})
-                    AND {"r.motivo IN('ABAIXO_T_LINKAGE','V9_R1_INDEFINIDO_SEM_INDICIO','V9_R1_INDEFINIDO_CANDIDATO_FRACO')" if stock2097 else "r.motivo='ABAIXO_T_LINKAGE'"} AND r.resultado_publicacao='NOVA_IDENTIDADE'
+                    AND {"r.motivo IN('ABAIXO_T_LINKAGE','V9_R1_INDEFINIDO_SEM_INDICIO','V9_R1_INDEFINIDO_CANDIDATO_FRACO')" if stock_policy else "r.motivo='ABAIXO_T_LINKAGE'"} AND r.resultado_publicacao='NOVA_IDENTIDADE'
                     AND EXISTS(SELECT 1 FROM identidade.linkage_transicao_semantica t WHERE t.pessoa_observacao_id=r.pessoa_observacao_id AND t.linkage_run_id=r.linkage_run_id)"""))
                 require(matched==lower,"LOWER_PUBLICATION")
                 creations += lower
             if hosted or combined_check:
                 # Cross-check individual witnesses with publication in the same run.
-                if stage == 4:
+                if authorized:
                     eligible = {r["ObservationId"] for r in receipt["observations"]
                                 if r["Region"]=="ELEGIVEL_NOVA_IDENTIDADE" and r["Raw"]==r["Translated"]
                                 and r["CompleteEvidence"] and not r["CpfReview"] and not r["IdentifiedBlockingLoss"]}
-                    if stock2097:
+                    if stock_policy:
                         eligible = {p["id"] for p in receipt["stockProposals"]}
                     published = sql(db,f"""SELECT pessoa_observacao_id FROM identidade.linkage_resultado
                         WHERE linkage_run_id='{run}' AND motivo_publicacao IN({creation_reasons})""")
@@ -602,7 +665,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                     phase("quality")
                     quality = stock_quality(cuts[:i], rows)
                     quality["sourceVersions"] = history.observe(i, rows)
-                    if stock2097:
+                    if stock_policy:
                         from stock2097_receipts import summarize
                         published_rows = sql(db,f"""SELECT (SELECT r.pessoa_observacao_id AS id,
                             REPLACE(r.motivo_publicacao,'NOVA_IDENTIDADE_','') AS kind
@@ -613,7 +676,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                         require(len({r["id"] for r in actual}) == len(actual) == lower, "STOCK2097_SQL_RECEIPT_BALANCE")
                         quality["stock2097"] = summarize(receipt, {r["id"]:r["kind"] for r in actual},
                             derivation["CandidateGrouping"]["MaximumObservationsPerIdentity"])
-                    if os.environ.get("JORNADA_STOCK2097") == "true":
+                    if stock2099 or os.environ.get("JORNADA_STOCK2097") == "true":
                         from collections import Counter
                         from stock2097_split_bases import CPF_PRESENCE_SQL, split_bases
                         cpf_rows = [json.loads(line) for line in sql(db,CPF_PRESENCE_SQL,json_rows=True).splitlines() if line.strip()]
@@ -628,6 +691,16 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                             threshold="0.01", unit="SOURCE_VERSION_PAIRS", confidenceCertification=False,
                             status="NAO_CALCULAVEL" if pairs["predictedPairs"] == 0 else
                                 "PASS" if 100*pairs["fp"] <= pairs["predictedPairs"] else "FAIL")
+                    if stock2099:
+                        from decimal import Decimal
+                        from stock2099_receipts import summarize as cpf_summary
+                        invoke("dotnet",probe+"/Jornada.Integration.Tests.dll","stock2099-export",str(delivery),str(i),identity=("sa",password))
+                        private_cpf=json.loads((folder/f"cpf2099-{i}.json").read_bytes(),parse_float=Decimal)
+                        require(private_cpf["cut"]==i and private_cpf["delivery"]==str(delivery)
+                                and private_cpf["attempt"]==str(attempt),"CPF2099_CUT_BINDING")
+                        quality["cpf2099"]=cpf_summary(private_cpf,cuts[:i],winner_sha,report_sha,stage==4,
+                            json.loads(report.read_bytes())["parameters"]["upper"])
+
                     quality["processorInternal"] = processor_internal
                     if profile_input is not None:
                         quality["candidateReadAuditObservations"] = receipt.get("candidateReadAuditObservations",0)
@@ -643,7 +716,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                 phase("integrity")
                 state_path = root/f"stock-{i}.json"
                 state_path.write_text(json.dumps(state))
-                if stage == 4 and creations == 0 and not stock2097:
+                if stage == 4 and creations == 0 and not stock_policy:
                     require(state==json.loads((prior/state_path.name).read_text()), "STOCK_BEFORE_POLICY_DIFFERENCE")
                 # Every propagated current link must agree with the published origin.
                 require(sql(db,"""SELECT COUNT_BIG(*) FROM identidade.v_vinculo_corrente v
@@ -653,7 +726,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                     WHERE v.metodo_resolucao='PROPAGACAO_NA_ORIGEM'
                       AND (o.canonical_uuid IS NULL OR o.canonical_uuid<>v.pessoa_uuid)""")=="0","PROPAGATION")
                 public_row = {"cut":i,"evaluated":receipt["result"]["Avaliados"],
-                    "stockDigests":state,"lowerPublications":lower if stage==4 else 0,"grantConsumed":stage==4}
+                    "stockDigests":state,"lowerPublications":lower if authorized else 0,"grantConsumed":authorized}
             if controls:
                 must_fail("4","RUNNER_V9_THRESHOLD_GRANT_UNAVAILABLE")
                 replay=uuid.UUID(invoke("python3","scripts/incremental_p5_client.py","submit",str(i),cut["manager"],cut["file"],cut["sha"]))
@@ -679,7 +752,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                 (root/f"quality-{i}.json").write_text(json.dumps(quality))
             if on_cut is not None:
                 on_cut(i)
-            if os.environ.get("JORNADA_STOCK2097") == "true":
+            if os.environ.get("JORNADA_STOCK2097") == "true" or stock2099 and hosted:
                 require(quality["pairSafety"]["status"] != "FAIL", "STOCK2097_PAIR_FDR_SAFETY_STOP")
             full_window = cut_timer.receipt()
             cut_durations.append(full_window["cutSeconds"])
@@ -712,7 +785,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             (root/"physical-layout-audit.json").write_text(json.dumps(sql_layout.apply(sql,db,attempt,profile_layout)))
         require(not positive_rollback,"POSITIVE_ROLLBACK_NOT_OBSERVED")
         if stage==4:
-            if not stock2097:
+            if not stock_policy:
                 require(creations>0,"NO_POSITIVE_CREATION")
             print(f"stage=4 creations={creations} consumed=16",flush=True)
 

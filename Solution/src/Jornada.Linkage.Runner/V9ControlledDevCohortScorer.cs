@@ -64,6 +64,8 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
     public string WinnerSha256 => winner.WinnerSha256;
     internal const string DiagnosticFixtureSetting = "Linkage:V9BlockingMaintenance:DiagnosticLegacyFixture";
     internal V9ControlledDevBlockingMaintenance? Maintenance { get; private init; }
+    internal const string GoldPlan2099Setting = "Linkage:V9GoldRead2099:Enabled";
+    internal bool CandidateFirstGoldPlan { get; private init; }
 
     public V9ControlledDevCohortScorer(IOperationalSqlAdapter sql,
         V9OperationalPinnedCohortRuntime verifiedWinner,
@@ -94,7 +96,7 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
         var diagnostic = configuration.GetValue<bool>(DiagnosticFixtureSetting);
         if (enabled == diagnostic)
             throw new InvalidOperationException("RUNNER_V9_BLOCKING_EXPLICIT_PATH_REQUIRED");
-        if (diagnostic && verified.Grant?.Stock2097 == true)
+        if (diagnostic && (verified.Grant?.Stock2097 == true || configuration.GetValue<bool>(GoldPlan2099Setting)))
             throw new InvalidOperationException("STOCK2097_OPERATIONAL_PATH_REQUIRED");
         if (diagnostic)
             return new(sql, verified.Runtime, disposableAttemptId);
@@ -109,7 +111,8 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
         return new(sql, verified.Runtime, disposableAttemptId)
         {
             Grant = verified.Grant,
-            Maintenance = new(effectiveEnvironment!, attempt, prefix, payload.ProjectionFingerprintSha256)
+            Maintenance = new(effectiveEnvironment!, attempt, prefix, payload.ProjectionFingerprintSha256),
+            CandidateFirstGoldPlan = configuration.GetValue<bool>(GoldPlan2099Setting)
         };
     }
 
@@ -181,7 +184,8 @@ public sealed class V9ControlledDevCohortScorer : IV9ControlledDevCohortScorer
         var verified = await V9ControlledDevOperationalCandidateSource.ReadAsync(
             connection, winner, attemptId, runId, frozenRows,
             maximumGoldCandidates, ct, Maintenance is not null, Maintenance?.EffectiveEnvironment,
-            DiagnosticPhaseObserver, OriginEvidenceDiagnosticObserver is not null, Grant?.Stock2097 == true);
+            DiagnosticPhaseObserver, OriginEvidenceDiagnosticObserver is not null, Grant?.Stock2097 == true,
+            CandidateFirstGoldPlan);
         ThresholdInputObserver?.Invoke(verified, frozenRows);
         var readMs = phaseClock.Elapsed.TotalMilliseconds;
         phaseClock.Restart();

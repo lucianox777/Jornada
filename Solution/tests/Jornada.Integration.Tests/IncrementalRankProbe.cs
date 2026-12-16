@@ -20,6 +20,28 @@ internal static class IncrementalRankProbe
 
     public static async Task Main(string[] args)
     {
+        if (args.FirstOrDefault() is "stock2099-control-derive" or "stock2099-control-install")
+        {
+            await Stock2097Probe.Control2099(args);return;
+        }
+        if (args.FirstOrDefault() == "stock2099-export")
+        {
+            await Stock2097Probe.Export2099(args);return;
+        }
+        if (args.FirstOrDefault() == "stock2099-index")
+        {
+            await Stock2097Probe.Prepare2099Index();return;
+        }
+        if (args.FirstOrDefault() == "gold2099-reader-profile")
+        {
+            await GoldOpen2099Probe.ProfileReaderAsync(args);
+            return;
+        }
+        if (args.FirstOrDefault() == "gold2099-query-export")
+        {
+            await GoldOpen2099Probe.ExportAsync(args);
+            return;
+        }
         if (args.FirstOrDefault() == "stock2097-control-derive")
         {
             await Stock2097Probe.DeriveEngineeringControl(args);

@@ -54,3 +54,52 @@ def stage(solution, destination, fixture):
     if "THROW 51957" not in sql.read_text():
         raise ValueError("ENGINEERING_BINDING_GUARD")
     return runner
+
+
+def freeze_consumers(solution, build):
+    """Whole-directory pins survive atomic rebuilds of the live checkout.
+
+    A nested file bind under a live directory bind can be bypassed when the
+    host atomically replaces its destination inode. Freeze every consumer,
+    not just the staged Runner, before starting any engineering trajectory.
+    """
+    stagebin = build / "Solution/src/Jornada.Linkage.Runner/bin/Release/net10.0"
+    target = build / "EngineeringConsumers"
+    if target.exists():
+        raise ValueError("ENGINEERING_CONSUMERS_ALREADY_SEALED")
+    target.mkdir(mode=0o700)
+    pins = {}
+    for relative in ("tests/Jornada.Integration.Tests", "src/Jornada.Api", "src/Jornada.Processor.Worker"):
+        project = Path(relative).name
+        destination = target / project
+        shutil.copytree(solution / relative / "bin/Release/net10.0", destination)
+        for file in ("Jornada.Linkage.Runner.dll", "Jornada.Operational.Sql.dll"):
+            if (destination / file).exists():
+                shutil.copy2(stagebin / file, destination / file)
+        pins[project] = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                         for p in sorted(destination.glob("*.dll"))}
+    (target / "pins.json").write_text(__import__('json').dumps(pins,indent=2))
+    return pins
+
+
+def stage_stock2099(solution, destination, fixture):
+    """Exact public-control counterpart, never installed in the shipping tree.
+
+    Keep every model-binding predicate/constraint; only its pinned PUBLIC
+    engineering winner/report replace #38 in this separately compiled fixture.
+    """
+    runner=stage(solution,destination,fixture)
+    path=runner/'V9Stock2097Configuration.cs'
+    source=path.read_text();original='091f48097072fd396a9c66f1acce08a5554cfb3e53ab2fb8e9d9706ee7358cb0'
+    if source.count(original)!=1:raise ValueError('ENGINEERING_STOCK_RECEIPT_CONTRACT')
+    path.write_text(source.replace(original,REPORT))
+    shutil.copytree(solution/'database',destination/'database')
+    migration=destination/'database/migrations/20261214_V9_Estoque_Indefinida_2097.sql'
+    text=migration.read_text();count=text.count(REAL)
+    if count!=2:raise ValueError('ENGINEERING_STOCK_SQL_PIN_CONTRACT')
+    migration.write_text(text.replace(REAL,WINNER))
+    (destination/'engineering-stock2099.json').write_text(__import__('json').dumps(dict(
+        scope='PUBLIC_CONTROL_ONLY_NOT_38',parent=WINNER,receipt=REPORT,
+        migrationOriginal=hashlib.sha256(text.encode()).hexdigest(),
+        migrationStaged=hashlib.sha256(migration.read_bytes()).hexdigest(),pinReplacements=count)))
+    return runner

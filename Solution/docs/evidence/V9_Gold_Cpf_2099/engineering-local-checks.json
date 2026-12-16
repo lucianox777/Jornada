@@ -1,0 +1,30 @@
+{
+  "schema": "GOLD_CPF_2099_LOCAL_CHECKS_V1",
+  "unit": {
+    "passed": 2593,
+    "failed": 0,
+    "skipped": 0,
+    "trxSha256": "5563c744e20d0dc8ca4571812f047ee2a84e5cce64bd3766071353f364da424a",
+    "scope": "CANONICAL_OFFLINE_NOT_INTEGRATION_OR_SQLSMOKE"
+  },
+  "sql": {
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0,
+    "trxSha256": "c17fa7ce92fa6934a92760d0aa7c7ce22b15fcd4d41095a14cbbc3a357ed7391"
+  },
+  "python": {
+    "legacy2097": 22,
+    "admission2099": 10,
+    "receipts2099": 6,
+    "freezeConsumers": 1
+  },
+  "gates": {
+    "architecture": true,
+    "nugetLock": true,
+    "nugetProvenance": true,
+    "securitySurface": true,
+    "publicTreeGitleaksFindings": 0
+  },
+  "scientificAcceptance": false
+}
