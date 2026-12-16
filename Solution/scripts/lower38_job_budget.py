@@ -41,7 +41,16 @@ def job_budget(payload, sha, run_id, now, monotonic):
 def main():
     env = os.environ
     stock_candidate = False
-    if env.get("JORNADA_STOCK2097") == "true":
+    if env.get("JORNADA_STOCK2099") == "true":
+        if env.get("JORNADA_STOCK2097") == "true":
+            raise ValueError("LOWER38_JOB_ADMISSION")
+        from stock2099_admission import read_admission
+        try:
+            read_admission(env)
+        except (ValueError, OSError, KeyError, TypeError):
+            raise ValueError("LOWER38_JOB_CANDIDATE_PROOF") from None
+        stock_candidate = True
+    elif env.get("JORNADA_STOCK2097") == "true":
         from stock2097_admission import read_admission
         read_admission(env)
         stock_candidate = True
@@ -73,5 +82,8 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except Exception:
-        raise SystemExit("LOWER38_JOB_BUDGET_REJECTED") from None
+    except Exception as error:
+        allowed = {"LOWER38_JOB_ADMISSION", "LOWER38_JOB_CANDIDATE_PROOF",
+            "LOWER38_JOB_IDENTITY", "LOWER38_JOB_CLOCK", "LOWER38_JOB_CLOSURE", "LOWER38_JOB_METADATA"}
+        code = str(error) if type(error) is ValueError and str(error) in allowed else "LOWER38_JOB_UNCLASSIFIED"
+        raise SystemExit("LOWER38_JOB_BUDGET_REJECTED:" + code) from None

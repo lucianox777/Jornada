@@ -1,0 +1,31 @@
+{
+  "schema": "GOLD_CPF_2099_PREPARATION_FAILURE_V1",
+  "run": 49712016360,
+  "attempt": 1,
+  "sha": "1b1adb302b9d14083da655efa2f2fee902aec187",
+  "runtime": "0615e46d639f6d3aea729b9125279c5c1eb14a44",
+  "job": 153134609681,
+  "startedAt": "2026-12-16T03:40:59Z",
+  "completedAt": "2026-12-16T03:41:34Z",
+  "actualASeconds": 35,
+  "nativeCode": "LOWER38_JOB_BUDGET_REJECTED",
+  "reproducedCode": "LOWER38_JOB_ADMISSION",
+  "failedStep": 47,
+  "contrastStepSkipped": true,
+  "armsStarted": 0,
+  "scientificArtifacts": 0,
+  "privateCustodyCleanup": "SUCCESS",
+  "cause": "budget helper recognized #2097 candidate proof but not the authenticated #2099 candidate mode",
+  "regressionBefore": {
+    "total": 9,
+    "passed": 8,
+    "errors": 1
+  },
+  "regressionAfter": {
+    "total": 9,
+    "passed": 9,
+    "errors": 0
+  },
+  "modelThresholdOrTimeoutChanges": false,
+  "negativeLogSha256": "072a78160c189b65ea47f7b55d837c314fab78476f308b9d94801f0d62c460e2"
+}

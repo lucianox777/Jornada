@@ -85,6 +85,46 @@ class JobBudgetTests(unittest.TestCase):
             self.assertIn("JORNADA_P5_JOB_STARTED_AT=2026-12-12T11:50:00+00:00", Path(env["GITHUB_ENV"]).read_text())
             self.assertRegex(Path(env["GITHUB_OUTPUT"]).read_text(), r"^work_minutes=\d+\n$")
 
+    def test_stock2099_uses_its_own_authenticated_proof_without_relaxing_clocks(self):
+        from types import SimpleNamespace
+        import stock2099_admission as admission
+        with tempfile.TemporaryDirectory() as temp:
+            env = dict(GITHUB_REPOSITORY=admission.REPOSITORY,GITHUB_EVENT_NAME="workflow_dispatch",
+                GITHUB_REF="refs/heads/"+admission.BRANCH,GITHUB_REF_PROTECTED="false",
+                GITHUB_WORKFLOW_SHA="a"*40,RUNNER_ENVIRONMENT="github-hosted",
+                JORNADA_STOCK2099="true",JORNADA_STOCK2097="false",
+                JORNADA_P3_TARGET_ORDER="lower38-20k",GITHUB_ACTOR="lucianox777",
+                GITHUB_TRIGGERING_ACTOR="lucianox777",GITHUB_REPOSITORY_OWNER="lucianox777",
+                GITHUB_RUN_ID="123",GITHUB_RUN_ATTEMPT="1",GITHUB_SHA="a"*40,
+                RUNNER_TEMP=temp,GITHUB_ENV=temp+"/env",GITHUB_OUTPUT=temp+"/output")
+            proof=dict(schema="STOCK2099_CANDIDATE_ADMISSION_V1",repository=admission.REPOSITORY,
+                sha="a"*40,branch=admission.BRANCH,pr=2100,sourceBodySha256=admission.SOURCE_BODY_SHA256,
+                comments=admission.COMMENT_HASHES,run="123",attempt="1")
+            file=Path(temp)/"stock2099-admission.json"
+            file.write_text(json.dumps(proof));file.chmod(0o600)
+            with patch.dict(os.environ,env,clear=True), patch("lower38_job_budget.subprocess.run",
+                    return_value=SimpleNamespace(returncode=0,stdout=json.dumps(self.payload))) as api, \
+                    patch("lower38_job_budget.datetime",wraps=datetime) as clock, \
+                    patch("lower38_job_budget.time.monotonic",return_value=10000):
+                clock.now.return_value=self.now
+                main()
+                self.assertIn("work_minutes=207",Path(env["GITHUB_OUTPUT"]).read_text())
+                self.assertIn("JORNADA_P5_START=9399",Path(env["GITHUB_ENV"]).read_text())
+                api.reset_mock()
+                for key,value in (("run","124"),("attempt","2"),("sha","b"*40)):
+                    bad={**proof,key:value};file.write_text(json.dumps(bad))
+                    with self.subTest(key=key),self.assertRaises(ValueError):main()
+                    api.assert_not_called()
+                file.write_text(json.dumps(proof));file.chmod(0o644)
+                with self.assertRaises(ValueError):main()
+                api.assert_not_called()
+                file.chmod(0o600);file.unlink()
+                with self.assertRaises(ValueError):main()
+                api.assert_not_called()
+                os.environ["JORNADA_STOCK2097"]="true"
+                with self.assertRaises(ValueError):main()
+                api.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()
