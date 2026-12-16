@@ -24,6 +24,12 @@ def summarize(private,cuts,winner,configuration,enabled,upper):
     totals=dict(evaluations=0,approved=0,rejected=0,correctPure=0,wrongPure=0,mixed=0,wrongAttachments=0,
                 candidatePeople=0,b1ComparedRecords=0,b1ScoreableRecords=0,currentComparedRecords=0,currentScoreableRecords=0,
                 elapsedMs=0,loadMs=0,snapshotReadMs=0,scoringMs=0,revalidationMs=0)
+    cost=dict(schema='CPF2099_COST_V1',measuredEvaluations=0,unmeasuredEvaluations=0,packageAudits=0,
+              connectionOpenMs=0,indexAuditMs=0,grantCheckMs=0,
+              freezePhases={k:0 for k in ('read-gold-plan','read-gold-open','read-gold-stream','read-gold-independent',
+                  'read-gold-hydrate','read-gold-membership-guard','read-gold-remount','origins','current-roster-and-anchors')},
+              revalidationPhases={k:0 for k in ('read-gold-plan','read-gold-open','read-gold-stream','read-gold-independent',
+                  'read-gold-hydrate','read-gold-membership-guard','read-gold-remount','origins','current-roster-and-anchors')})
     affected=set()
     for row in decisions:
         require(enabled and row['winner']==winner and row['configuration']==configuration
@@ -53,6 +59,23 @@ def summarize(private,cuts,winner,configuration,enabled,upper):
             value=e['timing'][field];require(type(value)in(int,float,Decimal) and math.isfinite(value) and value>=0,'CPF2099_TIME');totals[field]+=float(value)
         require(abs(sum(e['timing'][f] for f in ('loadMs','snapshotReadMs','scoringMs','revalidationMs'))-row['elapsedMs'])<Decimal('0.000001'),
                 'CPF2099_PHASE_TIME_BALANCE')
+        t=e['timing']
+        if t.get('measurementVersion')==2:
+            require(type(t['measurementVersion'])is int and type(t.get('packageAuditPerformed'))is bool,'CPF2099_COST_SCHEMA')
+            cost['measuredEvaluations']+=1;cost['packageAudits']+=int(t['packageAuditPerformed'])
+            for key in ('connectionOpenMs','indexAuditMs','grantCheckMs'):
+                value=t[key];require(type(value)in(int,float,Decimal) and math.isfinite(value) and value>=0,'CPF2099_COST_TYPE')
+                cost[key]+=float(value)
+            require(t['packageAuditPerformed'] or t['indexAuditMs']==t['connectionOpenMs']==t['grantCheckMs']==0,'CPF2099_COST_REUSE')
+            require(t['indexAuditMs']<=t['snapshotReadMs'] and t['connectionOpenMs']+t['grantCheckMs']<=t['loadMs'],'CPF2099_COST_BOUNDS')
+            for key,bound in (('freezePhases',t['snapshotReadMs']-t['indexAuditMs']),('revalidationPhases',t['revalidationMs'])):
+                phases=t[key];require(type(phases)is dict and set(phases)<=set(cost[key]),'CPF2099_COST_PHASES')
+                for phase,value in phases.items():
+                    require(type(value)in(int,float,Decimal) and math.isfinite(value) and value>=0,'CPF2099_COST_TYPE')
+                    cost[key][phase]+=float(value)
+                require(Decimal(str(sum(phases.values())))<=Decimal(str(bound))+Decimal('0.001'),'CPF2099_COST_BOUNDS')
+        else:
+            require('measurementVersion' not in t,'CPF2099_COST_SCHEMA');cost['unmeasuredEvaluations']+=1
         if row['proposed'] is None:
             require(a['Person'] is None and a['Outcome']!='CPF_PRIMEIRA_ANCORA_GOLD_2099','CPF2099_REJECTION_BALANCE')
             totals['rejected']+=1;continue
@@ -75,7 +98,7 @@ def summarize(private,cuts,winner,configuration,enabled,upper):
             and totals['approved']==totals['correctPure']+totals['wrongPure']+totals['mixed'], 'CPF2099_TOTAL_BALANCE')
     return dict(schema='CPF2099_CUT_V1',unit='FIRST_CPF_CONSTITUTION_DECISIONS',pairUnit='RECORD_COMPARISON_INCIDENCES',
                 timingScope='SUBSET_OF_PROCESSOR_NOT_ADDITIVE_EXCLUDES_AUDIT_AND_ANCHOR_WRITER',
-                wrongAffectedBases=len(affected),outcomes=dict(outcomes),**totals)
+                cost=cost,wrongAffectedBases=len(affected),outcomes=dict(outcomes),**totals)
 
 
 

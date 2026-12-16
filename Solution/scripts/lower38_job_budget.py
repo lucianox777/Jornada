@@ -8,13 +8,17 @@ import subprocess
 import time
 
 
-def admit_cut(start, now, history):
+def admit_cut(start, now, history, total_minutes=234):
+    if type(total_minutes)is not int or total_minutes not in (234,330):
+        raise ValueError("LOWER38_JOB_ADMISSION")
     from incremental_p5_measure import next_cut_deadline
-    return (now < start + 219 * 60
-            and next_cut_deadline(now, history, start + 234 * 60) is not None)
+    return (now < start + (total_minutes-15) * 60
+            and next_cut_deadline(now, history, start + total_minutes * 60) is not None)
 
 
-def job_budget(payload, sha, run_id, now, monotonic):
+def job_budget(payload, sha, run_id, now, monotonic, total_minutes=234):
+    if type(total_minutes)is not int or total_minutes not in (234,330):
+        raise ValueError("LOWER38_JOB_ADMISSION")
     jobs = payload.get("jobs", [])
     if (type(payload.get("total_count")) is not int
             or payload["total_count"] != len(jobs) or len(jobs) != 1):
@@ -31,8 +35,8 @@ def job_budget(payload, sha, run_id, now, monotonic):
         raise ValueError("LOWER38_JOB_CLOCK")
     # Round elapsed upward and reserve one extra second for clock conversion.
     origin = monotonic - math.ceil(elapsed) - 1
-    # End the work step before minute 219, allowing a minute to enter it.
-    minutes = math.floor((219 * 60 - math.ceil(elapsed) - 1 - 60) / 60)
+    # Preserve 15min for closure; allow one extra minute to enter the work step.
+    minutes = math.floor(((total_minutes-15) * 60 - math.ceil(elapsed) - 1 - 60) / 60)
     if minutes < 1:
         raise ValueError("LOWER38_JOB_CLOSURE")
     return origin, minutes, started.isoformat()
@@ -70,13 +74,14 @@ def main():
         capture_output=True, text=True, timeout=30)
     if result.returncode:
         raise ValueError("LOWER38_JOB_METADATA")
+    total_minutes=330 if env.get("JORNADA_STOCK2099")=="true" else 234
     origin, minutes, started = job_budget(json.loads(result.stdout), env["GITHUB_SHA"],
-        run_id, datetime.now(timezone.utc), time.monotonic())
+        run_id, datetime.now(timezone.utc), time.monotonic(),total_minutes)
     with Path(env["GITHUB_ENV"]).open("a") as target:
         target.write(f"JORNADA_P5_START={origin}\nJORNADA_P5_JOB_STARTED_AT={started}\n")
     with Path(env["GITHUB_OUTPUT"]).open("a") as target:
         target.write(f"work_minutes={minutes}\n")
-    print(f"LOWER38_JOB_BUDGET total=234 closure=15 work_step={minutes}")
+    print(f"LOWER38_JOB_BUDGET total={total_minutes} closure=15 work_step={minutes}")
 
 
 if __name__ == "__main__":

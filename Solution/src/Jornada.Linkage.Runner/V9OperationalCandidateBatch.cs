@@ -137,8 +137,8 @@ internal static class V9OperationalCandidateBatch
     // This is the SAME reader and independent verifier, never a weaker read mode.
     internal static IAsyncEnumerable<Frame> RevalidateCpf2099Async(SqlConnection connection, SqlTransaction transaction,
         V9FittedSnapshotExecutionRuntime runtime, IReadOnlyList<IdentityObservation> observations,
-        int maximumCandidates, bool forceOrder, CancellationToken ct) =>
-        ReadCoreAsync(connection, transaction, runtime, observations, maximumCandidates, true, null, forceOrder, revalidateCpf2099: true, ct);
+        int maximumCandidates, bool forceOrder, CancellationToken ct, Action<string>? diagnosticPhase = null) =>
+        ReadCoreAsync(connection, transaction, runtime, observations, maximumCandidates, true, diagnosticPhase, forceOrder, revalidateCpf2099: true, ct);
 
     private static async IAsyncEnumerable<Frame> ReadCoreAsync(SqlConnection connection, SqlTransaction snapshot,
         V9FittedSnapshotExecutionRuntime runtime, IReadOnlyList<IdentityObservation> observations,

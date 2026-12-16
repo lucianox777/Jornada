@@ -85,7 +85,17 @@ class JobBudgetTests(unittest.TestCase):
             self.assertIn("JORNADA_P5_JOB_STARTED_AT=2026-12-12T11:50:00+00:00", Path(env["GITHUB_ENV"]).read_text())
             self.assertRegex(Path(env["GITHUB_OUTPUT"]).read_text(), r"^work_minutes=\d+\n$")
 
-    def test_stock2099_uses_its_own_authenticated_proof_without_relaxing_clocks(self):
+    def test_PO_330min_budget_keeps_closure_and_rejects_unapproved_totals(self):
+        from lower38_job_budget import job_budget,admit_cut
+        old=job_budget(self.payload,'a'*40,'123',self.now,10000)
+        new=job_budget(self.payload,'a'*40,'123',self.now,10000,330)
+        self.assertEqual(old[0],new[0]);self.assertEqual(new[1]-old[1],96)
+        self.assertTrue(admit_cut(0,280*60,[60],330));self.assertFalse(admit_cut(0,280*60,[60]))
+        self.assertFalse(admit_cut(0,315*60,[60],330))
+        for total in (True,360,331,0,-1):
+            with self.subTest(total=total),self.assertRaises(ValueError):admit_cut(0,0,[],total)
+
+    def test_stock2099_uses_its_own_proof_and_PO_330min_window_with_same_job_clock(self):
         from types import SimpleNamespace
         import stock2099_admission as admission
         with tempfile.TemporaryDirectory() as temp:
@@ -108,7 +118,7 @@ class JobBudgetTests(unittest.TestCase):
                     patch("lower38_job_budget.time.monotonic",return_value=10000):
                 clock.now.return_value=self.now
                 main()
-                self.assertIn("work_minutes=207",Path(env["GITHUB_OUTPUT"]).read_text())
+                self.assertIn("work_minutes=303",Path(env["GITHUB_OUTPUT"]).read_text())
                 self.assertIn("JORNADA_P5_START=9399",Path(env["GITHUB_ENV"]).read_text())
                 api.reset_mock()
                 for key,value in (("run","124"),("attempt","2"),("sha","b"*40)):

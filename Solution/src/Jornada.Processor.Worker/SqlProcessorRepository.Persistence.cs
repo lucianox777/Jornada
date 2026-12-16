@@ -79,6 +79,7 @@ internal sealed partial class SqlProcessorRepository
             if (tx.Connection is not null) await tx.RollbackAsync(CancellationToken.None);
             throw;
         }
+        finally { firstCpf2099?.EndPackage(tx); }
     }
 
     private async Task<ProcessedPerson> PersistPersonAsync(

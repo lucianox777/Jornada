@@ -31,6 +31,7 @@ internal sealed class SqlIdentityMapRepository(IOperationalSqlAdapter connection
             if (tx.Connection is not null) await tx.RollbackAsync(CancellationToken.None);
             throw;
         }
+        finally { firstCpf2099?.EndPackage(tx); }
     }
 
     internal static async Task<InternalIdentityResolution> ResolveOrCreateByCpfAsync(

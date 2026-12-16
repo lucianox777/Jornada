@@ -18,7 +18,7 @@ sys.path.insert(0,str(SOLUTION/'scripts'))
 
 
 class ObserverFailureHandoffTests(unittest.TestCase):
-    def invoke(self, child):
+    def invoke(self, child, arm=4):
         tree=ast.parse((SOLUTION/'tests/lower38/engineering_trajectory.py').read_text())
         function=copy.deepcopy(next(n for n in ast.walk(tree)
                                     if isinstance(n,ast.FunctionDef) and n.name=='invoke'))
@@ -30,14 +30,14 @@ class ObserverFailureHandoffTests(unittest.TestCase):
             exported=[]
             namespace=dict(os=os,time=time,subprocess=subprocess,json=json,stock2099=True,
                            command='threshold-custody',app='isolated-fake-child',folder=folder,
-                           root=root,stage=4,i=2,scale=True,on_diagnostic=exported.append)
+                           root=root,stage=arm,i=2,scale=True,on_diagnostic=exported.append,sql=lambda *a,**k:'{}',db='JornadaV9Dev_test',delivery='11111111-1111-4111-8111-111111111111')
             exec(compile(module,'<actual-trajectory-invoke>','exec'),namespace)
             output=io.StringIO()
             with patch.object(subprocess,'run',side_effect=child) as run,contextlib.redirect_stdout(output):
                 with self.assertRaisesRegex(RuntimeError,'^ENGINEERING_CHILD_FAILED$'):
                     namespace['invoke']('python3','scripts/incremental_p5_client.py','observe',
                                         'PRIVATE_MANAGER','PRIVATE_DELIVERY','1')
-            self.assertEqual(run.call_args.kwargs['timeout'],1200,'retain the existing timeout')
+            self.assertEqual(run.call_args.kwargs['timeout'],3600,'PO16/12 observer margin, identical on both arms')
             self.assertEqual(len(exported),1)
             stored=json.loads((root/'processor-failure-2.json').read_bytes())
             self.assertEqual(stored,exported[0])
@@ -46,11 +46,18 @@ class ObserverFailureHandoffTests(unittest.TestCase):
             return stored
 
     def test_timeout_exports_diagnostic_before_cleanup_without_extending_limits(self):
-        failure=subprocess.TimeoutExpired('unused',1200,output=b'PRIVATE_CANARY',stderr=b'PRIVATE_CANARY')
+        failure=subprocess.TimeoutExpired('unused',3600,output=b'PRIVATE_CANARY',stderr=b'PRIVATE_CANARY')
         result=self.invoke(failure)
         self.assertTrue(result['processTimedOut'])
         self.assertEqual(result['childExitCode'],-1)
         self.assertEqual(result['logStatus'],'DIAGNOSTIC_UNAVAILABLE')
+
+    def test_same_PO_observer_limit_for_reference_and_experimental_arm(self):
+        for arm in (3,4):
+            with self.subTest(arm=arm):
+                result=self.invoke(subprocess.TimeoutExpired('unused',3600),arm=arm)
+                self.assertEqual(result['comparisonArm'],arm)
+                self.assertIn('runtimeState',result)
 
     def test_rejected_child_preserves_failure_code_without_printing_raw_stderr(self):
         result=self.invoke(lambda *a,**k:subprocess.CompletedProcess([],1,b'PRIVATE_CANARY',

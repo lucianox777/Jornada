@@ -1,6 +1,7 @@
 using System.Data;
 using System.Diagnostics;
 using System.Security.Cryptography;
+using System.Collections.Concurrent;
 using System.Text.Json;
 using Jornada.Contracts;
 using Jornada.Operational.Sql;
@@ -16,7 +17,25 @@ namespace Jornada.Linkage.Runner;
 /// </summary>
 public sealed class V9DevFirstCpf2099 : IDisposable
 {
-    public void Dispose() => selectionLock.Dispose();
+    public void Dispose()
+    {
+        foreach (var package in packages.Values) package.Dispose();
+        packages.Clear(); selectionLock.Dispose();
+    }
+    private sealed class Package : IDisposable
+    {
+        internal V9ConfiguredArtifactLoader.Loaded? Loaded;
+        internal SqlConnection? AuditConnection;
+        internal bool Audited;
+        public void Dispose() => AuditConnection?.Dispose();
+    }
+    // The transaction is the package boundary; never cache an audit by attempt,
+    // delivery, CPF or wall clock. Rollback and retry receive a fresh scope.
+    private readonly ConcurrentDictionary<SqlTransaction, Package> packages = new();
+    public void EndPackage(SqlTransaction transaction)
+    {
+        if (packages.TryRemove(transaction, out var package)) package.Dispose();
+    }
 
     public const string EnabledSetting = "Linkage:V9Cpf2099:Enabled";
     private readonly IOperationalSqlAdapter sql;
@@ -63,7 +82,8 @@ public sealed class V9DevFirstCpf2099 : IDisposable
             ?? throw new InvalidOperationException("CPF2099_GRANT_UNAVAILABLE");
     }
 
-    private async Task<V9ConfiguredArtifactLoader.Loaded> Load(SqlConnection db, CancellationToken ct)
+    private async Task<V9ConfiguredArtifactLoader.Loaded> Load(SqlConnection db, CancellationToken ct,
+        Func<Guid,string,CancellationToken,Task<byte[]>>? readGrant = null)
     {
         await selectionLock.WaitAsync(ct);
         try
@@ -75,7 +95,7 @@ public sealed class V9DevFirstCpf2099 : IDisposable
             if (cachedSelection is null || selectionDigest != digest)
             {
                 var loaded = await V9ConfiguredArtifactLoader.LoadControlledAsync(selectionFile, null, attempt, ct,
-                    (id, winner, token) => ReadGrant(db, null, id, winner, token));
+                    (id, winner, token) => readGrant is null ? ReadGrant(db, null, id, winner, token) : readGrant(id,winner,token));
                 if (loaded.Grant?.Stock2097 != true
                     || digest != Convert.ToHexStringLower(SHA256.HashData(await File.ReadAllBytesAsync(selectionFile, ct))))
                     throw new InvalidDataException("CPF2099_SELECTION_CHANGED");
@@ -203,15 +223,19 @@ public sealed class V9DevFirstCpf2099 : IDisposable
 
     private async Task<Frozen> Read(SqlConnection db, SqlTransaction tx,
         V9ConfiguredArtifactLoader.Loaded loaded, IdentityObservation source, long? ownObservation, bool revalidate,
-        CancellationToken ct)
+        CancellationToken ct, Dictionary<string,double>? phases = null)
     {
+        var watch = Stopwatch.StartNew();
+        var phase = "read-gold-plan"; double since = 0;
+        void Mark(string next) { if (phases is not null) { var now=watch.Elapsed.TotalMilliseconds; phases[phase]=phases.GetValueOrDefault(phase)+now-since; since=now; } phase=next; }
         var runtime = cachedRuntime ?? throw new InvalidOperationException("CPF2099_RUNTIME_NOT_PINNED");
         var frames = revalidate
-            ? V9OperationalCandidateBatch.RevalidateCpf2099Async(db, tx, runtime, [source], 100000, forceOrder, ct)
-            : V9OperationalCandidateBatch.ReadAsync(db, tx, runtime, [source], 100000, true, null, ct, forceOrder);
+            ? V9OperationalCandidateBatch.RevalidateCpf2099Async(db, tx, runtime, [source], 100000, forceOrder, ct, Mark)
+            : V9OperationalCandidateBatch.ReadAsync(db, tx, runtime, [source], 100000, true, Mark, ct, forceOrder);
         V9OperationalCandidateBatch.Frame? frame = null;
         await foreach (var row in frames) { if (frame is not null) throw new InvalidDataException("CPF2099_FRAME_DUPLICATE"); frame = row; }
         if (frame is null) throw new InvalidDataException("CPF2099_FRAME_MISSING");
+        Mark("origins");
         var people = frame.Evidence.CandidateUuids;
         var origins = revalidate
             ? await V9ControlledDevSecureOriginReader.RevalidateCpf2099Async(db, tx, people, loaded.WinnerSha256, ct)
@@ -221,6 +245,7 @@ public sealed class V9DevFirstCpf2099 : IDisposable
         if (ownObservation.HasValue)
             origins = origins.ToDictionary(x => x.Key, x => (IReadOnlyList<V9ControlledDevSecureOriginReader.OriginFacts>)
                 x.Value.Select(o => o with { Observations = o.Observations.Where(e => e.ObservationId != ownObservation).ToArray() }).ToArray());
+        Mark("current-roster-and-anchors");
         var current = new List<Current>(); var anchored = new List<Guid>();
         await using var cmd = new SqlCommand("""
             SELECT p.pessoa_uuid,CASE WHEN EXISTS(SELECT 1 FROM identidade.cpf_ancora a
@@ -244,7 +269,25 @@ public sealed class V9DevFirstCpf2099 : IDisposable
             throw new InvalidDataException("CPF2099_CURRENT_CENSUS_MISMATCH");
         var result = new Frozen(frame, origins, current, anchored);
         ValidateCurrentCensus(result);
+        Mark("complete");
         return result;
+    }
+
+    internal static async Task HoldPackageIndexAsync(SqlConnection publication, SqlTransaction transaction,
+        Guid attempt, CancellationToken ct)
+    {
+        if (transaction.Connection!=publication || transaction.IsolationLevel!=IsolationLevel.Serializable)
+            throw new InvalidOperationException("CPF2099_SERIALIZABLE_PUBLICATION_REQUIRED");
+        await V9BlockingMaintenanceGate.RequireAsync("Development",true,attempt,publication,transaction,ct);
+        await using var stable=new SqlCommand("""
+                DECLARE @result int;
+                EXEC @result=sys.sp_getapplock @Resource=N'Jornada.V9.BlockingMaintenance',
+                    @LockMode=N'Shared',@LockOwner=N'Transaction',@LockTimeout=60000;
+                IF @result<0 THROW 53023,'CPF2099_PACKAGE_INDEX_LOCK_UNAVAILABLE',1;
+                SELECT COUNT_BIG(*) FROM identidade.blocking_chave_v9 WITH(TABLOCK,HOLDLOCK);
+                SELECT COUNT_BIG(*) FROM identidade.blocking_chave_v9_cobertura WITH(TABLOCK,HOLDLOCK);
+                """,publication,transaction) { CommandTimeout=65 };
+        await stable.ExecuteNonQueryAsync(ct);
     }
 
     public async Task<Guid?> TryResolveAsync(SqlConnection publication, SqlTransaction transaction,
@@ -272,22 +315,59 @@ public sealed class V9DevFirstCpf2099 : IDisposable
                 throw new InvalidDataException("CPF2099_OWN_UNPUBLISHED_SOURCE_NOT_AUTHENTICATED");
         }
         var clock = Stopwatch.StartNew();
-        await using var db = await sql.OpenAsync(ct);
-        await V9DisposableAttemptDatabase.VerifyAsync(db, attempt, ct);
-        var loaded = await Load(db, ct);
-        var grant = loaded.Grant ?? throw new InvalidDataException("CPF2099_GRANT_MISSING");
-        var source = new IdentityObservation(null, "SEM_CPF", core.NomeCompleto, core.DataNascimento, core.NomeMae);
-        var loadMs = clock.Elapsed.TotalMilliseconds;
-        await using (var snapshot = (SqlTransaction)await db.BeginTransactionAsync(IsolationLevel.Snapshot, ct))
+        var package = packages.GetOrAdd(transaction, _ => new Package());
+        var firstEvaluation = !package.Audited;
+        double connectionOpenMs=0, indexAuditMs=0, grantCheckMs=0;
+        if (firstEvaluation)
         {
-            if (Convert.ToHexStringLower(await ReadGrant(db, snapshot, grant.Id, loaded.WinnerSha256, ct)) != grant.Configuration)
+            // Prevent cooperating V9 writers and direct concurrent table writes
+            // until this canonical package commits/rolls back. The Processor
+            // changes only the LEGACY index; its own Gold writes are uncommitted
+            // and were equally invisible to the former per-evaluation SNAPSHOT.
+            await HoldPackageIndexAsync(publication,transaction,attempt,ct);
+            // Load/model/configuration/authentication are frozen per package.
+            // The loader and explicit cache-hit validation share one real grant
+            // read, on the canonical transaction, retaining HOLDLOCK until commit.
+            byte[]? approved=null; Guid? readId=null; string? readWinner=null;
+            async Task<byte[]> ReadOnce(Guid id,string winner,CancellationToken token)
+            {
+                if (approved is not null)
+                {
+                    if (readId!=id || readWinner!=winner) throw new InvalidDataException("CPF2099_CONFIGURATION_DRIFT");
+                    return approved;
+                }
+                var start=clock.Elapsed.TotalMilliseconds;
+                approved=await ReadGrant(publication,transaction,id,winner,token);
+                grantCheckMs+=clock.Elapsed.TotalMilliseconds-start;
+                readId=id; readWinner=winner; return approved;
+            }
+            package.Loaded=await Load(publication,ct,ReadOnce);
+            var selected=package.Loaded;
+            var issued=selected.Grant ?? throw new InvalidDataException("CPF2099_GRANT_MISSING");
+            if (Convert.ToHexStringLower(await ReadOnce(issued.Id,selected.WinnerSha256,ct))!=issued.Configuration)
                 throw new InvalidDataException("CPF2099_CONFIGURATION_DRIFT");
-            // This validates existing index integrity AND coverage. Installation/
-            // synchronization is performed before admission, never hidden here.
-            var pin = cachedRuntime ?? throw new InvalidOperationException("CPF2099_RUNTIME_NOT_PINNED");
-            await BlockingProjectionPersistence.VerifyPinnedV9ProjectionAsync(db, snapshot, attempt,
-                pin.MaximumPrefixLength ?? throw new InvalidDataException("CPF2099_PROJECTION_PIN"), pin.ProjectionFingerprintSha256, ct);
+            var opened=clock.Elapsed.TotalMilliseconds;
+            package.AuditConnection=await sql.OpenAsync(ct);
+            connectionOpenMs=clock.Elapsed.TotalMilliseconds-opened;
+            await V9DisposableAttemptDatabase.VerifyAsync(package.AuditConnection,attempt,ct);
+        }
+        var loaded=package.Loaded ?? throw new InvalidOperationException("CPF2099_PACKAGE_NOT_INITIALIZED");
+        var grant=loaded.Grant ?? throw new InvalidDataException("CPF2099_GRANT_MISSING");
+        var source=new IdentityObservation(null,"SEM_CPF",core.NomeCompleto,core.DataNascimento,core.NomeMae);
+        var loadMs=clock.Elapsed.TotalMilliseconds;
+        var freezePhases=new Dictionary<string,double>();
+        var revalidationPhases=new Dictionary<string,double>();
+        if (firstEvaluation)
+        {
+            var started=clock.Elapsed.TotalMilliseconds;
+            var db=package.AuditConnection ?? throw new InvalidOperationException("CPF2099_PACKAGE_NOT_INITIALIZED");
+            await using var snapshot=(SqlTransaction)await db.BeginTransactionAsync(IsolationLevel.Snapshot,ct);
+            var pin=cachedRuntime ?? throw new InvalidOperationException("CPF2099_RUNTIME_NOT_PINNED");
+            await BlockingProjectionPersistence.VerifyPinnedV9ProjectionAsync(db,snapshot,attempt,
+                pin.MaximumPrefixLength ?? throw new InvalidDataException("CPF2099_PROJECTION_PIN"),pin.ProjectionFingerprintSha256,ct);
             await snapshot.CommitAsync(ct);
+            indexAuditMs=clock.Elapsed.TotalMilliseconds-started;
+            package.Audited=true; // Success only. Failed audits never become reusable.
         }
         // The Processor's canonical transaction may already have attached a
         // different origin by deterministic CPF earlier in this same package.
@@ -296,13 +376,11 @@ public sealed class V9DevFirstCpf2099 : IDisposable
         // SERIALIZABLE transaction, through the shared reader's strict CPF
         // revalidation entry point. Keep the independent SNAPSHOT index audit
         // above and every census, grant, anchor and read-set guard unchanged.
-        var frozen = await Read(publication, transaction, loaded, source, observationId, true, ct);
+        var frozen = await Read(publication, transaction, loaded, source, observationId, true, ct, freezePhases);
         var readMs = clock.Elapsed.TotalMilliseconds;
         var proposal = Assess(loaded.Snapshot, source, frozen);
         var scoreMs = clock.Elapsed.TotalMilliseconds;
-        if (Convert.ToHexStringLower(await ReadGrant(publication, transaction, grant.Id, loaded.WinnerSha256, ct)) != grant.Configuration)
-            throw new InvalidDataException("CPF2099_CONFIGURATION_DRIFT");
-        var checkedState = await Read(publication, transaction, loaded, source, observationId, true, ct);
+        var checkedState = await Read(publication, transaction, loaded, source, observationId, true, ct, revalidationPhases);
         VerifyReadSet(frozen, checkedState);
         var measuredMs = clock.Elapsed.TotalMilliseconds;
         // Transactional engineering evidence; never a linkage_resultado row or
@@ -326,9 +404,9 @@ public sealed class V9DevFirstCpf2099 : IDisposable
                 proposal.Census, proposal.CurrentComparisons, proposal.CurrentScores },
             destinationOrigins = proposal.Person is Guid target
                 ? frozen.Origins[target].Select(o => o.OriginId).Order().ToArray() : [],
-            timing = new { loadMs, snapshotReadMs = readMs-loadMs, scoringMs = scoreMs-readMs,
+            timing = new { measurementVersion=2, packageAuditPerformed=firstEvaluation, connectionOpenMs, indexAuditMs, grantCheckMs, freezePhases, revalidationPhases, loadMs, snapshotReadMs = readMs-loadMs, scoringMs = scoreMs-readMs,
                 revalidationMs = measuredMs-scoreMs,
-                readScope = "SNAPSHOT_INDEX_AUDIT_AND_SERIALIZABLE_AUTHORITATIVE_READ",
+                readScope = "PACKAGE_SNAPSHOT_INDEX_AUDIT_AND_PER_EVALUATION_SERIALIZABLE_READ",
                 scope = "SUBSET_OF_PROCESSOR_WINDOW_NOT_ADDITIVE_EXCLUDES_AUDIT_AND_ANCHOR_WRITER" }
         });
         audit.Parameters.AddWithValue("@elapsed", measuredMs);

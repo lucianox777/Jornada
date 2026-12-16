@@ -180,7 +180,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             began = time.monotonic()
             expired = False
             try:
-                r=subprocess.run([*args,app,*argv],capture_output=True,env=env,timeout=timeout or (1200 if scale else 300))
+                r=subprocess.run([*args,app,*argv],capture_output=True,env=env,timeout=timeout or (3600 if observer_call else 1200 if scale else 300))
             except subprocess.TimeoutExpired as exc:
                 if not runner_call and not observer_call:
                     raise
@@ -204,6 +204,8 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                     from processor_failure_diagnostics import read as read_processor_failure
                     diagnostic = read_processor_failure(r.stderr, folder/"processor.log", stage, i,
                         elapsed_seconds=time.monotonic()-began)
+                    from processor_runtime_diagnostics import capture as capture_runtime
+                    diagnostic['runtimeState']=capture_runtime(sql,db,app,folder,delivery)
                     diagnostic.update(processTimedOut=expired, childExitCode=r.returncode
                         if type(r.returncode) is int and -255 <= r.returncode <= 255 else None)
                     (root/f"processor-failure-{i}.json").write_text(json.dumps(diagnostic))
@@ -432,10 +434,10 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             return grant
         for cut in cuts:
             if hosted:
-                require(time.monotonic()-float(os.environ["JORNADA_P5_START"]) < (219 if scale else 65)*60,"THRESHOLD_CLOSURE_WINDOW")
+                require(time.monotonic()-float(os.environ["JORNADA_P5_START"]) < (315 if scale and stock2099 else 219 if scale else 65)*60,"THRESHOLD_CLOSURE_WINDOW")
             if scale:
                 from lower38_job_budget import admit_cut
-                require(admit_cut(float(os.environ["JORNADA_P5_START"]),time.monotonic(),cut_durations),
+                require(admit_cut(float(os.environ["JORNADA_P5_START"]),time.monotonic(),cut_durations,330 if stock2099 else 234),
                         "CONTRAST_SAFE_CLOSURE")
             from incremental_processor_timing import CutTiming
             cut_timer = CutTiming()
@@ -453,6 +455,13 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                 phase("authorization")
                 grant=issue_grant()
                 invoke("dotnet",probe+"/Jornada.Integration.Tests.dll","stock2099-index",identity=principals["eng_runner"])
+            engineering_index_sql="""
+                SELECT CONVERT(varchar(64),HASHBYTES('SHA2_256',CONCAT(
+                  (SELECT * FROM identidade.blocking_chave_v9 ORDER BY blocking_chave_id FOR JSON PATH,INCLUDE_NULL_VALUES),N'|',
+                  (SELECT * FROM identidade.blocking_chave_v9_cobertura
+                   ORDER BY normalizacao_versao,projection_schema_version,projection_fingerprint_sha256 FOR JSON PATH,INCLUDE_NULL_VALUES))),2);
+                """
+            engineering_index_before=sql(db,engineering_index_sql) if stock2099 and profile_input is not None else None
             phase("http")
             sql_before = sql_profile.snapshot(sql,db) if profile_input is not None else None
             waits_before = sql_profile.wait_snapshot(sql,db) if profile_input is not None else None
@@ -461,6 +470,8 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             phase("processor")
             client_observation = json.loads(invoke("python3","scripts/incremental_p5_client.py","observe",cut["manager"],str(delivery),str(time.monotonic_ns())))
             processor_observed = time.monotonic()
+            engineering_index_after=sql(db,engineering_index_sql) if engineering_index_before is not None else None
+            require(engineering_index_before==engineering_index_after,"CPF2099_PACKAGE_INDEX_CHANGED")
             phase("processor-diagnostics")
             from incremental_processor_timing import post_commit_events, read_lot_times, cut_measurements, verify_receipt
             if stock2099:
@@ -722,6 +733,18 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                         quality["cpf2099"]=cpf_summary(private_cpf,cuts[:i],winner_sha,report_sha,stage==4,
                             json.loads(report.read_bytes())["parameters"]["upper"])
 
+                    if stock2099 and profile_input is not None:
+                        quality['engineeringIndexPackageInvariant']=dict(before=engineering_index_before,after=engineering_index_after,
+                            unchanged=engineering_index_before==engineering_index_after,scope='INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER')
+                    if stock2099 and profile_input is not None and i in (1,9):
+                        from processor_runtime_diagnostics import capture as capture_runtime
+                        quality['engineeringWorkerDiagnostics']=capture_runtime(sql,db,app,folder,delivery)
+                    if stock2099:
+                        seconds=processor_observed-http_finished
+                        quality['processorObserverLimitSeconds']=3600
+                        quality['processorPerformanceOver1200Seconds']=seconds>1200
+                        if seconds>1200:
+                            print('STOCK2099_PROCESSOR_OVER_1200S '+json.dumps(dict(arm=stage,cut=i,seconds=seconds)),flush=True)
                     quality["processorInternal"] = processor_internal
                     if profile_input is not None:
                         quality["candidateReadAuditObservations"] = receipt.get("candidateReadAuditObservations",0)

@@ -1,3 +1,7 @@
+using System.Data;
+using Jornada.Contracts;
+using Jornada.Operational.Sql;
+using Jornada.Linkage.Runner;
 using System.Security.Cryptography;
 using Microsoft.Data.SqlClient;
 
@@ -11,6 +15,7 @@ public sealed class Cpf2099GrantSqlServerTests
     private string consumer = null!;
     private string database = null!;
     private string login = null!;
+    private string schemaDirectory = null!;
     private readonly Guid grant = Guid.NewGuid();
     private readonly Guid attempt = Guid.NewGuid();
     private readonly byte[] winner = SHA256.HashData("CPF2099_RELATIONAL_TEST_ONLY"u8);
@@ -45,6 +50,7 @@ public sealed class Cpf2099GrantSqlServerTests
             while(root is not null && !File.Exists(Path.Combine(root.FullName,"Solution/database/Jornada_Fase1.sql"))) root=root.Parent;
             Assert.That(root,Is.Not.Null);
             var directory=Path.Combine(root!.FullName,"Solution/database");
+            schemaDirectory=directory;
             await SqlBatchRunner.ExecuteCanonicalSchemaAsync(db,directory);
             await using var scope=new SqlCommand("""
                 EXEC sys.sp_addextendedproperty @name=N'Jornada.EnvironmentProfile',@value=N'Development';
@@ -72,6 +78,71 @@ public sealed class Cpf2099GrantSqlServerTests
             await fixture.ExecuteNonQueryAsync();
         }
         consumer=builder.ConnectionString;
+    }
+
+    // Relational package-boundary tests: no #38 bytes, scientific score or authority.
+    private const int Prefix=4;
+    private static string Projection => V9CalibrationBlockingProjection.ComputeSchemaFingerprint(Prefix);
+    private async Task<SqlConnection> OpenIndexFixture()
+    {
+        var db=new SqlConnection(consumer); await db.OpenAsync();
+        await SqlBatchRunner.ExecuteFailClosedSqlCmdFileAsync(db,Path.Combine(schemaDirectory,
+            "migrations/20261124_V9_Blocking_Chave_Isolada.sql"));
+        // Rebuild only this test's disposable index fixture, before its audit;
+        // no production repair, trigger/constraint removal or hidden acceptance.
+        await using var seed=new SqlCommand("""
+            DELETE identidade.blocking_chave_v9; DELETE identidade.blocking_chave_v9_cobertura;
+            DECLARE @person uniqueidentifier=NEWID();
+            INSERT identidade.pessoa(pessoa_uuid,status) VALUES(@person,N'ATIVO');
+            INSERT gold.pessoa(pessoa_uuid,cpf,status_cpf,nome_completo,data_nascimento,nome_mae,
+                fontes_distintas,estado_concordancia,estado_identidade,completude_nucleo,atualizado_em)
+            VALUES(@person,NULL,N'SEM_CPF',N'ANA PAULA SILVA','19900101',N'MARIA SILVA',
+                1,N'BASELINE_FONTE_UNICA',N'REFERENCIA',N'COMPLETO',SYSDATETIMEOFFSET());
+            """,db);
+        await seed.ExecuteNonQueryAsync();
+        await using(var tx=(SqlTransaction)await db.BeginTransactionAsync(IsolationLevel.Serializable))
+        {
+            await BlockingProjectionPersistence.InitializeOrVerifyPinnedV9Async(db,tx,"Development",true,attempt,Prefix,Projection,default);
+            await tx.CommitAsync();
+        }
+        return db;
+    }
+
+    [TestCase(false),TestCase(true)]
+    public async Task Once_per_package_audit_rejects_committed_missing_or_adulterated_index(bool missing)
+    {
+        await using var db=await OpenIndexFixture();
+        await using(var mutation=new SqlCommand(missing
+            ? "DELETE FROM identidade.blocking_chave_v9 WHERE blocking_chave_id=(SELECT MIN(blocking_chave_id) FROM identidade.blocking_chave_v9);"
+            : "UPDATE identidade.blocking_chave_v9 SET valor_normalizado=N'ENG_CORRUPTION' WHERE blocking_chave_id=(SELECT MIN(blocking_chave_id) FROM identidade.blocking_chave_v9);",db))
+            Assert.That(await mutation.ExecuteNonQueryAsync(),Is.EqualTo(1));
+        await using var canonical=(SqlTransaction)await db.BeginTransactionAsync(IsolationLevel.Serializable);
+        await V9DevFirstCpf2099.HoldPackageIndexAsync(db,canonical,attempt,default);
+        await using var audit=new SqlConnection(consumer);await audit.OpenAsync();
+        await using var snapshot=(SqlTransaction)await audit.BeginTransactionAsync(IsolationLevel.Snapshot);
+        var failure=Assert.ThrowsAsync<InvalidDataException>((Func<Task>)(async()=>await BlockingProjectionPersistence.VerifyPinnedV9ProjectionAsync(
+            audit,snapshot,attempt,Prefix,Projection,default)));
+        Assert.That(failure!.Message,Is.EqualTo("RUNNER_V9_BLOCKING_COVERAGE_STALE_OR_INCOMPLETE"));
+        await snapshot.RollbackAsync();await canonical.RollbackAsync();
+    }
+
+    [Test]
+    public async Task Package_index_boundary_blocks_other_writer_and_releases_on_rollback()
+    {
+        await using var db=await OpenIndexFixture();
+        await using var canonical=(SqlTransaction)await db.BeginTransactionAsync(IsolationLevel.Serializable);
+        await V9DevFirstCpf2099.HoldPackageIndexAsync(db,canonical,attempt,default);
+        await using var other=new SqlConnection(consumer);await other.OpenAsync();
+        await using var change=new SqlCommand("SET LOCK_TIMEOUT 100; UPDATE identidade.blocking_chave_v9 SET valor_normalizado=valor_normalizado;",other);
+        var error=Assert.ThrowsAsync<SqlException>((Func<Task>)(async()=>{ await change.ExecuteNonQueryAsync(); }));
+        Assert.That(error!.Number,Is.EqualTo(1222),"index rows cannot change between CPF evaluations");
+        change.CommandText="SET LOCK_TIMEOUT 100; UPDATE identidade.blocking_chave_v9_cobertura SET conteudo_sha256=conteudo_sha256;";
+        error=Assert.ThrowsAsync<SqlException>((Func<Task>)(async()=>{ await change.ExecuteNonQueryAsync(); }));
+        Assert.That(error!.Number,Is.EqualTo(1222));
+        await canonical.RollbackAsync();
+        await using var noChange=(SqlTransaction)await other.BeginTransactionAsync();change.Transaction=noChange;
+        Assert.That(await change.ExecuteNonQueryAsync(),Is.GreaterThan(0),"rollback releases the package boundary");
+        await noChange.RollbackAsync();
     }
 
     private async Task<object?> Read(Guid requestedAttempt,byte[] requestedWinner)

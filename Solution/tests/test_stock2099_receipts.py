@@ -24,6 +24,20 @@ CUTS=[dict(manager='SMADS',origins=dict(new='base1',old='base1'))]
 
 class Receipts2099(unittest.TestCase):
     def result(self,p,cuts=CUTS,enabled=True):return summarize(p,cuts,WINNER,CONFIG,enabled,Decimal('.95'))
+    def test_package_cost_keeps_historical_unknown_separate_and_checks_detailed_bounds(self):
+        p=fixture();r=self.result(p)
+        self.assertEqual(r['cost']['unmeasuredEvaluations'],1)
+        t=p['decisions'][0]['evidence']['timing']
+        t.update(measurementVersion=2,packageAuditPerformed=True,connectionOpenMs=Decimal('.2'),
+                 grantCheckMs=Decimal('.1'),indexAuditMs=1,freezePhases={'origins':Decimal('.5')},
+                 revalidationPhases={'read-gold-independent':Decimal('.5')})
+        r=self.result(p);self.assertEqual((r['cost']['measuredEvaluations'],r['cost']['packageAudits']),(1,1))
+        changes=[('indexAuditMs',3),('indexAuditMs',True),('grantCheckMs',-1),
+                 ('packageAuditPerformed',False),('freezePhases',{'PRIVATE_CANARY':1}),('measurementVersion',True)]
+        for key,value in changes:
+            broken=copy.deepcopy(p);broken['decisions'][0]['evidence']['timing'][key]=value
+            with self.subTest(key=key),self.assertRaises((ValueError,TypeError)):self.result(broken)
+
     def test_positive_and_truth_purity_use_detailed_rows_and_explicit_denominators(self):
         p=fixture();r=self.result(p)
         self.assertEqual((r['evaluations'],r['approved'],r['correctPure'],r['wrongAttachments'],r['currentComparedRecords']),(1,1,1,0,1))

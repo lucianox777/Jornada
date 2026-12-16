@@ -49,7 +49,7 @@ def main():
     runtime = subprocess.check_output(["git","rev-parse","HEAD:Solution/src"],text=True).strip()
     report = dict(runtime=runtime, configuration=hashlib.sha256((SOLUTION/"docs/evidence/V9_Limiar_Inferior_38/calibrator-thresholds-v1.json").read_bytes()).hexdigest(), schema="RUNNER_THRESHOLD_CONTRAST_V1", sha=env["GITHUB_SHA"], run=env["GITHUB_RUN_ID"],
                   attempt=env["GITHUB_RUN_ATTEMPT"], winner=WINNER, seed=41709, stages={}, phase="prepare",
-                  jobStartedAt=env["JORNADA_P5_JOB_STARTED_AT"], jobLimitMinutes=234, closureMinutes=15)
+                  jobStartedAt=env["JORNADA_P5_JOB_STARTED_AT"], jobLimitMinutes=330 if stock2099 else 234, closureMinutes=15)
     save(report,dest)
     try:
         if stock_policy:
@@ -144,6 +144,18 @@ def main():
             report["safetyCriteria"] = dict(pairFdrFinal=final, contractErrors=0, resolutionGuardsTriggered=0,
                 status="PASS" if final == ["PASS","PASS"] else "NAO_CALCULAVEL")
             report["decisionRequired"] = "PO_AFTER_RESULTS_NO_OPERATIONAL_ACTIVATION"
+        if stock2099:
+            findings=[]
+            for arm in ('3','4'):
+                for ordinal,q in enumerate(report['stages'][arm]['quality'],1):
+                    seconds=q['timing']['processorObservedSeconds']
+                    require(type(seconds)in(int,float) and seconds>=0
+                            and q['processorPerformanceOver1200Seconds']==(seconds>1200),
+                            'CPF2099_PERFORMANCE_TIMING_MISMATCH')
+                    if seconds>1200:findings.append(dict(arm=int(arm),cut=ordinal,seconds=seconds))
+            report['performanceAssessment']=dict(observerLimitSeconds=3600,historicalFindingBoundarySeconds=1200,
+                findings=findings,status='FINDINGS_PRESENT_NOT_PERFORMANCE_PASS' if findings else
+                'OBSERVED_NO_OVER_1200_NOT_CAPACITY_CERTIFICATION')
         report["mandatedSafetyCriteriaEvaluated"] = stock_policy
         report["acceptanceEvaluated"] = False
         report["statisticalCertification"] = False
@@ -152,6 +164,7 @@ def main():
         known = {
             "THRESHOLD_CLOSURE_WINDOW",
             "STOCK2099_EXCLUSIVE_MODE",
+            "CPF2099_PERFORMANCE_TIMING_MISMATCH",
             "CPF2099_FROZEN_STATE_DRIFT_STOP",
             "CPF2099_CONFIGURATION_DRIFT",
             "CPF2099_GRANT_UNAVAILABLE",
