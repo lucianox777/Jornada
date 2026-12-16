@@ -106,6 +106,9 @@ public sealed class V9DevFirstCpf2099 : IDisposable
     // origins check is specific to first-anchor constitution, not a b1 change.
     internal static Assessment Assess(V9FittedSnapshot winner, IdentityObservation source, Frozen frozen)
     {
+        // Missing/duplicated roster rows are a read-contract failure, not a
+        // legitimate refusal that may silently fall back to a new identity.
+        ValidateCurrentCensus(frozen);
         var ids = frozen.Frame.Evidence.CandidateUuids;
         if (frozen.Frame.Evidence.CandidateCount != ids.Count)
             throw new InvalidDataException("CPF2099_CANDIDATE_CENSUS_MISMATCH");
@@ -164,6 +167,15 @@ public sealed class V9DevFirstCpf2099 : IDisposable
             { CurrentScores = currentScores };
     }
 
+    internal static void ValidateCurrentCensus(Frozen data)
+    {
+        var expected = data.Origins.SelectMany(p => p.Value.Select(o => (p.Key, o.OriginId))).ToArray();
+        var actual = data.Current.Select(c => (c.Person, c.Origin)).ToArray();
+        if (expected.Distinct().Count() != expected.Length || actual.Distinct().Count() != actual.Length
+            || expected.Length != actual.Length || !expected.ToHashSet().SetEquals(actual))
+            throw new InvalidDataException("CPF2099_CURRENT_CENSUS_MISMATCH");
+    }
+
     private static Guid ObservationKey(long id) => new(unchecked((int)id), unchecked((short)(id >> 32)),
         unchecked((short)(id >> 48)), 0, 0, 0, 0, 0, 0, 0, 1);
 
@@ -220,7 +232,9 @@ public sealed class V9DevFirstCpf2099 : IDisposable
             reader.IsDBNull(4) ? null : reader.GetDateTimeOffset(4), reader.IsDBNull(5) ? null : reader.GetInt64(5)));
         if (await reader.NextResultAsync(ct) || current.Count != origins.Values.Sum(x => x.Count))
             throw new InvalidDataException("CPF2099_CURRENT_CENSUS_MISMATCH");
-        return new(frame, origins, current, anchored);
+        var result = new Frozen(frame, origins, current, anchored);
+        ValidateCurrentCensus(result);
+        return result;
     }
 
     public async Task<Guid?> TryResolveAsync(SqlConnection publication, SqlTransaction transaction,

@@ -62,12 +62,22 @@ public sealed class V9FirstCpf2099Tests
     {
         var data=Frozen();var winner=Winner();
         foreach(var denied in new[]{data with { Anchored = new[]{Person} },
-            data with { Current = new[]{new V9DevFirstCpf2099.Current(Person,10,"SEM_CONFIRMACAO",null),data.Current[1]} },
-            data with { Current = data.Current.Take(1).ToArray() }})
+            data with { Current = new[]{new V9DevFirstCpf2099.Current(Person,10,"SEM_CONFIRMACAO",null),data.Current[1]} }})
             Assert.That(V9DevFirstCpf2099.Assess(winner,Source,denied).Person,Is.Null);
         var unsafeOrigins=data.Origins[Person].Select(x => x with { HasConflictingProtectedLink=true }).ToArray();
         Assert.That(V9DevFirstCpf2099.Assess(winner,Source,data with {
             Origins=new Dictionary<Guid,IReadOnlyList<V9ControlledDevSecureOriginReader.OriginFacts>>{[Person]=unsafeOrigins}}).Person,Is.Null);
+    }
+
+    [Test]
+    public void Missing_duplicate_or_substituted_current_roster_is_failure_not_a_rejection()
+    {
+        var data=Frozen();
+        foreach(var rows in new[] { data.Current.Take(1).ToArray(),
+            new[] { data.Current[0], data.Current[0] },
+            new[] { data.Current[0], data.Current[1] with { Origin=999 } } })
+            Assert.Throws<InvalidDataException>((Action)(() =>
+                V9DevFirstCpf2099.Assess(Winner(),Source,data with { Current=rows })));
     }
 
     [Test]

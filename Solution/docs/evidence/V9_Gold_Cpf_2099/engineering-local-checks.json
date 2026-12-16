@@ -5,7 +5,7 @@
     "failed": 0,
     "skipped": 0,
     "trxSha256": "5563c744e20d0dc8ca4571812f047ee2a84e5cce64bd3766071353f364da424a",
-    "scope": "CANONICAL_OFFLINE_NOT_INTEGRATION_OR_SQLSMOKE"
+    "scope": "CANONICAL_OFFLINE_BASELINE_REUSED_PLUS_SCOPED_READ_CONTRACT_REGRESSION"
   },
   "sql": {
     "passed": 2,
@@ -26,5 +26,11 @@
     "securitySurface": true,
     "publicTreeGitleaksFindings": 0
   },
-  "scientificAcceptance": false
+  "scientificAcceptance": false,
+  "cpfReadContract": {
+    "passed": 7,
+    "failed": 0,
+    "skipped": 0,
+    "trxSha256": "bd296149fc624d51d22955d6a1f76cfef40d9d179a9ae4f3a44fcf4ee8da16f3"
+  }
 }
