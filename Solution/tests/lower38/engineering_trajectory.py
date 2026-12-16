@@ -162,6 +162,8 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                 args+=["-e",connection_environment_key]
             runner_call = (len(argv)==6 and argv[0]=="dotnet" and argv[2]==command
                            and argv[3] in ("3","4","rollback") and str(argv[5]).isdecimal())
+            observer_call = (stock2099 and len(argv)==6 and argv[:3]==
+                             ("python3","scripts/incremental_p5_client.py","observe"))
             if runner_call:
                 if stock_policy:
                     env["Linkage__V9Stock2097__Enabled"] = "true"
@@ -180,16 +182,16 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             try:
                 r=subprocess.run([*args,app,*argv],capture_output=True,env=env,timeout=timeout or (1200 if scale else 300))
             except subprocess.TimeoutExpired as exc:
-                if not runner_call:
+                if not runner_call and not observer_call:
                     raise
                 expired = True
                 r = subprocess.CompletedProcess(argv,-1,exc.stdout or b"",exc.stderr or b"")
             if runner_call:
-                from lower38_runner_diagnostics import read as read_diagnostic
+                from lower38_runner_diagnostics import read_invocation as read_diagnostic
                 ordinal=int(argv[5])
                 diagnostic=read_diagnostic(folder/f"runner-diagnostic-{ordinal}-{diagnostic_sequence}.jsonl",
-                    stage,ordinal,time.monotonic()-began,failed=bool(r.returncode),timed_out=expired,
-                    sequence=diagnostic_sequence)
+                    stage,3 if argv[3] == "3" else 4,ordinal,time.monotonic()-began,stock2099=stock2099,
+                    failed=bool(r.returncode),timed_out=expired,sequence=diagnostic_sequence)
                 last_diagnostic = diagnostic
                 (root/f"diagnostic-{ordinal}-{diagnostic_sequence}.json").write_text(json.dumps(diagnostic))
                 if on_diagnostic is not None:
@@ -198,6 +200,17 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                 if r.returncode:
                     print("ENGINEERING_CHILD_DIAGNOSTIC "+json.dumps(diagnostic,sort_keys=True),flush=True)
             if r.returncode:
+                if observer_call:
+                    from processor_failure_diagnostics import read as read_processor_failure
+                    diagnostic = read_processor_failure(r.stderr, folder/"processor.log", stage, i,
+                        elapsed_seconds=time.monotonic()-began)
+                    diagnostic.update(processTimedOut=expired, childExitCode=r.returncode
+                        if type(r.returncode) is int and -255 <= r.returncode <= 255 else None)
+                    (root/f"processor-failure-{i}.json").write_text(json.dumps(diagnostic))
+                    if on_diagnostic is not None:
+                        try: on_diagnostic(diagnostic)
+                        except Exception: print("ENGINEERING_DIAGNOSTIC_EXPORT_UNAVAILABLE",flush=True)
+                    print("ENGINEERING_PROCESSOR_DIAGNOSTIC "+json.dumps(diagnostic,sort_keys=True),flush=True)
                 (folder/"error.private").write_bytes(r.stderr)
                 (folder/"error.stdout.private").write_bytes(r.stdout)
                 raise RuntimeError("ENGINEERING_CHILD_FAILED")
@@ -450,10 +463,18 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             processor_observed = time.monotonic()
             phase("processor-diagnostics")
             from incremental_processor_timing import post_commit_events, read_lot_times, cut_measurements, verify_receipt
-            with (folder/"processor.log").open() as log:
-                events = post_commit_events(log,str(delivery))
-            lot_times, query_interval = read_lot_times(lambda query:sql(db,query).splitlines(),str(delivery))
-            processor_internal = cut_measurements(lot_times,events,*client_observation,query_interval)
+            if stock2099:
+                from incremental_processor_timing import collect_committed_measurements
+                def read_processor_lines():
+                    with (folder/"processor.log").open() as log:
+                        return log.readlines()
+                processor_internal = collect_committed_measurements(lambda query:sql(db,query).splitlines(),
+                    read_processor_lines,str(delivery),*client_observation)
+            else:
+                with (folder/"processor.log").open() as log:
+                    events = post_commit_events(log,str(delivery))
+                lot_times, query_interval = read_lot_times(lambda query:sql(db,query).splitlines(),str(delivery))
+                processor_internal = cut_measurements(lot_times,events,*client_observation,query_interval)
             verify_receipt(processor_internal)
             sql_processor = sql_profile.snapshot(sql,db) if profile_input is not None else None
             waits_processor = sql_profile.wait_snapshot(sql,db) if profile_input is not None else None

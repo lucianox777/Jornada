@@ -116,6 +116,41 @@ public sealed class V9FirstCpf2099Tests
     }
 
     [Test]
+    public void Own_transaction_origin_requires_one_authoritative_read_set_and_drift_still_aborts()
+    {
+        var committed = Frozen();
+        var added = committed.Origins[Person][0] with {
+            OriginId = 30, HasCpf = true,
+            Observations = new[] { new V9ControlledDevSecureEvidenceScore.Evidence(300, 30,
+                new(Person, Source.NomeCompleto, Source.DataNascimento, Source.NomeMae)) }
+        };
+        var authoritative = committed with {
+            Origins = new Dictionary<Guid,IReadOnlyList<V9ControlledDevSecureOriginReader.OriginFacts>> {
+                [Person] = committed.Origins[Person].Append(added).ToArray() },
+            Current = committed.Current.Append(new(Person,30,"VIGENTE",300)).ToArray()
+        };
+        // Counterproof: a separately committed read cannot authenticate this
+        // transaction's own prior deterministic CPF write. Never ignore it.
+        var error = Assert.Throws<InvalidDataException>((Action)(() =>
+            V9DevFirstCpf2099.VerifyReadSet(committed, authoritative)));
+        Assert.That(error!.Message, Is.EqualTo("CPF2099_FROZEN_STATE_DRIFT_STOP"));
+        Assert.That(error.Data["ValidationRule"], Is.EqualTo(error.Message));
+        Assert.DoesNotThrow((Action)(() => V9DevFirstCpf2099.ValidateCurrentCensus(authoritative)));
+        Assert.DoesNotThrow((Action)(() => V9DevFirstCpf2099.VerifyReadSet(authoritative, authoritative)));
+        // Existing anchored-person and current-version facts remain in the
+        // evidence; no denominator or protected reference is discarded.
+        Assert.That(authoritative.Origins[Person], Has.Count.EqualTo(3));
+        Assert.That(authoritative.Origins[Person][^1].HasCpf, Is.True);
+        foreach (var changed in new[] {
+            authoritative with { Anchored = new[]{ Person } },
+            authoritative with { Current = authoritative.Current.Select(x =>
+                x.Origin == 30 ? x with { Observation = 301 } : x).ToArray() }
+        })
+            Assert.Throws<InvalidDataException>((Action)(() =>
+                V9DevFirstCpf2099.VerifyReadSet(authoritative, changed)));
+    }
+
+    [Test]
     public void Off_does_not_open_SQL_or_load_a_model_even_with_an_invalid_environment()
     {
         var configuration=new ConfigurationBuilder().AddInMemoryCollection().Build();

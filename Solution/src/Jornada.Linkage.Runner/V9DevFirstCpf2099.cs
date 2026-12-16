@@ -191,6 +191,16 @@ public sealed class V9DevFirstCpf2099 : IDisposable
             Current = data.Current.OrderBy(x => x.Person).ThenBy(x => x.Origin), Anchored = data.Anchored.Order()
         })));
 
+    internal static void VerifyReadSet(Frozen frozen, Frozen current)
+    {
+        if (Fingerprint(current) != Fingerprint(frozen))
+        {
+            var error = new InvalidDataException("CPF2099_FROZEN_STATE_DRIFT_STOP");
+            error.Data["ValidationRule"] = "CPF2099_FROZEN_STATE_DRIFT_STOP";
+            throw error;
+        }
+    }
+
     private async Task<Frozen> Read(SqlConnection db, SqlTransaction tx,
         V9ConfiguredArtifactLoader.Loaded loaded, IdentityObservation source, long? ownObservation, bool revalidate,
         CancellationToken ct)
@@ -268,7 +278,6 @@ public sealed class V9DevFirstCpf2099 : IDisposable
         var grant = loaded.Grant ?? throw new InvalidDataException("CPF2099_GRANT_MISSING");
         var source = new IdentityObservation(null, "SEM_CPF", core.NomeCompleto, core.DataNascimento, core.NomeMae);
         var loadMs = clock.Elapsed.TotalMilliseconds;
-        Frozen frozen;
         await using (var snapshot = (SqlTransaction)await db.BeginTransactionAsync(IsolationLevel.Snapshot, ct))
         {
             if (Convert.ToHexStringLower(await ReadGrant(db, snapshot, grant.Id, loaded.WinnerSha256, ct)) != grant.Configuration)
@@ -278,17 +287,23 @@ public sealed class V9DevFirstCpf2099 : IDisposable
             var pin = cachedRuntime ?? throw new InvalidOperationException("CPF2099_RUNTIME_NOT_PINNED");
             await BlockingProjectionPersistence.VerifyPinnedV9ProjectionAsync(db, snapshot, attempt,
                 pin.MaximumPrefixLength ?? throw new InvalidDataException("CPF2099_PROJECTION_PIN"), pin.ProjectionFingerprintSha256, ct);
-            frozen = await Read(db, snapshot, loaded, source, observationId, false, ct);
             await snapshot.CommitAsync(ct);
         }
+        // The Processor's canonical transaction may already have attached a
+        // different origin by deterministic CPF earlier in this same package.
+        // A separate committed SNAPSHOT cannot see that legitimate own write.
+        // Freeze and recheck the authoritative read set in the SAME existing
+        // SERIALIZABLE transaction, through the shared reader's strict CPF
+        // revalidation entry point. Keep the independent SNAPSHOT index audit
+        // above and every census, grant, anchor and read-set guard unchanged.
+        var frozen = await Read(publication, transaction, loaded, source, observationId, true, ct);
         var readMs = clock.Elapsed.TotalMilliseconds;
         var proposal = Assess(loaded.Snapshot, source, frozen);
         var scoreMs = clock.Elapsed.TotalMilliseconds;
         if (Convert.ToHexStringLower(await ReadGrant(publication, transaction, grant.Id, loaded.WinnerSha256, ct)) != grant.Configuration)
             throw new InvalidDataException("CPF2099_CONFIGURATION_DRIFT");
         var checkedState = await Read(publication, transaction, loaded, source, observationId, true, ct);
-        if (Fingerprint(checkedState) != Fingerprint(frozen))
-            throw new InvalidDataException("CPF2099_FROZEN_STATE_DRIFT_STOP");
+        VerifyReadSet(frozen, checkedState);
         var measuredMs = clock.Elapsed.TotalMilliseconds;
         // Transactional engineering evidence; never a linkage_resultado row or
         // an artificial probabilistic decision for a CPF-deterministic writer.
@@ -313,6 +328,7 @@ public sealed class V9DevFirstCpf2099 : IDisposable
                 ? frozen.Origins[target].Select(o => o.OriginId).Order().ToArray() : [],
             timing = new { loadMs, snapshotReadMs = readMs-loadMs, scoringMs = scoreMs-readMs,
                 revalidationMs = measuredMs-scoreMs,
+                readScope = "SNAPSHOT_INDEX_AUDIT_AND_SERIALIZABLE_AUTHORITATIVE_READ",
                 scope = "SUBSET_OF_PROCESSOR_WINDOW_NOT_ADDITIVE_EXCLUDES_AUDIT_AND_ANCHOR_WRITER" }
         });
         audit.Parameters.AddWithValue("@elapsed", measuredMs);

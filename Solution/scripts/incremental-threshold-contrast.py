@@ -93,7 +93,8 @@ def main():
                 progress["resourcesPartial"] = resources.receipt(sum(c["versions"] for c in cuts[:len(progress["cuts"])]))
                 save(report,dest)
             def record_diagnostic(diagnostic):
-                report.setdefault("childDiagnostics", []).append(diagnostic)
+                report.setdefault("processorDiagnostics" if diagnostic.get("schema") == "PROCESSOR_FAILURE_V1"
+                                  else "childDiagnostics", []).append(diagnostic)
                 save(report,dest)
             with ResourceWindow(root) as resources:
                 trajectory(None,folder,stage,prior=previous,custody=root,on_cut=record_cut,on_phase=record_phase,
@@ -157,6 +158,8 @@ def main():
             "CPF2099_COMPARISON_SCHEMA",
             "ENGINEERING_PERMISSION_INVENTORY",
             "ENGINEERING_CHILD_FAILED",
+            "PROCESSOR_POST_COMMIT_EVENT_MISSING",
+            "PROCESSOR_INTERNAL_TIMING",
             "PROPAGATION",
             "LOWER_ELIGIBILITY",
             "LOWER_PUBLICATION",

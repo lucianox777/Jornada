@@ -17,6 +17,8 @@ class Stock2099AdmissionTests(unittest.TestCase):
         self.inputs=dict(stock2099='true',causal_order='lower38-20k',expected_sha=self.sha)
         import json
         source=json.loads((Path(__file__).resolve().parents[2]/'docs/Fonte_Gold_Cpf_2099_20261215.txt').read_bytes())
+        self.assertEqual({row['id']:hashlib.sha256(row['body'].encode()).hexdigest()
+                          for row in source['comments']},admission.COMMENT_HASHES)
         body=source['body']
         self.assertEqual(hashlib.sha256(body.encode()).hexdigest(),admission.SOURCE_BODY_SHA256)
         self.issue=dict(body=body,number=2099,state='open')
@@ -81,12 +83,16 @@ class Stock2099AdmissionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'SOURCE'):self.admit()
 
     def test_source_comment_must_be_present_and_byte_authenticated(self):
-        for changed in (None,'0'*64):
-            comments=admission.COMMENT_HASHES.copy()
-            if changed is None: comments.pop(7754244294)
-            else: comments[7754244294]=changed
-            with self.subTest(changed=changed),self.assertRaisesRegex(ValueError,'SOURCE_COMMENTS'):
-                admission.metadata(self.env,self.inputs,self.issue,self.pr,self.master,self.checks,self.runs,comments)
+        for identifier in admission.COMMENT_HASHES:
+            for changed in (None,'0'*64):
+                comments=admission.COMMENT_HASHES.copy()
+                if changed is None: comments.pop(identifier)
+                else: comments[identifier]=changed
+                with self.subTest(identifier=identifier,changed=changed),self.assertRaisesRegex(ValueError,'SOURCE_COMMENTS'):
+                    admission.metadata(self.env,self.inputs,self.issue,self.pr,self.master,self.checks,self.runs,comments)
+        comments={**admission.COMMENT_HASHES,999:'0'*64}
+        with self.assertRaisesRegex(ValueError,'SOURCE_COMMENTS'):
+            admission.metadata(self.env,self.inputs,self.issue,self.pr,self.master,self.checks,self.runs,comments)
 
 
 if __name__=='__main__':unittest.main()

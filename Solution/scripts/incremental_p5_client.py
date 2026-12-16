@@ -75,7 +75,14 @@ def observe(manager, delivery, start_ns):
     while True:
         poll = time.monotonic_ns()
         status, body = http("/api/v1/ingestao/entregas/" + str(uuid.UUID(delivery)), manager, key)
-        check(status == 200 and body["status"] not in ("REJEITADA", "QUARENTENA"))
+        if status != 200:
+            raise ValueError("P5_OBSERVE_HTTP_STATUS")
+        if not isinstance(body, dict) or not isinstance(body.get("status"), str):
+            raise ValueError("P5_OBSERVE_BODY")
+        if body["status"] == "REJEITADA":
+            raise ValueError("P5_OBSERVE_REJECTED")
+        if body["status"] == "QUARENTENA":
+            raise ValueError("P5_OBSERVE_QUARANTINE")
         if body["status"] == "PROCESSADA":
             print(json.dumps([time.time_ns() // 1000, (time.monotonic_ns() - previous + 999) // 1000]))
             return

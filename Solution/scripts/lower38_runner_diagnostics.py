@@ -173,3 +173,22 @@ def read(path, arm, cut, parent_seconds, *, failed=False, timed_out=False, seque
         return summarize(path.read_bytes(),arm,cut,parent_seconds,failed=failed,timed_out=timed_out,sequence=sequence)
     except Exception:
         return unavailable(arm,cut)
+
+
+def read_invocation(path, comparison_arm, runner_arm, cut, parent_seconds, *,
+                    stock2099=False, failed=False, timed_out=False, sequence=1):
+    """Bind the journal to the actual invoked Runner mode, retaining the arm.
+
+    #2099 runs publication mode 4 in both comparison arms. Do not relabel the
+    private journal or relax its mode/cut/sequence validation to reconcile it.
+    """
+    if (type(comparison_arm) is not int or comparison_arm not in (3, 4)
+            or type(runner_arm) is not int or runner_arm not in (3, 4)
+            or type(stock2099) is not bool
+            or runner_arm != (4 if stock2099 else comparison_arm)):
+        raise ValueError("RUNNER_DIAGNOSTIC_INVOCATION_BINDING")
+    result = read(path, runner_arm, cut, parent_seconds, failed=failed,
+                  timed_out=timed_out, sequence=sequence)
+    if stock2099:
+        result = {**result, "comparisonArm": comparison_arm, "runnerArm": runner_arm}
+    return result
