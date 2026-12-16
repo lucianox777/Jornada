@@ -20,6 +20,28 @@ def fixture():
         evidence=dict(currentRoster=roster,destinationOrigins=[],assessment=dict(Outcome='DENIED',Person=None,
           Census=census,Raw=raw,CurrentComparisons=0,CurrentScores=[],B1RecordScores=scores)))
 class EngineeringEquivalence(unittest.TestCase):
+    def test_approved_anchor_rejects_distinct_people_tied_in_best_even_without_role_change(self):
+        a=fixture();a['anchor']=a['proposed']=A
+        a['evidence']['assessment']['Outcome']='CPF_PRIMEIRA_ANCORA_GOLD_2099'
+        self.assertFalse(eq(a,copy.deepcopy(a),a,{1:'BASE_A',2:'BASE_B'}))
+        self.assertTrue(eq(a,copy.deepcopy(a),a,{1:'BASE_A',2:'BASE_A'}))
+        self.assertFalse(eq(a,copy.deepcopy(a),a))  # No oracle cannot prove the exception.
+
+    def test_approved_unique_best_allows_full_second_tie_set_permutation(self):
+        a=fixture();c='44444444-4444-4444-8444-444444444444'
+        a['anchor']=a['proposed']=A
+        evidence=a['evidence'];assessment=evidence['assessment']
+        assessment['Outcome']='CPF_PRIMEIRA_ANCORA_GOLD_2099'
+        evidence['currentRoster'].append(dict(Person=c,Origin=3,Observation=301,State='VIGENTE',ReferenceDate='2026-01-01',Confirmation=3))
+        assessment['B1RecordScores'][0]['LogOdds']=Decimal('8')
+        assessment['B1RecordScores'].append(dict(Person=c,ObservationId=301,Posterior=Decimal('.9'),LogOdds=Decimal('4')))
+        assessment['Census'].update(CandidatePeople=3,ComparedRecords=3,SecureRecords=3,ScoreableRecords=3)
+        assessment['Raw'].update(MelhorScore=Decimal('.99'),Margem=Decimal('4'))
+        b=copy.deepcopy(a);b['evidence']['assessment']['Raw']['SegundoCandidatoUuid']=c
+        self.assertTrue(eq(a,b,a,{1:'BASE_A',2:'BASE_B',3:'BASE_C'}))
+        changed=copy.deepcopy(a);changed['evidence']['assessment']['B1RecordScores'][-1]['LogOdds']+=Decimal('0.00000000000000000001')
+        self.assertFalse(eq(a,b,changed,{1:'BASE_A',2:'BASE_B',3:'BASE_C'}))
+
     def test_only_exact_tie_roles_are_equivalent_not_equal_rounded_posteriors(self):
         a=fixture();b=copy.deepcopy(a);r=b['evidence']['assessment']['Raw'];r['MelhorCandidatoUuid'],r['SegundoCandidatoUuid']=B,A
         self.assertTrue(eq(a,b,a));self.assertFalse(eq(a,b))

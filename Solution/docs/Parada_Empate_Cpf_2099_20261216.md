@@ -1,4 +1,25 @@
-# #2099 — parada por empate com âncora CPF aprovada, 16/12/2026
+# #2099 — empate CPF: parada histórica e correção do PO, 16/12/2026
+
+## Correção superveniente do PO — retomada da admissão
+
+**GOV-V9-CPF-2099-EMPATE-SECOND-20261216. DECIDIDO pelo PO; IMPLEMENTADO e VALIDADO EM ENGENHARIA no comparador instrumental; gates da candidata e campanha ainda pendentes. Nenhum merge ou ativação.** Fonte: [decisão do PO registrada pelo executor](https://github.com/lucianox777/Jornada/issues/2099#issuecomment-7776095884), em resposta à parada abaixo.
+
+O PO corrigiu expressamente sua condição anterior: somente empate exato em **Best** entre pessoas distintas com âncora CPF aprovada determina a parada de determinismo. B3/avaliação 2 tinha Best único, com mesma margem e destino; a troca entre segundos com LogOdds idêntico é aceita como benigna. A condição mais ampla anteriormente aplicada fica superada. O texto e o recibo históricos abaixo permanecem preservados, sem declarar retrospectivamente que a parada não ocorreu.
+
+O comparador de equivalência confere o **conjunto completo** da faixa de LogOdds exatos em qualquer posição, preservando estritamente os demais campos. Ele agora verifica Best em **todas** as aprovações, mesmo sem permuta de rótulo. Se Best estiver empatado, só admite a exceção de mesma pessoa quando o gabarito independente demonstra uma única base em todas as origens da faixa; prova ausente ou pessoas distintas reprova. Não usa posterior arredondado nem apenas igualdade de contagens. Este é um controle do avaliador, sem influência no runtime/scorer/linkage ou em seus desempates.
+
+Contraprova anterior à correção: o comparador antigo aceitava um Best empatado aprovado sem prova de mesma pessoa. Os controles sintéticos corrigidos rejeitam esse caso sem troca de rótulo, admitem mesma pessoa comprovada, admitem Second empatado com Best único e rejeitam a alteração decimal mínima que desfaz o empate. Permanecem as negativas de destino, censo, data funcional, escore e substituição de membership com mesma contagem. [Nova conferência sobre os recibos conservados](evidence/V9_Gold_Cpf_2099/engineering-best-correction-equivalence.json): 147 avaliações, 147 memberships reconstruídos, 16 cortes, três avaliações com quatro campos permutados, zero diferenças semânticas; nenhuma trajetória foi reexecutada. O gabarito só é lido pelo comparador, nunca pelo processamento.
+
+O contrato `test_only_manual_dispatch_on_a_read_only_hosted_runner` passa a exigir exatamente a expressão já autorizada do workflow: stock2099/lower38-20k com job de 330 min, demais lower38-20k conservando 234 min. Todos os demais modos, permissões somente leitura, runner hospedado, checkout, inputs e guardas permanecem estritos. O observador continua 3.600 s por corte **nos dois braços**, conferido por teste do corpo real de invoke; acima de 1.200 s continua achado de desempenho. Janela útil 315 min, encerramento 15 min, margem de 30 min até seis horas. Não foi alterado timeout de novo nem código de runtime nesta correção.
+
+Testes locais desta retomada: equivalência + contrato de CI + Bash/seleção de passos **44/44**; admissão/fonte + workflow + equivalência + recibos + diagnóstico de falha **25/25**; orçamento de job + diagnóstico sanitizado **13/13** (grupos sobrepostos, não somar como testes únicos). A suíte C# e SQL da mesma árvore runtime permanecem válidas, sem repetição redundante. A execução de suites locais não constitui campanha científica.
+
+Contabilidade antes dos novos gates: A permanece 136.801 s (novo A/P5 = 0); B conhecido 241.418 s, após acrescentar 1.008 s de gates documentais anteriores e Diagnostics da CI d40. [Detalhe deduplicado](evidence/V9_Gold_Cpf_2099/engineering-resume-budget.json). Diagnostics 49819264124 confirmou fonte 49819155108/SHA d40 e conservou a falha, sem torná-la aprovação. Inventário global parcial, novos gates ainda a debitar. Previsão mantida [279,278 min, margem de 25% e encerramento](evidence/V9_Gold_Cpf_2099/forecast-package-20k.json), reserva máxima 330 min exclusivamente para o 20k autorizado sob D6; não houve consumo nem reserva científica convertida em resultado.
+
+Retomar **uma** execução somente após nova CI/rápidos/schema e Diagnostics, pins completos da fonte, reconciliação da base, ensaio Bash/condições no SHA exato e pré-registro na #1851. A permissão pontual de conflitos dos dois consumidores e o descarte permanecem vinculados à tentativa autorizada. Sem merge da #2100 antes do PO, sem nova escala/ativação. Paradas da #2099, integridade, segurança e custódia preservadas; TEST lacrado, #38/filho D3/configuração/JornadaLocal/NAS/IBGE intactos. Relatar e parar ao concluir o experimento, conforme mandato.
+
+## Registro histórico — parada anterior, superada somente no alcance acima
+
 
 **PARADO POR DETERMINAÇÃO DO PO. Nenhum novo 20k despachado, nenhum merge ou ativação.** Fonte: mensagem do PO nesta sessão — nas três avaliações com troca de papel, confirmar mesma pessoa ou recusa; empate entre pessoas distintas com âncora CPF aprovada determina parar e relatar. Esta instrução tem precedência sobre a conclusão permissiva da comparação de engenharia do commit d40f0f9ac.
 

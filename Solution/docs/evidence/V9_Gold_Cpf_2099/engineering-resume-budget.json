@@ -1,0 +1,39 @@
+{
+  "baselineKnownBSeconds": 240410,
+  "additionalRuns": [
+    {
+      "run": 49819264124,
+      "attempt": 1,
+      "jobSeconds": 13
+    },
+    {
+      "run": 49822095232,
+      "attempt": 1,
+      "jobSeconds": 152
+    },
+    {
+      "run": 49822095435,
+      "attempt": 1,
+      "jobSeconds": 557
+    },
+    {
+      "run": 49822095249,
+      "attempt": 1,
+      "jobSeconds": 95
+    },
+    {
+      "run": 49822095454,
+      "attempt": 1,
+      "jobSeconds": 181
+    },
+    {
+      "run": 49822095576,
+      "attempt": 1,
+      "jobSeconds": 10
+    }
+  ],
+  "additionalBSeconds": 1008,
+  "newAScientificSeconds": 0,
+  "scope": "PARTIAL_CUMULATIVE_INVENTORY_NO_RESET",
+  "knownBSeconds": 241418
+}

@@ -77,7 +77,38 @@ def norm(row):
         require(row['anchor'] not in people, 'CPF_ENGINEERING_EQUIVALENCE_REQUIRED')
     return dict(proposed=people[row['proposed']] if row['proposed'] is not None else None, source=(row['manager'], row['source'], row['version']), winner=row['winner'], configuration=row['configuration'], target=tuple(sorted(e['destinationOrigins'])), assessment=a, current=sorted(cv(e['currentRoster']), key=lambda r: r['Origin']))
 
-def eq(a, b, w=None):
+def score_bands(w):
+    records, _ = trace(w)
+    logs = {}
+    for person, _, _, _, score in records:
+        if score is not None:
+            logs[person] = max(logs.get(person, score), score)
+    return {person: frozenset(p for p in logs if logs[p] == score)
+            for person, score in logs.items()}, logs
+
+def approved_best_is_safe(row, w, true_bases):
+    # This is an evaluator-only guard. It never influences linkage/scoring.
+    if row['proposed'] is None:
+        return True
+    if w is None:
+        return False
+    bands, logs = score_bands(w)
+    best = norm(row)['assessment']['Raw']['MelhorCandidatoUuid']
+    if best not in logs or logs[best] != max(logs.values()):
+        return False
+    tied = bands[best]
+    if len(tied) == 1:
+        return True
+    # Distinct UUIDs may represent the same true person; the external oracle
+    # must establish that all origins in the complete tied band are that base.
+    if true_bases is None:
+        return False
+    origins = {origin for person in tied for origin in person}
+    return all(origin in true_bases for origin in origins) and len({true_bases[o] for o in origins}) == 1
+
+def eq(a, b, w=None, true_bases=None):
+    if not all(approved_best_is_safe(row, w, true_bases) for row in (a, b)):
+        return False
     x, y = (norm(a), norm(b))
     for k in x:
         if k != 'assessment' and x[k] != y[k]:
@@ -96,23 +127,26 @@ def eq(a, b, w=None):
             continue
         if k not in ('MelhorCandidatoUuid', 'SegundoCandidatoUuid') or w is None:
             return False
-        records, _ = trace(w)
-        log = {}
-        for person, _, _, _, score in records:
-            if score is not None:
-                log[person] = max(log.get(person, score), score)
-        if v not in log or z not in log or log[v] != log[z]:
+        bands, _ = score_bands(w)
+        # Compare the complete exact-LogOdds band at either position,
+        # rather than choosing an arbitrary label within the band.
+        if v not in bands or z not in bands or bands[v] != bands[z]:
             return False
     return True
 
 def run(root):
     global R
     R = root
+    sealed = json.loads((R / 'inputs1000/sealed.json').read_text())
+    oracle = {(cut['manager'], source): base for cut in sealed['cuts']
+              for source, base in cut['origins'].items()}
     result = dict(scope='ENGINEERING_B_PUBLIC_CONTROL_NOT_SCIENTIFIC_ACCEPTANCE', cuts=16, individualCpfRows=0, exactLogOddsWitnessCuts=16, pairedObserverPrefixCuts=4, exactTiedRolePermutations=0, exactTiedDecisionRows=0, technicalMembershipHashDifferences=0, rawMembershipDigestIsUuidDependent=True, membershipWitnessRows=0, semanticDifferences=0, negativeControls={})
     for i in range(1, 17):
         a, b = (load('baseline-on', i)['decisions'], load('final-on', i)['decisions'])
         require(len(a) == len(b), 'CPF_ENGINEERING_EQUIVALENCE_REQUIRED')
         full = load('final-full-records-capture', i)['decisions']
+        origin_rows = load('final-full-records-capture', i)['origins']
+        true_bases = {r['id']: oracle[r['manager'], r['source']] for r in origin_rows}
         require(len(full) == len(a), 'CPF_ENGINEERING_EQUIVALENCE_REQUIRED')
         witnesses = {}
         for old, new, w in zip(a, b, full, strict=True):
@@ -133,7 +167,7 @@ def run(root):
             result['individualCpfRows'] += 1
             result['technicalMembershipHashDifferences'] += old['evidence']['assessment']['Census']['EvidenceMembershipSha256'] != new['evidence']['assessment']['Census']['EvidenceMembershipSha256']
             result['exactTiedDecisionRows'] += norm(old)['assessment']['Raw'] != norm(new)['assessment']['Raw']
-            require(eq(old, new, w), 'CPF_SEMANTIC_EQUIVALENCE_STOP')
+            require(eq(old, new, w, true_bases), 'CPF_SEMANTIC_EQUIVALENCE_STOP')
             x, y = (norm(old)['assessment']['Raw'], norm(new)['assessment']['Raw'])
             result['exactTiedRolePermutations'] += sum((x[k] != y[k] for k in ('MelhorCandidatoUuid', 'SegundoCandidatoUuid')))
     a = load('baseline-on', 3)['decisions'][0]

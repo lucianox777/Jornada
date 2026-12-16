@@ -15,7 +15,7 @@ REPOSITORY = 'lucianox777/Jornada'
 BRANCH = 'feat/2099-gold-cpf'
 PR = None
 SOURCE_BODY_SHA256 = 'a4c1d692329ae213ffaa1b835b6496531fcc58213f5002b44dc6c87f9dadf13c'
-COMMENT_HASHES = {7754244294: '07347bc092a7672e0c1ebca8e1a39eaf43c18efb3fc5b89d85ffc6e1bf530d52', 7760432702: '8c1d4b6b96e105e1f7a43c531a326b0ecb318f68f490eb2e8f32f5efab9ca68a', 7761292889: '6a29ebeef7eb679535754eaa4b58bee1178d1859acbb426a79b75066e8bab6d3', 7766058924: 'bca4878a0f24f0515aa0f44c8f79cff879e6d44e6f35df98d2935a60ab84b385', 7772325416: '7d0e5775faca49db78ac6d4464cd5f2116d5f8dbff8331a6de6b22e6dbf8c306'}
+COMMENT_HASHES = {7754244294: '07347bc092a7672e0c1ebca8e1a39eaf43c18efb3fc5b89d85ffc6e1bf530d52', 7760432702: '8c1d4b6b96e105e1f7a43c531a326b0ecb318f68f490eb2e8f32f5efab9ca68a', 7761292889: '6a29ebeef7eb679535754eaa4b58bee1178d1859acbb426a79b75066e8bab6d3', 7766058924: 'bca4878a0f24f0515aa0f44c8f79cff879e6d44e6f35df98d2935a60ab84b385', 7772325416: '7d0e5775faca49db78ac6d4464cd5f2116d5f8dbff8331a6de6b22e6dbf8c306', 7774472417: '5dfbec66a5c00cbc9a517932dbabf68afdcee3530b1af4b16a9fab635d6238f3', 7776095884: 'd68b60a5c4dad147b6bf2bd2d097d8bffcf76365713b77a25e565511f0dbc9c2'}
 FAST = {'classify-impact', 'premerge-integrity', 'unit-runtime', 'deterministic-build', 'security-guards'}
 WORKFLOWS = {'.github/workflows/ci.yml', '.github/workflows/schema-consolidation-370.yml'}
 
