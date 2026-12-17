@@ -107,6 +107,13 @@ def run_probe(args,env=None):
     p=subprocess.run(['dotnet',str(PROBE),*args],env=env or os.environ,capture_output=True,timeout=900)
     require(p.returncode==0)
 
+def schema_grant(schema,services,runner):
+    require(schema in ('ingestao','identidade','silver','gold','auditoria','serving','bronze','staging','catalogo','monitor'))
+    require(all(re.fullmatch(r'e2e2099_(?:services|runner)_[0-9a-f]{12}',p) for p in (services,runner)))
+    # Optional compatibility schemas are absent from the canonical installation.
+    # Required objects remain covered independently by verify_permissions.
+    return f"IF SCHEMA_ID(N'{schema}') IS NOT NULL GRANT SELECT,INSERT,UPDATE,DELETE ON SCHEMA::[{schema}] TO [{services}],[{runner}];"
+
 def install():
     p=root();attempt=uuid.UUID(os.environ['JORNADA_V9_DEV_ATTEMPT']);os.umask(0o077);require(not state_path().exists())
     phase('derive')
@@ -124,7 +131,7 @@ def install():
     sv,ru,op=(principals[k]['user'] for k in ('services','runner','operator'))
     sql(f'ALTER ROLE runner_threshold_operator ADD MEMBER [{op}]; ALTER ROLE runner_threshold_consumer ADD MEMBER [{ru}]; ALTER ROLE cpf2099_reader ADD MEMBER [{sv}];')
     for schema in ('ingestao','identidade','silver','gold','auditoria','serving','bronze','staging','catalogo','monitor'):
-        sql(f"GRANT SELECT,INSERT,UPDATE,DELETE ON SCHEMA::[{schema}] TO [{sv}],[{ru}];")
+        sql(schema_grant(schema,sv,ru))
     procedures=('auditoria.sp_calcular_fingerprint_modelo_linkage','identidade.sp_assegurar_origem_progressiva','identidade.sp_capturar_reavaliacao_cpf','identidade.sp_capturar_vigencia_cadastral_linkage','identidade.sp_incluir_referencias_anteriores_cpf','identidade.sp_publicar_reavaliacao_cpf','identidade.sp_publicar_resolucao_progressiva_linkage_lote','identidade.sp_recompor_gold_linkage_lote','identidade.sp_recompor_gold_pessoa','identidade.sp_registrar_plano_composicao','identidade.sp_registrar_transicoes_linkage_run','identidade.sp_reservar_cpf_ancora','identidade.sp_reservar_uuid_composicao','identidade.sp_verificar_reancoragem_cpf','ingestao.sp_recalcular_entrega')
     for proc in procedures:sql(f'GRANT EXECUTE ON OBJECT::{proc} TO [{sv}],[{ru}];')
     sql(f'GRANT EXECUTE ON OBJECT::qualidade.sp_registrar_conflitos_linkage_publicados TO [{ru}]; GRANT SELECT ON OBJECT::controle.credencial_api TO [{sv}]; GRANT SELECT,INSERT ON OBJECT::controle.api_evento TO [{sv}]; GRANT VIEW DEFINITION TO [{sv}]; GRANT SELECT ON SCHEMA::ref TO [{sv}],[{ru}]; GRANT SELECT,INSERT,UPDATE ON SCHEMA::qualidade TO [{sv}];')

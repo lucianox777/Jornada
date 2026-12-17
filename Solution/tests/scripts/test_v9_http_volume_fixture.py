@@ -47,6 +47,14 @@ class VolumeFixtureTest(unittest.TestCase):
             self.assertEqual(len({a["sourceRecordId"] for p in people
                                   for a in p["atributosTransversais"]}), 19)
 
+    def test_each_declared_synthetic_base_has_a_distinct_deterministic_source(self):
+        with tempfile.TemporaryDirectory() as td:
+            folder=Path(td)/'fixture';mod.generate(SOURCE,folder,1000,355)
+            rows=[json.loads(line) for line in (folder/'pessoas.jsonl').read_text().splitlines()]
+            self.assertEqual(len({r['codigoPessoaOrigem'] for r in rows}),1000)
+            self.assertEqual([r['codigoPessoaOrigem'] for r in rows],
+                             [f'FONTE-E2E-VOL-355-{i:06d}' for i in range(1,1001)])
+
     def test_highest_allowed_count_and_original_fixture_untouched(self):
         with tempfile.TemporaryDirectory() as td:
             original = (SOURCE/"pessoas.jsonl").read_bytes()

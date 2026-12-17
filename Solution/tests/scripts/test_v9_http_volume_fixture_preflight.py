@@ -31,6 +31,20 @@ class SyntheticVolumeIntegrityTests(unittest.TestCase):
         self.assertNotIn(producer.make_cpf(1, 355), json.dumps(receipt))
         self.assertIn("NOT_LINKAGE_ORACLE", receipt["scope"])
 
+    def test_distinct_sources_are_required_not_just_distinct_delivery_ids_or_cpfs(self):
+        path=self.directory/'pessoas.jsonl';rows=[json.loads(line) for line in path.read_text().splitlines()]
+        self.assertEqual(len({row['idPessoaEntrega'] for row in rows}),1000)
+        self.assertEqual(len({row['cpf'] for row in rows}),1000)
+        for row in rows:row['codigoPessoaOrigem']='FONTE-ENG-AA01-0001'
+        path.write_text(''.join(json.dumps(row)+'\n' for row in rows))
+        with self.assertRaises(ValueError):preflight.verify(self.directory,1000)
+
+    def test_origin_must_be_present_nonempty_and_typed(self):
+        path=self.directory/'pessoas.jsonl';original=path.read_text().splitlines()
+        for value in (None,'',' ',True,5):
+            rows=list(original);row=json.loads(rows[0]);row['codigoPessoaOrigem']=value;rows[0]=json.dumps(row);path.write_text('\n'.join(rows)+'\n')
+            with self.subTest(value=value),self.assertRaises(ValueError):preflight.verify(self.directory,1000)
+
     def test_duplicate_cpf_fails(self):
         path = self.directory / "pessoas.jsonl"
         rows = path.read_text().splitlines()

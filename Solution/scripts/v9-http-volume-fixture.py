@@ -47,6 +47,9 @@ def generate(fixture: Path, out: Path, count: int, seed: int, start_index: int =
             r = copy.deepcopy(record)
             key = f"PESSOA-E2E-VOL-{i:06d}"
             p["idPessoaEntrega"] = key
+            # The synthetic source system declares one stable origin per base.
+            # Never clone the single-person template origin across distinct CPFs.
+            p["codigoPessoaOrigem"] = f"FONTE-E2E-VOL-{seed}-{i:06d}"
             p["cpf"] = make_cpf(i, seed)
             p["cpfAusenteMotivo"] = None
             p["nomeCompleto"] = f"{first_names[(i - 1) % len(first_names)]} de {last_names[(i - 1) // len(first_names) % len(last_names)]}"
