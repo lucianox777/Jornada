@@ -38,3 +38,7 @@ A decisão resolve a incompatibilidade registrada em [Impedimento_E2E_Perfil_209
 Permanecem obrigatórios: gabarito independente, cobertura integral de 10.000 bases/23.204 versões por ordem e 24 cortes, corpus e ZIPs selados compartilhados entre ordens, qualidade e limites estatísticos vigentes, ausência de efeitos indevidos, vigência, publicação/índice/Serving, concessão consumida pelo Runner, integridade, isolamento, idempotência, desempenho, fatos funcionais no F1 e todas as paradas do mandato. O ramo histórico do verificador mantém suas exigências originais; a exceção é identificada no recibo pelo perfil, digest e decisão.
 
 **IMPLEMENTAÇÃO/VALIDAÇÃO:** adaptação instrumental em PR própria, ainda sem aceite físico. Não modifica Solution/src, modelo, configuração, corpus ou parâmetros. F1 e V10 serão admitidos somente depois dos gates e pós-merge/Diagnostics correspondentes. Nenhum novo E2E foi declarado.
+
+## Continuidade técnica F1 —17/12
+
+A tentativa49981990006 preserva FAIL e débito260sA; [reprodução e correção da ponte auxiliarIBGE](Correcao_F1_Ponte_IBGE_2099_20261217.md). Reutilizar o transporte cadastral já aprovado, preservando produtor v1, equivalência integral e todos os verificadores/guardas. Repetição somente após contraprova e admissão; V10 permanece condicionado ao F1. Este registro executa a autorização técnica do mandato, sem nova decisão científica ou de política.

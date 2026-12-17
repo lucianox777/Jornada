@@ -36,6 +36,25 @@ class HttpDiagnosticTests(unittest.TestCase):
             p=Path(d)
             for code in (0,42):
                 self.assertEqual(diag.run_chain(['bash','-c',f'exit {code}'],p/f'raw-{code}',dict(os.environ)),code)
+    def test_both_actual_IBGE_explicit_exit_guards_keep_distinct_original_lines(self):
+        source=(S/'scripts/v9-e2e-ibge-http.sh').read_text().splitlines()
+        conditions=('  [[ "$http" == 202 ]] || {','  [[ "$entrega" =~ ^[0-9a-fA-F-]{36}$ ]] || {')
+        observed=[]
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            for index,condition in enumerate(conditions):
+                start=source.index(condition);end=source.index('  }',start)
+                script=root/'v9-e2e-ibge-http.sh'
+                script.write_text('\n'*start+'\n'.join(source[start:end+1])+'\n')
+                raw=root/f'raw-{index}'
+                env={**os.environ,'JORNADA_E2E_DIAGNOSTICS':'true','OUT':str(root),
+                     'gestor':'SEHAB','http':'400','entrega':'invalid'}
+                self.assertEqual(diag.run_chain(['bash','-euo','pipefail',str(script)],raw,env),49)
+                events=diag.sanitize(raw.read_text())['events'];self.assertEqual(len(events),1)
+                self.assertEqual(events[0]['module'],'v9-e2e-ibge-http.sh')
+                self.assertEqual(events[0]['phase'],'ibge');self.assertEqual(events[0]['exit'],49)
+                observed.append(events[0]['line'])
+            self.assertNotEqual(*observed)
     def test_only_numeric_SQL_header_and_enumerated_reason_can_leave_custody(self):
         text='Msg 15151, Level 16, State 1, Server PRIVATE_HOST\nPRIVATE_PAYLOAD\nE2E_HTTP_ERROR_V1|PRIVATE_DATA|../../secret.sh|1|1\n'
         value=diag.sanitize(text,'PRIVATE_PERSON CODIGO_PESSOA_ORIGEM_DUPLICADO\n')

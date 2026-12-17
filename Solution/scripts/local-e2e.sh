@@ -64,7 +64,7 @@ cleanup(){
     wait "$worker_pid" 2>/dev/null || true; wait "$api_pid" 2>/dev/null || true
   fi
   # Raw IBGE synthetic ZIPs/truth never survive successful or failed harness cleanup.
-  rm -rf -- "$OUT/ibge-1k"
+  rm -rf -- "$OUT/ibge-1k" "$OUT/ibge-1k-v1"
 }
 trap cleanup EXIT
 trap 'exit 130' INT
