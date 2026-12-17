@@ -313,7 +313,7 @@ def measure(root, order, diagnostic=None):
         if os.environ.get("JORNADA_P3_TARGET_ORDER") == "cpf-vigente":
             import incremental_cpf_review as cpf_review
             cuts[-1]["cpfReview"] = cpf_review.read_cut(item["deliveryId"], ordinal, lambda sql: http.sql_scalar(sql, attempt))
-        accepted2099.after_package(item["deliveryId"],ordinal)
+        accepted2099.after_package(item["deliveryId"],ordinal,folder)
         cuts[-1]["p3Comparison"] = p3.compare_cut(reference[order, ordinal], cuts[-1])
         emit(folder/f"aggregate-cut-{ordinal}.json",cuts[-1])
         if diagnostic:
