@@ -373,6 +373,9 @@ def measure(root):
             cmd = ["dotnet", "tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll",
                    item["deliveryId"], str(ordinal)]
             result = subprocess.run(cmd,env={**accepted2099.runner_env(),"JORNADA_V9_E2E_PRIVATE_ROOT":str(dest)},stdout=log,stderr=subprocess.STDOUT,timeout=3600)
+        if result.returncode != 0:
+            from incremental_runner_diagnostic import record_failure
+            record_failure(dest/f"drain-{ordinal}.log", result.returncode, ordinal)
         require(result.returncode==0,"INCREMENTAL_DRAIN_FAILED")
         require(http.sql_scalar(receipt_query(ordinal, item["deliveryId"], item["zipSha256"], plan["winner"]), attempt)
                 == "1", "INCREMENTAL_RECEIPT_FAILED")

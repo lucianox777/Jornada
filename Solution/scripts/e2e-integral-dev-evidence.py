@@ -455,11 +455,16 @@ def incremental_1k():
     passed = False
     diagnostic = None
     transport = None
+    runner_diagnostic = None
     try:
         diagnostic_path=temp/'e2e-http-diagnostic.json'
         if diagnostic_path.is_file():
             from e2e_http_diagnostic import validate
             diagnostic=validate(read(diagnostic_path),sha,run,attempt)
+        runner_path=temp/'incremental-runner-diagnostic.json'
+        if runner_path.is_file():
+            from incremental_runner_diagnostic import validate as validate_runner
+            runner_diagnostic=validate_runner(read(runner_path),sha,run,attempt)
         transport_path=OUT/'ibge-cadastral-transport-parity.json'
         if transport_path.is_file():
             from e2e_ibge_cadastral import validate_receipt
@@ -490,6 +495,7 @@ def incremental_1k():
                    steps=steps, functional1kPassed=passed, integralAcceptanceEvaluated=False)
     if diagnostic is not None:receipt['httpDiagnostic']=diagnostic
     if transport is not None:receipt['ibgeCadastralTransport']=transport
+    if runner_diagnostic is not None:receipt['runnerDiagnostic']=runner_diagnostic
     (temp / "e2e-integral-dev.json").write_text(json.dumps(receipt, sort_keys=True))
     return 0 if passed else 1
 

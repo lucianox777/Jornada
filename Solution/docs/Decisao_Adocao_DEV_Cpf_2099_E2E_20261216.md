@@ -46,3 +46,7 @@ A tentativa49981990006 preserva FAIL e débito260sA; [reprodução e correção 
 ### Preparo offline da repetição F1 —17/12
 
 [Run49999407786 e correção do modo herdado](Correcao_F1_Modo_Autotestes_2099_20261217.md). A cadeia inicial passou; a repetição parou nos autotestes antes de compilar/executar os bancos. Isolar somente o processo de testes, mantendo guardas e modo real, é correção instrumental dentro da autorização técnica. Repetição condicionada às contraprovas/gates e novo pré-registro; nenhuma mudança de política/critério ou aceite antecipado.
+
+### Bloqueio de classificação do drain —17/12
+
+[Run50010430830 e proposta diagnóstica](Bloqueio_F1_Drain_2099_20261217.md). Causa não preservada; não presumir falha técnica nem alterar guarda. A preparação de captura agregada não autoriza retry por si só. Manter o critério do mandato: causa técnica demonstrada/corrigida ou decisão específica antes de nova execução. Nenhum novo F1/V10 ou aceite.
