@@ -1,3 +1,5 @@
+> **DECIDIDO pelo PO,16/12 — adoção somente DEV da #2099:** [governança, proteção da verdade e E2E final](Decisao_Adocao_DEV_Cpf_2099_E2E_20261216.md). 20k completo autenticado:808âncoras corretas/1errada, segurançaPASS, limitação decusto poravaliação preservada. #2100 pode integrar somente após filtro deverdade, comparadorpermanente e gates; depois novoF1+V10 noSHAadmitido. Nenhum novoE2Eouativação já declarado; chavesOFF, TESTlacrado, escala suspensa.
+
 > **VIGENTE — PO, 16/12, retomada #2099:** [correção da condição de empate](Parada_Empate_Cpf_2099_20261216.md#correção-superveniente-do-po--retomada-da-admissão). A parada é empate exato em **Best** entre pessoas distintas com âncora CPF aprovada. B3/avaliação 2 tem Best único e empate somente em Second: aceito pelo PO como benigno. Comparação por conjunto completo empatado em qualquer posição; regra/desempate do linkage preservados. Retomar gates e admissão do 20k único da [autorização 7772325416](https://github.com/lucianox777/Jornada/issues/2099#issuecomment-7772325416), sem merge da #2100 antes do PO. Histórico da parada preservado; TEST lacrado.
 
 # Leitura Gold e primeira constituição CPF — #2099

@@ -1,0 +1,27 @@
+# GOV-V9-ADOPCAO-DEV-CPF-2099-E2E-20261216
+
+**Autoridade:** PO, mandato de16/12/2026 após a run49837930800/1. **DECIDIDO:** adoçãoDEV da primeira âncoraCPF por comparação comGold e da otimização de leitura. **MEDIDO:** [relatório oficial20k](Relatorio_Gold_Cpf_2099_Completo_20261216.md), [registro na#2099](https://github.com/lucianox777/Jornada/issues/2099#issuecomment-7790753589). **IMPLEMENTADO:** candidata#2100; proteção da verdade em implementação. **NÃO ATIVADO** emHML/PROD; novoE2E ainda não executado.
+
+## Decisão e precedência
+
+O PO aceita o resultado20k: bases divididas1069→266, CPF×semCPF840→37, recallporpares92,633→97,482%, FP21→24, FDRobservado0,052166%, INDEFINIDA159→45. As809primeirasâncoras incluem808corretas e1errada. A erradaB9 é informativa, **não parada**; não ocultar seus efeitos ou inferir riscozero. Custos parentais+12,743%, nenhumProcessor>1200s, custo poravaliação crescente comGold permanece limitação deescala. Benefícios eprejuízos constam do relatório.
+
+A adoção tem **a mesma governança D1–D8**: perfilDEVaceito, opt-in com concessão e tentativa descartável, chavesOFF por padrão no código. Não é autorização institucionalDT-15, HML, PROD ou ativação automática. #38, filhoD3 econfiguração permanecem congelados; TESTlacrado; JornadaLocal/NAS/IBGE intocados. Esta decisão supera a restrição anterior “sem adoção/sem merge atéPO” somente sob as condições abaixo; não apaga os FAILs, a parada histórica ou os aceites específicos.
+
+## Antes da integração da #2100
+
+1. Excluir da **amostra de verdade**, sem recalibrar ou alterar parâmetros, toda linhagemCPF constituída por comparação. Escolhida a menor superfície: filtroNOTEXISTS sobre o evento persistente/append-only `CPF_MAP_PRIMEIRA_ANCORA_GOLD_2099` do identity_map, ligado aoUUID. Exclui a primeira observação e vínculos determinísticos posteriores, mesmo sem motivo atual, mapaencerrado ou motivo corrente substituído. Sem criar tabelas/métodos ou mudar escrita/runtime de identidade. Aplicar aos leitores de verdade do calibrador, prior e avaliação independente que usam esse mesmoCPF como rótulo. Contraprova executa os predicados SQL reais numa fixture pública: falha antes e passa depois; CPF genuinamente determinístico permanece elegível. NenhumTRAIN/VALIDATION/TEST é executado.
+2. Tornar permanente no comparador de engenharia a [regra de empate corrigida](Parada_Empate_Cpf_2099_20261216.md): conjunto completo em qualquerposição; parada emBest entre pessoas distintas com âncoraaprovada. Nenhuma mudança no desempate/scorer ou na política.
+3. Documentação, índice e registroconsolidado sincronizados; gatesaplicáveis verdes. **Squash protegido autorizado** da#2100. Conferir pós-merge/Diagnostics antes da medição.
+
+## Aceite E2E final
+
+Na masteradmitida e com o perfilDEVcompleto D1–D8+leituraGold+CPF, repetir **F1funcional1k eV1010kA/B/C**, seed355, mesmos corpora, verificadores e [matriz13/12](Matriz_Aceite_E2E_Incremental_20261213.md), pela custódia oficial. Apresentar previsão completa antes do despacho. Adaptações estritamenteinstrumentais para carregar o perfil devem preservar as guardas, registrar pai/filho/configuração/grant e não declarar o caminhoantigo como prova do perfilnovo; não afrouxar os verificadores para obterPASS.
+
+Se **ambos** passarem, atribuir E2E_INTEGRAL_PASS_DEV aoSHAefetivamenteadmitido, sem atribuir àmasterposterior ou misturar referências. Falha: diagnosticar/relatar; repetição somente por defeito técnico identificado e corrigido. Sem novaescala. Nenhum aceite novo declarado por estes documentos.
+
+## Fechamentos e comunicação, condicionados ao aceite
+
+Após ambosPASS: fechar#2099 e#1851, esta pelo aceitefuncional/10k; escala etapa9(70k/100k) sai da#1851. #1931 permanece aberta, escala suspensa e crescimento docusto poravaliação rastreado. Informar#1584/#1488/#539/#1972/#409/#31, **sem fechá-las** e preservando seus escopos residuais.
+
+Paradas: guarda deresolução, FDRporpares>1%, conflito deâncoraCPF, Bestempatado entrepessoasdistintas com âncoraaprovada, divergência deequivalência ou mudança deregra/limiar/parâmetro fora da exclusão deverdade autorizada. OrçamentoD6, sem reiniciarcontadores e com consumoregistrado. Resultado20k debitado5209sA, Aconhecido142010s/B245856s antes dos novosgates; inventárioglobalparcial, reserva não utilizada14591s liberada. Relatórios#2099 e checkpoints#1851 obrigatórios.
