@@ -67,9 +67,11 @@ class AcceptedProfileTests(unittest.TestCase):
                 JORNADA_P3_TARGET_ORDER='none',GITHUB_REF='refs/heads/master',GITHUB_REF_PROTECTED='true')
             result=subprocess.run(['bash','-euo','pipefail'],input=script,text=True,env=env,capture_output=True)
             self.assertEqual(result.returncode,0,result.stderr)
-            for key in ('INCREMENTAL','ORDERS','HTTP_10K','JORNADA_P3_CAUSAL','JORNADA_STOCK2099','JORNADA_STOCK2097'):
+            for key in ('INCREMENTAL','HTTP_10K','JORNADA_P3_CAUSAL','JORNADA_STOCK2099','JORNADA_STOCK2097'):
                 result=subprocess.run(['bash','-euo','pipefail'],input=script,text=True,env={**env,key:'true'},capture_output=True)
                 self.assertNotEqual(result.returncode,0,key)
+            result=subprocess.run(['bash','-euo','pipefail'],input=script,text=True,env={**env,'ORDERS':'true'},capture_output=True)
+            self.assertEqual(result.returncode,0,result.stderr)
         inputs=SimpleNamespace(accepted2099=True,expected_sha='a'*40,stock2099=False,stock2097=False,causal_order='none',
             incremental_1k=False,incremental_10k_orders=False,incremental_order_a_diagnostic=False,
             incremental_rank_diagnostic=False,paired_2011=False,paired_processor=False,p3_causal=False,http_cohort_10k=False)
@@ -88,6 +90,29 @@ class AcceptedProfileTests(unittest.TestCase):
         self.assertIn('Compilar o runtime admitido',names)
         self.assertIn('Descartar a cópia privada da tentativa',names)
         self.assertFalse({'threshold_contrast','threshold_parity','lower_proof','lower_panel','group_study','contrast'} & {x.get('id') for x in selected})
+    def test_V10_accepts_historical_differences_only_under_the_adopted_profile(self):
+        env={**self.environment(),'JORNADA_E2E_ACCEPTED_PROFILE_MODE':'V10','GITHUB_SHA':'a'*40,'GITHUB_RUN_ID':'123','GITHUB_RUN_ATTEMPT':'1'}
+        rows=lambda:[dict(ordinal=i,grantConsumedByRunner=True,parent=profile.PARENT,child=profile.CHILD,configuration=profile.CONFIGURATION) for i in range(1,9)]
+        profiles=[dict(cuts=rows()) for _ in range(3)]
+        cut=lambda i:dict(ordinal=i,quality=dict(people=10000,versions=23204,tp=1000,fp=1,fn=10,truePairs=1010,predictedPairs=1001),
+            individual=dict(source=dict(trueAccepted=1000,falseAccepted=1,accepted=1001),publicationProof=dict(confirmationDifferences=0,precedenceDifferences=0,publicationDifferences=0),historicalPairParity=False),
+            p3Comparison=dict(differentComponents=['gold']))
+        rounds=[dict(plan=dict(order=o,attempt=str(i),winner=profile.CHILD),acceptedDevProfile=profiles[i],cuts=[cut(c) for c in range(1,9)]) for i,o in enumerate('ABC')]
+        value=dict(schema='V9_DEV_INCREMENTAL_10K_ORDERS_P3_V1',sha='a'*40,run='123',attempt='1',measured=True,
+            acceptanceBasis='ADOPTED_DEV_2099_ORACLE',p1Role='HISTORICAL_DIAGNOSTIC',rounds=rounds,acceptedDevProfiles=profiles,
+            sourceFdrWithinLimit=True,historicalPairParity=False,requiresCausalComparison=True)
+        with patch.dict(os.environ,env,clear=True),patch.object(profile,'read_reports',return_value=profiles):
+            profile.verify_orders(value)
+            for key,bad in [('sourceFdrWithinLimit',False),('acceptanceBasis','LEGACY'),('p1Role','OMITTED'),('sha','b'*40)]:
+                with self.subTest(key=key),self.assertRaises(ValueError):profile.verify_orders({**value,key:bad})
+            for mutate in (lambda c:c['quality'].update(fp=12,predictedPairs=1012),
+                           lambda c:c['quality'].update(tp=True),
+                           lambda c:c['individual']['publicationProof'].update(publicationDifferences=1)):
+                bad=copy.deepcopy(value);mutate(bad['rounds'][0]['cuts'][0])
+                with self.assertRaises(ValueError):profile.verify_orders(bad)
+            bad=copy.deepcopy(value);bad['rounds'][0]['cuts'].pop()
+            with self.assertRaises(ValueError):profile.verify_orders(bad)
+        with patch.dict(os.environ,{**env,'JORNADA_E2E_ACCEPTED_2099':'false'},clear=True),self.assertRaises(ValueError):profile.verify_orders(value)
     def test_extra_deliveries_keep_the_same_round_scope_as_the_eight_cuts(self):
         import tempfile
         with tempfile.TemporaryDirectory() as folder:

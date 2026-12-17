@@ -44,7 +44,7 @@ def admission(env=None):
             and env.get('JORNADA_P3_CAUSAL','false')=='false' and env.get('JORNADA_STOCK2099','false')=='false'
             and env.get('JORNADA_STOCK2097','false')=='false' and env.get('JORNADA_PAIRED_2011','false')=='false'
             and env.get('JORNADA_P3_TARGET_ORDER','none')=='none'
-            and env.get('JORNADA_E2E_ACCEPTED_PROFILE_MODE')=='F1'
+            and env.get('JORNADA_E2E_ACCEPTED_PROFILE_MODE') in ('F1','V10')
             and env.get('DOTNET_ENVIRONMENT')=='Development')
     return True
 
@@ -202,9 +202,11 @@ def verify_rows(rows,expected_count=None):
                 and (r['parent'],r['child'],r['configuration'])==(PARENT,CHILD,CONFIGURATION) for r in rows))
 
 def read_reports(round_attempts):
-    admission();require(len(round_attempts)==2 and len(set(round_attempts))==2)
+    admission()
+    counts=(8,8,8) if os.environ['JORNADA_E2E_ACCEPTED_PROFILE_MODE']=='V10' else (8,11)
+    require(len(round_attempts)==len(counts) and len(set(round_attempts))==len(counts))
     values=[]
-    for n,expected in enumerate((8,11),1):
+    for n,expected in enumerate(counts,1):
         path=Path(os.environ['RUNNER_TEMP'])/f'accepted-profile-{n}.json'
         value=json.loads(path.read_bytes())
         require(value['schema']=='E2E_DEV_ACCEPTED_2099_V1' and value['sha']==os.environ['GITHUB_SHA']
@@ -215,8 +217,38 @@ def read_reports(round_attempts):
         verify_rows(value['cuts'],expected);values.append(value)
     return values
 
+def verify_pair_safety(q):
+    require(all(type(q[k]) is int and q[k]>=0 for k in ('tp','fp','fn','truePairs','predictedPairs'))
+            and q['tp']+q['fp']==q['predictedPairs'] and q['tp']+q['fn']==q['truePairs']
+            and (q['predictedPairs']==0 or 100*q['fp']<=q['predictedPairs']))
+
+def verify_orders(value):
+    admission();require(os.environ['JORNADA_E2E_ACCEPTED_PROFILE_MODE']=='V10')
+    require(value['measured'] is True and value['sha']==os.environ['GITHUB_SHA']
+            and str(value['run'])==os.environ['GITHUB_RUN_ID'] and str(value['attempt'])==os.environ['GITHUB_RUN_ATTEMPT']
+            and value['acceptanceBasis']=='ADOPTED_DEV_2099_ORACLE' and value['p1Role']=='HISTORICAL_DIAGNOSTIC'
+            and value['schema']=='V9_DEV_INCREMENTAL_10K_ORDERS_P3_V1')
+    rounds=value['rounds'];require(len(rounds)==3 and [r['plan']['order'] for r in rounds]==list('ABC'))
+    profiles=read_reports([r['plan']['attempt'] for r in rounds])
+    require(value['acceptedDevProfiles']==profiles and value['sourceFdrWithinLimit'] is True)
+    for result,profile in zip(rounds,profiles,strict=True):
+        require(result['plan']['winner']==CHILD and result['acceptedDevProfile']['cuts']==profile['cuts'])
+        cuts=result['cuts'];require(len(cuts)==8 and [c['ordinal'] for c in cuts]==list(range(1,9)))
+        require(cuts[-1]['quality']['people']==10000 and cuts[-1]['quality']['versions']==23204)
+        for cut in cuts:
+            q=cut['quality'];source=cut['individual']['source']
+            verify_pair_safety(q)
+            require(all(type(source[k]) is int and source[k]>=0 for k in ('trueAccepted','falseAccepted','accepted'))
+                    and source['trueAccepted']+source['falseAccepted']==source['accepted']
+                    and (source['accepted']==0 or 100*source['falseAccepted']<=source['accepted']))
+            proof=cut['individual']['publicationProof']
+            require(all(proof[k]==0 for k in ('confirmationDifferences','precedenceDifferences','publicationDifferences')))
+            # Historical differences remain evidence, never rewritten as equality.
+            require(type(cut['individual']['historicalPairParity']) is bool
+                    and type(cut['p3Comparison']['differentComponents']) is list)
+
 def report():
-    count=11 if os.environ['INCREMENTAL_ROUND']=='2' else 8
+    count=11 if os.environ['INCREMENTAL_ROUND']=='2' and os.environ['JORNADA_E2E_ACCEPTED_PROFILE_MODE']=='F1' else 8
     value=receipt(count)
     value.update(sha=os.environ['GITHUB_SHA'],run=os.environ['GITHUB_RUN_ID'],runAttempt=os.environ['GITHUB_RUN_ATTEMPT'])
     output=Path(os.environ['RUNNER_TEMP'])/('accepted-profile-'+os.environ['INCREMENTAL_ROUND']+'.json')

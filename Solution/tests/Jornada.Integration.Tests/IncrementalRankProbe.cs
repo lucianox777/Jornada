@@ -215,7 +215,8 @@ internal static class IncrementalRankProbe
         if (diagnostics != null) runner.DevPhaseObserver = diagnostics.Phase;
         var request = new ProbabilisticLinkageRunRequest(LinkageRunType.INCREMENTAL, 9, null, null, null,
             100, 1, null, "V9_DEV_QUEUE", "PACKAGE_PROCESSED", delivery, true);
-        var measurePublication = Environment.GetEnvironmentVariable("JORNADA_P3_TARGET_ORDER") is "vinculo-vigente" or "cpf-vigente";
+        var measurePublication = Environment.GetEnvironmentVariable("JORNADA_P3_TARGET_ORDER") is "vinculo-vigente" or "cpf-vigente"
+            || Stock2097Probe.Accepted2099Custody && Environment.GetEnvironmentVariable("JORNADA_E2E_ACCEPTED_PROFILE_MODE") == "V10";
         long? publicationStarted = null;
         if (measurePublication)
         {

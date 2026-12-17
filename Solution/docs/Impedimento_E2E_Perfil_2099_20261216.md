@@ -1,3 +1,5 @@
+> **Esclarecimento superveniente do PO:** o papel do P1 foi definido: contraste histórico diagnóstico no V10 novo; aceite pelo gabarito e regras do perfil adotado. Ver [decisão canônica](Decisao_Adocao_DEV_Cpf_2099_E2E_20261216.md#esclarecimento-do-po--referência-histórica-no-v10-retomada-de-1612). A limitação abaixo permanece como diagnóstico do instrumento anterior; adaptação e gates ainda necessários. Nenhuma contraprova ou execução histórica foi reclassificada.
+
 # E2E do perfil DEV aceito #2099 — incompatibilidade dos instrumentos históricos
 
 **Estado: diagnóstico técnico, não alteração de critérios nem nova decisão aprovada.** Mandato do PO de16/12: repetir F1 e V10 com D1–D8 + leitura Gold + primeira âncora CPF, preservando os verificadores/matriz de13/12. A #2100 pode concluir sua integração com os filtros de verdade e gates; este impedimento afeta somente a admissão dos despachos E2E. Não houve nova execução científica para diagnosticá-lo.

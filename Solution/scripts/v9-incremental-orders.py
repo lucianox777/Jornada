@@ -146,7 +146,7 @@ def measure(root, order, diagnostic=None):
         if diagnostic:
             diagnostic.mark(ordinal, "snapshot")
         rows=repeat["snapshot"](attempt,order_census=True,individual=True,p3_proof=True)
-        if os.environ.get("JORNADA_P3_TARGET_ORDER") in ("vinculo-vigente", "cpf-vigente"):
+        if os.environ.get("JORNADA_P3_TARGET_ORDER") in ("vinculo-vigente", "cpf-vigente") or accepted2099.selected():
             http.sql_rows("EXEC identidade.sp_conferir_vinculo_vigente;", attempt)
         proof = repeat["publication_proof"](rows)
         require(len(rows["versions"])==observed and len(rows["deliveries"])==ordinal and not rows["facts"], "CENSUS")
@@ -218,6 +218,7 @@ def measure(root, order, diagnostic=None):
         if diagnostic:
             diagnostic.mark(ordinal, "population")
         quality,fused,split=metrics(bases,destinations)
+        if accepted2099.enabled():accepted2099.verify_pair_safety(quality)
         trajectory=pending_census(ordinal,admissions,decisions,next_pending,groups,pending)
         revisited={k for k in decisions if admissions[k] < ordinal}
         pending.clear();pending.update(next_pending)
@@ -295,7 +296,7 @@ def measure(root, order, diagnostic=None):
                                       bound=bound, publicationProof=proof,
                                       falseNegativeCauses=causes,
                                       historicalPairParity=baseline.historical_pairs(order, ordinal, quality))
-        if os.environ.get("JORNADA_P3_TARGET_ORDER") in ("vinculo-vigente", "cpf-vigente"):
+        if os.environ.get("JORNADA_P3_TARGET_ORDER") in ("vinculo-vigente", "cpf-vigente") or accepted2099.selected():
             from incremental_p3_pair_state import candidate_reference
             if os.environ["JORNADA_P3_TARGET_ORDER"] == "vinculo-vigente":
                 require(components == candidate_reference()["orders"][order][ordinal - 1], "CURRENT_LINK_REFERENCE_DIGEST")
@@ -330,7 +331,7 @@ def measure(root, order, diagnostic=None):
 
 def validate_order(round_, changed, reference):
     plan, cuts = round_["plan"], round_["cuts"]
-    require((plan["corpus"],plan["truth"],plan["winner"])==(INPUT_FINGERPRINT,VERSION_DIGEST,WINNER), "SCIENTIFIC_PINS")
+    require((plan["corpus"],plan["truth"],plan["winner"])==(INPUT_FINGERPRINT,VERSION_DIGEST,accepted2099.CHILD if accepted2099.selected() else WINNER), "SCIENTIFIC_PINS")
     serving = round_.get("serving", {})
     sample, cost = serving.get("sample", {}), serving.get("metrics", {})
     require(sample.get("status") == "PASS" and sample.get("cpfResolveMatchesSql") is True
@@ -356,7 +357,7 @@ def validate_order(round_, changed, reference):
         require(round_.get("cpfReview") == summarize(cuts) and
                 round_.get("cpfReferenceDifferences") == reference_coverage(cuts, expected), "CPF_REVIEW_ORDER")
     for cut in round_["cuts"]:
-        if os.environ.get("JORNADA_P3_TARGET_ORDER") in ("vinculo-vigente", "cpf-vigente"):
+        if os.environ.get("JORNADA_P3_TARGET_ORDER") in ("vinculo-vigente", "cpf-vigente") or accepted2099.selected():
             verify_publication_timing(cut.get("runnerTiming"), cut["linkage"]["elapsedMs"])
         if os.environ.get("JORNADA_PROCESSOR_PHASES") == "true":
             from incremental_processor_timing import verify_receipt
@@ -430,9 +431,14 @@ def consolidate(root):
     unchanged = all(not c["differentComponents"] for c in comparisons)
     fdr_ok = all(c["sourceFdrWithinLimit"] for c in comparisons)
     matching = all(c["individual"]["historicalPairParity"] for r in rounds for c in r["cuts"])
-    emit(path, dict(**meta, measured=True, rounds=rounds, comparisons=differences,
+    result = dict(**meta, measured=True, rounds=rounds, comparisons=differences,
                     historicalPairParity=matching, referenceReceiptSha256=p3.REFERENCE_SHA256,
-                    requiresCausalComparison=not unchanged, sourceFdrWithinLimit=fdr_ok, fusionContrast=baseline.contrast_fusions(root, impacts)))
+                    requiresCausalComparison=not unchanged, sourceFdrWithinLimit=fdr_ok, fusionContrast=baseline.contrast_fusions(root, impacts))
+    if accepted2099.selected():
+        result.update(acceptanceBasis='ADOPTED_DEV_2099_ORACLE',p1Role='HISTORICAL_DIAGNOSTIC',
+                      acceptedDevProfiles=accepted2099.read_reports([r['plan']['attempt'] for r in rounds]))
+        accepted2099.verify_orders(result)
+    emit(path,result)
 
 
 if __name__=="__main__":
