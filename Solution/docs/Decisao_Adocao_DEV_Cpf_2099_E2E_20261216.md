@@ -25,3 +25,5 @@ Se **ambos** passarem, atribuir E2E_INTEGRAL_PASS_DEV aoSHAefetivamenteadmitido,
 Após ambosPASS: fechar#2099 e#1851, esta pelo aceitefuncional/10k; escala etapa9(70k/100k) sai da#1851. #1931 permanece aberta, escala suspensa e crescimento docusto poravaliação rastreado. Informar#1584/#1488/#539/#1972/#409/#31, **sem fechá-las** e preservando seus escopos residuais.
 
 Paradas: guarda deresolução, FDRporpares>1%, conflito deâncoraCPF, Bestempatado entrepessoasdistintas com âncoraaprovada, divergência deequivalência ou mudança deregra/limiar/parâmetro fora da exclusão deverdade autorizada. OrçamentoD6, sem reiniciarcontadores e com consumoregistrado. Resultado20k debitado5209sA, Aconhecido142010s/B245856s antes dos novosgates; inventárioglobalparcial, reserva não utilizada14591s liberada. Relatórios#2099 e checkpoints#1851 obrigatórios.
+
+**Admissão F1/V10 pendente de definição específica:** [incompatibilidade do harness histórico e contraprova do gate P1](Impedimento_E2E_Perfil_2099_20261216.md). Nenhuma campanha nova realizada, nenhum critério relaxado; a integração autorizada da #2100 e o pós-merge podem prosseguir independentemente.
