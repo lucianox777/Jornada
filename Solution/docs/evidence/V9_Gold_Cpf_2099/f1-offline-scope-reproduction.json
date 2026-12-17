@@ -1,0 +1,38 @@
+{
+  "schema": "F1_OFFLINE_SCOPE_ENGINEERING_V1",
+  "scope": "ENGINEERING_B_NO_SQL_NO_38",
+  "failureRun": 49999407786,
+  "attempt": 1,
+  "sha": "5765ce10936cb17d8b2b6fca7c128c694e47e005",
+  "artifact": 17090771700,
+  "zipSha256": "10c15ef184cd60bc905c36b1217050fd701e483182da0180c6afa5227667efb2",
+  "actualSeconds": 322,
+  "hostedTests": {
+    "total": 121,
+    "failures": 1,
+    "errors": 10
+  },
+  "localInheritedMode": {
+    "total": 121,
+    "failures": 6,
+    "errors": 5
+  },
+  "newRegressionBefore": {
+    "total": 3,
+    "failures": 2
+  },
+  "isolatedAfter": {
+    "total": 124,
+    "failures": 0,
+    "errors": 0
+  },
+  "guardFailureExit": 37,
+  "realBuildModePreserved": true,
+  "guardsChanged": false,
+  "runtimeTree": "d6c384d6382f0642d87475c54ef0380cb689f25a",
+  "knownASeconds": 142818,
+  "knownBHostedSecondsBeforeNewGates": 316781,
+  "beforeLogSha256": "8c55ce33f24ecd1d61b9bf3c37d980aceeb5a0d5a009b64e656877cc362d7cb2",
+  "newRegressionBeforeLogSha256": "10b1be30b66de0c41640a4332a4671cedc1d0b7232d2b4ef4b982b93085f8702",
+  "afterLogSha256": "d22348a864967ac7e8c27ab9d1eb5f6808185278e46a24699419282a30ee0815"
+}
