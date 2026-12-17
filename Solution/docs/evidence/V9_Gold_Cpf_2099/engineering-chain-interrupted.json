@@ -1,0 +1,44 @@
+{
+  "scope": "ENGINEERING_B_PAIRED_CONTROL_WINNER_NOT_SCIENTIFIC_ACCEPTANCE",
+  "baseline": "2d5e6e8c89f2101e698dd62efbde40cdfa670cd4",
+  "runtimePins": {
+    "reference": {
+      "Jornada.Linkage.Runner.dll": "2287828ca33b577b68becf576b197105f33feeb4832e85d4ba48f8cba0f1f6fa",
+      "Jornada.Operational.Sql.dll": "e22028ab50fad8ac33ed2ad6b7bbe36cff6380b0cef66ea321a5033af6e6188c"
+    },
+    "optimized-none": {
+      "Jornada.Linkage.Runner.dll": "2287828ca33b577b68becf576b197105f33feeb4832e85d4ba48f8cba0f1f6fa",
+      "Jornada.Operational.Sql.dll": "e22028ab50fad8ac33ed2ad6b7bbe36cff6380b0cef66ea321a5033af6e6188c"
+    }
+  },
+  "sourceReceiptSha256": "1685530773adb44e888a66bf988b8a7a0264ce22fd8f46e9242c1b75ea74f953",
+  "failure": {
+    "population": 160,
+    "variant": "optimized-none",
+    "stage": 3,
+    "elapsedSeconds": 143.95963074100018,
+    "code": "ENGINEERING_CHILD_FAILED"
+  },
+  "progress": {
+    "population": 160,
+    "variant": "optimized-none",
+    "stage": 3,
+    "cut": 13
+  },
+  "completedArms": [
+    {
+      "variant": "reference",
+      "stage": 3,
+      "seconds": 171.9415374579994,
+      "cuts": 16
+    },
+    {
+      "variant": "reference",
+      "stage": 4,
+      "seconds": 181.69492459200046,
+      "cuts": 16
+    }
+  ],
+  "canonicalEquivalence": "NOT_CONCLUDED",
+  "diagnosis": "NESTED_FILE_BIND_REPLACED_BY_ATOMIC_HOST_REBUILD_REPRODUCED_IN_ISOLATION"
+}

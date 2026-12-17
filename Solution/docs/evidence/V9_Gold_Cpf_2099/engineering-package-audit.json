@@ -1,0 +1,4255 @@
+{
+  "schema": "CPF2099_PACKAGE_ENGINEERING_V1",
+  "scope": "PUBLIC_CONTROL_ENGINEERING_NOT_38_NOT_SCIENTIFIC_ACCEPTANCE",
+  "baselineCode": "99bf5a1768043e37a5851615517ffd2b2b49b41f",
+  "seed": 31709,
+  "people": 1000,
+  "publicParent": "eb07231bad9e5fe065b83541e0d526ba235d3deb5e562ed35e66fd1e5492aa09",
+  "publicChild": "59283117aed75aa4968e5a69d7ab5a90c94f3e37187bee0ec58a4952ba20a00c",
+  "publicConfiguration": "0c828d55472505ace9f06645f69c226ae9871aa8e76afa1cafa5de198efc173d",
+  "sealedInputsSha256": "193f784941680217a391bf867664a8da152125375d2ef18f2631449dcd2d3157",
+  "newScientificRunnerSeconds": 0,
+  "scientificAUnchangedSeconds": 136801,
+  "knownEngineeringRunnerSecondsBeforeNewGates": 239090,
+  "assessImplementation": {
+    "method": "V9DevFirstCpf2099.Assess",
+    "byteIdentical": true,
+    "sha256": "5a099a18aca9002738ae45d718ab06148ef17f6613962f0be3f8d173fb819563"
+  },
+  "individualCpfComparison": {
+    "scope": "ENGINEERING_B_PUBLIC_CONTROL_NOT_SCIENTIFIC_ACCEPTANCE",
+    "cuts": 16,
+    "individualCpfRows": 147,
+    "exactLogOddsWitnessCuts": 16,
+    "pairedObserverPrefixCuts": 4,
+    "exactTiedRolePermutations": 4,
+    "exactTiedDecisionRows": 3,
+    "technicalMembershipHashDifferences": 47,
+    "rawMembershipDigestIsUuidDependent": true,
+    "membershipWitnessRows": 147,
+    "semanticDifferences": 0,
+    "negativeControls": {
+      "rawScore": "REJECTED",
+      "census": "REJECTED",
+      "destination": "REJECTED",
+      "nonTiedRanking": "REJECTED"
+    }
+  },
+  "arms": {
+    "baseline-on": {
+      "complete": true,
+      "cuts": [
+        {
+          "cut": 1,
+          "evaluations": 24,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 24,
+          "cpfMs": 728.8913999999999,
+          "componentsMs": {
+            "connectionOpenMs": 152.4294,
+            "indexAuditMs": 120.7915,
+            "grantCheckMs": 25.869799999999998,
+            "loadMs": 364.7616,
+            "snapshotReadMs": 267.1563,
+            "scoringMs": 15.245200000000025,
+            "revalidationMs": 81.72829999999995
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {
+              "current-roster-and-anchors": 39.761399999999995,
+              "origins": 5.072600000000004,
+              "read-gold-hydrate": 2.5764000000000036,
+              "read-gold-independent": 2.5188999999999977,
+              "read-gold-open": 29.2412,
+              "read-gold-plan": 34.6862,
+              "read-gold-remount": 2.950199999999994,
+              "read-gold-stream": 0.9438000000000049
+            },
+            "revalidationPhases": {
+              "current-roster-and-anchors": 14.2931,
+              "origins": 0.2023999999999999,
+              "read-gold-hydrate": 0.20259999999999923,
+              "read-gold-independent": 0.8229,
+              "read-gold-open": 16.1716,
+              "read-gold-plan": 9.075800000000001,
+              "read-gold-remount": 0.26260000000000083,
+              "read-gold-stream": 0.49029999999999985
+            }
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 208,
+            "byCategory": {
+              "3": 1.0,
+              "17": 55.0,
+              "0": 36.0,
+              "14": 21.0,
+              "12": 77.0,
+              "5": 16.0,
+              "1": 2.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": null,
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 2,
+          "evaluations": 19,
+          "approved": 2,
+          "wrongAttachments": 0,
+          "auditCount": 19,
+          "cpfMs": 2522.9202000000005,
+          "componentsMs": {
+            "connectionOpenMs": 111.1713,
+            "indexAuditMs": 1877.4391,
+            "grantCheckMs": 18.500899999999998,
+            "loadMs": 144.3477,
+            "snapshotReadMs": 2252.5673,
+            "scoringMs": 24.135200000000026,
+            "revalidationMs": 101.87
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {
+              "current-roster-and-anchors": 17.331600000000016,
+              "origins": 282.0933,
+              "read-gold-hydrate": 7.158799999999999,
+              "read-gold-independent": 0.8071000000000016,
+              "read-gold-membership-guard": 0.037299999999999445,
+              "read-gold-open": 43.716,
+              "read-gold-plan": 4.2425,
+              "read-gold-remount": 0.6054000000000017,
+              "read-gold-stream": 0.4784999999999989
+            },
+            "revalidationPhases": {
+              "current-roster-and-anchors": 11.0028,
+              "origins": 45.7931,
+              "read-gold-hydrate": 3.8888000000000003,
+              "read-gold-independent": 0.3298999999999995,
+              "read-gold-membership-guard": 0.027999999999999803,
+              "read-gold-open": 15.163,
+              "read-gold-plan": 3.1585,
+              "read-gold-remount": 0.19120000000000004,
+              "read-gold-stream": 0.2277999999999999
+            }
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 87,
+            "byCategory": {
+              "1": 1.0,
+              "14": 0.0,
+              "3": 0.0,
+              "17": 28.0,
+              "0": 8.0,
+              "12": 31.0,
+              "5": 19.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": null,
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 3,
+          "evaluations": 19,
+          "approved": 6,
+          "wrongAttachments": 0,
+          "auditCount": 19,
+          "cpfMs": 3673.4288000000006,
+          "componentsMs": {
+            "connectionOpenMs": 107.2801,
+            "indexAuditMs": 2930.0885,
+            "grantCheckMs": 18.3606,
+            "loadMs": 140.1484,
+            "snapshotReadMs": 3382.8096,
+            "scoringMs": 6.637199999999893,
+            "revalidationMs": 143.83360000000005
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {
+              "current-roster-and-anchors": 19.469800000000003,
+              "origins": 345.12690000000003,
+              "read-gold-hydrate": 8.132899999999998,
+              "read-gold-independent": 0.39660000000000084,
+              "read-gold-membership-guard": 0.07210000000000139,
+              "read-gold-open": 50.4413,
+              "read-gold-plan": 9.9076,
+              "read-gold-remount": 0.1757999999999973,
+              "read-gold-stream": 0.4805000000000005
+            },
+            "revalidationPhases": {
+              "current-roster-and-anchors": 12.813600000000001,
+              "origins": 78.3158,
+              "read-gold-hydrate": 6.6027000000000005,
+              "read-gold-independent": 0.27090000000000014,
+              "read-gold-membership-guard": 0.04480000000000017,
+              "read-gold-open": 25.8655,
+              "read-gold-plan": 2.8236,
+              "read-gold-remount": 0.11449999999999971,
+              "read-gold-stream": 0.25729999999999964
+            }
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 144,
+            "byCategory": {
+              "1": 12.0,
+              "14": 5.0,
+              "3": 0.0,
+              "17": 30.0,
+              "0": 43.0,
+              "12": 52.0,
+              "5": 2.0,
+              "21": 0.0,
+              "6": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": null,
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 4,
+          "evaluations": 17,
+          "approved": 6,
+          "wrongAttachments": 0,
+          "auditCount": 17,
+          "cpfMs": 3764.6799,
+          "componentsMs": {
+            "connectionOpenMs": 99.2322,
+            "indexAuditMs": 3125.6156,
+            "grantCheckMs": 15.822699999999998,
+            "loadMs": 119.8442,
+            "snapshotReadMs": 3510.215,
+            "scoringMs": 3.3976000000000113,
+            "revalidationMs": 131.22309999999996
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {
+              "current-roster-and-anchors": 12.016899999999994,
+              "origins": 310.4176,
+              "read-gold-hydrate": 8.6044,
+              "read-gold-independent": 0.33730000000000004,
+              "read-gold-membership-guard": 0.060100000000000264,
+              "read-gold-open": 33.5944,
+              "read-gold-plan": 3.1114,
+              "read-gold-remount": 0.15440000000000043,
+              "read-gold-stream": 0.3472000000000003
+            },
+            "revalidationPhases": {
+              "current-roster-and-anchors": 11.485900000000004,
+              "origins": 81.7949,
+              "read-gold-hydrate": 7.5022,
+              "read-gold-independent": 0.28479999999999983,
+              "read-gold-membership-guard": 0.047599999999999865,
+              "read-gold-open": 13.2601,
+              "read-gold-plan": 2.5012,
+              "read-gold-remount": 0.10570000000000035,
+              "read-gold-stream": 0.2216999999999998
+            }
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 70,
+            "byCategory": {
+              "1": 1.0,
+              "14": 1.0,
+              "11": 0.0,
+              "3": 0.0,
+              "17": 31.0,
+              "0": 4.0,
+              "12": 29.0,
+              "5": 4.0,
+              "21": 0.0,
+              "6": 0.0,
+              "16": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": null,
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 5,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 9,
+            "byCategory": {
+              "1": 0.0,
+              "14": 0.0,
+              "11": 0.0,
+              "3": 0.0,
+              "17": 6.0,
+              "0": 0.0,
+              "12": 1.0,
+              "5": 2.0,
+              "21": 0.0,
+              "6": 0.0,
+              "16": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": null,
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 6,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 9,
+            "byCategory": {
+              "1": 0.0,
+              "14": 0.0,
+              "11": 0.0,
+              "3": 0.0,
+              "17": 6.0,
+              "0": 0.0,
+              "12": 1.0,
+              "5": 2.0,
+              "21": 0.0,
+              "15": 0.0,
+              "6": 0.0,
+              "16": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": null,
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 7,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 56,
+            "byCategory": {
+              "17": 7.0,
+              "1": 0.0,
+              "14": 4.0,
+              "11": 0.0,
+              "3": 0.0,
+              "0": 31.0,
+              "12": 12.0,
+              "5": 2.0,
+              "21": 0.0,
+              "15": 0.0,
+              "6": 0.0,
+              "16": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": null,
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 8,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 8,
+            "byCategory": {
+              "17": 6.0,
+              "1": 0.0,
+              "14": 0.0,
+              "11": 0.0,
+              "3": 0.0,
+              "0": 0.0,
+              "12": 0.0,
+              "5": 2.0,
+              "21": 0.0,
+              "15": 0.0,
+              "6": 0.0,
+              "16": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": null,
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 9,
+          "evaluations": 23,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 23,
+          "cpfMs": 5952.1946,
+          "componentsMs": {
+            "connectionOpenMs": 134.6546,
+            "indexAuditMs": 5545.3062,
+            "grantCheckMs": 20.380799999999997,
+            "loadMs": 157.9729,
+            "snapshotReadMs": 5731.9272,
+            "scoringMs": 1.1939000000000135,
+            "revalidationMs": 61.10059999999993
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {
+              "current-roster-and-anchors": 20.685,
+              "origins": 116.9665,
+              "read-gold-hydrate": 0.7510999999999997,
+              "read-gold-independent": 0.6162999999999998,
+              "read-gold-membership-guard": 0.005300000000000082,
+              "read-gold-open": 22.1309,
+              "read-gold-plan": 4.3735,
+              "read-gold-remount": 0.16469999999999996,
+              "read-gold-stream": 0.37440000000000007
+            },
+            "revalidationPhases": {
+              "current-roster-and-anchors": 12.1085,
+              "origins": 9.549900000000001,
+              "read-gold-hydrate": 0.5283000000000005,
+              "read-gold-independent": 0.38569999999999993,
+              "read-gold-membership-guard": 0.005900000000000016,
+              "read-gold-open": 17.1777,
+              "read-gold-plan": 3.1367,
+              "read-gold-remount": 0.10339999999999977,
+              "read-gold-stream": 0.23999999999999994
+            }
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 65,
+            "byCategory": {
+              "17": 32.0,
+              "1": 3.0,
+              "14": 0.0,
+              "11": 0.0,
+              "3": 0.0,
+              "0": 0.0,
+              "12": 26.0,
+              "5": 4.0,
+              "21": 0.0,
+              "15": 0.0,
+              "6": 0.0,
+              "16": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": null,
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 10,
+          "evaluations": 21,
+          "approved": 5,
+          "wrongAttachments": 0,
+          "auditCount": 21,
+          "cpfMs": 8319.4492,
+          "componentsMs": {
+            "connectionOpenMs": 133.9445,
+            "indexAuditMs": 7731.3115,
+            "grantCheckMs": 21.412799999999997,
+            "loadMs": 158.1513,
+            "snapshotReadMs": 8022.6826,
+            "scoringMs": 2.6022000000001526,
+            "revalidationMs": 136.01309999999978
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {
+              "current-roster-and-anchors": 14.908000000000001,
+              "origins": 190.9661,
+              "read-gold-hydrate": 4.230300000000003,
+              "read-gold-independent": 0.5580999999999974,
+              "read-gold-membership-guard": 0.05339999999999989,
+              "read-gold-open": 54.0209,
+              "read-gold-plan": 4.3123000000000005,
+              "read-gold-remount": 0.1815000000000001,
+              "read-gold-stream": 0.5463000000000001
+            },
+            "revalidationPhases": {
+              "current-roster-and-anchors": 13.6526,
+              "origins": 68.5491,
+              "read-gold-hydrate": 4.180199999999999,
+              "read-gold-independent": 0.3836999999999999,
+              "read-gold-membership-guard": 0.04050000000000087,
+              "read-gold-open": 27.169900000000002,
+              "read-gold-plan": 3.5665,
+              "read-gold-remount": 0.14439999999999953,
+              "read-gold-stream": 0.3613999999999998
+            }
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 79,
+            "byCategory": {
+              "17": 39.0,
+              "1": 9.0,
+              "14": 0.0,
+              "11": 0.0,
+              "3": 0.0,
+              "0": 0.0,
+              "12": 27.0,
+              "5": 4.0,
+              "21": 0.0,
+              "15": 0.0,
+              "16": 0.0,
+              "6": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": null,
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 11,
+          "evaluations": 12,
+          "approved": 2,
+          "wrongAttachments": 0,
+          "auditCount": 12,
+          "cpfMs": 5023.1053999999995,
+          "componentsMs": {
+            "connectionOpenMs": 69.4888,
+            "indexAuditMs": 4536.4985,
+            "grantCheckMs": 10.669999999999998,
+            "loadMs": 85.2588,
+            "snapshotReadMs": 4861.6409,
+            "scoringMs": 1.4202999999998838,
+            "revalidationMs": 74.78539999999987
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {
+              "current-roster-and-anchors": 26.943199999999994,
+              "origins": 267.6696,
+              "read-gold-hydrate": 3.0215000000000005,
+              "read-gold-independent": 0.27760000000000007,
+              "read-gold-membership-guard": 0.03289999999999993,
+              "read-gold-open": 13.6392,
+              "read-gold-plan": 2.3545,
+              "read-gold-remount": 0.11289999999999956,
+              "read-gold-stream": 0.30989999999999984
+            },
+            "revalidationPhases": {
+              "current-roster-and-anchors": 7.2012,
+              "origins": 42.2688,
+              "read-gold-hydrate": 2.4963000000000006,
+              "read-gold-independent": 0.19559999999999955,
+              "read-gold-membership-guard": 0.027899999999999592,
+              "read-gold-open": 10.700099999999999,
+              "read-gold-plan": 1.8188,
+              "read-gold-remount": 0.10320000000000051,
+              "read-gold-stream": 0.16550000000000042
+            }
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 132,
+            "byCategory": {
+              "11": 0.0,
+              "3": 0.0,
+              "17": 38.0,
+              "14": 4.0,
+              "0": 41.0,
+              "12": 41.0,
+              "1": 3.0,
+              "5": 5.0,
+              "15": 0.0,
+              "21": 0.0,
+              "16": 0.0,
+              "6": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": null,
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 12,
+          "evaluations": 12,
+          "approved": 5,
+          "wrongAttachments": 0,
+          "auditCount": 12,
+          "cpfMs": 6240.395699999999,
+          "componentsMs": {
+            "connectionOpenMs": 75.3297,
+            "indexAuditMs": 5560.967,
+            "grantCheckMs": 10.8997,
+            "loadMs": 91.1391,
+            "snapshotReadMs": 6019.5999,
+            "scoringMs": 3.488799999999685,
+            "revalidationMs": 126.16790000000015
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {
+              "current-roster-and-anchors": 10.373799999999987,
+              "origins": 386.175,
+              "read-gold-hydrate": 4.6577,
+              "read-gold-independent": 0.28870000000000284,
+              "read-gold-membership-guard": 0.05279999999999907,
+              "read-gold-open": 42.6936,
+              "read-gold-plan": 2.9151,
+              "read-gold-remount": 0.1216999999999997,
+              "read-gold-stream": 0.33599999999999786
+            },
+            "revalidationPhases": {
+              "current-roster-and-anchors": 8.3485,
+              "origins": 83.8862,
+              "read-gold-hydrate": 3.7614,
+              "read-gold-independent": 0.19359999999999977,
+              "read-gold-membership-guard": 0.03429999999999955,
+              "read-gold-open": 16.4317,
+              "read-gold-plan": 2.1036,
+              "read-gold-remount": 0.07889999999999964,
+              "read-gold-stream": 0.19780000000000064
+            }
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 66,
+            "byCategory": {
+              "11": 0.0,
+              "3": 0.0,
+              "17": 29.0,
+              "14": 0.0,
+              "0": 3.0,
+              "12": 23.0,
+              "1": 5.0,
+              "5": 6.0,
+              "15": 0.0,
+              "21": 0.0,
+              "16": 0.0,
+              "6": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": null,
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 13,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 11,
+            "byCategory": {
+              "11": 0.0,
+              "3": 0.0,
+              "17": 7.0,
+              "14": 0.0,
+              "0": 0.0,
+              "12": 2.0,
+              "1": 0.0,
+              "5": 2.0,
+              "15": 0.0,
+              "21": 0.0,
+              "16": 0.0,
+              "6": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": null,
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 14,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 8,
+            "byCategory": {
+              "11": 0.0,
+              "3": 0.0,
+              "17": 5.0,
+              "14": 0.0,
+              "0": 0.0,
+              "12": 1.0,
+              "1": 0.0,
+              "5": 2.0,
+              "15": 0.0,
+              "21": 0.0,
+              "16": 0.0,
+              "6": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": null,
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 15,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 7,
+            "byCategory": {
+              "11": 0.0,
+              "3": 0.0,
+              "17": 5.0,
+              "14": 0.0,
+              "0": 0.0,
+              "12": 0.0,
+              "1": 0.0,
+              "5": 2.0,
+              "15": 0.0,
+              "21": 0.0,
+              "16": 0.0,
+              "6": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": null,
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 16,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 5,
+            "byCategory": {
+              "11": 0.0,
+              "3": 0.0,
+              "17": 4.0,
+              "14": 0.0,
+              "0": 0.0,
+              "12": 0.0,
+              "1": 0.0,
+              "5": 1.0,
+              "15": 0.0,
+              "21": 0.0,
+              "16": 0.0,
+              "6": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": null,
+          "workerDiagnostics": null
+        }
+      ],
+      "canonicalReceipts": [
+        {
+          "cut": 1,
+          "evaluated": 218,
+          "stockDigests": {
+            "versions": "19977c93ef5a9c9fbea978033c5c8e8cedc9426e0e4840c671922862fdbedbe9",
+            "origins": "b37e65b4091e32587c36e445bdbd7893b79132be333d492bde18937d86e0645a",
+            "gold": "ca1dd40bd91b4362b03d0ccf8ecd1accc14cf45b9876249008b4277570b9d1ee",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "57ec2ab2dd62cd6bd5f170bfdd0829d338506ccf547b6a4b10446e0793740d10"
+          },
+          "lowerPublications": 2,
+          "grantConsumed": true
+        },
+        {
+          "cut": 2,
+          "evaluated": 224,
+          "stockDigests": {
+            "versions": "3928f6c2a08ab23e59c12d2ae4b7b5af4c8ac8f6d340025f9525123711ab8a80",
+            "origins": "9360e4bcbc84af346bf91ce7dbe8148ad1791bba8a4b1a17986d0e62e142dc18",
+            "gold": "8f2d4fbd299f953da2f2ba2e03c42a897d16e58f691dd37d484c6c09293c6cad",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "0cdd18df58be2d8442e835e91ff8be0b0c11f22f51e8025d4a2f24cc4c6df685"
+          },
+          "lowerPublications": 18,
+          "grantConsumed": true
+        },
+        {
+          "cut": 3,
+          "evaluated": 239,
+          "stockDigests": {
+            "versions": "5bc0b2a9b74fcafd0c2d0c2591f7cfd2e46f13b2b0aa05959e28cbfffbcdf536",
+            "origins": "70d4e278541b6e0dbf343b2ffc3d46f70e54f12dee110973d0e55979f6d70d2b",
+            "gold": "a04a2c958ba971b52df4b9d637dbe5642e4796f225d8086787e14f79157c0c9f",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "a06a1168581461b7b56863bcb5cace4166b99ca2017bcd9074c7cafb62c1880c"
+          },
+          "lowerPublications": 21,
+          "grantConsumed": true
+        },
+        {
+          "cut": 4,
+          "evaluated": 277,
+          "stockDigests": {
+            "versions": "f03556f4654a3d084caad8128d3b1e174204a6cb83b1bcd1e684ebbde77647fb",
+            "origins": "a53c5df8925b43752964a1fad48aeb6e7e9e690fe3a33447c1c94a2876fa1208",
+            "gold": "acc9ce415f836073e56ff8d9ef33b374b830428e021da338ad3824f9fb8f3a79",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "187acfe2153a6fc40d3710070f40c8e5f17173ea8e17adfe938dc314fa4561b6"
+          },
+          "lowerPublications": 18,
+          "grantConsumed": true
+        },
+        {
+          "cut": 5,
+          "evaluated": 105,
+          "stockDigests": {
+            "versions": "7aa3948b2817f848700212eea20ec7e2ce49418c6d0d252f15a2e443bc17bb2f",
+            "origins": "1b3920e9b4804bc17b8104b28a2e5140856f227bb6390c0dd72c7614ef1d8514",
+            "gold": "a99ef5a1d3159859b7da44ea2fb09ae1272686823ec7d6ba7da1e5e61d7de066",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "3248d99cb53950fe3cafea8b29b6423e5c72c4be0bb79b37b6d58edfd0359772"
+          },
+          "lowerPublications": 0,
+          "grantConsumed": true
+        },
+        {
+          "cut": 6,
+          "evaluated": 102,
+          "stockDigests": {
+            "versions": "21341021cc024e0c15edc70d206c86257a2094c90fc9c53b2cf281371a29a0d0",
+            "origins": "217af6c7de6d9b7fad2a39daa7d4607a6b9edf666df3d435548e81c95c71eed6",
+            "gold": "430e9a34f82d5a315e38a122b0717cb15fee40165106627c3851dcadef371e66",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "ae1a232d39d0d6605472dbb72ff37312ec904114fe308ae6a4e451b57f9f3a7a"
+          },
+          "lowerPublications": 0,
+          "grantConsumed": true
+        },
+        {
+          "cut": 7,
+          "evaluated": 73,
+          "stockDigests": {
+            "versions": "e4be2ebeddca8ffaf7d2de17b1761a5dc68426430859953c8e425406320afecf",
+            "origins": "6053d2981ca078f577300bb55d09edf1a554e58ad91b91da3e7f693c14bc0cf9",
+            "gold": "d7272b34845e7069b2e98f4d639ffc1a4c40544715647d60e358e43633eddcbd",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "df44feae5a8aa9f80d7d1075e787a2951fa88c4c8c3f51a57956002a71816319"
+          },
+          "lowerPublications": 2,
+          "grantConsumed": true
+        },
+        {
+          "cut": 8,
+          "evaluated": 68,
+          "stockDigests": {
+            "versions": "461ea2557307fed06fc42dc68f20965c346e0bfe27f22226679ff895089e3a19",
+            "origins": "934d1f6a921822ccade925d03f33cbffc6c485a8821d4615ce5d68c3f2ca78e8",
+            "gold": "2b178512c93d8352f2eb5d018040344007c7d004db338ba7f1d266edf14b65b7",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "53b09c9518cfd2e8dee2a73eeee6bc789fdbaacf2cb809e583748faa6484e082"
+          },
+          "lowerPublications": 0,
+          "grantConsumed": true
+        },
+        {
+          "cut": 9,
+          "evaluated": 226,
+          "stockDigests": {
+            "versions": "88b56e76176d5ff5a30dff7f71909aca6dffb8d66ae054d08186faf59e8d4da0",
+            "origins": "f30dc363e936396fd645db13beea0e58f0895f8118155854e71f5e9f1b1d616f",
+            "gold": "7247343a5b110e031455cfdae05a59b7467dd6a065f5139725fb178efaede58f",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "24912fa286d5e1abb55ec90ed6b7fbf0cef3b858c0f08ec8b09fa88a91e160db"
+          },
+          "lowerPublications": 23,
+          "grantConsumed": true
+        },
+        {
+          "cut": 10,
+          "evaluated": 217,
+          "stockDigests": {
+            "versions": "789e1c88e824e14ad2ecee6578386328f835915f86aef37250290a71a24b560c",
+            "origins": "e57f86b36350654fb6f3a63e622ee13a9780219e2d4530efd12450e7af7dc399",
+            "gold": "ea5ca71dbf15997c257faa9193c190cdbc7964bfa84d78bec34ca3f27f3571b2",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "f8e5d146322674f14688f711f6cff8f1ff97abfdd4a09de6db3d30293f264ce5"
+          },
+          "lowerPublications": 17,
+          "grantConsumed": true
+        },
+        {
+          "cut": 11,
+          "evaluated": 273,
+          "stockDigests": {
+            "versions": "19bc2c3dd4bb8ffed15aa490d5efc9c8dfce4add03934e4cb0e37c543a8414d4",
+            "origins": "db469b30cf172b16f73388c4f3386b1045b5aa43f90e8d2761ac5811eafad8d3",
+            "gold": "6b8c5b7ef81d22c44cd648f8551cdd780f03f3b131a02713d6e4c6ff3bde772a",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "939680ce30661ea7ba0df05a69f1e13f9f1cb870667c46298ec1569f9604649c"
+          },
+          "lowerPublications": 22,
+          "grantConsumed": true
+        },
+        {
+          "cut": 12,
+          "evaluated": 292,
+          "stockDigests": {
+            "versions": "2c0736a6051e01839150dec92bdafcc047451624d6c34aca94610804d9b71ea7",
+            "origins": "03c8eb2aa0a289d0a1ad9c08c32bbf08432feca413027a9e48b41feb33e5e17b",
+            "gold": "23366cde491a25d4c6cd1e7790524ab8ea94fd8d904c2395a9b5948efe954d3a",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "19c28bf3b5d3c5a48adc15f1b9269afe3dc3fcc7f532baf0d610002c410f35ce"
+          },
+          "lowerPublications": 26,
+          "grantConsumed": true
+        },
+        {
+          "cut": 13,
+          "evaluated": 115,
+          "stockDigests": {
+            "versions": "30448cb1e917d81e28d8de35bd594a4a12d1b29528caa705af2b9414ff064ba3",
+            "origins": "bd3b2ad29c27ade95e3d19fdd72893eb27b2e9119c87b33a714b364be8be2623",
+            "gold": "36568c275cd70cf766d01898504790dc585fb75dd397bd8c8ce40f631d6edcaa",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "322cc9eaac312aa0fcd2cb314b3f8276a8b99fd7e93397abf13aaa1a81a9d8ef"
+          },
+          "lowerPublications": 1,
+          "grantConsumed": true
+        },
+        {
+          "cut": 14,
+          "evaluated": 101,
+          "stockDigests": {
+            "versions": "b4dc6cd45c8832feb79151f3947ae73de5ce9ae05c74c72685e3e257b960ca33",
+            "origins": "6d4a93d8fbcd76dc39cedc86637d5d8ecf1ff610a209d04d0884894a6d5574e9",
+            "gold": "026d8ccd4b9d3b66f801a00ffe918b103096b6d2cf5be499a08b9e5e5b343ef2",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "9d842eecfa94a7ce7d2c133945751134a360a6afa3ea9c9e7c393df54f03d8d6"
+          },
+          "lowerPublications": 1,
+          "grantConsumed": true
+        },
+        {
+          "cut": 15,
+          "evaluated": 84,
+          "stockDigests": {
+            "versions": "4c26bdb7bd2eac251ba2791b78b53754d39018cc9107e28c94069af7f53e487a",
+            "origins": "9cf45fc727b259841a46134f91cc75a0676629e624e6804e1be014b6f64514df",
+            "gold": "fdabc552c342465b59423d183d561889c5a22b107aedba832bdc61a7805e93b7",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "47832992a5afe0d64675e8c3d7970fcc912bb136863edc365e4c1b1ecf404d07"
+          },
+          "lowerPublications": 2,
+          "grantConsumed": true
+        },
+        {
+          "cut": 16,
+          "evaluated": 58,
+          "stockDigests": {
+            "versions": "39ac5f01c1f179b51cdb5c445828dfcfc050843dcbcfb58d5d5da913f18d7762",
+            "origins": "4c735c8773b039e8e89f10abec23a1d710e2ad32538bebcccfbd572f5dd327ba",
+            "gold": "b38c0c38dac4e33485da40e28c06b3c3035487b3496a9b0113d86e2209f5e7f4",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "fcee06e3fbbd25b93c354e755d5d8efc39a77274d96f45c437625d3e4b819262"
+          },
+          "lowerPublications": 0,
+          "grantConsumed": true
+        }
+      ],
+      "elapsedLocalSeconds": 401.91726301899996,
+      "aggregateSha256": "7db44b3baf09a10ffd06474ddd097ebeef1821353e7413c8273b2aa35accf543",
+      "cpfEvaluations": 147,
+      "cpfApproved": 26,
+      "cpfWrongObserved": 0,
+      "cpfMs": 36225.0652,
+      "auditMs": 31428.0179,
+      "auditCount": 147,
+      "finalControlQuality": {
+        "versions": 2364,
+        "people": 1000,
+        "resolved": 2358,
+        "truePairs": 2475,
+        "predictedPairs": 1972,
+        "tp": 1972,
+        "fp": 0,
+        "fn": 503,
+        "recall": 0.7967676767676768,
+        "fdr": 0.0,
+        "fusedGold": 0,
+        "fusedBases": 0,
+        "splitBases": 104
+      }
+    },
+    "final-on": {
+      "complete": true,
+      "cuts": [
+        {
+          "cut": 1,
+          "evaluations": 24,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 1,
+          "cpfMs": 392.2685999999998,
+          "componentsMs": {
+            "connectionOpenMs": 6.315200000000004,
+            "indexAuditMs": 22.521000000000015,
+            "grantCheckMs": 5.226500000000016,
+            "loadMs": 196.3186,
+            "snapshotReadMs": 130.53209999999999,
+            "scoringMs": 12.260700000000032,
+            "revalidationMs": 53.15719999999995
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {
+              "current-roster-and-anchors": 34.972,
+              "origins": 4.690099999999996,
+              "read-gold-hydrate": 2.4720999999999993,
+              "read-gold-independent": 2.3383000000000007,
+              "read-gold-open": 25.567599999999995,
+              "read-gold-plan": 31.163600000000002,
+              "read-gold-remount": 2.8281000000000005,
+              "read-gold-stream": 1.3624000000000045
+            },
+            "revalidationPhases": {
+              "current-roster-and-anchors": 11.3391,
+              "origins": 0.18779999999999963,
+              "read-gold-hydrate": 0.22100000000000009,
+              "read-gold-independent": 0.6626999999999995,
+              "read-gold-open": 11.9807,
+              "read-gold-plan": 7.2329,
+              "read-gold-remount": 0.23000000000000032,
+              "read-gold-stream": 0.3978000000000004
+            }
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 188,
+            "byCategory": {
+              "17": 47.0,
+              "1": 6.0,
+              "0": 34.0,
+              "14": 16.0,
+              "12": 70.0,
+              "5": 15.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": {
+            "before": "EE7C628493EDB0F096743581BCEA517A4EF6F34621216D1559713B27E3E1B68E",
+            "after": "EE7C628493EDB0F096743581BCEA517A4EF6F34621216D1559713B27E3E1B68E",
+            "unchanged": true,
+            "scope": "INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER"
+          },
+          "workerDiagnostics": {
+            "schema": "PROCESSOR_RUNTIME_STATE_V1",
+            "sqlStatus": "OBSERVED",
+            "workerStatus": "ALIVE",
+            "progressScope": "READ_UNCOMMITTED_DIAGNOSTIC_NOT_PUBLICATION_PROOF",
+            "transaction": "INDETERMINADO",
+            "publication": "INDETERMINADO",
+            "sql": {
+              "sessions": 0,
+              "requests": 0,
+              "openTransactions": 0,
+              "transactionCount": 0,
+              "transactionLogBytes": 0,
+              "processedLots": 1,
+              "processingLots": 0,
+              "otherLots": 0,
+              "waits": []
+            }
+          }
+        },
+        {
+          "cut": 2,
+          "evaluations": 19,
+          "approved": 2,
+          "wrongAttachments": 0,
+          "auditCount": 1,
+          "cpfMs": 600.0501999999999,
+          "componentsMs": {
+            "connectionOpenMs": 6.1370000000000005,
+            "indexAuditMs": 97.7661,
+            "grantCheckMs": 1.1091999999999977,
+            "loadMs": 28.6912,
+            "snapshotReadMs": 453.4205,
+            "scoringMs": 22.73389999999996,
+            "revalidationMs": 95.20459999999999
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {
+              "current-roster-and-anchors": 15.678899999999995,
+              "origins": 295.1171,
+              "read-gold-hydrate": 7.248599999999997,
+              "read-gold-independent": 0.5882999999999996,
+              "read-gold-membership-guard": 0.03980000000000272,
+              "read-gold-open": 31.778499999999998,
+              "read-gold-plan": 3.9877000000000002,
+              "read-gold-remount": 0.5930999999999976,
+              "read-gold-stream": 0.4410000000000025
+            },
+            "revalidationPhases": {
+              "current-roster-and-anchors": 10.593799999999998,
+              "origins": 45.2432,
+              "read-gold-hydrate": 5.3232,
+              "read-gold-independent": 0.36400000000000154,
+              "read-gold-membership-guard": 0.03209999999999913,
+              "read-gold-open": 23.1021,
+              "read-gold-plan": 3.0669,
+              "read-gold-remount": 0.15929999999999955,
+              "read-gold-stream": 0.2714999999999985
+            }
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 87,
+            "byCategory": {
+              "14": 0.0,
+              "17": 36.0,
+              "1": 0.0,
+              "0": 8.0,
+              "12": 32.0,
+              "5": 11.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": {
+            "before": "3517D843DA1D7DCA591DA0CEC7AE6F5953C4480ACC71A61817E319202252555E",
+            "after": "3517D843DA1D7DCA591DA0CEC7AE6F5953C4480ACC71A61817E319202252555E",
+            "unchanged": true,
+            "scope": "INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER"
+          },
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 3,
+          "evaluations": 19,
+          "approved": 6,
+          "wrongAttachments": 0,
+          "auditCount": 1,
+          "cpfMs": 665.1222,
+          "componentsMs": {
+            "connectionOpenMs": 6.1096,
+            "indexAuditMs": 150.96110000000002,
+            "grantCheckMs": 1.0958000000000006,
+            "loadMs": 31.3328,
+            "snapshotReadMs": 502.1835,
+            "scoringMs": 6.453899999999982,
+            "revalidationMs": 125.15199999999997
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {
+              "current-roster-and-anchors": 17.503799999999988,
+              "origins": 286.73290000000003,
+              "read-gold-hydrate": 7.209999999999998,
+              "read-gold-independent": 0.2907000000000008,
+              "read-gold-membership-guard": 0.044300000000002226,
+              "read-gold-open": 35.6334,
+              "read-gold-plan": 3.0508,
+              "read-gold-remount": 0.16109999999999897,
+              "read-gold-stream": 0.4655999999999984
+            },
+            "revalidationPhases": {
+              "current-roster-and-anchors": 11.474100000000002,
+              "origins": 81.8276,
+              "read-gold-hydrate": 7.7555,
+              "read-gold-independent": 0.2673000000000001,
+              "read-gold-membership-guard": 0.05340000000000056,
+              "read-gold-open": 18.674,
+              "read-gold-plan": 2.6293,
+              "read-gold-remount": 0.11860000000000026,
+              "read-gold-stream": 0.25920000000000026
+            }
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 149,
+            "byCategory": {
+              "1": 5.0,
+              "14": 5.0,
+              "17": 33.0,
+              "0": 42.0,
+              "12": 46.0,
+              "21": 0.0,
+              "5": 18.0,
+              "6": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": {
+            "before": "A585CB5ABEE49FB3F1A7075C855689957F1BDCBFE446FE2DFD1161C25127CA62",
+            "after": "A585CB5ABEE49FB3F1A7075C855689957F1BDCBFE446FE2DFD1161C25127CA62",
+            "unchanged": true,
+            "scope": "INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER"
+          },
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 4,
+          "evaluations": 17,
+          "approved": 6,
+          "wrongAttachments": 0,
+          "auditCount": 1,
+          "cpfMs": 671.9529000000001,
+          "componentsMs": {
+            "connectionOpenMs": 5.572800000000001,
+            "indexAuditMs": 170.3814,
+            "grantCheckMs": 0.8116999999999983,
+            "loadMs": 23.3578,
+            "snapshotReadMs": 526.8009000000001,
+            "scoringMs": 3.47120000000001,
+            "revalidationMs": 118.32300000000001
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {
+              "current-roster-and-anchors": 10.445500000000033,
+              "origins": 306.6603,
+              "read-gold-hydrate": 7.636999999999999,
+              "read-gold-independent": 0.23300000000000243,
+              "read-gold-membership-guard": 0.0493000000000019,
+              "read-gold-open": 28.0223,
+              "read-gold-plan": 2.7231,
+              "read-gold-remount": 0.14449999999999985,
+              "read-gold-stream": 0.3808999999999978
+            },
+            "revalidationPhases": {
+              "current-roster-and-anchors": 10.072,
+              "origins": 82.6037,
+              "read-gold-hydrate": 7.3184,
+              "read-gold-independent": 0.20459999999999973,
+              "read-gold-membership-guard": 0.04039999999999999,
+              "read-gold-open": 14.405,
+              "read-gold-plan": 2.1942,
+              "read-gold-remount": 0.13210000000000016,
+              "read-gold-stream": 0.21420000000000056
+            }
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 70,
+            "byCategory": {
+              "1": 0.0,
+              "14": 0.0,
+              "11": 0.0,
+              "17": 29.0,
+              "0": 2.0,
+              "12": 33.0,
+              "21": 0.0,
+              "5": 6.0,
+              "6": 0.0,
+              "16": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": {
+            "before": "FE945C7E4183AAA08DFA30396D14C4461E9F0DC4BE4BAD0F6180A8D7A525E6BD",
+            "after": "FE945C7E4183AAA08DFA30396D14C4461E9F0DC4BE4BAD0F6180A8D7A525E6BD",
+            "unchanged": true,
+            "scope": "INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER"
+          },
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 5,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 8,
+            "byCategory": {
+              "1": 0.0,
+              "14": 0.0,
+              "11": 0.0,
+              "17": 5.0,
+              "0": 0.0,
+              "12": 1.0,
+              "21": 0.0,
+              "5": 2.0,
+              "6": 0.0,
+              "16": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": {
+            "before": "779AF308E1600DFEFED72E33116A2D5B3B6D8ECCC59FF5DF0BA2F529E3CE7D90",
+            "after": "779AF308E1600DFEFED72E33116A2D5B3B6D8ECCC59FF5DF0BA2F529E3CE7D90",
+            "unchanged": true,
+            "scope": "INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER"
+          },
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 6,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 8,
+            "byCategory": {
+              "1": 0.0,
+              "14": 0.0,
+              "11": 0.0,
+              "17": 5.0,
+              "0": 0.0,
+              "12": 1.0,
+              "21": 0.0,
+              "5": 2.0,
+              "15": 0.0,
+              "6": 0.0,
+              "16": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": {
+            "before": "3717D3688E191EE09B92BEFD9D6207C2B5A4B50E3ECD12F9AD4483C9311B6602",
+            "after": "3717D3688E191EE09B92BEFD9D6207C2B5A4B50E3ECD12F9AD4483C9311B6602",
+            "unchanged": true,
+            "scope": "INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER"
+          },
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 7,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 55,
+            "byCategory": {
+              "1": 0.0,
+              "14": 4.0,
+              "11": 0.0,
+              "17": 8.0,
+              "0": 30.0,
+              "12": 11.0,
+              "21": 0.0,
+              "5": 2.0,
+              "15": 0.0,
+              "6": 0.0,
+              "16": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": {
+            "before": "1A3679A7DB5CE50CD4AE9B1BD719D812F1837EC5BFC6000054C9A8BCC8BDF26D",
+            "after": "1A3679A7DB5CE50CD4AE9B1BD719D812F1837EC5BFC6000054C9A8BCC8BDF26D",
+            "unchanged": true,
+            "scope": "INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER"
+          },
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 8,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 8,
+            "byCategory": {
+              "1": 0.0,
+              "14": 0.0,
+              "11": 0.0,
+              "17": 6.0,
+              "0": 0.0,
+              "12": 0.0,
+              "21": 0.0,
+              "5": 2.0,
+              "15": 0.0,
+              "6": 0.0,
+              "16": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": {
+            "before": "EFA919290B30E83F1BC61AC25629B7569A8CADC607B789821AF93FFA7F27F468",
+            "after": "EFA919290B30E83F1BC61AC25629B7569A8CADC607B789821AF93FFA7F27F468",
+            "unchanged": true,
+            "scope": "INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER"
+          },
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 9,
+          "evaluations": 23,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 1,
+          "cpfMs": 476.6431,
+          "componentsMs": {
+            "connectionOpenMs": 5.5464,
+            "indexAuditMs": 260.8961,
+            "grantCheckMs": 0.6956000000000007,
+            "loadMs": 19.201999999999998,
+            "snapshotReadMs": 416.80899999999997,
+            "scoringMs": 1.336900000000016,
+            "revalidationMs": 39.29520000000004
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {
+              "current-roster-and-anchors": 17.8092,
+              "origins": 116.2193,
+              "read-gold-hydrate": 0.5648000000000003,
+              "read-gold-independent": 0.48649999999999993,
+              "read-gold-membership-guard": 0.0040000000000000036,
+              "read-gold-open": 16.1947,
+              "read-gold-plan": 3.8975,
+              "read-gold-remount": 0.16129999999999944,
+              "read-gold-stream": 0.4043000000000001
+            },
+            "revalidationPhases": {
+              "current-roster-and-anchors": 10.3171,
+              "origins": 7.640999999999999,
+              "read-gold-hydrate": 0.5768000000000002,
+              "read-gold-independent": 0.3897999999999997,
+              "read-gold-membership-guard": 0.0043999999999999595,
+              "read-gold-open": 15.5742,
+              "read-gold-plan": 3.5058,
+              "read-gold-remount": 0.09260000000000024,
+              "read-gold-stream": 0.1992999999999998
+            }
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 61,
+            "byCategory": {
+              "1": 0.0,
+              "14": 0.0,
+              "11": 0.0,
+              "17": 30.0,
+              "0": 0.0,
+              "12": 25.0,
+              "21": 0.0,
+              "5": 6.0,
+              "15": 0.0,
+              "6": 0.0,
+              "16": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": {
+            "before": "BFA8CA8F19B15E3D16DABDAC322280DCB2C8AD9DBA233E0F78A9EF9BAE4A09F9",
+            "after": "BFA8CA8F19B15E3D16DABDAC322280DCB2C8AD9DBA233E0F78A9EF9BAE4A09F9",
+            "unchanged": true,
+            "scope": "INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER"
+          },
+          "workerDiagnostics": {
+            "schema": "PROCESSOR_RUNTIME_STATE_V1",
+            "sqlStatus": "OBSERVED",
+            "workerStatus": "ALIVE",
+            "progressScope": "READ_UNCOMMITTED_DIAGNOSTIC_NOT_PUBLICATION_PROOF",
+            "transaction": "INDETERMINADO",
+            "publication": "INDETERMINADO",
+            "sql": {
+              "sessions": 0,
+              "requests": 0,
+              "openTransactions": 0,
+              "transactionCount": 0,
+              "transactionLogBytes": 0,
+              "processedLots": 1,
+              "processingLots": 0,
+              "otherLots": 0,
+              "waits": []
+            }
+          }
+        },
+        {
+          "cut": 10,
+          "evaluations": 21,
+          "approved": 5,
+          "wrongAttachments": 0,
+          "auditCount": 1,
+          "cpfMs": 668.6992,
+          "componentsMs": {
+            "connectionOpenMs": 5.981299999999999,
+            "indexAuditMs": 325.1355,
+            "grantCheckMs": 0.9571000000000005,
+            "loadMs": 20.0581,
+            "snapshotReadMs": 552.8272,
+            "scoringMs": 2.2211000000000007,
+            "revalidationMs": 93.59280000000004
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {
+              "current-roster-and-anchors": 11.214000000000008,
+              "origins": 169.70749999999998,
+              "read-gold-hydrate": 3.2779,
+              "read-gold-independent": 0.3426000000000011,
+              "read-gold-membership-guard": 0.03059999999999974,
+              "read-gold-open": 38.9227,
+              "read-gold-plan": 3.4851,
+              "read-gold-remount": 0.15689999999999804,
+              "read-gold-stream": 0.41400000000000026
+            },
+            "revalidationPhases": {
+              "current-roster-and-anchors": 11.127699999999997,
+              "origins": 57.045300000000005,
+              "read-gold-hydrate": 3.1747,
+              "read-gold-independent": 0.26389999999999963,
+              "read-gold-membership-guard": 0.025299999999999656,
+              "read-gold-open": 17.8102,
+              "read-gold-plan": 2.8253,
+              "read-gold-remount": 0.11380000000000029,
+              "read-gold-stream": 0.2057000000000006
+            }
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 55,
+            "byCategory": {
+              "1": 0.0,
+              "14": 0.0,
+              "11": 0.0,
+              "17": 28.0,
+              "0": 0.0,
+              "12": 23.0,
+              "21": 0.0,
+              "5": 4.0,
+              "15": 0.0,
+              "16": 0.0,
+              "6": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": {
+            "before": "3A47EF7914B72C77739FDD7F785B7152367B7EFE81DA2162E6A43203D6CEA8B4",
+            "after": "3A47EF7914B72C77739FDD7F785B7152367B7EFE81DA2162E6A43203D6CEA8B4",
+            "unchanged": true,
+            "scope": "INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER"
+          },
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 11,
+          "evaluations": 12,
+          "approved": 2,
+          "wrongAttachments": 0,
+          "auditCount": 1,
+          "cpfMs": 710.0409999999999,
+          "componentsMs": {
+            "connectionOpenMs": 5.5779,
+            "indexAuditMs": 351.3817,
+            "grantCheckMs": 0.7601999999999993,
+            "loadMs": 20.062199999999997,
+            "snapshotReadMs": 632.4855,
+            "scoringMs": 1.2540999999999995,
+            "revalidationMs": 56.23919999999998
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {
+              "current-roster-and-anchors": 24.4498,
+              "origins": 242.5559,
+              "read-gold-hydrate": 2.1675000000000004,
+              "read-gold-independent": 0.20050000000000012,
+              "read-gold-membership-guard": 0.03869999999999996,
+              "read-gold-open": 9.231300000000001,
+              "read-gold-plan": 2.0512,
+              "read-gold-remount": 0.0980000000000002,
+              "read-gold-stream": 0.22379999999999967
+            },
+            "revalidationPhases": {
+              "current-roster-and-anchors": 6.4239,
+              "origins": 35.8356,
+              "read-gold-hydrate": 2.3780000000000006,
+              "read-gold-independent": 0.1704000000000001,
+              "read-gold-membership-guard": 0.03369999999999962,
+              "read-gold-open": 8.807,
+              "read-gold-plan": 1.763,
+              "read-gold-remount": 0.06309999999999971,
+              "read-gold-stream": 0.16169999999999984
+            }
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 144,
+            "byCategory": {
+              "11": 0.0,
+              "17": 34.0,
+              "14": 7.0,
+              "0": 50.0,
+              "12": 46.0,
+              "1": 0.0,
+              "21": 3.0,
+              "5": 4.0,
+              "16": 0.0,
+              "6": 0.0,
+              "15": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": {
+            "before": "99A9DF6A01818E6CC05099F105FCD60F7DE9CAA7FCB766B92B8952A008EF867D",
+            "after": "99A9DF6A01818E6CC05099F105FCD60F7DE9CAA7FCB766B92B8952A008EF867D",
+            "unchanged": true,
+            "scope": "INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER"
+          },
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 12,
+          "evaluations": 12,
+          "approved": 5,
+          "wrongAttachments": 0,
+          "auditCount": 1,
+          "cpfMs": 934.8526999999999,
+          "componentsMs": {
+            "connectionOpenMs": 6.0577999999999985,
+            "indexAuditMs": 409.3199,
+            "grantCheckMs": 1.1058000000000003,
+            "loadMs": 22.3816,
+            "snapshotReadMs": 814.5885999999999,
+            "scoringMs": 2.614900000000077,
+            "revalidationMs": 95.26759999999997
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {
+              "current-roster-and-anchors": 8.187100000000004,
+              "origins": 359.65770000000003,
+              "read-gold-hydrate": 3.3269000000000015,
+              "read-gold-independent": 0.16650000000000098,
+              "read-gold-membership-guard": 0.032799999999999496,
+              "read-gold-open": 31.2619,
+              "read-gold-plan": 2.176,
+              "read-gold-remount": 0.11109999999999776,
+              "read-gold-stream": 0.26569999999999805
+            },
+            "revalidationPhases": {
+              "current-roster-and-anchors": 7.306700000000003,
+              "origins": 66.201,
+              "read-gold-hydrate": 3.6582,
+              "read-gold-independent": 0.15120000000000067,
+              "read-gold-membership-guard": 0.042200000000000015,
+              "read-gold-open": 15.1435,
+              "read-gold-plan": 1.7897,
+              "read-gold-remount": 0.06629999999999936,
+              "read-gold-stream": 0.14429999999999976
+            }
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 64,
+            "byCategory": {
+              "11": 0.0,
+              "17": 37.0,
+              "14": 0.0,
+              "0": 3.0,
+              "12": 20.0,
+              "1": 0.0,
+              "21": 0.0,
+              "5": 4.0,
+              "16": 0.0,
+              "6": 0.0,
+              "15": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": {
+            "before": "F472CB0D64843CA768DB4D671DAEB9C03D030A39E1FFECFFA0A29CBB7456FEC6",
+            "after": "F472CB0D64843CA768DB4D671DAEB9C03D030A39E1FFECFFA0A29CBB7456FEC6",
+            "unchanged": true,
+            "scope": "INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER"
+          },
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 13,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 39,
+            "byCategory": {
+              "11": 0.0,
+              "17": 35.0,
+              "14": 0.0,
+              "0": 0.0,
+              "12": 2.0,
+              "1": 0.0,
+              "21": 0.0,
+              "5": 2.0,
+              "16": 0.0,
+              "6": 0.0,
+              "15": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": {
+            "before": "2161D8DC7BE180511A7FF80F2DD94F6E20B9D39CA009E971E237BB9F4BEE1040",
+            "after": "2161D8DC7BE180511A7FF80F2DD94F6E20B9D39CA009E971E237BB9F4BEE1040",
+            "unchanged": true,
+            "scope": "INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER"
+          },
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 14,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 57,
+            "byCategory": {
+              "11": 0.0,
+              "17": 51.0,
+              "14": 0.0,
+              "0": 0.0,
+              "12": 1.0,
+              "1": 3.0,
+              "21": 0.0,
+              "5": 2.0,
+              "16": 0.0,
+              "6": 0.0,
+              "15": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": {
+            "before": "85E21FC2113C2BDC24093684C2D30FFA9F8EF7ABD8EDE77474C11CA373200A1F",
+            "after": "85E21FC2113C2BDC24093684C2D30FFA9F8EF7ABD8EDE77474C11CA373200A1F",
+            "unchanged": true,
+            "scope": "INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER"
+          },
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 15,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 27,
+            "byCategory": {
+              "11": 0.0,
+              "17": 25.0,
+              "14": 0.0,
+              "0": 0.0,
+              "12": 0.0,
+              "1": 0.0,
+              "21": 0.0,
+              "5": 2.0,
+              "16": 0.0,
+              "6": 0.0,
+              "15": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": {
+            "before": "D6FC93CD84CBFB25A2FC002C10602EB4B50CCDC49F65033EC22E0C4C18EA1401",
+            "after": "D6FC93CD84CBFB25A2FC002C10602EB4B50CCDC49F65033EC22E0C4C18EA1401",
+            "unchanged": true,
+            "scope": "INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER"
+          },
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 16,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 14,
+            "byCategory": {
+              "11": 0.0,
+              "17": 4.0,
+              "14": 0.0,
+              "0": 0.0,
+              "12": 0.0,
+              "1": 0.0,
+              "21": 0.0,
+              "5": 10.0,
+              "16": 0.0,
+              "6": 0.0,
+              "15": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": {
+            "before": "F3F99B480F5DE442BA438F4E8F374BDB4791A1FAEF1B7934CB65BA4CE66353E1",
+            "after": "F3F99B480F5DE442BA438F4E8F374BDB4791A1FAEF1B7934CB65BA4CE66353E1",
+            "unchanged": true,
+            "scope": "INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER"
+          },
+          "workerDiagnostics": null
+        }
+      ],
+      "canonicalReceipts": [
+        {
+          "cut": 1,
+          "evaluated": 218,
+          "stockDigests": {
+            "versions": "19977c93ef5a9c9fbea978033c5c8e8cedc9426e0e4840c671922862fdbedbe9",
+            "origins": "b37e65b4091e32587c36e445bdbd7893b79132be333d492bde18937d86e0645a",
+            "gold": "ca1dd40bd91b4362b03d0ccf8ecd1accc14cf45b9876249008b4277570b9d1ee",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "57ec2ab2dd62cd6bd5f170bfdd0829d338506ccf547b6a4b10446e0793740d10"
+          },
+          "lowerPublications": 2,
+          "grantConsumed": true
+        },
+        {
+          "cut": 2,
+          "evaluated": 224,
+          "stockDigests": {
+            "versions": "3928f6c2a08ab23e59c12d2ae4b7b5af4c8ac8f6d340025f9525123711ab8a80",
+            "origins": "9360e4bcbc84af346bf91ce7dbe8148ad1791bba8a4b1a17986d0e62e142dc18",
+            "gold": "8f2d4fbd299f953da2f2ba2e03c42a897d16e58f691dd37d484c6c09293c6cad",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "0cdd18df58be2d8442e835e91ff8be0b0c11f22f51e8025d4a2f24cc4c6df685"
+          },
+          "lowerPublications": 18,
+          "grantConsumed": true
+        },
+        {
+          "cut": 3,
+          "evaluated": 239,
+          "stockDigests": {
+            "versions": "5bc0b2a9b74fcafd0c2d0c2591f7cfd2e46f13b2b0aa05959e28cbfffbcdf536",
+            "origins": "70d4e278541b6e0dbf343b2ffc3d46f70e54f12dee110973d0e55979f6d70d2b",
+            "gold": "a04a2c958ba971b52df4b9d637dbe5642e4796f225d8086787e14f79157c0c9f",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "a06a1168581461b7b56863bcb5cace4166b99ca2017bcd9074c7cafb62c1880c"
+          },
+          "lowerPublications": 21,
+          "grantConsumed": true
+        },
+        {
+          "cut": 4,
+          "evaluated": 277,
+          "stockDigests": {
+            "versions": "f03556f4654a3d084caad8128d3b1e174204a6cb83b1bcd1e684ebbde77647fb",
+            "origins": "a53c5df8925b43752964a1fad48aeb6e7e9e690fe3a33447c1c94a2876fa1208",
+            "gold": "acc9ce415f836073e56ff8d9ef33b374b830428e021da338ad3824f9fb8f3a79",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "187acfe2153a6fc40d3710070f40c8e5f17173ea8e17adfe938dc314fa4561b6"
+          },
+          "lowerPublications": 18,
+          "grantConsumed": true
+        },
+        {
+          "cut": 5,
+          "evaluated": 105,
+          "stockDigests": {
+            "versions": "7aa3948b2817f848700212eea20ec7e2ce49418c6d0d252f15a2e443bc17bb2f",
+            "origins": "1b3920e9b4804bc17b8104b28a2e5140856f227bb6390c0dd72c7614ef1d8514",
+            "gold": "a99ef5a1d3159859b7da44ea2fb09ae1272686823ec7d6ba7da1e5e61d7de066",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "3248d99cb53950fe3cafea8b29b6423e5c72c4be0bb79b37b6d58edfd0359772"
+          },
+          "lowerPublications": 0,
+          "grantConsumed": true
+        },
+        {
+          "cut": 6,
+          "evaluated": 102,
+          "stockDigests": {
+            "versions": "21341021cc024e0c15edc70d206c86257a2094c90fc9c53b2cf281371a29a0d0",
+            "origins": "217af6c7de6d9b7fad2a39daa7d4607a6b9edf666df3d435548e81c95c71eed6",
+            "gold": "430e9a34f82d5a315e38a122b0717cb15fee40165106627c3851dcadef371e66",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "ae1a232d39d0d6605472dbb72ff37312ec904114fe308ae6a4e451b57f9f3a7a"
+          },
+          "lowerPublications": 0,
+          "grantConsumed": true
+        },
+        {
+          "cut": 7,
+          "evaluated": 73,
+          "stockDigests": {
+            "versions": "e4be2ebeddca8ffaf7d2de17b1761a5dc68426430859953c8e425406320afecf",
+            "origins": "6053d2981ca078f577300bb55d09edf1a554e58ad91b91da3e7f693c14bc0cf9",
+            "gold": "d7272b34845e7069b2e98f4d639ffc1a4c40544715647d60e358e43633eddcbd",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "df44feae5a8aa9f80d7d1075e787a2951fa88c4c8c3f51a57956002a71816319"
+          },
+          "lowerPublications": 2,
+          "grantConsumed": true
+        },
+        {
+          "cut": 8,
+          "evaluated": 68,
+          "stockDigests": {
+            "versions": "461ea2557307fed06fc42dc68f20965c346e0bfe27f22226679ff895089e3a19",
+            "origins": "934d1f6a921822ccade925d03f33cbffc6c485a8821d4615ce5d68c3f2ca78e8",
+            "gold": "2b178512c93d8352f2eb5d018040344007c7d004db338ba7f1d266edf14b65b7",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "53b09c9518cfd2e8dee2a73eeee6bc789fdbaacf2cb809e583748faa6484e082"
+          },
+          "lowerPublications": 0,
+          "grantConsumed": true
+        },
+        {
+          "cut": 9,
+          "evaluated": 226,
+          "stockDigests": {
+            "versions": "88b56e76176d5ff5a30dff7f71909aca6dffb8d66ae054d08186faf59e8d4da0",
+            "origins": "f30dc363e936396fd645db13beea0e58f0895f8118155854e71f5e9f1b1d616f",
+            "gold": "7247343a5b110e031455cfdae05a59b7467dd6a065f5139725fb178efaede58f",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "24912fa286d5e1abb55ec90ed6b7fbf0cef3b858c0f08ec8b09fa88a91e160db"
+          },
+          "lowerPublications": 23,
+          "grantConsumed": true
+        },
+        {
+          "cut": 10,
+          "evaluated": 217,
+          "stockDigests": {
+            "versions": "789e1c88e824e14ad2ecee6578386328f835915f86aef37250290a71a24b560c",
+            "origins": "e57f86b36350654fb6f3a63e622ee13a9780219e2d4530efd12450e7af7dc399",
+            "gold": "ea5ca71dbf15997c257faa9193c190cdbc7964bfa84d78bec34ca3f27f3571b2",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "f8e5d146322674f14688f711f6cff8f1ff97abfdd4a09de6db3d30293f264ce5"
+          },
+          "lowerPublications": 17,
+          "grantConsumed": true
+        },
+        {
+          "cut": 11,
+          "evaluated": 273,
+          "stockDigests": {
+            "versions": "19bc2c3dd4bb8ffed15aa490d5efc9c8dfce4add03934e4cb0e37c543a8414d4",
+            "origins": "db469b30cf172b16f73388c4f3386b1045b5aa43f90e8d2761ac5811eafad8d3",
+            "gold": "6b8c5b7ef81d22c44cd648f8551cdd780f03f3b131a02713d6e4c6ff3bde772a",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "939680ce30661ea7ba0df05a69f1e13f9f1cb870667c46298ec1569f9604649c"
+          },
+          "lowerPublications": 22,
+          "grantConsumed": true
+        },
+        {
+          "cut": 12,
+          "evaluated": 292,
+          "stockDigests": {
+            "versions": "2c0736a6051e01839150dec92bdafcc047451624d6c34aca94610804d9b71ea7",
+            "origins": "03c8eb2aa0a289d0a1ad9c08c32bbf08432feca413027a9e48b41feb33e5e17b",
+            "gold": "23366cde491a25d4c6cd1e7790524ab8ea94fd8d904c2395a9b5948efe954d3a",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "19c28bf3b5d3c5a48adc15f1b9269afe3dc3fcc7f532baf0d610002c410f35ce"
+          },
+          "lowerPublications": 26,
+          "grantConsumed": true
+        },
+        {
+          "cut": 13,
+          "evaluated": 115,
+          "stockDigests": {
+            "versions": "30448cb1e917d81e28d8de35bd594a4a12d1b29528caa705af2b9414ff064ba3",
+            "origins": "bd3b2ad29c27ade95e3d19fdd72893eb27b2e9119c87b33a714b364be8be2623",
+            "gold": "36568c275cd70cf766d01898504790dc585fb75dd397bd8c8ce40f631d6edcaa",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "322cc9eaac312aa0fcd2cb314b3f8276a8b99fd7e93397abf13aaa1a81a9d8ef"
+          },
+          "lowerPublications": 1,
+          "grantConsumed": true
+        },
+        {
+          "cut": 14,
+          "evaluated": 101,
+          "stockDigests": {
+            "versions": "b4dc6cd45c8832feb79151f3947ae73de5ce9ae05c74c72685e3e257b960ca33",
+            "origins": "6d4a93d8fbcd76dc39cedc86637d5d8ecf1ff610a209d04d0884894a6d5574e9",
+            "gold": "026d8ccd4b9d3b66f801a00ffe918b103096b6d2cf5be499a08b9e5e5b343ef2",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "9d842eecfa94a7ce7d2c133945751134a360a6afa3ea9c9e7c393df54f03d8d6"
+          },
+          "lowerPublications": 1,
+          "grantConsumed": true
+        },
+        {
+          "cut": 15,
+          "evaluated": 84,
+          "stockDigests": {
+            "versions": "4c26bdb7bd2eac251ba2791b78b53754d39018cc9107e28c94069af7f53e487a",
+            "origins": "9cf45fc727b259841a46134f91cc75a0676629e624e6804e1be014b6f64514df",
+            "gold": "fdabc552c342465b59423d183d561889c5a22b107aedba832bdc61a7805e93b7",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "47832992a5afe0d64675e8c3d7970fcc912bb136863edc365e4c1b1ecf404d07"
+          },
+          "lowerPublications": 2,
+          "grantConsumed": true
+        },
+        {
+          "cut": 16,
+          "evaluated": 58,
+          "stockDigests": {
+            "versions": "39ac5f01c1f179b51cdb5c445828dfcfc050843dcbcfb58d5d5da913f18d7762",
+            "origins": "4c735c8773b039e8e89f10abec23a1d710e2ad32538bebcccfbd572f5dd327ba",
+            "gold": "b38c0c38dac4e33485da40e28c06b3c3035487b3496a9b0113d86e2209f5e7f4",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "fcee06e3fbbd25b93c354e755d5d8efc39a77274d96f45c437625d3e4b819262"
+          },
+          "lowerPublications": 0,
+          "grantConsumed": true
+        }
+      ],
+      "elapsedLocalSeconds": 360.2588705469998,
+      "aggregateSha256": "7db44b3baf09a10ffd06474ddd097ebeef1821353e7413c8273b2aa35accf543",
+      "cpfEvaluations": 147,
+      "cpfApproved": 26,
+      "cpfWrongObserved": 0,
+      "cpfMs": 5119.6299,
+      "auditMs": 1788.3628,
+      "auditCount": 8,
+      "finalControlQuality": {
+        "versions": 2364,
+        "people": 1000,
+        "resolved": 2358,
+        "truePairs": 2475,
+        "predictedPairs": 1972,
+        "tp": 1972,
+        "fp": 0,
+        "fn": 503,
+        "recall": 0.7967676767676768,
+        "fdr": 0.0,
+        "fusedGold": 0,
+        "fusedBases": 0,
+        "splitBases": 104
+      }
+    },
+    "baseline-off": {
+      "complete": true,
+      "cuts": [
+        {
+          "cut": 1,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 167,
+            "byCategory": {
+              "17": 46.0,
+              "0": 33.0,
+              "14": 15.0,
+              "12": 71.0,
+              "5": 2.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": null,
+          "workerDiagnostics": {
+            "schema": "PROCESSOR_RUNTIME_STATE_V1",
+            "sqlStatus": "UNAVAILABLE",
+            "workerStatus": "ALIVE",
+            "progressScope": "READ_UNCOMMITTED_DIAGNOSTIC_NOT_PUBLICATION_PROOF",
+            "transaction": "INDETERMINADO",
+            "publication": "INDETERMINADO"
+          }
+        },
+        {
+          "cut": 2,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 95,
+            "byCategory": {
+              "14": 2.0,
+              "17": 24.0,
+              "0": 20.0,
+              "12": 37.0,
+              "5": 12.0,
+              "1": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": null,
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 3,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 129,
+            "byCategory": {
+              "1": 0.0,
+              "14": 6.0,
+              "17": 27.0,
+              "0": 43.0,
+              "12": 49.0,
+              "5": 4.0,
+              "21": 0.0,
+              "6": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": null,
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 4,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 67,
+            "byCategory": {
+              "1": 0.0,
+              "14": 0.0,
+              "11": 0.0,
+              "17": 29.0,
+              "0": 3.0,
+              "12": 31.0,
+              "5": 4.0,
+              "21": 0.0,
+              "6": 0.0,
+              "16": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": null,
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 5,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 11,
+            "byCategory": {
+              "1": 0.0,
+              "14": 0.0,
+              "11": 0.0,
+              "17": 7.0,
+              "0": 0.0,
+              "12": 2.0,
+              "5": 2.0,
+              "21": 0.0,
+              "6": 0.0,
+              "16": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": null,
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 6,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 7,
+            "byCategory": {
+              "1": 0.0,
+              "14": 0.0,
+              "11": 0.0,
+              "17": 4.0,
+              "0": 0.0,
+              "12": 1.0,
+              "5": 2.0,
+              "21": 0.0,
+              "15": 0.0,
+              "6": 0.0,
+              "16": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": null,
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 7,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 56,
+            "byCategory": {
+              "1": 0.0,
+              "14": 4.0,
+              "11": 0.0,
+              "17": 7.0,
+              "0": 32.0,
+              "12": 11.0,
+              "5": 2.0,
+              "21": 0.0,
+              "15": 0.0,
+              "6": 0.0,
+              "16": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": null,
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 8,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 9,
+            "byCategory": {
+              "1": 0.0,
+              "14": 0.0,
+              "11": 0.0,
+              "17": 6.0,
+              "0": 0.0,
+              "12": 1.0,
+              "5": 2.0,
+              "21": 0.0,
+              "15": 0.0,
+              "6": 0.0,
+              "16": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": null,
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 9,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 59,
+            "byCategory": {
+              "1": 0.0,
+              "14": 0.0,
+              "11": 0.0,
+              "17": 28.0,
+              "0": 0.0,
+              "12": 27.0,
+              "5": 4.0,
+              "21": 0.0,
+              "15": 0.0,
+              "6": 0.0,
+              "16": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": null,
+          "workerDiagnostics": {
+            "schema": "PROCESSOR_RUNTIME_STATE_V1",
+            "sqlStatus": "UNAVAILABLE",
+            "workerStatus": "ALIVE",
+            "progressScope": "READ_UNCOMMITTED_DIAGNOSTIC_NOT_PUBLICATION_PROOF",
+            "transaction": "INDETERMINADO",
+            "publication": "INDETERMINADO"
+          }
+        },
+        {
+          "cut": 10,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 58,
+            "byCategory": {
+              "1": 0.0,
+              "14": 0.0,
+              "11": 0.0,
+              "17": 25.0,
+              "0": 3.0,
+              "12": 26.0,
+              "5": 4.0,
+              "21": 0.0,
+              "15": 0.0,
+              "16": 0.0,
+              "6": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": null,
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 11,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 155,
+            "byCategory": {
+              "1": 0.0,
+              "14": 7.0,
+              "11": 0.0,
+              "17": 43.0,
+              "0": 56.0,
+              "12": 45.0,
+              "5": 4.0,
+              "21": 0.0,
+              "15": 0.0,
+              "16": 0.0,
+              "6": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": null,
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 12,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 60,
+            "byCategory": {
+              "1": 0.0,
+              "14": 0.0,
+              "11": 0.0,
+              "17": 27.0,
+              "0": 5.0,
+              "12": 24.0,
+              "5": 4.0,
+              "21": 0.0,
+              "15": 0.0,
+              "16": 0.0,
+              "6": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": null,
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 13,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 8,
+            "byCategory": {
+              "1": 0.0,
+              "14": 0.0,
+              "11": 0.0,
+              "17": 5.0,
+              "0": 0.0,
+              "12": 1.0,
+              "5": 2.0,
+              "21": 0.0,
+              "15": 0.0,
+              "16": 0.0,
+              "6": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": null,
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 14,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 8,
+            "byCategory": {
+              "1": 0.0,
+              "14": 0.0,
+              "11": 0.0,
+              "17": 5.0,
+              "0": 0.0,
+              "12": 1.0,
+              "5": 2.0,
+              "21": 0.0,
+              "15": 0.0,
+              "16": 0.0,
+              "6": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": null,
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 15,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 8,
+            "byCategory": {
+              "1": 0.0,
+              "14": 0.0,
+              "11": 0.0,
+              "17": 6.0,
+              "0": 0.0,
+              "12": 0.0,
+              "5": 2.0,
+              "21": 0.0,
+              "15": 0.0,
+              "16": 0.0,
+              "6": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": null,
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 16,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 7,
+            "byCategory": {
+              "1": 0.0,
+              "14": 0.0,
+              "11": 0.0,
+              "17": 3.0,
+              "0": 0.0,
+              "12": 1.0,
+              "5": 3.0,
+              "21": 0.0,
+              "15": 0.0,
+              "16": 0.0,
+              "6": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": null,
+          "workerDiagnostics": null
+        }
+      ],
+      "canonicalReceipts": [
+        {
+          "cut": 1,
+          "evaluated": 218,
+          "stockDigests": {
+            "versions": "19977c93ef5a9c9fbea978033c5c8e8cedc9426e0e4840c671922862fdbedbe9",
+            "origins": "b37e65b4091e32587c36e445bdbd7893b79132be333d492bde18937d86e0645a",
+            "gold": "ca1dd40bd91b4362b03d0ccf8ecd1accc14cf45b9876249008b4277570b9d1ee",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "57ec2ab2dd62cd6bd5f170bfdd0829d338506ccf547b6a4b10446e0793740d10"
+          },
+          "lowerPublications": 2,
+          "grantConsumed": true
+        },
+        {
+          "cut": 2,
+          "evaluated": 224,
+          "stockDigests": {
+            "versions": "ad92e676cf8b022c9ad780666300299152841a9ead73b4872608ca6804e0c453",
+            "origins": "3d428718169b3ddf378faf8c017c7fdba491a9fb99641d8f7734ba3353b5ce31",
+            "gold": "6a04ea4dcb7eac48087f543977931f6bed986611fa83053547ad78dc7191578c",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "389e0403eb8c885f831d1613a166fadd13ceb5de0f31ff2e6468e8450eb239e0"
+          },
+          "lowerPublications": 18,
+          "grantConsumed": true
+        },
+        {
+          "cut": 3,
+          "evaluated": 239,
+          "stockDigests": {
+            "versions": "7073579988edc93ddf30c6f532085e0d939c0a8323643708fef02ff87b6eccd0",
+            "origins": "1667636d625f3847e2b94dbe37f65f9726f7cfadf94e6137f47aeb0c2996126d",
+            "gold": "43c28101eab69628f2e965bd4ad8e40e1a77e99460734261b7f448224c6b1747",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "ddb3b1abcbdb5a47e45e0688e5aba6e105aae602e0757a7053f833011df23ce0"
+          },
+          "lowerPublications": 21,
+          "grantConsumed": true
+        },
+        {
+          "cut": 4,
+          "evaluated": 278,
+          "stockDigests": {
+            "versions": "4ab03d7c6d0ee979b33966a9a69a52b65457def491de0b72d4ff388455bf256b",
+            "origins": "6bb455496bd41038bf87b04cf193dff80800d34683468b92f5a979327ab5f860",
+            "gold": "e4574b726a603d3eee0bacdcc8b79e2b27409fc457591c12e4b7f8e4ecb49421",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "450cd63009b41206f549754b8930bdebc8ed2796f25990dd426db942b885f8ca"
+          },
+          "lowerPublications": 18,
+          "grantConsumed": true
+        },
+        {
+          "cut": 5,
+          "evaluated": 109,
+          "stockDigests": {
+            "versions": "d3c8ddf70f81a36ec28022e3b2b83ece73e84d476f86a3fda1ff38f88ca71f1c",
+            "origins": "dd5d820ef0913c761def7ea4dc36a8c491c74f991046ec8ae7295143b39e5031",
+            "gold": "8464e352e6cbda544d92e3dc28bdaf51a06e2bf34cd731f5a3cffb656712b7b0",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "acc5960ac2741ab53b65757101c3fe51b944fc6c7c67e82539a114c6d00191bc"
+          },
+          "lowerPublications": 0,
+          "grantConsumed": true
+        },
+        {
+          "cut": 6,
+          "evaluated": 106,
+          "stockDigests": {
+            "versions": "6c114ae002a8963b218636a44f0ca4e9e72dbe892d72058260ed8901a4926587",
+            "origins": "23b2c2d649778032b95d19a8139f2a58c05b3586b38a9778784abf963cf00e54",
+            "gold": "131bd708f42c55d8d9ff8b1698d76d3079f855208d077b461f8cd80460de9f33",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "e8f1ba8cc697ba8c86a5125252169be79cd30b44c0f784003de005cd58e17415"
+          },
+          "lowerPublications": 0,
+          "grantConsumed": true
+        },
+        {
+          "cut": 7,
+          "evaluated": 78,
+          "stockDigests": {
+            "versions": "fb47559ebad6e6c473d18858cec109de4b2deb19dd2b48dde7895c3e00588435",
+            "origins": "aec0abea61f9488e039fd35b2e1112bc77327964fcadbbcd7a3134b11d5918d1",
+            "gold": "c19a1ed0822c494561e6cff7cd0dbe4c174030faac0fe702ef8626f06d0549c0",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "7d522eb34c727819653b7bb49ecb5222bf8447e28dafd98f974ce0dfffb316a8"
+          },
+          "lowerPublications": 2,
+          "grantConsumed": true
+        },
+        {
+          "cut": 8,
+          "evaluated": 73,
+          "stockDigests": {
+            "versions": "aade46cc9ad963b78dc51d2679c1a5c231109e011461b0d7207079b909497629",
+            "origins": "ed0db0ebaf611c371224e2f4f6f76c8f12b0735f394c67ad40a5a3e5e4e0f8c3",
+            "gold": "4a25c41ca0c63072778b1c0ca88ba4b27125a0e3d7bb97a834cee4da21c5f196",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "df0c90ed8ec2e43c56c42741d5d9f7593e0b2f923aefbcef0cb19fb0b522570b"
+          },
+          "lowerPublications": 0,
+          "grantConsumed": true
+        },
+        {
+          "cut": 9,
+          "evaluated": 233,
+          "stockDigests": {
+            "versions": "a4faa1ecd6ae571a2e033a2c61e2ab9aee261989f61245e7d94091dad039bf05",
+            "origins": "d26a2c49dcf9db30f98a0573a541d211c922cf2ed96959989b9687b7f734376e",
+            "gold": "bacb2a9da8d2977e0f881e419e05167afbc5352830ab79dea204cc1160107bb2",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "0f100ea167d61c7fbaeeff559629e61509c37a5db21410e06a6bfcaffdd1e938"
+          },
+          "lowerPublications": 23,
+          "grantConsumed": true
+        },
+        {
+          "cut": 10,
+          "evaluated": 224,
+          "stockDigests": {
+            "versions": "1ae3ff8c4c5f5fc371a580e8e5abe4cc59f1ae3837aafc4fd81bc5f978b57cb4",
+            "origins": "16497323539ca354a18e836c4dd75e9c53e20e88b1beeb5a1330f5294d027425",
+            "gold": "525c10571919b65d3de78a8f3b65968f4ab53a8c1f4b13749b258dcfc20a029b",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "8e3ff3e626449fc2fbfe1429ad745ad2bf7897d950f44948cbb02bc7df2bf6ab"
+          },
+          "lowerPublications": 17,
+          "grantConsumed": true
+        },
+        {
+          "cut": 11,
+          "evaluated": 280,
+          "stockDigests": {
+            "versions": "5875783949f123133c7aa515e0e8e91172a372ff97dd33b628bb3fb0ec9d5775",
+            "origins": "883ce896d892f1fa0e48178c6a9332526883772edae00420d456309b0bfc3675",
+            "gold": "4644f3a0e83b7b63fac25cf31bc9435567a8d28ab6736cd639ae9bca62143050",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "d6f41a824d202285379ad50a3cd5cbc5f3506cbf5656e9741019895d21773fa1"
+          },
+          "lowerPublications": 22,
+          "grantConsumed": true
+        },
+        {
+          "cut": 12,
+          "evaluated": 300,
+          "stockDigests": {
+            "versions": "ffa876532af7929c907ab22f86bff65758013651d68a1f9abee4c952c6dc15a7",
+            "origins": "23620770bbc3c642491b056d17580d9e44b75a55eb9c678fe746134b74e10f3e",
+            "gold": "8e6015648165c68858a273afad825a2885e9395cf62523a889208db14aac7bd2",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "131710e7b44c3146a1d7b728f2987175de18183b23d7effde75e12984eb9d20a"
+          },
+          "lowerPublications": 26,
+          "grantConsumed": true
+        },
+        {
+          "cut": 13,
+          "evaluated": 124,
+          "stockDigests": {
+            "versions": "6d6b8dc9ab669e4e3a27494962f3b6941d3624236840ca8b6a5b1831727a5e80",
+            "origins": "dad52be487919c3581527e4dd21bde303c3775f2295a4d60e3c0844a16b47f6d",
+            "gold": "1dd6b9c8d8edc2f20e9fc58b3079596b5458d608b93c372a6374f04f3745aae3",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "7b8ffb517f6098c67c687a7cf4756b5c99fedaa691e1932befd206a2ab1b5a92"
+          },
+          "lowerPublications": 1,
+          "grantConsumed": true
+        },
+        {
+          "cut": 14,
+          "evaluated": 110,
+          "stockDigests": {
+            "versions": "8cd1891a89a5d4e191aec4e882e3e79c74ea5be180e6abf3d5ae1e965a811418",
+            "origins": "addd79ad85dbeb75ec0c39a6aff58a9bd9f52527f1f234fab52b83713eba052d",
+            "gold": "bd2b189b7e92fac8e31214ff63192d0c663f82d9c0d0f9533a7621b84e573e99",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "8140e898656cdc5e04b1ed2f3c89c0d6c0b43b3ee175d082f22725a9eb1fde8c"
+          },
+          "lowerPublications": 1,
+          "grantConsumed": true
+        },
+        {
+          "cut": 15,
+          "evaluated": 93,
+          "stockDigests": {
+            "versions": "6fdaee6621830c41bb607854e842ae91b52a466e2c6485e41a5452d67f35dafc",
+            "origins": "a68cafd94952824b179834b64749f796ffdc5779187ecb5ce08401b9d598675c",
+            "gold": "bd3020f1d85d3d2604d187d16da55fc567ea09bd3a372c82be645e6ef550ba24",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "f10dfae18f54ca557d40ad1417e82b7066ec3a2e2523ce26a0ecd850b0439db8"
+          },
+          "lowerPublications": 2,
+          "grantConsumed": true
+        },
+        {
+          "cut": 16,
+          "evaluated": 68,
+          "stockDigests": {
+            "versions": "0c6d71bdedbc7c55ed1b0ebc4c91fce7eef120ba6f350a9f363dd235a6391e71",
+            "origins": "9db69f26bc234815980b39cb71a9edd0b2301bf3038f1488122e627376617164",
+            "gold": "11c95e0a6c66fb98f9213157b4baf5e3ca1f1ca37cb9e608e309ac0dc252cacc",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "316b234288ef11aa6f659504d9a32b35c16af4fd31e08438ad964826eaaee81b"
+          },
+          "lowerPublications": 0,
+          "grantConsumed": true
+        }
+      ],
+      "elapsedLocalSeconds": 321.1409318950002,
+      "aggregateSha256": "5fc24cfb2098cfa6febecfc3e85b53dbdae933de6ca4f5d65605b3a7c1ace379",
+      "cpfEvaluations": 0,
+      "cpfApproved": 0,
+      "cpfWrongObserved": 0,
+      "cpfMs": 0,
+      "auditMs": 0,
+      "auditCount": 0,
+      "finalControlQuality": {
+        "versions": 2364,
+        "people": 1000,
+        "resolved": 2348,
+        "truePairs": 2475,
+        "predictedPairs": 1906,
+        "tp": 1906,
+        "fp": 0,
+        "fn": 569,
+        "recall": 0.7701010101010101,
+        "fdr": 0.0,
+        "fusedGold": 0,
+        "fusedBases": 0,
+        "splitBases": 129
+      }
+    },
+    "final-off": {
+      "complete": true,
+      "cuts": [
+        {
+          "cut": 1,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 180,
+            "byCategory": {
+              "17": 46.0,
+              "0": 30.0,
+              "14": 15.0,
+              "12": 71.0,
+              "5": 18.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": {
+            "before": "7BA287DB33A172CDFDF5F71DFD1F7F27E3E0E0E1677769971BFB55CD267C7006",
+            "after": "7BA287DB33A172CDFDF5F71DFD1F7F27E3E0E0E1677769971BFB55CD267C7006",
+            "unchanged": true,
+            "scope": "INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER"
+          },
+          "workerDiagnostics": {
+            "schema": "PROCESSOR_RUNTIME_STATE_V1",
+            "sqlStatus": "OBSERVED",
+            "workerStatus": "ALIVE",
+            "progressScope": "READ_UNCOMMITTED_DIAGNOSTIC_NOT_PUBLICATION_PROOF",
+            "transaction": "INDETERMINADO",
+            "publication": "INDETERMINADO",
+            "sql": {
+              "sessions": 0,
+              "requests": 0,
+              "openTransactions": 0,
+              "transactionCount": 0,
+              "transactionLogBytes": 0,
+              "processedLots": 1,
+              "processingLots": 0,
+              "otherLots": 0,
+              "waits": []
+            }
+          }
+        },
+        {
+          "cut": 2,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 84,
+            "byCategory": {
+              "14": 0.0,
+              "17": 34.0,
+              "0": 8.0,
+              "12": 32.0,
+              "3": 0.0,
+              "5": 10.0,
+              "1": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": {
+            "before": "271BB133EB6DD9A4256B77C5D5B564B8886A10665A5528ECA0F8D44BA58AA592",
+            "after": "271BB133EB6DD9A4256B77C5D5B564B8886A10665A5528ECA0F8D44BA58AA592",
+            "unchanged": true,
+            "scope": "INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER"
+          },
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 3,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 130,
+            "byCategory": {
+              "1": 0.0,
+              "14": 6.0,
+              "17": 33.0,
+              "0": 40.0,
+              "12": 47.0,
+              "3": 0.0,
+              "5": 4.0,
+              "21": 0.0,
+              "6": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": {
+            "before": "4D63A1B047DB138BA0ADEC3DAEE630E6EF235EDD48B1CAE9964CD80550674D57",
+            "after": "4D63A1B047DB138BA0ADEC3DAEE630E6EF235EDD48B1CAE9964CD80550674D57",
+            "unchanged": true,
+            "scope": "INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER"
+          },
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 4,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 259,
+            "byCategory": {
+              "1": 0.0,
+              "14": 0.0,
+              "11": 0.0,
+              "17": 33.0,
+              "0": 2.0,
+              "12": 31.0,
+              "3": 0.0,
+              "5": 4.0,
+              "21": 0.0,
+              "4": 189.0,
+              "6": 0.0,
+              "16": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": {
+            "before": "3409A4CB7A416E738DBC4297EF27C3DB2E02777E69800E1EFAAC63E8EA8600F0",
+            "after": "3409A4CB7A416E738DBC4297EF27C3DB2E02777E69800E1EFAAC63E8EA8600F0",
+            "unchanged": true,
+            "scope": "INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER"
+          },
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 5,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 9,
+            "byCategory": {
+              "1": 0.0,
+              "14": 0.0,
+              "11": 0.0,
+              "17": 6.0,
+              "0": 0.0,
+              "12": 1.0,
+              "3": 0.0,
+              "5": 2.0,
+              "21": 0.0,
+              "15": 0.0,
+              "4": 0.0,
+              "6": 0.0,
+              "16": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": {
+            "before": "2804BBD5F36F19950C991FAA0D1A86F38B8D1E536427188661D90B8F577BDD98",
+            "after": "2804BBD5F36F19950C991FAA0D1A86F38B8D1E536427188661D90B8F577BDD98",
+            "unchanged": true,
+            "scope": "INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER"
+          },
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 6,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 8,
+            "byCategory": {
+              "1": 0.0,
+              "14": 0.0,
+              "11": 0.0,
+              "17": 5.0,
+              "0": 0.0,
+              "12": 1.0,
+              "3": 0.0,
+              "5": 2.0,
+              "21": 0.0,
+              "15": 0.0,
+              "4": 0.0,
+              "6": 0.0,
+              "16": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": {
+            "before": "23FE9DE499BEFE71084E4C07ABCA0BC88CB09F6D1D2F2AF0D282CA1CF004A7E0",
+            "after": "23FE9DE499BEFE71084E4C07ABCA0BC88CB09F6D1D2F2AF0D282CA1CF004A7E0",
+            "unchanged": true,
+            "scope": "INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER"
+          },
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 7,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 63,
+            "byCategory": {
+              "1": 0.0,
+              "14": 5.0,
+              "11": 0.0,
+              "17": 9.0,
+              "0": 34.0,
+              "12": 13.0,
+              "3": 0.0,
+              "5": 2.0,
+              "21": 0.0,
+              "15": 0.0,
+              "4": 0.0,
+              "6": 0.0,
+              "16": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": {
+            "before": "AF80DA1443E3454D6E7702E544BBA0D0AEA6DFE61CF2B9325EDF8009BCFA179B",
+            "after": "AF80DA1443E3454D6E7702E544BBA0D0AEA6DFE61CF2B9325EDF8009BCFA179B",
+            "unchanged": true,
+            "scope": "INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER"
+          },
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 8,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 17,
+            "byCategory": {
+              "1": 0.0,
+              "14": 0.0,
+              "11": 0.0,
+              "3": 10.0,
+              "17": 5.0,
+              "0": 0.0,
+              "12": 1.0,
+              "5": 1.0,
+              "21": 0.0,
+              "15": 0.0,
+              "4": 0.0,
+              "6": 0.0,
+              "16": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": {
+            "before": "261C602BAB7D9CF16F3BE762EA9CF7FE1070EC33F356C7D732F99FCF84877CFE",
+            "after": "261C602BAB7D9CF16F3BE762EA9CF7FE1070EC33F356C7D732F99FCF84877CFE",
+            "unchanged": true,
+            "scope": "INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER"
+          },
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 9,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 58,
+            "byCategory": {
+              "1": 0.0,
+              "14": 0.0,
+              "11": 0.0,
+              "3": 0.0,
+              "17": 30.0,
+              "0": 0.0,
+              "12": 24.0,
+              "5": 4.0,
+              "21": 0.0,
+              "15": 0.0,
+              "4": 0.0,
+              "6": 0.0,
+              "16": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": {
+            "before": "6FBEE75866CBE154CF4CBEEAF3E87B8C121F88C2F9BE1C6A25702B3FF14D5D87",
+            "after": "6FBEE75866CBE154CF4CBEEAF3E87B8C121F88C2F9BE1C6A25702B3FF14D5D87",
+            "unchanged": true,
+            "scope": "INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER"
+          },
+          "workerDiagnostics": {
+            "schema": "PROCESSOR_RUNTIME_STATE_V1",
+            "sqlStatus": "OBSERVED",
+            "workerStatus": "ALIVE",
+            "progressScope": "READ_UNCOMMITTED_DIAGNOSTIC_NOT_PUBLICATION_PROOF",
+            "transaction": "INDETERMINADO",
+            "publication": "INDETERMINADO",
+            "sql": {
+              "sessions": 0,
+              "requests": 0,
+              "openTransactions": 0,
+              "transactionCount": 0,
+              "transactionLogBytes": 0,
+              "processedLots": 1,
+              "processingLots": 0,
+              "otherLots": 0,
+              "waits": []
+            }
+          }
+        },
+        {
+          "cut": 10,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 69,
+            "byCategory": {
+              "1": 0.0,
+              "14": 0.0,
+              "11": 0.0,
+              "3": 0.0,
+              "17": 28.0,
+              "0": 7.0,
+              "12": 30.0,
+              "5": 4.0,
+              "21": 0.0,
+              "15": 0.0,
+              "16": 0.0,
+              "4": 0.0,
+              "6": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": {
+            "before": "353999C1CE5422A23045DD298BE9CD9137A765ED40AB47BEC2376384DADD6476",
+            "after": "353999C1CE5422A23045DD298BE9CD9137A765ED40AB47BEC2376384DADD6476",
+            "unchanged": true,
+            "scope": "INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER"
+          },
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 11,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 138,
+            "byCategory": {
+              "1": 0.0,
+              "14": 6.0,
+              "11": 0.0,
+              "3": 0.0,
+              "17": 33.0,
+              "0": 52.0,
+              "12": 43.0,
+              "5": 4.0,
+              "21": 0.0,
+              "15": 0.0,
+              "16": 0.0,
+              "4": 0.0,
+              "6": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": {
+            "before": "322D187DE2B2147F90BBC8445D15C3E3BAA27B744575989ACB4C6F25D702E3DB",
+            "after": "322D187DE2B2147F90BBC8445D15C3E3BAA27B744575989ACB4C6F25D702E3DB",
+            "unchanged": true,
+            "scope": "INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER"
+          },
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 12,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 79,
+            "byCategory": {
+              "1": 0.0,
+              "14": 0.0,
+              "11": 0.0,
+              "3": 0.0,
+              "17": 45.0,
+              "0": 5.0,
+              "12": 23.0,
+              "6": 2.0,
+              "21": 0.0,
+              "5": 4.0,
+              "15": 0.0,
+              "16": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": {
+            "before": "BD8556A52E50B4EA3E81A42E3837DE3F122565573EEB22DE6DB2171AEF244CF3",
+            "after": "BD8556A52E50B4EA3E81A42E3837DE3F122565573EEB22DE6DB2171AEF244CF3",
+            "unchanged": true,
+            "scope": "INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER"
+          },
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 13,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 58,
+            "byCategory": {
+              "1": 0.0,
+              "14": 0.0,
+              "11": 0.0,
+              "3": 0.0,
+              "17": 56.0,
+              "0": 0.0,
+              "12": 0.0,
+              "6": 0.0,
+              "21": 0.0,
+              "5": 2.0,
+              "15": 0.0,
+              "16": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": {
+            "before": "8A6C9AF86B0CA7C3D973012A774ADA4594F1137D8672696113C8008BB4AC059B",
+            "after": "8A6C9AF86B0CA7C3D973012A774ADA4594F1137D8672696113C8008BB4AC059B",
+            "unchanged": true,
+            "scope": "INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER"
+          },
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 14,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 30,
+            "byCategory": {
+              "1": 0.0,
+              "14": 0.0,
+              "11": 0.0,
+              "3": 0.0,
+              "17": 27.0,
+              "0": 0.0,
+              "12": 1.0,
+              "6": 0.0,
+              "21": 0.0,
+              "5": 2.0,
+              "15": 0.0,
+              "16": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": {
+            "before": "D26BE98AF348BF6FBE47691FC741F6CC5CB95AFD3596C534589D06BB3E743EC1",
+            "after": "D26BE98AF348BF6FBE47691FC741F6CC5CB95AFD3596C534589D06BB3E743EC1",
+            "unchanged": true,
+            "scope": "INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER"
+          },
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 15,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 24,
+            "byCategory": {
+              "1": 0.0,
+              "14": 0.0,
+              "11": 0.0,
+              "3": 0.0,
+              "17": 22.0,
+              "0": 0.0,
+              "12": 0.0,
+              "6": 0.0,
+              "21": 0.0,
+              "5": 2.0,
+              "15": 0.0,
+              "16": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": {
+            "before": "DC8C088909DC97F2C6CD32C91B6C37A6AFB32CDBB378429E2257A574B95E0FAC",
+            "after": "DC8C088909DC97F2C6CD32C91B6C37A6AFB32CDBB378429E2257A574B95E0FAC",
+            "unchanged": true,
+            "scope": "INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER"
+          },
+          "workerDiagnostics": null
+        },
+        {
+          "cut": 16,
+          "evaluations": 0,
+          "approved": 0,
+          "wrongAttachments": 0,
+          "auditCount": 0,
+          "cpfMs": 0,
+          "componentsMs": {
+            "connectionOpenMs": 0,
+            "indexAuditMs": 0,
+            "grantCheckMs": 0,
+            "loadMs": 0,
+            "snapshotReadMs": 0,
+            "scoringMs": 0,
+            "revalidationMs": 0
+          },
+          "readerPhaseIntervalsMs": {
+            "freezePhases": {},
+            "revalidationPhases": {}
+          },
+          "sqlWaits": {
+            "status": "COMPLETE_OBSERVED_DELTA",
+            "waitMs": 5,
+            "byCategory": {
+              "1": 0.0,
+              "14": 0.0,
+              "11": 0.0,
+              "3": 0.0,
+              "17": 4.0,
+              "0": 0.0,
+              "12": 0.0,
+              "6": 0.0,
+              "21": 0.0,
+              "5": 1.0,
+              "15": 0.0,
+              "16": 0.0,
+              "4": 0.0
+            },
+            "scope": "QUERY_STORE_PARALLEL_WAITS_NOT_ADDITIVE_TO_WALL"
+          },
+          "indexInvariant": {
+            "before": "823417F4FF2244C3AD2FE0753D439099CF872929A1B525638BE8FABD54481F08",
+            "after": "823417F4FF2244C3AD2FE0753D439099CF872929A1B525638BE8FABD54481F08",
+            "unchanged": true,
+            "scope": "INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER"
+          },
+          "workerDiagnostics": null
+        }
+      ],
+      "canonicalReceipts": [
+        {
+          "cut": 1,
+          "evaluated": 218,
+          "stockDigests": {
+            "versions": "19977c93ef5a9c9fbea978033c5c8e8cedc9426e0e4840c671922862fdbedbe9",
+            "origins": "b37e65b4091e32587c36e445bdbd7893b79132be333d492bde18937d86e0645a",
+            "gold": "ca1dd40bd91b4362b03d0ccf8ecd1accc14cf45b9876249008b4277570b9d1ee",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "57ec2ab2dd62cd6bd5f170bfdd0829d338506ccf547b6a4b10446e0793740d10"
+          },
+          "lowerPublications": 2,
+          "grantConsumed": true
+        },
+        {
+          "cut": 2,
+          "evaluated": 224,
+          "stockDigests": {
+            "versions": "ad92e676cf8b022c9ad780666300299152841a9ead73b4872608ca6804e0c453",
+            "origins": "3d428718169b3ddf378faf8c017c7fdba491a9fb99641d8f7734ba3353b5ce31",
+            "gold": "6a04ea4dcb7eac48087f543977931f6bed986611fa83053547ad78dc7191578c",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "389e0403eb8c885f831d1613a166fadd13ceb5de0f31ff2e6468e8450eb239e0"
+          },
+          "lowerPublications": 18,
+          "grantConsumed": true
+        },
+        {
+          "cut": 3,
+          "evaluated": 239,
+          "stockDigests": {
+            "versions": "7073579988edc93ddf30c6f532085e0d939c0a8323643708fef02ff87b6eccd0",
+            "origins": "1667636d625f3847e2b94dbe37f65f9726f7cfadf94e6137f47aeb0c2996126d",
+            "gold": "43c28101eab69628f2e965bd4ad8e40e1a77e99460734261b7f448224c6b1747",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "ddb3b1abcbdb5a47e45e0688e5aba6e105aae602e0757a7053f833011df23ce0"
+          },
+          "lowerPublications": 21,
+          "grantConsumed": true
+        },
+        {
+          "cut": 4,
+          "evaluated": 278,
+          "stockDigests": {
+            "versions": "4ab03d7c6d0ee979b33966a9a69a52b65457def491de0b72d4ff388455bf256b",
+            "origins": "6bb455496bd41038bf87b04cf193dff80800d34683468b92f5a979327ab5f860",
+            "gold": "e4574b726a603d3eee0bacdcc8b79e2b27409fc457591c12e4b7f8e4ecb49421",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "450cd63009b41206f549754b8930bdebc8ed2796f25990dd426db942b885f8ca"
+          },
+          "lowerPublications": 18,
+          "grantConsumed": true
+        },
+        {
+          "cut": 5,
+          "evaluated": 109,
+          "stockDigests": {
+            "versions": "d3c8ddf70f81a36ec28022e3b2b83ece73e84d476f86a3fda1ff38f88ca71f1c",
+            "origins": "dd5d820ef0913c761def7ea4dc36a8c491c74f991046ec8ae7295143b39e5031",
+            "gold": "8464e352e6cbda544d92e3dc28bdaf51a06e2bf34cd731f5a3cffb656712b7b0",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "acc5960ac2741ab53b65757101c3fe51b944fc6c7c67e82539a114c6d00191bc"
+          },
+          "lowerPublications": 0,
+          "grantConsumed": true
+        },
+        {
+          "cut": 6,
+          "evaluated": 106,
+          "stockDigests": {
+            "versions": "6c114ae002a8963b218636a44f0ca4e9e72dbe892d72058260ed8901a4926587",
+            "origins": "23b2c2d649778032b95d19a8139f2a58c05b3586b38a9778784abf963cf00e54",
+            "gold": "131bd708f42c55d8d9ff8b1698d76d3079f855208d077b461f8cd80460de9f33",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "e8f1ba8cc697ba8c86a5125252169be79cd30b44c0f784003de005cd58e17415"
+          },
+          "lowerPublications": 0,
+          "grantConsumed": true
+        },
+        {
+          "cut": 7,
+          "evaluated": 78,
+          "stockDigests": {
+            "versions": "fb47559ebad6e6c473d18858cec109de4b2deb19dd2b48dde7895c3e00588435",
+            "origins": "aec0abea61f9488e039fd35b2e1112bc77327964fcadbbcd7a3134b11d5918d1",
+            "gold": "c19a1ed0822c494561e6cff7cd0dbe4c174030faac0fe702ef8626f06d0549c0",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "7d522eb34c727819653b7bb49ecb5222bf8447e28dafd98f974ce0dfffb316a8"
+          },
+          "lowerPublications": 2,
+          "grantConsumed": true
+        },
+        {
+          "cut": 8,
+          "evaluated": 73,
+          "stockDigests": {
+            "versions": "aade46cc9ad963b78dc51d2679c1a5c231109e011461b0d7207079b909497629",
+            "origins": "ed0db0ebaf611c371224e2f4f6f76c8f12b0735f394c67ad40a5a3e5e4e0f8c3",
+            "gold": "4a25c41ca0c63072778b1c0ca88ba4b27125a0e3d7bb97a834cee4da21c5f196",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "df0c90ed8ec2e43c56c42741d5d9f7593e0b2f923aefbcef0cb19fb0b522570b"
+          },
+          "lowerPublications": 0,
+          "grantConsumed": true
+        },
+        {
+          "cut": 9,
+          "evaluated": 233,
+          "stockDigests": {
+            "versions": "a4faa1ecd6ae571a2e033a2c61e2ab9aee261989f61245e7d94091dad039bf05",
+            "origins": "d26a2c49dcf9db30f98a0573a541d211c922cf2ed96959989b9687b7f734376e",
+            "gold": "bacb2a9da8d2977e0f881e419e05167afbc5352830ab79dea204cc1160107bb2",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "0f100ea167d61c7fbaeeff559629e61509c37a5db21410e06a6bfcaffdd1e938"
+          },
+          "lowerPublications": 23,
+          "grantConsumed": true
+        },
+        {
+          "cut": 10,
+          "evaluated": 224,
+          "stockDigests": {
+            "versions": "1ae3ff8c4c5f5fc371a580e8e5abe4cc59f1ae3837aafc4fd81bc5f978b57cb4",
+            "origins": "16497323539ca354a18e836c4dd75e9c53e20e88b1beeb5a1330f5294d027425",
+            "gold": "525c10571919b65d3de78a8f3b65968f4ab53a8c1f4b13749b258dcfc20a029b",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "8e3ff3e626449fc2fbfe1429ad745ad2bf7897d950f44948cbb02bc7df2bf6ab"
+          },
+          "lowerPublications": 17,
+          "grantConsumed": true
+        },
+        {
+          "cut": 11,
+          "evaluated": 280,
+          "stockDigests": {
+            "versions": "5875783949f123133c7aa515e0e8e91172a372ff97dd33b628bb3fb0ec9d5775",
+            "origins": "883ce896d892f1fa0e48178c6a9332526883772edae00420d456309b0bfc3675",
+            "gold": "4644f3a0e83b7b63fac25cf31bc9435567a8d28ab6736cd639ae9bca62143050",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "d6f41a824d202285379ad50a3cd5cbc5f3506cbf5656e9741019895d21773fa1"
+          },
+          "lowerPublications": 22,
+          "grantConsumed": true
+        },
+        {
+          "cut": 12,
+          "evaluated": 300,
+          "stockDigests": {
+            "versions": "ffa876532af7929c907ab22f86bff65758013651d68a1f9abee4c952c6dc15a7",
+            "origins": "23620770bbc3c642491b056d17580d9e44b75a55eb9c678fe746134b74e10f3e",
+            "gold": "8e6015648165c68858a273afad825a2885e9395cf62523a889208db14aac7bd2",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "131710e7b44c3146a1d7b728f2987175de18183b23d7effde75e12984eb9d20a"
+          },
+          "lowerPublications": 26,
+          "grantConsumed": true
+        },
+        {
+          "cut": 13,
+          "evaluated": 124,
+          "stockDigests": {
+            "versions": "6d6b8dc9ab669e4e3a27494962f3b6941d3624236840ca8b6a5b1831727a5e80",
+            "origins": "dad52be487919c3581527e4dd21bde303c3775f2295a4d60e3c0844a16b47f6d",
+            "gold": "1dd6b9c8d8edc2f20e9fc58b3079596b5458d608b93c372a6374f04f3745aae3",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "7b8ffb517f6098c67c687a7cf4756b5c99fedaa691e1932befd206a2ab1b5a92"
+          },
+          "lowerPublications": 1,
+          "grantConsumed": true
+        },
+        {
+          "cut": 14,
+          "evaluated": 110,
+          "stockDigests": {
+            "versions": "8cd1891a89a5d4e191aec4e882e3e79c74ea5be180e6abf3d5ae1e965a811418",
+            "origins": "addd79ad85dbeb75ec0c39a6aff58a9bd9f52527f1f234fab52b83713eba052d",
+            "gold": "bd2b189b7e92fac8e31214ff63192d0c663f82d9c0d0f9533a7621b84e573e99",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "8140e898656cdc5e04b1ed2f3c89c0d6c0b43b3ee175d082f22725a9eb1fde8c"
+          },
+          "lowerPublications": 1,
+          "grantConsumed": true
+        },
+        {
+          "cut": 15,
+          "evaluated": 93,
+          "stockDigests": {
+            "versions": "6fdaee6621830c41bb607854e842ae91b52a466e2c6485e41a5452d67f35dafc",
+            "origins": "a68cafd94952824b179834b64749f796ffdc5779187ecb5ce08401b9d598675c",
+            "gold": "bd3020f1d85d3d2604d187d16da55fc567ea09bd3a372c82be645e6ef550ba24",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "f10dfae18f54ca557d40ad1417e82b7066ec3a2e2523ce26a0ecd850b0439db8"
+          },
+          "lowerPublications": 2,
+          "grantConsumed": true
+        },
+        {
+          "cut": 16,
+          "evaluated": 68,
+          "stockDigests": {
+            "versions": "0c6d71bdedbc7c55ed1b0ebc4c91fce7eef120ba6f350a9f363dd235a6391e71",
+            "origins": "9db69f26bc234815980b39cb71a9edd0b2301bf3038f1488122e627376617164",
+            "gold": "11c95e0a6c66fb98f9213157b4baf5e3ca1f1ca37cb9e608e309ac0dc252cacc",
+            "facts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "index": "316b234288ef11aa6f659504d9a32b35c16af4fd31e08438ad964826eaaee81b"
+          },
+          "lowerPublications": 0,
+          "grantConsumed": true
+        }
+      ],
+      "elapsedLocalSeconds": 334.2649349880003,
+      "aggregateSha256": "5fc24cfb2098cfa6febecfc3e85b53dbdae933de6ca4f5d65605b3a7c1ace379",
+      "cpfEvaluations": 0,
+      "cpfApproved": 0,
+      "cpfWrongObserved": 0,
+      "cpfMs": 0,
+      "auditMs": 0,
+      "auditCount": 0,
+      "finalControlQuality": {
+        "versions": 2364,
+        "people": 1000,
+        "resolved": 2348,
+        "truePairs": 2475,
+        "predictedPairs": 1906,
+        "tp": 1906,
+        "fp": 0,
+        "fn": 569,
+        "recall": 0.7701010101010101,
+        "fdr": 0.0,
+        "fusedGold": 0,
+        "fusedBases": 0,
+        "splitBases": 129
+      }
+    }
+  },
+  "fullWitnessCanonicalDigestsEqual": 80,
+  "equivalence": {
+    "onCanonicalDigests": 80,
+    "offCanonicalDigests": 80,
+    "identical": true,
+    "noPolicyOrScientificChange": true
+  },
+  "sql": {
+    "counters": {
+      "total": "5",
+      "executed": "5",
+      "passed": "5",
+      "failed": "0",
+      "error": "0",
+      "timeout": "0",
+      "aborted": "0",
+      "inconclusive": "0",
+      "passedButRunAborted": "0",
+      "notRunnable": "0",
+      "notExecuted": "0",
+      "disconnected": "0",
+      "warning": "0",
+      "completed": "0",
+      "inProgress": "0",
+      "pending": "0"
+    },
+    "trxSha256": "4179b5d744ade5422350051c586c25ac57f321e1fe5eeeb34569149bd4804b1f"
+  },
+  "unit": {
+    "counters": {
+      "total": "2595",
+      "executed": "2595",
+      "passed": "2595",
+      "failed": "0",
+      "error": "0",
+      "timeout": "0",
+      "aborted": "0",
+      "inconclusive": "0",
+      "passedButRunAborted": "0",
+      "notRunnable": "0",
+      "notExecuted": "0",
+      "disconnected": "0",
+      "warning": "0",
+      "completed": "0",
+      "inProgress": "0",
+      "pending": "0"
+    },
+    "trxSha256": "6def802340a36a3273bb440e63fe9b394b84b84e0a6686eb1eda1e5ebdda10c8"
+  },
+  "limits": [
+    "Only public control winner, not risk certification of #38.",
+    "Full b1 record membership is reconstructed independently for all 147 decisions; exact record-score witnesses cover 16 cuts, with paired observer replay also on B1-B4. No scientific #38 replay.",
+    "Candidate phase intervals include client/server buffering; QueryStore waits may overlap and are not additive to wall time.",
+    "Old B9 root cause remains unknown; public dominance is not proof of its cause."
+  ]
+}

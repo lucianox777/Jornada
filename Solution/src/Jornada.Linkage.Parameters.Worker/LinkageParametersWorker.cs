@@ -711,6 +711,14 @@ public sealed class LinkageParametersWorker(
                 JOIN identidade.vinculo_fonte vf ON vf.pessoa_uuid=gs.pessoa_uuid AND vf.ativo=1 AND vf.status='RESOLVIDO' AND vf.metodo_resolucao='CPF_DETERMINISTICO'
                 JOIN silver.pessoa_observacao po ON po.pessoa_observacao_id=vf.pessoa_observacao_id
                 WHERE po.cpf IS NOT NULL
+                  -- CPF2099_TRUTH_LINEAGE_BEGIN
+                  AND NOT EXISTS (
+                    SELECT 1 FROM identidade.identity_map im
+                    JOIN identidade.identity_map_estado_evento ie ON ie.identity_map_id=im.identity_map_id
+                    WHERE im.pessoa_uuid=vf.pessoa_uuid AND im.tipo=N'CPF'
+                      AND ie.motivo=N'CPF_MAP_PRIMEIRA_ANCORA_GOLD_2099'
+                  )
+                  -- CPF2099_TRUTH_LINEAGE_END
                   AND po.nome_completo IS NOT NULL
                   AND po.data_nascimento IS NOT NULL
                   AND po.codigo_pessoa_origem NOT LIKE N'SCALE-VAL-%'
@@ -752,6 +760,14 @@ public sealed class LinkageParametersWorker(
                 SELECT TOP (@pool_size) g.pessoa_uuid,g.nome_completo,g.data_nascimento,g.nome_mae
                 FROM gold.pessoa g
                 WHERE g.estado_identidade=N'REFERENCIA'
+                  -- CPF2099_TRUTH_NEGATIVE_BEGIN
+                  AND NOT EXISTS (
+                    SELECT 1 FROM identidade.identity_map im
+                    JOIN identidade.identity_map_estado_evento ie ON ie.identity_map_id=im.identity_map_id
+                    WHERE im.pessoa_uuid=g.pessoa_uuid AND im.tipo=N'CPF'
+                      AND ie.motivo=N'CPF_MAP_PRIMEIRA_ANCORA_GOLD_2099'
+                  )
+                  -- CPF2099_TRUTH_NEGATIVE_END
                   AND CONVERT(int,SUBSTRING(HASHBYTES('SHA2_256',CONVERT(varchar(100),CONCAT(@decision_seed,':',LOWER(CONVERT(varchar(36),g.pessoa_uuid))))),1,3)) % 10000 < @train_cut
                   AND g.nome_completo IS NOT NULL
                   AND g.data_nascimento IS NOT NULL

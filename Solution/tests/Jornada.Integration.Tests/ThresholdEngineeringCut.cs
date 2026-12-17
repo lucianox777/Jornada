@@ -129,7 +129,10 @@ internal static class ThresholdEngineeringCut
         var stockEvidence = new Dictionary<long,V9Stock2097EvidenceDiagnostic.Receipt>();
         if (stock2097)
         {
-            if (!hosted || args[1] != "4" || Environment.GetEnvironmentVariable("JORNADA_STOCK2097") != "true")
+            var experiment2099 = hosted ? Environment.GetEnvironmentVariable("JORNADA_STOCK2099") == "true"
+                : Environment.GetEnvironmentVariable("GITHUB_ACTIONS") is null
+                    && Environment.GetEnvironmentVariable("JORNADA_ENGINEERING_STOCK2099") == "true";
+            if (args[1] != "4" || !(experiment2099 || hosted && Environment.GetEnvironmentVariable("JORNADA_STOCK2097") == "true"))
                 throw new InvalidDataException("STOCK2097_EXPERIMENTAL_ARM_ONLY");
             var selected = JsonSerializer.Deserialize<V9ConfiguredArtifactLoader.Selection>(
                 File.ReadAllBytes(config["Linkage:V9SelectionFile"]!), JsonSerializerOptions.Web)!;

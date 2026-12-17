@@ -1,0 +1,82 @@
+{
+  "scope": "PARTIAL_INVENTORY_D40_ONLY_EXCLUDES_DIAGNOSTICS_AND_LATER_DOC_GATES",
+  "runs": [
+    {
+      "run": 49819163461,
+      "attempt": 1,
+      "name": "jornada-schema-consolidation-370",
+      "status": "completed",
+      "conclusion": "success",
+      "jobSeconds": 108,
+      "pendingJobs": []
+    },
+    {
+      "run": 49819155108,
+      "attempt": 1,
+      "name": "jornada-ci",
+      "status": "completed",
+      "conclusion": "failure",
+      "jobSeconds": 24,
+      "pendingJobs": []
+    },
+    {
+      "run": 49819082386,
+      "attempt": 1,
+      "name": "jornada-schema-inventory",
+      "status": "completed",
+      "conclusion": "success",
+      "jobSeconds": 9,
+      "pendingJobs": []
+    },
+    {
+      "run": 49819082280,
+      "attempt": 1,
+      "name": "v9-gold-independent-holdout-physical",
+      "status": "completed",
+      "conclusion": "success",
+      "jobSeconds": 67,
+      "pendingJobs": []
+    },
+    {
+      "run": 49819082325,
+      "attempt": 1,
+      "name": "V9 full-schema real RunAsync smoke (nonpublishing, no scientific TEST)",
+      "status": "completed",
+      "conclusion": "success",
+      "jobSeconds": 146,
+      "pendingJobs": []
+    },
+    {
+      "run": 49819082322,
+      "attempt": 1,
+      "name": "jornada-pr-required-fast",
+      "status": "completed",
+      "conclusion": "failure",
+      "jobSeconds": 206,
+      "pendingJobs": []
+    },
+    {
+      "run": 49819082356,
+      "attempt": 1,
+      "name": "jornada-cluster-topology",
+      "status": "completed",
+      "conclusion": "success",
+      "jobSeconds": 372,
+      "pendingJobs": []
+    },
+    {
+      "run": 49819066402,
+      "attempt": 1,
+      "name": "jornada-cluster-topology",
+      "status": "completed",
+      "conclusion": "success",
+      "jobSeconds": 388,
+      "pendingJobs": []
+    }
+  ],
+  "additionalBSeconds": 1320,
+  "baselineBSeconds": 239090,
+  "ASeconds": 136801,
+  "newAScientificSeconds": 0,
+  "BIncludingListedRunsSeconds": 240410
+}

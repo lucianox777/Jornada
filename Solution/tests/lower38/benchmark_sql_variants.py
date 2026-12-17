@@ -24,6 +24,11 @@ def run(args):
     os.chdir(SOLUTION)
     variants = [("reference",args.reference.resolve(),"none","1")] + [
         ("optimized-"+layout,args.optimized.resolve(),layout,"1") for layout in args.layouts]
+    frozen_consumers={}
+    if args.gold2099_plan:
+        from stage_control import freeze_consumers
+        for build in {root for _,root,_,_ in variants}:
+            frozen_consumers[str(build)]=freeze_consumers(SOLUTION,build)
     if args.include_diagnostics_off:
         variants.append(("diagnostics-off",args.optimized.resolve(),"none","0"))
     # Bind both compiled runtimes before any input is observed.
@@ -31,7 +36,7 @@ def run(args):
                   for file in ("Jornada.Linkage.Runner.dll","Jornada.Operational.Sql.dll")}
             for name,root,layout,trace in variants}
     report = dict(scope="ENGINEERING_B_PAIRED_CONTROL_WINNER_NOT_SCIENTIFIC_ACCEPTANCE", seed=31709,
-                  baseline=args.baseline,runtimePins=pins,
+                  baseline=args.baseline,runtimePins=pins,frozenConsumers=frozen_consumers,
                   plannedPopulations=args.populations,variantOrder=[name for name,_,_,_ in variants],results=[])
     args.output.write_text(json.dumps(report,indent=2))
     for population in args.populations:
@@ -62,6 +67,8 @@ def run(args):
                     audit = args.candidate_audit=="small" and population==160 and variant!="reference"
                     os.environ["JORNADA_ENGINEERING_SQL_AUDIT"]="1" if audit else "0"
                     os.environ["JORNADA_ENGINEERING_DIAGNOSTICS"]=trace
+                    if args.gold2099_plan:
+                        os.environ["JORNADA_ENGINEERING_GOLD2099"] = "false" if variant=="reference" else "true"
                     started=time.monotonic()
                     def progress(cut):
                         report["progress"] = dict(population=population,variant=variant,stage=stage,cut=cut,
@@ -76,6 +83,12 @@ def run(args):
                         report["failure"] = dict(population=population,variant=variant,stage=stage,
                             elapsedSeconds=time.monotonic()-started,
                             code=str(exc).split(" ",1)[0] if str(exc).startswith("ENGINEERING_") else "LOCAL_INSTRUMENT_FAILURE")
+                        error=out/"round-2/error.private"
+                        if error.exists():
+                            # Keep private diagnostics locally; never upload the
+                            # raw error, connection strings or synthetic inputs.
+                            shutil.copyfile(error,args.output.with_suffix(".failure.private"))
+                            report["failure"]["privateDiagnosticPreserved"]=True
                         args.output.write_text(json.dumps(report,indent=2))
                         raise
                     quality=[json.loads((out/f"quality-{cut}.json").read_bytes()) for cut in range(1,17)]
@@ -130,6 +143,7 @@ def run(args):
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--include-diagnostics-off",action="store_true")
+    parser.add_argument("--gold2099-plan",action="store_true")
     parser.add_argument("--candidate-audit",choices=("small","none"),default="small")
     parser.add_argument("--baseline",default="949eb43395f7f77da7f7b0d76fcb269adb8caeb7")
     parser.add_argument("--reference",type=Path,required=True)
@@ -143,4 +157,6 @@ if __name__=="__main__":
     if len(set(args.layouts))!=len(args.layouts): raise ValueError("ENGINEERING_LAYOUT_SCOPE")
     if not args.populations or any(n not in (160,1000,4000,8000) for n in args.populations):
         raise ValueError("ENGINEERING_PROFILE_POPULATION")
+    if args.gold2099_plan and (args.layouts!=['none'] or args.include_diagnostics_off):
+        raise ValueError("GOLD2099_PHYSICAL_PLAN_ONLY")
     run(args)

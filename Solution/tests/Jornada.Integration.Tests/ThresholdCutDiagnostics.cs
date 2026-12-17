@@ -25,6 +25,9 @@ internal sealed class ThresholdCutDiagnostics : IDisposable
     };
     private static readonly HashSet<string> Guards = new(StringComparer.Ordinal)
     {
+        "RUNNER_V9_BLOCKING_COVERAGE_STALE_OR_INCOMPLETE", "RUNNER_V9_BLOCKING_COVERAGE_RECEIPT_MISSING",
+        "ENGINEERING_SCOPE", "ENGINEERING_HEAD", "ENGINEERING_CANDIDATE_AUDIT_SCOPE",
+        "ENGINEERING_PRIVATE_RANK_SCOPE", "ENGINEERING_DIAGNOSTIC_FAULT_SCOPE",
         "ENGINEERING_PUBLICATION", "ENGINEERING_CENSUS", "CALIBRATOR_INDEPENDENT_PARITY",
         "RUNNER_V9_THRESHOLD_GRANT_UNAVAILABLE", "RUNNER_V9_THRESHOLD_PUBLICATION_CONTRACT",
         "RUNNER_V9_DEV_CANDIDATE_SET_MISMATCH", "RUNNER_V9_CANDIDATE_RESULT_SET_MISMATCH",
@@ -65,7 +68,7 @@ internal sealed class ThresholdCutDiagnostics : IDisposable
     // Fixed public SQL diagnostics and guards inventoried in the versioned publication flow.
     // Unknown numbers stay null; raw messages are never serialized.
     internal static readonly HashSet<int> SqlNumbers = [-2, 102, 156, 207, 208, 229, 245, 515, 547, 701, 1101, 1105,
-        1205, 1222, 2601, 2627, 2628, 3930, 3960, 5304, 8115, 8152, 8645, 9002,
+        1205, 53023, 1222, 2601, 2627, 2628, 3930, 3960, 5304, 8115, 8152, 8645, 9002,
         51100, 51101, 51103, 51104, 51105, 51106, 51107, 51108, 51109, 51110, 51801, 51803,
         51804, 51805, 51806, 51807, 51808, 51809, 51810, 51811, 51812, 51813, 51814, 51815,
         51816, 51817, 51818, 51819, 51820, 51821, 51822, 51825, 51826, 51830, 51831, 51832,

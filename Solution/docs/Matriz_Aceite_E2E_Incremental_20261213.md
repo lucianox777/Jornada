@@ -1,3 +1,7 @@
+> **DECIDIDO pelo PO,16/12 — adoção somente DEV da #2099:** [governança, proteção da verdade e E2E final](Decisao_Adocao_DEV_Cpf_2099_E2E_20261216.md). 20k completo autenticado:808âncoras corretas/1errada, segurançaPASS, limitação decusto poravaliação preservada. #2100 pode integrar somente após filtro deverdade, comparadorpermanente e gates; depois novoF1+V10 noSHAadmitido. Nenhum novoE2Eouativação já declarado; chavesOFF, TESTlacrado, escala suspensa.
+
+**Admissão F1/V10 pendente de definição específica:** [incompatibilidade do harness histórico e contraprova do gate P1](Impedimento_E2E_Perfil_2099_20261216.md). Nenhuma campanha nova realizada, nenhum critério relaxado; a integração autorizada da #2100 e o pós-merge podem prosseguir independentemente.
+
 > **Decisão superveniente do PO,13/12/2026 — E01 RESOLVIDA documentalmente.** Aceita a consolidação dos aceites históricos1k (47741352584) e10k A/B/C (47742618603), atribuídos ao SHA`cc8e7385`, com a identidade distinta de cada execução preservada. Não certifica a master atual nem declara novo `E2E_INTEGRAL_PASS`. As análises de E01 pendente abaixo ficam preservadas como histórico anterior a esta decisão, sem reabertura. Escalas70k/100k e inferior0,05 suspensos. [Fechamento, precedência e pendências simples](Fechamento_Pendencias_Simples_20261213.md).
 
 # Matriz de aceite E2E incremental — reconciliação de 13/12/2026

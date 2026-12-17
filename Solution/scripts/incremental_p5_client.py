@@ -30,12 +30,16 @@ def services(*, install=True):
         subprocess.run(run + ["--v9-dev-incremental-queue", "install"], check=True)
     with ExitStack() as stack:
         processes = []
+        process_identity = {}
         for name, log in (("Jornada.Api", "api"), ("Jornada.Processor.Worker", "processor")):
             cwd = SOLUTION / "src" / name
             output = stack.enter_context((ROUND / (log + ".log")).open("xb"))
             process = subprocess.Popen(["dotnet", f"bin/Release/net10.0/{name}.dll"], cwd=cwd,
                                        stdout=output, stderr=subprocess.STDOUT)
             processes.append(process)
+            fields=Path('/proc',str(process.pid),'stat').read_text().rsplit(')',1)[1].split()
+            process_identity[log]=dict(pid=process.pid,startTicks=fields[19])
+            (ROUND/'service-processes.json').write_text(json.dumps(process_identity))
             stack.callback(process.wait, timeout=15)
             stack.callback(process.terminate)
         while all(p.poll() is None for p in processes):
@@ -75,7 +79,14 @@ def observe(manager, delivery, start_ns):
     while True:
         poll = time.monotonic_ns()
         status, body = http("/api/v1/ingestao/entregas/" + str(uuid.UUID(delivery)), manager, key)
-        check(status == 200 and body["status"] not in ("REJEITADA", "QUARENTENA"))
+        if status != 200:
+            raise ValueError("P5_OBSERVE_HTTP_STATUS")
+        if not isinstance(body, dict) or not isinstance(body.get("status"), str):
+            raise ValueError("P5_OBSERVE_BODY")
+        if body["status"] == "REJEITADA":
+            raise ValueError("P5_OBSERVE_REJECTED")
+        if body["status"] == "QUARENTENA":
+            raise ValueError("P5_OBSERVE_QUARANTINE")
         if body["status"] == "PROCESSADA":
             print(json.dumps([time.time_ns() // 1000, (time.monotonic_ns() - previous + 999) // 1000]))
             return

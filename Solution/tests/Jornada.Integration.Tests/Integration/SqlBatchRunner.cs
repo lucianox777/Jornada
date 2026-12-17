@@ -58,6 +58,21 @@ internal static class SqlBatchRunner
         await ResetSessionAsync(connection, cancellationToken);
     }
 
+    // SqlClient has no SQLCMD interpreter. Preserve fail-closed execution:
+    // translate only the client ON ERROR EXIT directive, reject any other
+    // directive, and await every SQL batch without swallowing exceptions.
+    public static async Task ExecuteFailClosedSqlCmdFileAsync(SqlConnection connection,
+        string path, CancellationToken cancellationToken = default)
+    {
+        var lines = await File.ReadAllLinesAsync(path, cancellationToken);
+        foreach (var line in lines)
+            if (line.TrimStart().StartsWith(':') && line.Trim() != ":ON ERROR EXIT")
+                throw new InvalidDataException("SQL_TEST_UNSUPPORTED_SQLCMD_DIRECTIVE");
+        var script = string.Join("\n", lines.Where(line => line.Trim() != ":ON ERROR EXIT"));
+        await ExecuteScriptTextAsync(connection, script, cancellationToken);
+        await ResetSessionAsync(connection, cancellationToken);
+    }
+
     public static async Task ExecuteFileWithSqlCmdVariablesAsync(
         SqlConnection connection,
         string path,

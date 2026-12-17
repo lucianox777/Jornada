@@ -44,8 +44,12 @@ on:
         description: 'Experimento D1–D4 da #2097 na candidata sem merge; desligado por padrão'
         type: boolean
         default: false
+      stock2099:
+        description: 'Experimento #2099: D1–D8 nos dois braços, leitor otimizado e primeira âncora CPF somente em B; sem merge'
+        type: boolean
+        default: false
       expected_sha:
-        description: 'SHA completo admitido (master protegida; candidata somente no modo #2097)'
+        description: 'SHA completo admitido (master protegida; candidata somente nos modos #2097/#2099)'
         required: true
         type: string
 
@@ -62,10 +66,11 @@ jobs:
       contents: read
       actions: read
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ inputs.causal_order == 'lower38-20k' && 234 || inputs.causal_order == 'lower38-parity' && 75 || inputs.causal_order == 'lower38-proof' && 53 || inputs.causal_order == 'lower38-train' && 122 || inputs.causal_order == 'lower38-small' && 50 || inputs.causal_order == 'p5-grupos-ensaio' && 65 || inputs.causal_order == 'p5-grupos-20k' && 150 || inputs.causal_order == 'p5-b-contraste' && 110 || (inputs.p3_causal || inputs.incremental_10k_orders || inputs.causal_order == 'p5-b-40k') && 330 || 120 }}
+    timeout-minutes: ${{ inputs.stock2099 && inputs.causal_order == 'lower38-20k' && 330 || inputs.causal_order == 'lower38-20k' && 234 || inputs.causal_order == 'lower38-parity' && 75 || inputs.causal_order == 'lower38-proof' && 53 || inputs.causal_order == 'lower38-train' && 122 || inputs.causal_order == 'lower38-small' && 50 || inputs.causal_order == 'p5-grupos-ensaio' && 65 || inputs.causal_order == 'p5-grupos-20k' && 150 || inputs.causal_order == 'p5-b-contraste' && 110 || (inputs.p3_causal || inputs.incremental_10k_orders || inputs.causal_order == 'p5-b-40k') && 330 || 120 }}
     env:
       JORNADA_INCREMENTAL_RANK_WITNESS: 'true'
       JORNADA_PROCESSOR_PHASES: ${{ inputs.incremental_10k_orders && (inputs.causal_order == 'vinculo-vigente' || inputs.causal_order == 'cpf-vigente') && 'true' || 'false' }}
+      JORNADA_STOCK2099: ${{ inputs.stock2099 && 'true' || 'false' }}
       JORNADA_STOCK2097: ${{ inputs.stock2097 && 'true' || 'false' }}
       JORNADA_P3_TARGET_ORDER: ${{ inputs.causal_order }}
       JORNADA_P3_CAUSAL: ${{ inputs.p3_causal && 'true' || 'false' }}
@@ -115,7 +120,13 @@ jobs:
           [[ "$GITHUB_REPOSITORY" == lucianox777/Jornada ]]
           [[ "$GITHUB_ACTOR" == "$GITHUB_REPOSITORY_OWNER" && "$GITHUB_TRIGGERING_ACTOR" == "$GITHUB_REPOSITORY_OWNER" ]]
           [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_REF_TYPE" == branch ]]
-          if [[ "${JORNADA_STOCK2097:-false}" == true ]]; then
+          if [[ "${JORNADA_STOCK2099:-false}" == true ]]; then
+            [[ "${JORNADA_STOCK2097:-false}" == false ]]
+            [[ "$JORNADA_P3_TARGET_ORDER" == lower38-20k && "$JORNADA_P3_CAUSAL" == false ]]
+            [[ "$GITHUB_REF" == refs/heads/feat/2099-gold-cpf ]]
+            [[ "$HTTP_10K" == false && "$ORDERS" == false && "$INCREMENTAL" == false ]]
+            [[ "$JORNADA_PAIRED_PROCESSOR" == false && "$ORIGINAL_PAIR" == false ]]
+          elif [[ "${JORNADA_STOCK2097:-false}" == true ]]; then
             [[ "$JORNADA_P3_TARGET_ORDER" == lower38-20k && "$JORNADA_P3_CAUSAL" == false ]]
             [[ "$GITHUB_REF" == refs/heads/feat/2097-estoque-indefinida ]]
             [[ "$HTTP_10K" == false && "$ORDERS" == false && "$INCREMENTAL" == false ]]
@@ -136,7 +147,10 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          if [[ "${JORNADA_STOCK2097:-false}" == true ]]; then
+          if [[ "${JORNADA_STOCK2099:-false}" == true ]]; then
+            test "$(git ls-remote --exit-code origin refs/heads/feat/2099-gold-cpf)" = "$GITHUB_SHA"$'\t'refs/heads/feat/2099-gold-cpf
+            python3 Solution/scripts/stock2099_admission.py
+          elif [[ "${JORNADA_STOCK2097:-false}" == true ]]; then
             test "$(git ls-remote --exit-code origin refs/heads/feat/2097-estoque-indefinida)" = "$GITHUB_SHA"$'\t'refs/heads/feat/2097-estoque-indefinida
             python3 Solution/scripts/stock2097_admission.py
           else
@@ -634,7 +648,7 @@ jobs:
         if: always() && (steps.threshold_contrast.outcome == 'success' || steps.threshold_contrast.outcome == 'failure')
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: ${{ inputs.stock2097 && 'stock2097' || 'threshold-contrast' }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: ${{ inputs.stock2099 && 'stock2099' || inputs.stock2097 && 'stock2097' || 'threshold-contrast' }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/threshold-contrast.json
           if-no-files-found: error
           retention-days: 30

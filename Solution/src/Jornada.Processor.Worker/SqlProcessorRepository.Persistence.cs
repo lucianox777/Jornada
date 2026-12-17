@@ -79,6 +79,7 @@ internal sealed partial class SqlProcessorRepository
             if (tx.Connection is not null) await tx.RollbackAsync(CancellationToken.None);
             throw;
         }
+        finally { firstCpf2099?.EndPackage(tx); }
     }
 
     private async Task<ProcessedPerson> PersistPersonAsync(
@@ -176,7 +177,7 @@ internal sealed partial class SqlProcessorRepository
             var identity = await SqlIdentityMapRepository.ResolveOrCreateByCpfAsync(
                 connection, tx, cpf,
                 new IdentityCore(person.NomeCompleto, person.DataNascimento, person.NomeMae),
-                batch.GestorId, person.CodigoPessoaOrigem, ct);
+                batch.GestorId, person.CodigoPessoaOrigem, ct, firstCpf2099, observationId);
             uuid = identity.PessoaUuid;
             resolutionStatus = identity.Status;
             resolutionMethod = identity.MetodoResolucao;

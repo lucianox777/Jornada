@@ -1,0 +1,19 @@
+{
+  "scope": "ENGINEERING_B_PUBLIC_CONTROL_NOT_SCIENTIFIC_ACCEPTANCE",
+  "cuts": 16,
+  "individualCpfRows": 147,
+  "exactLogOddsWitnessCuts": 16,
+  "pairedObserverPrefixCuts": 4,
+  "exactTiedRolePermutations": 4,
+  "exactTiedDecisionRows": 3,
+  "technicalMembershipHashDifferences": 47,
+  "rawMembershipDigestIsUuidDependent": true,
+  "membershipWitnessRows": 147,
+  "semanticDifferences": 0,
+  "negativeControls": {
+    "rawScore": "REJECTED",
+    "census": "REJECTED",
+    "destination": "REJECTED",
+    "nonTiedRanking": "REJECTED"
+  }
+}

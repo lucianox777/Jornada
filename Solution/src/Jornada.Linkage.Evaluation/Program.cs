@@ -795,6 +795,14 @@ internal sealed class LinkageEvaluation(SqlConnection connection, int commandTim
                      AND vf.ativo=1 AND vf.status='RESOLVIDO' AND vf.metodo_resolucao='CPF_DETERMINISTICO'
                 JOIN silver.pessoa_observacao po ON po.pessoa_observacao_id=vf.pessoa_observacao_id
                 WHERE po.cpf IS NOT NULL
+                  -- CPF2099_TRUTH_LINEAGE_BEGIN
+                  AND NOT EXISTS (
+                    SELECT 1 FROM identidade.identity_map im
+                    JOIN identidade.identity_map_estado_evento ie ON ie.identity_map_id=im.identity_map_id
+                    WHERE im.pessoa_uuid=vf.pessoa_uuid AND im.tipo=N'CPF'
+                      AND ie.motivo=N'CPF_MAP_PRIMEIRA_ANCORA_GOLD_2099'
+                  )
+                  -- CPF2099_TRUTH_LINEAGE_END
                   AND po.nome_completo IS NOT NULL
                   AND po.data_nascimento IS NOT NULL
             ), fontes_independentes AS (

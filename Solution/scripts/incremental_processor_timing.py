@@ -88,6 +88,33 @@ def read_lot_times(read_rows, delivery):
     end = time.time_ns() // 1000
     return rows, (start, end)
 
+
+def collect_committed_measurements(read_rows, read_lines, delivery, observed_us, upper_us):
+    """Reconcile SQL with the real post-commit log, allowing its async flush.
+
+    PROCESSADA is observable before the Worker/console emits its success line.
+    Wait only for that existing evidence (at most two seconds); never fabricate
+    an event, retry processing, change the SQL sample or extend the job limit.
+    """
+    rows, window = read_lot_times(read_rows, delivery)
+    expected = []
+    for row in rows:
+        lot, attempt, *_ = row.split('|')
+        expected.append((uuid.UUID(lot), int(attempt)))
+    check(expected and len(set(expected)) == len(expected))
+    deadline = time.monotonic() + 2
+    while True:
+        events = post_commit_events(read_lines(), delivery)
+        if not set(events) <= set(expected):
+            raise ValueError('PROCESSOR_INTERNAL_TIMING')
+        if set(events) == set(expected):
+            result = cut_measurements(rows, events, observed_us, upper_us, window)
+            verify_receipt(result)
+            return result
+        if time.monotonic() >= deadline:
+            raise ValueError('PROCESSOR_POST_COMMIT_EVENT_MISSING')
+        time.sleep(.05)
+
 def verify_receipt(receipt):
     check(isinstance(receipt, dict))
     n = receipt.get("lots")

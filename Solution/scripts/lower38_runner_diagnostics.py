@@ -18,7 +18,8 @@ RUNNER_V9_DEV_CANDIDATE_SET_MISMATCH RUNNER_V9_CANDIDATE_RESULT_SET_MISMATCH
 RUNNER_V9_DEV_GOLD_REFERENCE_MISSING RUNNER_V9_DEV_GOLD_REFERENCE_STALE
 RUNNER_V9_DEV_FROZEN_UNIVERSE_INVALID ENGINEERING_INJECT_BEFORE_COMMIT
 ENGINEERING_POSITIVE_BEFORE_COMMIT ENGINEERING_AFTER_COMMIT_BEFORE_RECEIPT RUNNER_V9_DIAGNOSTIC_SQL_SHAPE""".split())
-GUARDS.update("""RUNNER_V9_CPF_REVIEW_ORIGIN_MISMATCH RUNNER_V9_DEV_RAW_DECISIONS_INCOMPLETE
+GUARDS.update("""RUNNER_V9_BLOCKING_COVERAGE_STALE_OR_INCOMPLETE RUNNER_V9_BLOCKING_COVERAGE_RECEIPT_MISSING
+RUNNER_V9_CPF_REVIEW_ORIGIN_MISMATCH RUNNER_V9_DEV_RAW_DECISIONS_INCOMPLETE
 RUNNER_V9_THRESHOLD_INCOMPATIBLE_RESOLUTION RUNNER_V9_DEV_GOLD_LINKS_NOT_READ
 RUNNER_V9_DEV_BLOCKING_PASS_CENSUS_MISSING RUNNER_V9_THRESHOLD_DIAGNOSTIC_WITH_GRANT
 RUNNER_V9_E2E_DIAGNOSTIC_MISSING RUNNER_V9_R1_BLOCKING_PASS_OUTSIDE_UNIVERSE
@@ -36,6 +37,8 @@ STOCK2097_SQL_SITES = {
     53073: "STOCK2097_CENSUS_MEMBERSHIP",
 }
 GUARDS.update(STOCK2097_SQL_SITES.values())
+GUARDS.update("""ENGINEERING_SCOPE ENGINEERING_HEAD ENGINEERING_CANDIDATE_AUDIT_SCOPE
+ENGINEERING_PRIVATE_RANK_SCOPE ENGINEERING_DIAGNOSTIC_FAULT_SCOPE""".split())
 POINTS = {"UNOBSERVED":"unobserved", "V9_PREPARE_CPF_TRANSLATION":"translation-cpf",
     "V9_PREPARE_TRANSLATED_COVERAGE":"translation-coverage", "V9_THRESHOLD_REGION":"threshold-region",
     "V9_THRESHOLD_DIAGNOSTIC_OBSERVER":"diagnostic-observer", "V9_THRESHOLD_GRANTED_OBSERVER":"granted-observer",
@@ -47,7 +50,7 @@ EXCEPTION_TYPES = {"none","unknown","InvalidDataException","SqlException","Opera
     "NullReferenceException","AggregateException"}
 EXTENDED_FIELDS = {"ExceptionType","CodePoint","Phase","Subphase","SecondaryExceptionType","SecondaryGuard"}
 SQL_NUMBERS = {-2, 102, 156, 207, 208, 229, 245, 515, 547, 701, 1101, 1105,
-    1205, 1222, 2601, 2627, 2628, 3930, 3960, 5304, 8115, 8152, 8645, 9002,
+    1205, 1222, 53023, 2601, 2627, 2628, 3930, 3960, 5304, 8115, 8152, 8645, 9002,
     51100, 51101, 51103, 51104, 51105, 51106, 51107, 51108, 51109, 51110, 51801, 51803,
     51804, 51805, 51806, 51807, 51808, 51809, 51810, 51811, 51812, 51813, 51814, 51815,
     51816, 51817, 51818, 51819, 51820, 51821, 51822, 51825, 51826, 51830, 51831, 51832,
@@ -171,3 +174,22 @@ def read(path, arm, cut, parent_seconds, *, failed=False, timed_out=False, seque
         return summarize(path.read_bytes(),arm,cut,parent_seconds,failed=failed,timed_out=timed_out,sequence=sequence)
     except Exception:
         return unavailable(arm,cut)
+
+
+def read_invocation(path, comparison_arm, runner_arm, cut, parent_seconds, *,
+                    stock2099=False, failed=False, timed_out=False, sequence=1):
+    """Bind the journal to the actual invoked Runner mode, retaining the arm.
+
+    #2099 runs publication mode 4 in both comparison arms. Do not relabel the
+    private journal or relax its mode/cut/sequence validation to reconcile it.
+    """
+    if (type(comparison_arm) is not int or comparison_arm not in (3, 4)
+            or type(runner_arm) is not int or runner_arm not in (3, 4)
+            or type(stock2099) is not bool
+            or runner_arm != (4 if stock2099 else comparison_arm)):
+        raise ValueError("RUNNER_DIAGNOSTIC_INVOCATION_BINDING")
+    result = read(path, runner_arm, cut, parent_seconds, failed=failed,
+                  timed_out=timed_out, sequence=sequence)
+    if stock2099:
+        result = {**result, "comparisonArm": comparison_arm, "runnerArm": runner_arm}
+    return result

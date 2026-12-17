@@ -1,0 +1,29 @@
+{
+  "schema": "CPF2099_PUBLISH_CONTENT_V1",
+  "negativeBefore": "NETSDK1152_REPRODUCED",
+  "after": "BOTH_PROJECTS_PUBLISH_SUCCESS",
+  "duplicateOutputGuardPreserved": true,
+  "files": [
+    {
+      "project": "Jornada.Processor.Worker",
+      "file": "appsettings.json",
+      "sha256": "1e4c915a4a36250aeef0e8e12ec5f5266c65ffd2367a6a3d8b68577a2e58752e"
+    },
+    {
+      "project": "Jornada.Processor.Worker",
+      "file": "packages.lock.json",
+      "sha256": "d042e1b1a891504305773474bfb94271bf70bb3bfad93c671c3fdf6f2eb61288"
+    },
+    {
+      "project": "Jornada.Linkage.Runner",
+      "file": "appsettings.json",
+      "sha256": "93a464f67b6bcd41caa712af1fcdb51da2088ea8627c9ef298504bd4601c02d1"
+    },
+    {
+      "project": "Jornada.Linkage.Runner",
+      "file": "packages.lock.json",
+      "sha256": "52c4c89fcc77931d7a205356b70bdeecb9a4b58699d81be74ecede6f70417b08"
+    }
+  ],
+  "diagnosticVocabularyTests": 33
+}

@@ -28,16 +28,27 @@ internal static class V9ControlledDevSecureOriginReader
     // observations with a protected link. The authority is per origin.
     // Retain separate provenance flags for the b1 eligibility policy and
     // physical revocation/feedback regressions.
-    internal static async Task<IReadOnlyDictionary<Guid, IReadOnlyList<OriginFacts>>> ReadAsync(
+    internal static Task<IReadOnlyDictionary<Guid, IReadOnlyList<OriginFacts>>> ReadAsync(
         SqlConnection connection, SqlTransaction snapshot,
         IReadOnlyCollection<Guid> candidatePeople, CancellationToken ct,
         bool captureCreationProvenance = false, string? stock2097WinnerSha256 = null)
+        => ReadCoreAsync(connection, snapshot, candidatePeople, captureCreationProvenance,
+            stock2097WinnerSha256, revalidateCpf2099: false, ct);
+
+    internal static Task<IReadOnlyDictionary<Guid, IReadOnlyList<OriginFacts>>> RevalidateCpf2099Async(
+        SqlConnection connection, SqlTransaction transaction, IReadOnlyCollection<Guid> candidatePeople,
+        string winner, CancellationToken ct) =>
+        ReadCoreAsync(connection, transaction, candidatePeople, true, winner, revalidateCpf2099: true, ct);
+
+    private static async Task<IReadOnlyDictionary<Guid, IReadOnlyList<OriginFacts>>> ReadCoreAsync(
+        SqlConnection connection, SqlTransaction snapshot, IReadOnlyCollection<Guid> candidatePeople,
+        bool captureCreationProvenance, string? stock2097WinnerSha256, bool revalidateCpf2099, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(snapshot);
         ArgumentNullException.ThrowIfNull(candidatePeople);
         if (!ReferenceEquals(snapshot.Connection, connection)
-            || snapshot.IsolationLevel != IsolationLevel.Snapshot)
+            || snapshot.IsolationLevel != (revalidateCpf2099 ? IsolationLevel.Serializable : IsolationLevel.Snapshot))
             throw new InvalidOperationException("RUNNER_V9_DEV_B1_SNAPSHOT_REQUIRED");
         var ids = candidatePeople.ToHashSet();
         if (ids.Count != candidatePeople.Count || ids.Contains(Guid.Empty))

@@ -157,6 +157,20 @@ public sealed class V9ControlledDevOperationalCandidateSourceTests
     }
 
     [Test]
+    public void Candidate_first_plan_changes_only_two_physical_hints_and_preserves_independent_SQL()
+    {
+        const string query="SELECT pessoa_uuid FROM original_planner_union WHERE valor=@original_value";
+        var ordinary=V9OperationalCandidateBatch.BuildReadSql([query]);
+        var optimized=V9OperationalCandidateBatch.BuildReadSql([query],forceOrder:true);
+        Assert.That(optimized.Replace(" OPTION(FORCE ORDER)","",StringComparison.Ordinal),Is.EqualTo(ordinary));
+        Assert.That(optimized.Split("OPTION(FORCE ORDER)",StringSplitOptions.None),Has.Length.EqualTo(3));
+        Assert.That(optimized.Split(query,StringSplitOptions.None),Has.Length.EqualTo(3));
+        Assert.That(optimized,Does.Not.Contain("INTO"));
+        Assert.That(optimized,Does.Not.Contain("TOP"));
+        Assert.That(optimized,Does.Contain("COUNT_BIG(CASE"));
+    }
+
+    [Test]
     public void Single_RPC_reexecutes_each_original_union_for_independent_count_and_membership()
     {
         const string query="SELECT pessoa_uuid FROM original_planner_union WHERE valor=@original_value";

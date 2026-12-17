@@ -125,18 +125,34 @@ internal static class V9OperationalCandidateBatch
         int maximumCandidates, bool isolated, CancellationToken ct) =>
         ReadAsync(connection,snapshot,runtime,observations,maximumCandidates,isolated,null,ct);
 
-    internal static async IAsyncEnumerable<Frame> ReadAsync(SqlConnection connection, SqlTransaction snapshot,
+    internal static IAsyncEnumerable<Frame> ReadAsync(SqlConnection connection, SqlTransaction snapshot,
         V9FittedSnapshotExecutionRuntime runtime, IReadOnlyList<IdentityObservation> observations,
-        int maximumCandidates, bool isolated, Action<string>? diagnosticPhase, [EnumeratorCancellation] CancellationToken ct)
+        int maximumCandidates, bool isolated, Action<string>? diagnosticPhase, CancellationToken ct,
+        bool forceOrder = false)
+        => ReadCoreAsync(connection, snapshot, runtime, observations, maximumCandidates, isolated,
+            diagnosticPhase, forceOrder, revalidateCpf2099: false, ct);
+
+    // Only the first-CPF proposal can recheck its frozen SNAPSHOT read set
+    // while holding the caller's canonical SERIALIZABLE publication transaction.
+    // This is the SAME reader and independent verifier, never a weaker read mode.
+    internal static IAsyncEnumerable<Frame> RevalidateCpf2099Async(SqlConnection connection, SqlTransaction transaction,
+        V9FittedSnapshotExecutionRuntime runtime, IReadOnlyList<IdentityObservation> observations,
+        int maximumCandidates, bool forceOrder, CancellationToken ct, Action<string>? diagnosticPhase = null) =>
+        ReadCoreAsync(connection, transaction, runtime, observations, maximumCandidates, true, diagnosticPhase, forceOrder, revalidateCpf2099: true, ct);
+
+    private static async IAsyncEnumerable<Frame> ReadCoreAsync(SqlConnection connection, SqlTransaction snapshot,
+        V9FittedSnapshotExecutionRuntime runtime, IReadOnlyList<IdentityObservation> observations,
+        int maximumCandidates, bool isolated, Action<string>? diagnosticPhase,
+        bool forceOrder, bool revalidateCpf2099, [EnumeratorCancellation] CancellationToken ct)
     {
         if (connection.State != ConnectionState.Open || !ReferenceEquals(snapshot.Connection, connection)
-            || snapshot.IsolationLevel != IsolationLevel.Snapshot)
+            || snapshot.IsolationLevel != (revalidateCpf2099 ? IsolationLevel.Serializable : IsolationLevel.Snapshot))
             throw new InvalidOperationException("RUNNER_V9_OPERATIONAL_SNAPSHOT_REQUIRED");
         diagnosticPhase?.Invoke("read-gold-plan");
         var requests = DistinctRequests(observations,ct);
         var lookups=DistinctLookupRequests(runtime,requests.Unique,isolated,ct);
         var receipts = new List<V9OperationalCandidateRead.Receipt>(lookups.Unique.Length);
-        await foreach (var receipt in ReadDistinctAsync(connection,snapshot,runtime,lookups.Unique,maximumCandidates,isolated,diagnosticPhase,ct))
+        await foreach (var receipt in ReadDistinctAsync(connection,snapshot,runtime,lookups.Unique,maximumCandidates,isolated,diagnosticPhase,forceOrder,revalidateCpf2099,ct))
             receipts.Add(receipt);
         if (receipts.Count != lookups.Unique.Length)
             throw new InvalidDataException("RUNNER_V9_CANDIDATE_RESULT_SET_MISMATCH");
@@ -198,10 +214,11 @@ internal static class V9OperationalCandidateBatch
 
     private static async IAsyncEnumerable<V9OperationalCandidateRead.Receipt> ReadDistinctAsync(SqlConnection connection, SqlTransaction snapshot,
         V9FittedSnapshotExecutionRuntime runtime, IReadOnlyList<IdentityObservation> observations,
-        int maximumCandidates, bool isolated, Action<string>? diagnosticPhase, [EnumeratorCancellation] CancellationToken ct)
+        int maximumCandidates, bool isolated, Action<string>? diagnosticPhase, bool forceOrder, bool revalidateCpf2099,
+        [EnumeratorCancellation] CancellationToken ct)
     {
         if (connection.State != ConnectionState.Open || !ReferenceEquals(snapshot.Connection, connection)
-            || snapshot.IsolationLevel != IsolationLevel.Snapshot)
+            || snapshot.IsolationLevel != (revalidateCpf2099 ? IsolationLevel.Serializable : IsolationLevel.Snapshot))
             throw new InvalidOperationException("RUNNER_V9_OPERATIONAL_SNAPSHOT_REQUIRED");
         for (var offset = 0; offset < observations.Count;)
         {
@@ -212,7 +229,7 @@ internal static class V9OperationalCandidateBatch
             // Two independent SELECT statements in one RPC. The verifier still
             // re-executes the original union; no producer IDs or counts feed it.
             // One-request parameter signatures remain stable across neighbors.
-            command.CommandText = BuildReadSql(batch.Queries);
+            command.CommandText = BuildReadSql(batch.Queries, forceOrder);
             diagnosticPhase?.Invoke("read-gold-open");
             await using (var reader = await command.ExecuteReaderAsync(ct))
             {
@@ -245,11 +262,11 @@ internal static class V9OperationalCandidateBatch
         }
     }
 
-    internal static string BuildReadSql(IReadOnlyList<string> queries) =>
+    internal static string BuildReadSql(IReadOnlyList<string> queries, bool forceOrder = false) =>
         string.Join("\n",queries.Select(query =>
             "SELECT g.pessoa_uuid FROM ("+query+") c INNER JOIN gold.pessoa g"+
             " ON g.pessoa_uuid=c.pessoa_uuid WHERE g.estado_identidade=N'REFERENCIA'"+
-            " ORDER BY g.pessoa_uuid;\n"+"""
+            " ORDER BY g.pessoa_uuid"+(forceOrder ? " OPTION(FORCE ORDER)" : "")+";\n"+"""
             SELECT verified.pessoa_uuid,
               COUNT_BIG(CASE WHEN verified.estado_identidade=N'REFERENCIA'
                              THEN verified.pessoa_uuid END) OVER(),verified.estado_identidade
@@ -258,8 +275,8 @@ internal static class V9OperationalCandidateBatch
               SELECT c.pessoa_uuid,g.estado_identidade FROM (
             """+query+"""
               ) c LEFT JOIN gold.pessoa g ON g.pessoa_uuid=c.pessoa_uuid
-            ) verified ON 1=1 ORDER BY verified.pessoa_uuid;
-            """));
+            ) verified ON 1=1 ORDER BY verified.pessoa_uuid
+            """+(forceOrder ? " OPTION(FORCE ORDER)" : "")+";"));
 
     internal static async Task VerifyIndependentAsync(DbDataReader reader,
         V9OperationalCandidateRead.Receipt expected, CancellationToken ct)

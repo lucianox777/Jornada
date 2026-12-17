@@ -1,0 +1,12 @@
+{
+  "schema": "CPF2099_OPTION_NOT_ADOPTED_V1",
+  "sourceReceiptSha256": "c863cf1233b78f6e76937937173be92ed20393a97f125c0338d4de10f6bc1f95",
+  "cuts": 16,
+  "elapsedSeconds": 138.49387276299967,
+  "canonicalSnapshotsEqual": true,
+  "individualComparator": "FAILED_ONE_SECOND_CANDIDATE_LABEL_AT_B11",
+  "numericDecisionFieldsEqual": true,
+  "fullB1ExactTieNotProven": true,
+  "action": "WITHDRAW_OPTION_RESTORE_VALIDATED_PER_DECISION_SNAPSHOT",
+  "acceptance": false
+}
