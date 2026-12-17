@@ -184,7 +184,9 @@ internal static class IncrementalRankProbe
         var sql = new OperationalSqlAdapter(config.GetConnectionString("Jornada")!);
         var scorer = await V9ControlledDevCohortScorer.CreateAsync(config, sql, attempt, default, "Development");
         if (diagnostics != null) scorer.DiagnosticPhaseObserver = diagnostics.Phase;
-        if (scorer.WinnerSha256 != V9DevRunnerSetup.Campaign38Winner)
+        if (scorer.WinnerSha256 != V9DevRunnerSetup.Campaign38Winner
+            && !(Stock2097Probe.Accepted2099Custody && scorer.Grant?.Stock2097 == true
+                 && V9DevQueueCommand.QueueEnabled(config, attempt, scorer.WinnerSha256, scorer.Grant)))
             throw new InvalidOperationException("INCREMENTAL_PROBE_WINNER");
         await using var db = await sql.OpenAsync(default);
         if (await V9DevDeliveryQueue.HeadAsync(db, false, default) != delivery

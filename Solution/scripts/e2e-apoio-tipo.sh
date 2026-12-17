@@ -50,6 +50,7 @@ chain_listener "$apoio_pid" 5291
 chain_listener "$apoio_pid" 5292
 chain_listener "$apoio_resultado_pid" 5293
 SSL_CERT_FILE="$apoio_private/cert.pem" "$RUNNER_TEMP/apoio-venv/bin/python" "$ROOT/scripts/e2e-apoio-tipo.py" "$apoio_private"
+accepted_winner="$(PYTHONPATH="$ROOT/scripts" python3 -c 'from e2e_accepted2099 import operational_winner; print(operational_winner())')"
 while IFS=$'\t' read -r code delivery digest; do
   [[ "$delivery" =~ ^[0-9a-f-]{36}$ && "$digest" =~ ^[0-9a-f]{64}$ ]]
   case "$code" in
@@ -68,7 +69,7 @@ while IFS=$'\t' read -r code delivery digest; do
     WHERE e.entrega_id='$delivery' AND e.status='PROCESSADA' AND e.payload_sha256='$digest'
       AND r.codigo_registro_origem=N'APOIO-1194-$code';")" == 1 ]]
   if [[ "${JORNADA_APOIO_INCREMENTAL_PROOF:-false}" == true ]]; then
-    [[ "$(scalar "SELECT COUNT_BIG(*) FROM ingestao.v9_fila_entrega q JOIN identidade.linkage_run r ON r.linkage_run_id=q.run_id JOIN identidade.modelo_linkage m ON m.modelo_id=r.modelo_id WHERE q.entrega_id='$delivery' AND q.ordinal=$expected_ordinal AND UPPER(q.pacote_sha256) COLLATE Latin1_General_100_BIN2=UPPER('$digest') AND q.indice_sha256 IS NOT NULL AND q.publicado_em=r.publicado_em AND r.avaliados=r.registros_elegiveis AND r.modelo_versao=9 AND r.status='PUBLICADO' AND r.tipo_run='INCREMENTAL' AND m.snapshot_referencia='6655a82cdda7f46f95896ce0a9abe26cc17ff290665a8347adb1a13683ec68ee';")" == 1 ]]
+    [[ "$(scalar "SELECT COUNT_BIG(*) FROM ingestao.v9_fila_entrega q JOIN identidade.linkage_run r ON r.linkage_run_id=q.run_id JOIN identidade.modelo_linkage m ON m.modelo_id=r.modelo_id WHERE q.entrega_id='$delivery' AND q.ordinal=$expected_ordinal AND UPPER(q.pacote_sha256) COLLATE Latin1_General_100_BIN2=UPPER('$digest') AND q.indice_sha256 IS NOT NULL AND q.publicado_em=r.publicado_em AND r.avaliados=r.registros_elegiveis AND r.modelo_versao=9 AND r.status='PUBLICADO' AND r.tipo_run='INCREMENTAL' AND m.snapshot_referencia='$accepted_winner';")" == 1 ]]
   fi
 done < "$apoio_private/lineage.tsv"
 python3 - "$apoio_private/lineage.tsv" "$OUT/apoio-tipo.json" <<'PY'

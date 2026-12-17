@@ -15,7 +15,8 @@ from zipfile import ZIP_STORED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests/fixtures/ingestao/P3_fato_sem_atribuicao_v2"
 PACKAGE_SHA = "b5abb397adb710fca6029079e69b7ccff518b64e6942f4093bdc6a079db24da3"
-WINNER = "6655a82cdda7f46f95896ce0a9abe26cc17ff290665a8347adb1a13683ec68ee"
+import e2e_accepted2099 as accepted2099
+WINNER = accepted2099.operational_winner()
 
 
 def require(ok, code):
@@ -110,6 +111,7 @@ def run(folder, ordinal, *, recover_poison=False):
                 and os.environ.get("JORNADA_RUNTIME_MODE") == "DEV", "DIRECTED_RECOVERY_SCOPE")
         recovery = runpy.run_path(str(ROOT / "scripts/v9-e2e-1k-recovery.py"))
         recovery["install_fault"](sql)
+    accepted2099.before_package()
     delivery = submit()
     if recover_poison:
         # Close the quarantined head before authorizing a new admission under D5.
@@ -135,7 +137,8 @@ def run(folder, ordinal, *, recover_poison=False):
     with (folder/"directed-drain.log").open("xb") as log:
         subprocess.run(["dotnet", ROOT/"src/Jornada.Linkage.Runner/bin/Release/net10.0/Jornada.Linkage.Runner.dll",
                         "--v9-dev-incremental-queue","drain"], cwd=ROOT, check=True,
-                       timeout=900, stdout=log, stderr=subprocess.STDOUT)
+                       timeout=900, stdout=log, stderr=subprocess.STDOUT, env=accepted2099.runner_env())
+    accepted2099.after_package(delivery,ordinal)
     verify_rows(sql, delivery, ordinal, get)
     after = history(rows)
     require(before < after, "DIRECTED_HISTORY_CHANGED")

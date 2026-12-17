@@ -1,0 +1,149 @@
+"""DEV accepted-profile adapter: custody/installation and grant issuance, no scorer.
+
+The canonical Runner consumes each grant. This module never publishes or calls
+its private consumption primitive. Default/off paths remain untouched.
+"""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import shlex
+import subprocess
+import sys
+import uuid
+
+PARENT='6655a82cdda7f46f95896ce0a9abe26cc17ff290665a8347adb1a13683ec68ee'
+CHILD='9757ce36949211b087999b6a2ab7828cf53c78b72fdbfeb6a818cd7b3581f3de'
+CONFIGURATION='9cca4e2ffd5a252e9b11b5577c651aa0c420ef79aba6c0ddfe244bba0907b033'
+SOLUTION=Path(__file__).resolve().parents[1]
+PROBE=SOLUTION/'tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll'
+
+def require(ok):
+    if not ok:raise ValueError('ACCEPTED2099_PROFILE_REQUIRED')
+
+def enabled():return os.environ.get('JORNADA_E2E_ACCEPTED_2099')=='true'
+
+def admission(env=None):
+    env=os.environ if env is None else env
+    require(env.get('JORNADA_E2E_ACCEPTED_2099')=='true' and env.get('GITHUB_ACTIONS')=='true'
+            and env.get('RUNNER_ENVIRONMENT')=='github-hosted' and env.get('GITHUB_REPOSITORY')=='lucianox777/Jornada'
+            and env.get('GITHUB_REF')=='refs/heads/master' and env.get('GITHUB_REF_PROTECTED')=='true'
+            and env.get('GITHUB_EVENT_NAME')=='workflow_dispatch' and env.get('JORNADA_RUNTIME_MODE')=='DEV'
+            and env.get('GITHUB_ACTOR')==env.get('GITHUB_TRIGGERING_ACTOR')==env.get('GITHUB_REPOSITORY_OWNER')=='lucianox777'
+            and env.get('JORNADA_P3_CAUSAL','false')=='false' and env.get('JORNADA_STOCK2099','false')=='false'
+            and env.get('JORNADA_STOCK2097','false')=='false' and env.get('JORNADA_PAIRED_2011','false')=='false'
+            and env.get('JORNADA_P3_TARGET_ORDER','none')=='none')
+    return True
+
+def operational_winner():
+    if enabled():admission();return CHILD
+    return PARENT
+
+def verify_runtime():
+    admission()
+    manifest=json.loads((SOLUTION/'config/release/e2e-accepted2099-v1.json').read_bytes())
+    actual=subprocess.check_output(['git','rev-parse','HEAD:Solution/src'],text=True).strip()
+    require(manifest['schema']=='E2E_DEV_ACCEPTED_2099_V1' and manifest['runtimeTree']==actual
+            and manifest['parent']==PARENT and manifest['child']==CHILD and manifest['configuration']==CONFIGURATION
+            and manifest['defaultEnabled'] is False)
+
+def root():
+    admission();p=Path(os.environ['JORNADA_V9_E2E_PRIVATE_ROOT'])
+    require(p.is_absolute() and p.is_dir() and not p.is_symlink() and p.parent==Path(os.environ['RUNNER_TEMP']) and p.name.startswith('winner38.') and p.stat().st_mode&0o077==0)
+    return p
+
+def state_path():return root()/('accepted-'+str(uuid.UUID(os.environ['JORNADA_V9_DEV_ATTEMPT']))+'.json')
+
+def state():
+    p=state_path();require(p.is_file() and not p.is_symlink() and p.stat().st_mode&0o077==0);return json.loads(p.read_bytes())
+
+def sql(query,principal=None,database=None):
+    attempt=uuid.UUID(os.environ['JORNADA_V9_DEV_ATTEMPT']);db=database or 'JornadaV9Dev_'+attempt.hex
+    container='v9-probe-sql-'+os.environ['GITHUB_RUN_ID']+'-'+os.environ['GITHUB_RUN_ATTEMPT'];require(re.fullmatch(r'v9-probe-sql-\d+-\d+',container) and db in ('master','JornadaV9Dev_'+attempt.hex))
+    command=['docker','exec','-i'];env=dict(os.environ)
+    if principal:
+        command+=['-e','SQLCMDPASSWORD'];env['SQLCMDPASSWORD']=principal['password'];user=principal['user'];shell='exec /opt/mssql-tools18/bin/sqlcmd -I -S localhost -U "$2" -C -b -W -h -1 -d "$1"'
+    else:user='sa';shell='SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" exec /opt/mssql-tools18/bin/sqlcmd -I -S localhost -U "$2" -C -b -W -h -1 -d "$1"'
+    out=subprocess.run(command+[container,'sh','-c',shell,'sh',db,user],input='SET NOCOUNT ON;\n'+query,text=True,capture_output=True,env=env,timeout=120)
+    require(out.returncode==0);return out.stdout.strip()
+
+def connection(original,principal):
+    pieces=[p for p in original.split(';') if p and p.partition('=')[0].strip().lower() not in ('user id','uid','password','pwd')]
+    require(not any(p.partition('=')[0].strip().lower() in ('integrated security','trusted_connection') for p in pieces))
+    return ';'.join(pieces)+f";User Id={principal['user']};Password={principal['password']};"
+
+def runner_env():
+    if not enabled():return dict(os.environ)
+    s=state();return {**os.environ,'ConnectionStrings__Jornada':s['runnerConnection']}
+
+def run_probe(args,env=None):
+    # Never surface an exception containing SQL, connection strings or custody.
+    p=subprocess.run(['dotnet',str(PROBE),*args],env=env or os.environ,capture_output=True,timeout=900)
+    require(p.returncode==0)
+
+def install():
+    p=root();attempt=uuid.UUID(os.environ['JORNADA_V9_DEV_ATTEMPT']);os.umask(0o077);require(not state_path().exists())
+    derived=p/'stock2097'
+    if not derived.exists():run_probe(['stock2097-derive',str(derived)])
+    receipt=json.loads((derived/'derivation-receipt.json').read_bytes());require(receipt['parentSha256']==PARENT and receipt['winnerSha256']==CHILD and receipt['configurationSha256']==CONFIGURATION and not receipt['refitted'] and not receipt['testOpened'])
+    sql((SOLUTION/'database/dev/RunnerThresholdGrant.sql').read_text());sql((SOLUTION/'database/migrations/20261214_V9_Estoque_Indefinida_2097.sql').read_text());sql((SOLUTION/'database/dev/CpfFirst2099.sql').read_text())
+    run_probe(['stock2097-install',str(derived)])
+    principals={}
+    for role in ('services','runner','operator'):
+        user='e2e2099_'+role+'_'+attempt.hex[:12];password=secrets.token_hex(32)+'!2q';print('::add-mask::'+password,flush=True)
+        sql(f"CREATE LOGIN [{user}] WITH PASSWORD='{password}';",database='master');sql(f"CREATE USER [{user}] FOR LOGIN [{user}];");principals[role]=dict(user=user,password=password)
+    sv,ru,op=(principals[k]['user'] for k in ('services','runner','operator'))
+    sql(f'ALTER ROLE runner_threshold_operator ADD MEMBER [{op}]; ALTER ROLE runner_threshold_consumer ADD MEMBER [{ru}]; ALTER ROLE cpf2099_reader ADD MEMBER [{sv}];')
+    for schema in ('ingestao','identidade','silver','gold','auditoria','serving','bronze','staging','catalogo','monitor'):
+        sql(f"GRANT SELECT,INSERT,UPDATE,DELETE ON SCHEMA::[{schema}] TO [{sv}],[{ru}];")
+    procedures=('auditoria.sp_calcular_fingerprint_modelo_linkage','identidade.sp_assegurar_origem_progressiva','identidade.sp_capturar_reavaliacao_cpf','identidade.sp_capturar_vigencia_cadastral_linkage','identidade.sp_incluir_referencias_anteriores_cpf','identidade.sp_publicar_reavaliacao_cpf','identidade.sp_publicar_resolucao_progressiva_linkage_lote','identidade.sp_recompor_gold_linkage_lote','identidade.sp_recompor_gold_pessoa','identidade.sp_registrar_plano_composicao','identidade.sp_registrar_transicoes_linkage_run','identidade.sp_reservar_cpf_ancora','identidade.sp_reservar_uuid_composicao','identidade.sp_verificar_reancoragem_cpf','ingestao.sp_recalcular_entrega')
+    for proc in procedures:sql(f'GRANT EXECUTE ON OBJECT::{proc} TO [{sv}],[{ru}];')
+    sql(f'GRANT EXECUTE ON OBJECT::qualidade.sp_registrar_conflitos_linkage_publicados TO [{ru}]; GRANT SELECT ON OBJECT::controle.credencial_api TO [{sv}]; GRANT SELECT,INSERT ON OBJECT::controle.api_evento TO [{sv}]; GRANT VIEW DEFINITION TO [{sv}]; GRANT SELECT ON SCHEMA::ref TO [{sv}],[{ru}]; GRANT SELECT,INSERT,UPDATE ON SCHEMA::qualidade TO [{sv}];')
+    folder=p/('selection-accepted-'+attempt.hex);folder.mkdir(mode=0o700)
+    original=os.environ['ConnectionStrings__Jornada'];s=dict(attempt=str(attempt),principals=principals,selection=str(folder/'selection.json'),parent=str(p/'selection'/f'{PARENT}.operational.json'),child=str(derived/f'{CHILD}.operational.json'),configuration=str(derived/'stock2097-configuration.json'),runnerConnection=connection(original,principals['runner']),servicesConnection=connection(original,principals['services']))
+    for f,pin in ((s['parent'],PARENT),(s['child'],CHILD),(s['configuration'],CONFIGURATION)):require(hashlib.sha256(Path(f).read_bytes()).hexdigest()==pin)
+    for k in ('runnerConnection','servicesConnection'):print('::add-mask::'+s[k],flush=True)
+    state_path().write_text(json.dumps(s));environment={'Linkage__V9Stock2097__Enabled':'true','Linkage__V9GoldRead2099__Enabled':'true','Linkage__V9Cpf2099__Enabled':'true','Linkage__V9SelectionFile':s['selection'],'JORNADA_ACCEPTED_RUNNER_CONNECTION':s['runnerConnection'],'JORNADA_ACCEPTED_SERVICES_CONNECTION':s['servicesConnection']}
+    (p/'accepted-profile.env').write_text(''.join('export '+k+'='+shlex.quote(v)+'\n' for k,v in environment.items()))
+
+def before_package():
+    if not enabled():return
+    s=state();attempt=uuid.UUID(s['attempt'])
+    if s.get('grant'):
+        require(sql(f"SELECT COUNT(*) FROM runner_dev.threshold_grant WHERE grant_id='{uuid.UUID(s['grant'])}' AND consumed_at IS NOT NULL;")=="1")
+    query=f"DECLARE @g uniqueidentifier,@expires datetime2=DATEADD(minute,30,SYSUTCDATETIME()); EXEC runner_dev.issue_stock2097_grant '{attempt}',0x{CHILD},0x{CONFIGURATION},@expires,@g OUTPUT; SELECT @g;"
+    grant=str(uuid.UUID(sql(query,s['principals']['operator'])))
+    selection=dict(ArtifactPath=s['child'],WinnerSha256=CHILD,Stock2097=True,ParentArtifactPath=s['parent'],CalibratorThresholdsPath=s['configuration'],RunnerThresholdGrant=grant)
+    path=Path(s['selection']);temporary=path.with_suffix('.next.json');temporary.write_text(json.dumps(selection));temporary.replace(path)
+    s['grant']=grant;state_path().write_text(json.dumps(s))
+    run_probe(['stock2099-index'],runner_env())
+
+def after_package(delivery,ordinal):
+    if not enabled():return
+    s=state();delivery=uuid.UUID(str(delivery));grant=uuid.UUID(s['grant']);attempt=uuid.UUID(s['attempt'])
+    require(type(ordinal)is int and ordinal>0)
+    require(sql(f"""SELECT COUNT(*) FROM runner_dev.threshold_grant g
+      JOIN identidade.linkage_run r ON r.linkage_run_id=g.run_id
+      JOIN ingestao.v9_fila_entrega q ON q.run_id=r.linkage_run_id
+      WHERE g.grant_id='{grant}' AND g.attempt='{attempt}' AND g.winner=0x{CHILD}
+        AND g.configuration=0x{CONFIGURATION} AND g.consumed_at IS NOT NULL AND g.revoked_at IS NULL
+        AND g.issued_by='{s['principals']['operator']['user']}' AND r.status='PUBLICADO'
+        AND q.entrega_id='{delivery}' AND q.ordinal={ordinal} AND q.publicado_em IS NOT NULL;""")=="1")
+    row=dict(ordinal=ordinal,grantConsumedByRunner=True,parent=PARENT,child=CHILD,configuration=CONFIGURATION)
+    with (root()/('accepted-receipts-'+attempt.hex+'.jsonl')).open('a') as out:out.write(json.dumps(row)+'\n')
+
+def receipt():
+    if not enabled():return None
+    s=state();attempt=uuid.UUID(s['attempt']);path=root()/('accepted-receipts-'+attempt.hex+'.jsonl')
+    rows=[json.loads(r) for r in path.read_text().splitlines()];require(len(rows)>=8 and len({r['ordinal'] for r in rows})==len(rows))
+    return dict(schema='E2E_DEV_ACCEPTED_2099_V1',parent=PARENT,child=CHILD,configuration=CONFIGURATION,
+                attempt=str(attempt),grantsVerified=len(rows),cuts=rows,defaultEnabled=False)
+
+if __name__=='__main__':
+    try:
+        if sys.argv[1]=='install':install()
+        elif sys.argv[1]=='before':before_package()
+        else:raise ValueError('ACCEPTED2099_COMMAND')
+    except Exception:raise SystemExit('ACCEPTED2099_SETUP_FAILED') from None

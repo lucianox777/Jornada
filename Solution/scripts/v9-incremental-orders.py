@@ -13,8 +13,10 @@ import sys
 import uuid
 
 from v9_corpus_parity import admission_receipt
+import e2e_accepted2099 as accepted2099
 from e2e_http_admission import admit
-from e2e_http_cohort import INPUT_FINGERPRINT, VERSION_DIGEST, WINNER
+from e2e_http_cohort import INPUT_FINGERPRINT, VERSION_DIGEST
+WINNER = accepted2099.operational_winner()
 from e2e_http_resources import ResourceWindow
 import incremental_source_baseline as baseline
 import incremental_p3_baseline as p3
@@ -134,7 +136,7 @@ def measure(root, order, diagnostic=None):
             with ResourceWindow(folder) as timing, (folder/f"drain-{ordinal}.log").open("xb") as log:
                 subprocess.run(["dotnet","tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll",
                                 item["deliveryId"],str(ordinal)],stdout=log,stderr=log,check=True,
-                               env={**os.environ,"JORNADA_V9_E2E_PRIVATE_ROOT":str(folder)},timeout=3600)
+                               env={**accepted2099.runner_env(),"JORNADA_V9_E2E_PRIVATE_ROOT":str(folder)},timeout=3600)
         finally:
             if diagnostic:
                 diagnostic.read_probe(folder/f"phases-{ordinal}.log")
@@ -283,7 +285,7 @@ def measure(root, order, diagnostic=None):
         with (folder/f"source-bound-{ordinal}.log").open("xb") as log:
             subprocess.run(["dotnet","tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll",
                             item["deliveryId"],str(ordinal),"source-fdr"],stdout=log,stderr=log,check=True,
-                           env={**os.environ,"JORNADA_V9_E2E_PRIVATE_ROOT":str(folder)},timeout=60)
+                           env={**accepted2099.runner_env(),"JORNADA_V9_E2E_PRIVATE_ROOT":str(folder)},timeout=60)
         bound = http.get_json(folder/f"source-bound-{ordinal}.json")
         require(bound["TotalAccepted"] == source["accepted"] and bound["FalseAccepted"] == source["falseAccepted"]
                 and bound["ComparedConfigurations"] == 24 and bound["PredeclaredMaximumAcceptedPerIdentity"] == 8
@@ -304,6 +306,7 @@ def measure(root, order, diagnostic=None):
         if os.environ.get("JORNADA_P3_TARGET_ORDER") == "cpf-vigente":
             import incremental_cpf_review as cpf_review
             cuts[-1]["cpfReview"] = cpf_review.read_cut(item["deliveryId"], ordinal, lambda sql: http.sql_scalar(sql, attempt))
+        accepted2099.after_package(item["deliveryId"],ordinal)
         cuts[-1]["p3Comparison"] = p3.compare_cut(reference[order, ordinal], cuts[-1])
         emit(folder/f"aggregate-cut-{ordinal}.json",cuts[-1])
         if diagnostic:
@@ -313,6 +316,7 @@ def measure(root, order, diagnostic=None):
     require(len(cuts)==8 and cuts[-1]["quality"]["people"]==10000 and cuts[-1]["quality"]["versions"]==23204,"FINAL_CENSUS")
     emit(folder/"affected-private.json",affected)
     result = dict(plan=plan, cuts=cuts, serving=final_projection)
+    if accepted2099.enabled():result["acceptedDevProfile"]=accepted2099.receipt()
     if os.environ.get("JORNADA_P3_TARGET_ORDER") == "cpf-vigente":
         from incremental_cpf_review import reference_coverage, summarize
         from incremental_p3_pair_state import candidate_reference

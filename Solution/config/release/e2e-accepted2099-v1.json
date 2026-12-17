@@ -1,0 +1,9 @@
+{
+  "schema": "E2E_DEV_ACCEPTED_2099_V1",
+  "runtimeTree": "d6c384d6382f0642d87475c54ef0380cb689f25a",
+  "parent": "6655a82cdda7f46f95896ce0a9abe26cc17ff290665a8347adb1a13683ec68ee",
+  "child": "9757ce36949211b087999b6a2ab7828cf53c78b72fdbfeb6a818cd7b3581f3de",
+  "configuration": "9cca4e2ffd5a252e9b11b5577c651aa0c420ef79aba6c0ddfe244bba0907b033",
+  "defaultEnabled": false,
+  "decision": "GOV-V9-ADOPCAO-DEV-CPF-2099-E2E-20261216"
+}
