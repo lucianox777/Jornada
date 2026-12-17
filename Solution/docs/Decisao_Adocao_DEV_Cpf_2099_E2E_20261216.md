@@ -1,6 +1,6 @@
 # GOV-V9-ADOPCAO-DEV-CPF-2099-E2E-20261216
 
-**Autoridade:** PO, mandato de16/12/2026 após a run49837930800/1. **DECIDIDO:** adoçãoDEV da primeira âncoraCPF por comparação comGold e da otimização de leitura. **MEDIDO:** [relatório oficial20k](Relatorio_Gold_Cpf_2099_Completo_20261216.md), [registro na#2099](https://github.com/lucianox777/Jornada/issues/2099#issuecomment-7790753589). **IMPLEMENTADO:** candidata#2100; proteção da verdade em implementação. **NÃO ATIVADO** emHML/PROD; novoE2E ainda não executado.
+**Autoridade:** PO, mandato de16/12/2026 após a run49837930800/1. **DECIDIDO:** adoçãoDEV da primeira âncoraCPF por comparação comGold e da otimização de leitura. **MEDIDO:** [relatório oficial20k](Relatorio_Gold_Cpf_2099_Completo_20261216.md), [registro na#2099](https://github.com/lucianox777/Jornada/issues/2099#issuecomment-7790753589). **IMPLEMENTADO:** squash#2100 em7f2ffb187; proteção da verdade integrada. **VALIDADO:** CI49950893768/Diagnostics49952680142, sem substituir as demais regressões exigidas. **NÃO ATIVADO** emHML/PROD; novoE2E ainda não executado.
 
 ## Decisão e precedência
 
@@ -27,3 +27,14 @@ Após ambosPASS: fechar#2099 e#1851, esta pelo aceitefuncional/10k; escala etapa
 Paradas: guarda deresolução, FDRporpares>1%, conflito deâncoraCPF, Bestempatado entrepessoasdistintas com âncoraaprovada, divergência deequivalência ou mudança deregra/limiar/parâmetro fora da exclusão deverdade autorizada. OrçamentoD6, sem reiniciarcontadores e com consumoregistrado. Resultado20k debitado5209sA, Aconhecido142010s/B245856s antes dos novosgates; inventárioglobalparcial, reserva não utilizada14591s liberada. Relatórios#2099 e checkpoints#1851 obrigatórios.
 
 **Admissão F1/V10 pendente de definição específica:** [incompatibilidade do harness histórico e contraprova do gate P1](Impedimento_E2E_Perfil_2099_20261216.md). Nenhuma campanha nova realizada, nenhum critério relaxado; a integração autorizada da #2100 e o pós-merge podem prosseguir independentemente.
+
+
+## Esclarecimento do PO — referência histórica no V10 (retomada de 16/12)
+
+**DECIDIDO:** “Aceite pelo gabarito e regras do perfil adotado; P1 permanece como contraste histórico diagnóstico, sem dispensar os demais gates.” Fonte: resposta expressa do PO à questão sobre a guarda P1, recebida durante a preparação instrumental após o squash #2100.
+
+A decisão resolve a incompatibilidade registrada em [Impedimento_E2E_Perfil_2099_20261216.md](Impedimento_E2E_Perfil_2099_20261216.md). No modo novo e opt-in do perfil aceito, a igualdade histórica de decisões/pares com P1 não é condição de aceite. As diferenças continuam calculadas e publicadas como diagnóstico, com a referência e os denominadores preservados. Não reclassifica as execuções anteriores, não declara equivalência de classe A entre políticas diferentes e não dispensa prova causal onde ela for exigida em outro escopo.
+
+Permanecem obrigatórios: gabarito independente, cobertura integral de 10.000 bases/23.204 versões por ordem e 24 cortes, corpus e ZIPs selados compartilhados entre ordens, qualidade e limites estatísticos vigentes, ausência de efeitos indevidos, vigência, publicação/índice/Serving, concessão consumida pelo Runner, integridade, isolamento, idempotência, desempenho, fatos funcionais no F1 e todas as paradas do mandato. O ramo histórico do verificador mantém suas exigências originais; a exceção é identificada no recibo pelo perfil, digest e decisão.
+
+**IMPLEMENTAÇÃO/VALIDAÇÃO:** adaptação instrumental em PR própria, ainda sem aceite físico. Não modifica Solution/src, modelo, configuração, corpus ou parâmetros. F1 e V10 serão admitidos somente depois dos gates e pós-merge/Diagnostics correspondentes. Nenhum novo E2E foi declarado.

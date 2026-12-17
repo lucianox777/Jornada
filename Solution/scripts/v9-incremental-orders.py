@@ -13,8 +13,10 @@ import sys
 import uuid
 
 from v9_corpus_parity import admission_receipt
+import e2e_accepted2099 as accepted2099
 from e2e_http_admission import admit
-from e2e_http_cohort import INPUT_FINGERPRINT, VERSION_DIGEST, WINNER
+from e2e_http_cohort import INPUT_FINGERPRINT, VERSION_DIGEST
+WINNER = accepted2099.operational_winner()
 from e2e_http_resources import ResourceWindow
 import incremental_source_baseline as baseline
 import incremental_p3_baseline as p3
@@ -134,7 +136,7 @@ def measure(root, order, diagnostic=None):
             with ResourceWindow(folder) as timing, (folder/f"drain-{ordinal}.log").open("xb") as log:
                 subprocess.run(["dotnet","tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll",
                                 item["deliveryId"],str(ordinal)],stdout=log,stderr=log,check=True,
-                               env={**os.environ,"JORNADA_V9_E2E_PRIVATE_ROOT":str(folder)},timeout=3600)
+                               env={**accepted2099.runner_env(),"JORNADA_V9_E2E_PRIVATE_ROOT":str(folder)},timeout=3600)
         finally:
             if diagnostic:
                 diagnostic.read_probe(folder/f"phases-{ordinal}.log")
@@ -144,7 +146,7 @@ def measure(root, order, diagnostic=None):
         if diagnostic:
             diagnostic.mark(ordinal, "snapshot")
         rows=repeat["snapshot"](attempt,order_census=True,individual=True,p3_proof=True)
-        if os.environ.get("JORNADA_P3_TARGET_ORDER") in ("vinculo-vigente", "cpf-vigente"):
+        if os.environ.get("JORNADA_P3_TARGET_ORDER") in ("vinculo-vigente", "cpf-vigente") or accepted2099.selected():
             http.sql_rows("EXEC identidade.sp_conferir_vinculo_vigente;", attempt)
         proof = repeat["publication_proof"](rows)
         require(len(rows["versions"])==observed and len(rows["deliveries"])==ordinal and not rows["facts"], "CENSUS")
@@ -216,6 +218,7 @@ def measure(root, order, diagnostic=None):
         if diagnostic:
             diagnostic.mark(ordinal, "population")
         quality,fused,split=metrics(bases,destinations)
+        if accepted2099.enabled():accepted2099.verify_pair_safety(quality)
         trajectory=pending_census(ordinal,admissions,decisions,next_pending,groups,pending)
         revisited={k for k in decisions if admissions[k] < ordinal}
         pending.clear();pending.update(next_pending)
@@ -283,7 +286,7 @@ def measure(root, order, diagnostic=None):
         with (folder/f"source-bound-{ordinal}.log").open("xb") as log:
             subprocess.run(["dotnet","tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll",
                             item["deliveryId"],str(ordinal),"source-fdr"],stdout=log,stderr=log,check=True,
-                           env={**os.environ,"JORNADA_V9_E2E_PRIVATE_ROOT":str(folder)},timeout=60)
+                           env={**accepted2099.runner_env(),"JORNADA_V9_E2E_PRIVATE_ROOT":str(folder)},timeout=60)
         bound = http.get_json(folder/f"source-bound-{ordinal}.json")
         require(bound["TotalAccepted"] == source["accepted"] and bound["FalseAccepted"] == source["falseAccepted"]
                 and bound["ComparedConfigurations"] == 24 and bound["PredeclaredMaximumAcceptedPerIdentity"] == 8
@@ -293,7 +296,7 @@ def measure(root, order, diagnostic=None):
                                       bound=bound, publicationProof=proof,
                                       falseNegativeCauses=causes,
                                       historicalPairParity=baseline.historical_pairs(order, ordinal, quality))
-        if os.environ.get("JORNADA_P3_TARGET_ORDER") in ("vinculo-vigente", "cpf-vigente"):
+        if os.environ.get("JORNADA_P3_TARGET_ORDER") in ("vinculo-vigente", "cpf-vigente") or accepted2099.selected():
             from incremental_p3_pair_state import candidate_reference
             if os.environ["JORNADA_P3_TARGET_ORDER"] == "vinculo-vigente":
                 require(components == candidate_reference()["orders"][order][ordinal - 1], "CURRENT_LINK_REFERENCE_DIGEST")
@@ -304,6 +307,7 @@ def measure(root, order, diagnostic=None):
         if os.environ.get("JORNADA_P3_TARGET_ORDER") == "cpf-vigente":
             import incremental_cpf_review as cpf_review
             cuts[-1]["cpfReview"] = cpf_review.read_cut(item["deliveryId"], ordinal, lambda sql: http.sql_scalar(sql, attempt))
+        accepted2099.after_package(item["deliveryId"],ordinal)
         cuts[-1]["p3Comparison"] = p3.compare_cut(reference[order, ordinal], cuts[-1])
         emit(folder/f"aggregate-cut-{ordinal}.json",cuts[-1])
         if diagnostic:
@@ -313,6 +317,7 @@ def measure(root, order, diagnostic=None):
     require(len(cuts)==8 and cuts[-1]["quality"]["people"]==10000 and cuts[-1]["quality"]["versions"]==23204,"FINAL_CENSUS")
     emit(folder/"affected-private.json",affected)
     result = dict(plan=plan, cuts=cuts, serving=final_projection)
+    if accepted2099.enabled():result["acceptedDevProfile"]=accepted2099.receipt()
     if os.environ.get("JORNADA_P3_TARGET_ORDER") == "cpf-vigente":
         from incremental_cpf_review import reference_coverage, summarize
         from incremental_p3_pair_state import candidate_reference
@@ -326,7 +331,7 @@ def measure(root, order, diagnostic=None):
 
 def validate_order(round_, changed, reference):
     plan, cuts = round_["plan"], round_["cuts"]
-    require((plan["corpus"],plan["truth"],plan["winner"])==(INPUT_FINGERPRINT,VERSION_DIGEST,WINNER), "SCIENTIFIC_PINS")
+    require((plan["corpus"],plan["truth"],plan["winner"])==(INPUT_FINGERPRINT,VERSION_DIGEST,accepted2099.CHILD if accepted2099.selected() else WINNER), "SCIENTIFIC_PINS")
     serving = round_.get("serving", {})
     sample, cost = serving.get("sample", {}), serving.get("metrics", {})
     require(sample.get("status") == "PASS" and sample.get("cpfResolveMatchesSql") is True
@@ -352,7 +357,7 @@ def validate_order(round_, changed, reference):
         require(round_.get("cpfReview") == summarize(cuts) and
                 round_.get("cpfReferenceDifferences") == reference_coverage(cuts, expected), "CPF_REVIEW_ORDER")
     for cut in round_["cuts"]:
-        if os.environ.get("JORNADA_P3_TARGET_ORDER") in ("vinculo-vigente", "cpf-vigente"):
+        if os.environ.get("JORNADA_P3_TARGET_ORDER") in ("vinculo-vigente", "cpf-vigente") or accepted2099.selected():
             verify_publication_timing(cut.get("runnerTiming"), cut["linkage"]["elapsedMs"])
         if os.environ.get("JORNADA_PROCESSOR_PHASES") == "true":
             from incremental_processor_timing import verify_receipt
@@ -426,9 +431,14 @@ def consolidate(root):
     unchanged = all(not c["differentComponents"] for c in comparisons)
     fdr_ok = all(c["sourceFdrWithinLimit"] for c in comparisons)
     matching = all(c["individual"]["historicalPairParity"] for r in rounds for c in r["cuts"])
-    emit(path, dict(**meta, measured=True, rounds=rounds, comparisons=differences,
+    result = dict(**meta, measured=True, rounds=rounds, comparisons=differences,
                     historicalPairParity=matching, referenceReceiptSha256=p3.REFERENCE_SHA256,
-                    requiresCausalComparison=not unchanged, sourceFdrWithinLimit=fdr_ok, fusionContrast=baseline.contrast_fusions(root, impacts)))
+                    requiresCausalComparison=not unchanged, sourceFdrWithinLimit=fdr_ok, fusionContrast=baseline.contrast_fusions(root, impacts))
+    if accepted2099.selected():
+        result.update(acceptanceBasis='ADOPTED_DEV_2099_ORACLE',p1Role='HISTORICAL_DIAGNOSTIC',
+                      acceptedDevProfiles=accepted2099.read_reports([r['plan']['attempt'] for r in rounds]))
+        accepted2099.verify_orders(result)
+    emit(path,result)
 
 
 if __name__=="__main__":

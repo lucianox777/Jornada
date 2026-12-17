@@ -1,3 +1,5 @@
+> **Precedência do PO para o perfil DEV #2099:** no novo V10, aceite pelo gabarito e regras adotadas; P1 permanece contraste histórico diagnóstico, com todos os demais gates preservados. [Decisão](Decisao_Adocao_DEV_Cpf_2099_E2E_20261216.md#esclarecimento-do-po--referência-histórica-no-v10-retomada-de-1612). Não reclassifica os aceites ou FAILs anteriores. F1 e V10 novos ainda pendentes.
+
 > **DECIDIDO pelo PO,16/12 — adoção somente DEV da #2099:** [governança, proteção da verdade e E2E final](Decisao_Adocao_DEV_Cpf_2099_E2E_20261216.md). 20k completo autenticado:808âncoras corretas/1errada, segurançaPASS, limitação decusto poravaliação preservada. #2100 pode integrar somente após filtro deverdade, comparadorpermanente e gates; depois novoF1+V10 noSHAadmitido. Nenhum novoE2Eouativação já declarado; chavesOFF, TESTlacrado, escala suspensa.
 
 **Admissão F1/V10 pendente de definição específica:** [incompatibilidade do harness histórico e contraprova do gate P1](Impedimento_E2E_Perfil_2099_20261216.md). Nenhuma campanha nova realizada, nenhum critério relaxado; a integração autorizada da #2100 e o pós-merge podem prosseguir independentemente.

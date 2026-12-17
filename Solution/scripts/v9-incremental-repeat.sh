@@ -25,7 +25,13 @@ runner=src/Jornada.Linkage.Runner/bin/Release/net10.0/Jornada.Linkage.Runner.dll
 catalog=--v9-dev-full-1k
 if [[ -n "${JORNADA_INCREMENTAL_ORDER:-}" ]]; then catalog=--v9-dev-integral-http-10k; fi
 dotnet "$runner" "$catalog" catalog >"$round/catalog.log" 2>&1
-dotnet "$runner" --v9-dev-incremental-queue install >"$round/install.log" 2>&1
+if [[ "${JORNADA_E2E_ACCEPTED_2099:-false}" == true ]]; then
+  export JORNADA_ACCEPTED_2099_CHAIN_ACTIVE=true
+  python3 scripts/e2e_accepted2099.py install
+  source "$root/accepted-profile.env"
+else
+  dotnet "$runner" --v9-dev-incremental-queue install >"$round/install.log" 2>&1
+fi
 contracts=config/contracts/gestores/SEHAB
 support=tests/fixtures/external-contracts/gestores/SEHAB
 if [[ -e "$contracts" ]]; then diff -qr "$contracts" "$support" >/dev/null; else cp -R "$support" "$contracts"; fi
@@ -36,9 +42,10 @@ trap 'result=$?; chain_stop || exit 32; exit "$result"' EXIT
 chain_start "$PWD/src/Jornada.Api" "$round/api.log" dotnet bin/Release/net10.0/Jornada.Api.dll
 api=$chain_pid
 worker_env=()
+if [[ "${JORNADA_E2E_ACCEPTED_2099:-false}" == true ]]; then worker_env=(env "ConnectionStrings__Jornada=$JORNADA_ACCEPTED_SERVICES_CONNECTION"); fi
 if [[ "${JORNADA_PROCESSOR_PHASES:-false}" == true ]]; then
   [[ -n "${JORNADA_INCREMENTAL_ORDER:-}" && ( "${JORNADA_P3_TARGET_ORDER:-}" == vinculo-vigente || "${JORNADA_P3_TARGET_ORDER:-}" == cpf-vigente ) && "${JORNADA_RUNTIME_MODE:-}" == DEV ]]
-  worker_env=(env Logging__Console__FormatterName=json Logging__Console__FormatterOptions__UseUtcTimestamp=true
+  worker_env+=(env Logging__Console__FormatterName=json Logging__Console__FormatterOptions__UseUtcTimestamp=true
               Logging__Console__FormatterOptions__TimestampFormat=O)
 fi
 chain_start "$PWD/src/Jornada.Processor.Worker" "$round/processor.log" "${worker_env[@]}" dotnet bin/Release/net10.0/Jornada.Processor.Worker.dll
@@ -85,3 +92,5 @@ if [[ "$factual" == true ]]; then
   [[ "$(scalar 'SELECT CONCAT(admitido,CHAR(124),concluido) FROM ingestao.v9_fila_cursor')" == '10|10' ]]
   python3 scripts/incremental_directed_fact.py "$round" 11
 fi
+
+if [[ "${JORNADA_E2E_ACCEPTED_2099:-false}" == true ]]; then python3 scripts/e2e_accepted2099.py report; fi

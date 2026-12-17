@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
+if [[ "${JORNADA_E2E_ACCEPTED_2099:-false}" == true ]]; then
+  PYTHONPATH=scripts python3 -c 'from e2e_accepted2099 import verify_runtime; verify_runtime()'
+else
 test "$(git rev-parse HEAD:Solution/src)" = cd15cda528ed329f150d79d92cc6aac750ebc265
+fi
 python3 -m unittest discover -s tests/scripts -p 'test_*incremental*.py'
 if [[ "$JORNADA_PAIRED_2011" == true ]]; then
   bash scripts/incremental-paired-build.sh 1

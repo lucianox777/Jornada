@@ -186,6 +186,8 @@ def ingest(root, attempt, population=1000, *, after_delivery=None, manager_order
                         "PACKAGE_SIZE_DRIFT")
                 raw = path.read_bytes()
                 require(hashlib.sha256(raw).hexdigest().upper() == sha, "PACKAGE_BYTES_DRIFT")
+                from e2e_accepted2099 import before_package
+                before_package()
                 upload_headers = {"Idempotency-Key": "v9-1k-" + str(wave) + "-" + manager + "-" + sha[:18],
                                   "Content-Type": "application/zip",
                                   "Content-Disposition": "attachment; filename=" + name}

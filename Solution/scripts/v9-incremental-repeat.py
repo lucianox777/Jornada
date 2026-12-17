@@ -15,6 +15,7 @@ import time
 import uuid
 
 from v9_corpus_parity import admission_receipt
+import e2e_accepted2099 as accepted2099
 import incremental_paired_2011 as paired
 
 spec = importlib.util.spec_from_file_location("delivery", Path(__file__).with_name("v9-e2e-1k-http.py"))
@@ -343,7 +344,7 @@ def measure(root):
     order = [(group["wave"],item["manager"],item["zipSha256"]) for group in pre["packagesByWave"] for item in group["packages"]]
     require(len(order)==8,"INCREMENTAL_ORDER")
     plan = {"commit":os.environ["GITHUB_SHA"],"inputPins":input_pins,"corpus":digest(order),"corpusParity":admission_receipt(fixture,order,factual=True),"truth":oracles,"initial":initial,
-            "winner":"6655a82cdda7f46f95896ce0a9abe26cc17ff290665a8347adb1a13683ec68ee"}
+            "winner":accepted2099.operational_winner()}
     if paired.enabled():
         plan["sealedInputs"] = paired.seal(root)
     write(dest/"before-ingestion.json",plan)
@@ -371,7 +372,7 @@ def measure(root):
         with (dest/f"drain-{ordinal}.log").open("xb") as log:
             cmd = ["dotnet", "tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll",
                    item["deliveryId"], str(ordinal)]
-            result = subprocess.run(cmd,env={**os.environ,"JORNADA_V9_E2E_PRIVATE_ROOT":str(dest)},stdout=log,stderr=subprocess.STDOUT,timeout=3600)
+            result = subprocess.run(cmd,env={**accepted2099.runner_env(),"JORNADA_V9_E2E_PRIVATE_ROOT":str(dest)},stdout=log,stderr=subprocess.STDOUT,timeout=3600)
         require(result.returncode==0,"INCREMENTAL_DRAIN_FAILED")
         require(http.sql_scalar(receipt_query(ordinal, item["deliveryId"], item["zipSha256"], plan["winner"]), attempt)
                 == "1", "INCREMENTAL_RECEIPT_FAILED")
@@ -400,6 +401,7 @@ def measure(root):
                     del row[field]
         serving_facts = [r for r in rows["facts"] if r["entrega_completa"] is not None]
         with_uuid = sum(r["servingUuid"] is not None for r in serving_facts)
+        accepted2099.after_package(item["deliveryId"],ordinal)
         cuts.append({"factualAttribution": {"silver":len(rows["facts"]), "serving":len(serving_facts),
                                             "withUuid":with_uuid, "withoutUuid":len(serving_facts)-with_uuid},
                      "ordinal":ordinal,"wave":wave,"manager":manager,"zipSha256":item["zipSha256"],
@@ -411,6 +413,7 @@ def measure(root):
     http.ingest(fixture,attempt,after_delivery=published,manager_order=sorted(http.MANAGERS),receipt_dir=dest)
     require(len(cuts)==8, "INCREMENTAL_CUT_COUNT")
     result = {"attempt":str(attempt),"plan":plan,"cuts":cuts}
+    if accepted2099.enabled():result["acceptedDevProfile"]=accepted2099.receipt()
     try:
         if functional:
             from incremental_factual_apis import verify
@@ -445,6 +448,8 @@ def compare(root):
         receipt["cpfReview"] = totals
     receipt["differences" if diagnostic_only else "legacyDifferences"] = differences
     report_path = Path(os.environ["RUNNER_TEMP"]) / "v9-incremental-repeat.json"
+    if accepted2099.selected():
+        receipt['acceptedDevProfiles']=accepted2099.read_reports([a['attempt'],b['attempt']])
     histories = [{}, {}]
     comparisons = []
     for ordinal in range(1, 9):

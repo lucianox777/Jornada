@@ -13,6 +13,17 @@ namespace Jornada.Tests.Integration;
 /// <summary>Custody preparation only. Does not issue, consume, activate or publish.</summary>
 internal static class Stock2097Probe
 {
+    internal static bool Accepted2099Custody =>
+        Environment.GetEnvironmentVariable("JORNADA_E2E_ACCEPTED_2099") == "true"
+        && Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true"
+        && Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT") == "github-hosted"
+        && Environment.GetEnvironmentVariable("GITHUB_REPOSITORY") == "lucianox777/Jornada"
+        && Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME") == "workflow_dispatch"
+        && Environment.GetEnvironmentVariable("GITHUB_REF") == "refs/heads/master"
+        && Environment.GetEnvironmentVariable("GITHUB_REF_PROTECTED") == "true"
+        && Environment.GetEnvironmentVariable("JORNADA_P3_TARGET_ORDER") == "none"
+        && Environment.GetEnvironmentVariable("JORNADA_E2E_ACCEPTED_PROFILE_MODE") is "F1" or "V10";
+
     internal static async Task DeriveEngineeringControl(string[] args)
     {
         // Test assembly only, never an operational loader/publication route.
@@ -72,8 +83,8 @@ internal static class Stock2097Probe
             || Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != "true"
             || Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT") != "github-hosted"
             || (Environment.GetEnvironmentVariable("JORNADA_STOCK2097") != "true"
-                && Environment.GetEnvironmentVariable("JORNADA_STOCK2099") != "true")
-            || Environment.GetEnvironmentVariable("JORNADA_P3_TARGET_ORDER") != "lower38-20k"
+                && Environment.GetEnvironmentVariable("JORNADA_STOCK2099") != "true" && !Accepted2099Custody)
+            || (Environment.GetEnvironmentVariable("JORNADA_P3_TARGET_ORDER") != "lower38-20k" && !Accepted2099Custody)
             || root is null || !Path.IsPathFullyQualified(root) || !Directory.Exists(root)
             || new DirectoryInfo(root).LinkTarget is not null)
             throw new InvalidDataException("STOCK2097_CUSTODY_ONLY");
@@ -204,7 +215,7 @@ internal static class Stock2097Probe
     {
         if(Environment.GetEnvironmentVariable("JORNADA_RUNTIME_MODE")!="DEV"
             || Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT")!="Development"
-            || !(Environment.GetEnvironmentVariable("JORNADA_STOCK2099")=="true"
+            || !(Environment.GetEnvironmentVariable("JORNADA_STOCK2099")=="true" || Accepted2099Custody
                  || Environment.GetEnvironmentVariable("GITHUB_ACTIONS") is null
                     && Environment.GetEnvironmentVariable("JORNADA_ENGINEERING_STOCK2099")=="true"))
             throw new InvalidDataException("CPF2099_INDEX_ADMISSION");
@@ -226,7 +237,7 @@ internal static class Stock2097Probe
     internal static async Task Export2099(string[] args)
     {
         if(args.Length!=3 || !Guid.TryParse(args[1],out var delivery) || !int.TryParse(args[2],out var cut) || cut is <1 or >16
-            || !(Environment.GetEnvironmentVariable("JORNADA_STOCK2099")=="true"
+            || !(Environment.GetEnvironmentVariable("JORNADA_STOCK2099")=="true" || Accepted2099Custody
                  || Environment.GetEnvironmentVariable("GITHUB_ACTIONS") is null && Environment.GetEnvironmentVariable("JORNADA_ENGINEERING_STOCK2099")=="true"))
             throw new InvalidDataException("CPF2099_EXPORT_SCOPE");
         var config=Host.CreateApplicationBuilder(Array.Empty<string>()).Configuration;

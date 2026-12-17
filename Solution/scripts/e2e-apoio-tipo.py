@@ -73,6 +73,8 @@ def prove(directory, keyfile):
     for gestor, code, nature in CASES:
         inputs, profile, output = prepare(directory / code, gestor, code, nature)
         key = keys[code]["accessKey"]
+        import e2e_accepted2099 as accepted2099
+        accepted2099.before_package()
         received = core.executar(inputs, profile, output, enviar=True, access_key=key)
         require(received["estado"] == "RECEBIDO" and received["transmissao"]["http"] == 202, "POST")
         delivery = str(uuid.UUID(received["transmissao"]["recibo"]["entregaId"]))
@@ -95,8 +97,12 @@ def prove(directory, keyfile):
                     and os.environ.get("GITHUB_REF") == "refs/heads/master", "INCREMENTAL_ADMISSION")
             runner = ROOT / "src/Jornada.Linkage.Runner/bin/Release/net10.0/Jornada.Linkage.Runner.dll"
             with (directory / (code + "-drain.log")).open("xb") as log:
-                subprocess.run(["dotnet", runner, "--v9-dev-incremental-queue", "drain"], cwd=ROOT, check=True,
-                               stdout=log, stderr=subprocess.STDOUT, timeout=900)
+                command=["dotnet",runner,"--v9-dev-incremental-queue","drain"]
+                if accepted2099.enabled():
+                    command=["dotnet",ROOT/"tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll",delivery,"9" if code=="AA01" else "10"]
+                subprocess.run(command, cwd=ROOT, check=True,
+                               stdout=log, stderr=subprocess.STDOUT, timeout=900, env=accepted2099.drain_env())
+        accepted2099.after_package(delivery,9 if code=="AA01" else 10)
         status, body = get(RESULT + package.name, keys[code])
         require(status == 200, "RESULTADO")
         result = json.loads(body)
