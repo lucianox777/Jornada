@@ -119,8 +119,8 @@ def install():
     phase('principals')
     principals={}
     for role in ('services','runner','operator'):
-        user='e2e2099_'+role+'_'+attempt.hex[:12];password=secrets.token_hex(32)+'!2q';print('::add-mask::'+password,flush=True)
-        sql(f"CREATE LOGIN [{user}] WITH PASSWORD='{password}';",database='master');sql(f"CREATE USER [{user}] FOR LOGIN [{user}];");principals[role]=dict(user=user,password=password)
+        user='e2e2099_'+role+'_'+attempt.hex[:12];ephemeral_secret=secrets.token_hex(32)+'!2q';print('::add-mask::'+ephemeral_secret,flush=True)
+        sql(f"CREATE LOGIN [{user}] WITH PASSWORD='{ephemeral_secret}';",database='master');sql(f"CREATE USER [{user}] FOR LOGIN [{user}];");principals[role]={'user':user,'password':ephemeral_secret}
     sv,ru,op=(principals[k]['user'] for k in ('services','runner','operator'))
     sql(f'ALTER ROLE runner_threshold_operator ADD MEMBER [{op}]; ALTER ROLE runner_threshold_consumer ADD MEMBER [{ru}]; ALTER ROLE cpf2099_reader ADD MEMBER [{sv}];')
     for schema in ('ingestao','identidade','silver','gold','auditoria','serving','bronze','staging','catalogo','monitor'):

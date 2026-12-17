@@ -25,8 +25,8 @@ class AcceptedProfileTests(unittest.TestCase):
         for key,value in [('GITHUB_REF','refs/heads/feat/2099-gold-cpf'),('GITHUB_REF_PROTECTED','false'),('RUNNER_ENVIRONMENT','self-hosted'),('GITHUB_EVENT_NAME','pull_request'),('JORNADA_RUNTIME_MODE','PROD'),('JORNADA_E2E_ACCEPTED_2099','false'),('JORNADA_STOCK2099','true'),('JORNADA_STOCK2097','true'),('JORNADA_PAIRED_2011','true'),('JORNADA_P3_CAUSAL','true'),('JORNADA_P3_TARGET_ORDER','lower38-20k'),('GITHUB_TRIGGERING_ACTOR','other')]:
             with self.subTest(key=key),self.assertRaises(ValueError):profile.admission({**env,key:value})
     def test_connections_keep_disposable_endpoint_and_do_not_leak_old_credentials(self):
-        value=profile.connection('Server=localhost,1433;Database=JornadaV9Dev_'+32*'a'+';User Id=sa;Password=PRIVATE_OLD;Encrypt=False;',dict(user='e2e2099_runner',password='PRIVATE_NEW'))
-        self.assertNotIn('PRIVATE_OLD',value);self.assertNotIn('User Id=sa',value);self.assertIn('Database=JornadaV9Dev_',value);self.assertIn('Server=localhost,1433',value)
+        value=profile.connection('Server=localhost,1433;Database=JornadaV9Dev_'+32*'a'+';User Id=sa;Password=CHANGE_ME_SYNTHETIC_OLD;Encrypt=Mandatory;',dict(user='e2e2099_runner',password='PRIVATE_NEW'))
+        self.assertNotIn('CHANGE_ME_SYNTHETIC_OLD',value);self.assertNotIn('User Id=sa',value);self.assertIn('Database=JornadaV9Dev_',value);self.assertIn('Server=localhost,1433',value)
         with self.assertRaises(ValueError):profile.connection('Server=localhost;Integrated Security=true;',dict(user='a',password='b'))
     def test_parameters_and_model_pins_match_frozen_accepted_artifacts(self):
         d=json.loads((S/'config/release/e2e-accepted2099-v1.json').read_bytes());self.assertEqual((d['parent'],d['child'],d['configuration']),(profile.PARENT,profile.CHILD,profile.CONFIGURATION));self.assertIs(d['defaultEnabled'],False)
