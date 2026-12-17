@@ -35,3 +35,14 @@ TEST lacrado, chavesOFF, nenhuma ativação/HML/PROD/20k/escala; JornadaLocal/NA
 Se todos os critérios F1 forem satisfeitos, o resultado vale como aceite F1 do perfil adotado; a finalidade diagnóstica não o desqualifica. Se falhar, preservar diagnóstico sanitizado e não repetir até causa demonstrada/corrigida, gates e novo pré-registro. Guarda reservada exige parada e relatório. V10 somente após F1 aprovado e admissão própria. TEST permanece lacrado; nenhuma nova escala ou alteração de modelo/política autorizada.
 
 Admissão: A conhecido143103s, B345040s; reserva7200sA sem débito antecipado. Contexto aritmético histórico48h:29697s antes da reserva,22497s após provisão; não reiniciar contadores. O custo real será debitado integralmente e somente o saldo não consumido será liberado. Documentação em branch própria não altera o SHA da campanha expressamente fixado pelo PO.
+
+
+### Resultado da tentativa autorizada — 50057629311/1
+
+**MEDIDO:** FAIL, SHA f10cd90e9b1d2c8a7b879a50695c5e1020bbe326, job154319867037,12:54:42–13:00:13UTC,331sA. Artefato17119530235,origem/run/attempt/SHA conferidos,ZIPsha256 fa1b727f88cc6d1785b42eab24c341f56643fafd23e371a637dea0f911be0bd8. [Recibo original](evidence/V9_Gold_Cpf_2099/f1-50057629311-failed.json): functional1kPassed=false,integralAcceptanceEvaluated=false. HTTP/Apoio/compilação/custódia/isolamento/limpezaSUCCESS; nenhuma base ou corte completo aceito; V10 não iniciado.
+
+Diagnóstico sanitizado: primeiro drain,base1/corte1,InvalidOperationException,nativeExit=-6,timedOut=false,sem númeroSQL. Primeiro frame V9ControlledDevCohortScorer.cs:170 no código exato admitido; essa linha lança STOCK2097_D7_DIAGNOSTIC_REQUIRED quando Grant.Stock2097=true e OriginEvidenceDiagnosticObserver=null. O código é identificado pela linha versionada: publicGuardCodes veio vazio,portanto não alegar captura literal da mensagem. Inspeção do IncrementalRankProbe confirma ausência de instalação desse observador; ThresholdEngineeringCut já o instala no caminho Stock2097. Classificação: lacuna instrumental de integração do perfil,detectada por guarda obrigatória D7,não evidência de defeito no modelo. O diagnóstico não demonstra a causa da run histórica anterior,que permanece indeterminada.
+
+Proposta técnica delimitada: instalar na sonda o observador D7 existente,conservar recibos por origem e verificar cobertura/duplicidade antes de admitir nova tentativa; cobrir presença/ausência e guarda preservada,sem callback vazio ou eliminação do controle. Não implementado nesta rodada,não concedido aceite e nenhum retry. Não há prova de rollback/ausência de efeitos parciais apenas pelo descarte. Guardas/modelo/TEST preservados.
+
+Débito331sA; A conhecido143434s(39h50min34),liberar6869s não consumidos da reserva7200. B documental/CI a reconciliar no checkpoint. Próximo despacho somente após correção demonstrada,gates e novo pré-registro; V10 continua condicionado a F1 aprovado e admissão própria.
