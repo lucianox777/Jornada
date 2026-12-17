@@ -1,0 +1,24 @@
+{
+  "schema": "F1_DRAIN_FAILURE_RECONCILIATION_V1",
+  "run": 50010430830,
+  "attempt": 1,
+  "sha": "aa3fbec9f83c6cedfa36539d4c10bcc1235de63d",
+  "artifact": 17096281143,
+  "zipSha256": "59d691a5ffa8e09b8256fd47205ad225ca7297d900158e90f16417217100de7b",
+  "seconds": 285,
+  "exportedFailure": "INCREMENTAL_DRAIN_FAILED",
+  "rootCause": "UNDETERMINED_PRIVATE_LOG_DESTROYED",
+  "classification": "UNDETERMINED_NOT_ASSUMED_INSTRUMENTAL",
+  "acceptedCutsProven": 0,
+  "partialEffectsOrRollbackProven": false,
+  "nativeGuardOrSqlNumberAvailable": false,
+  "newScientificDispatchAllowed": false,
+  "knownASeconds": 143103,
+  "knownBHostedSecondsBeforeDiagnosticGates": 330336,
+  "syntheticDiagnosticTests": {
+    "total": 6,
+    "notActualRunEvidence": true
+  },
+  "allIncrementalOfflineTests": 130,
+  "counterproofLogSha256": "e9863cc44209c17ac9890e362a3959c8b51c390972fc62e862b147e452e412b0"
+}

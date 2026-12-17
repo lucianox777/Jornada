@@ -137,6 +137,12 @@ def measure(root, order, diagnostic=None):
                 subprocess.run(["dotnet","tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll",
                                 item["deliveryId"],str(ordinal)],stdout=log,stderr=log,check=True,
                                env={**accepted2099.runner_env(),"JORNADA_V9_E2E_PRIVATE_ROOT":str(folder)},timeout=3600)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as failure:
+            from incremental_runner_diagnostic import record_failure
+            record_failure(folder/f"drain-{ordinal}.log",
+                failure.returncode if isinstance(failure, subprocess.CalledProcessError) else 124,
+                ordinal, isinstance(failure, subprocess.TimeoutExpired))
+            raise
         finally:
             if diagnostic:
                 diagnostic.read_probe(folder/f"phases-{ordinal}.log")
@@ -376,6 +382,11 @@ def consolidate(root):
     meta = dict(schema="V9_DEV_INCREMENTAL_10K_ORDERS_P3_V1", run=os.environ["GITHUB_RUN_ID"],
                 attempt=os.environ["GITHUB_RUN_ATTEMPT"], sha=os.environ["GITHUB_SHA"])
     path = Path(os.environ["RUNNER_TEMP"])/"v9-incremental-orders.json"
+    runner_path = path.parent/'incremental-runner-diagnostic.json'
+    if runner_path.is_file():
+        from incremental_runner_diagnostic import validate as validate_runner
+        meta['runnerDiagnostic'] = validate_runner(http.get_json(runner_path),
+            meta['sha'], meta['run'], meta['attempt'])
     if os.environ.get("JORNADA_P3_CAUSAL") == "true":
         marker = root / "causal-state/active"
         if not marker.is_file() or marker.is_symlink() or marker.read_text() != "P3":

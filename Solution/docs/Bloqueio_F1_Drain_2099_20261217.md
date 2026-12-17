@@ -1,0 +1,29 @@
+# F1 #2099 — drain sem causa individual preservada,17/12/2026
+
+**Autoridade:** [mandato do PO de16/12](Decisao_Adocao_DEV_Cpf_2099_E2E_20261216.md), que exige diagnóstico/correção técnica antes de repetição e preserva as paradas de identidade. **Estado:** F1/V10 bloqueados para novo despacho; preparação diagnóstica de engenharia, sem alteração de runtime ou nova campanha. Não conceder aceite nem presumir classificação instrumental.
+
+## Evidência autenticada
+
+Run50010430830/1, SHAaa3fbec9f83c6cedfa36539d4c10bcc1235de63d, job154158453076,08:28:45–08:33:30UTC17/12,285s,FAIL. Artefato17096281143 conferido pela API/origem/run/attempt/SHA; ZIPsha25659d691a5ffa8e09b8256fd47205ad225ca7297d900158e90f16417217100de7b. [Recibo original](evidence/V9_Gold_Cpf_2099/f1-50010430830-failed.json), [reconciliação](evidence/V9_Gold_Cpf_2099/f1-drain-failure-reconciliation.json).
+
+Custódia, cadeiaHTTP/SQL inicial, Apoio, rotas, isolamento e compilação passaram. As correções anteriores continuam no próprio escopo comprovado. A primeira base chegou ao callback de publicação do primeiro pacote e o processo de drenagem retornou não zero; exportado somente INCREMENTAL_DRAIN_FAILED. Não há recibo de corte aprovado ou base completa, e a segunda base não iniciou. functional1kPassed=false; integralAcceptanceEvaluated=false; V10 não despachado. SQL/volumes da tentativa e cópia privada foram descartados pelos cleanups aprovados.
+
+O processo redirecionou stdout/stderr a round-1/drain-1.log na área privada. O assert Python conservou a reprovação, mas o conteúdo foi eliminado sem diagnóstico agregado do Runner. A API publicou somente o recibo global; não há outro artefato desse corte. Não foram preservados retorno nativo, tipo, guarda, númeroSQL ou linha da causa. Não é possível distinguir agora instrumento, infraestrutura, divergência funcional, guarda de resolução ou integridade. Não inferir rollback, ausência de efeitos parciais ou ausência de acionamento de guarda a partir do descarte da base. Isolamento externo/limpezas aprovados não explicam o erro interno.
+
+## Preparação diagnóstica autorizada em engenharia
+
+Defeito instrumental comprovado: a informação necessária à classificação se perdeu na fronteira de erro. Contraprova executa isoladamente o bloco do commit histórico aa3fbec9f com processo simulado não zero: mesma recusa, nenhum agregado. A correção lê o log privado **antes do descarte**, exclusivamente após erro, mantém a recusa original e exporta somente metadados ligados a SHA/run/attempt/perfil/base/ordem/corte, retorno nativo, tipos de exceção fixos, cabeçalhosSQL numéricos e frames por nome público de fonte/linha. Códigos só são aceitos se forem literais dos arquivos C# versionados; nomes, atributos, UUIDs, grants, mensagens, comandos, conexões e caminhos privados não são publicados.
+
+Os agregados F1/V10 podem incorporar esse diagnóstico validado. A falha continua falha, inclusive se o diagnóstico não puder ser escrito; o parser não determina sozinho a causa nem converte números51835/51957 em erro instrumental. Nenhuma guarda, critério, dado, parâmetro, autorização ou retorno do Runner foi alterado. Source, sondasC#, #38/filhoD3/configuração e política permanecem iguais. Nenhum novo acesso ao #38, SQL ou campanha foi necessário para desenvolver os controles.
+
+Seis testes específicos e130incrementais offline passaram. Exercitam o bloco real do caller com processo não zero e demonstram agregado antes da mesma recusa, censura de dados privados, vínculo/tipos/campos fechados, códigos de identidade preservados sem interpretação, caminho desabilitado intacto e recusa de sobrescrita. Os números/guardas das fixtures são **sintéticos**, não evidência da causa desta run. Reutilizar as demais provas válidas, sem novo ensaio físico local.
+
+## Custo, impedimento e proposta ao PO
+
+Débito integral285sA; A conhecido143103s(39h45m03),1093s das quatro tentativasF1 já incluídos. Liberar somente6915s não consumidos da provisão7200. B hospedado conhecido330336s antes dos gates desta preparação; atualizar pelo inventário parcial/deduplicado antes do relatório final, sem reiniciar contadores. Escalas e outras frentes permanecem suspensas.
+
+**Condição de avanço vigente:** repetição somente por falha técnica diagnosticada e corrigida. A captura corrigida não demonstra a causa do drain histórico nem corrige uma eventual guarda de identidade. Portanto nenhum novo F1 ou V10 será despachado automaticamente apenas para obter logs.
+
+**Proposta concreta, dependente de decisão específica:** após testes, integração protegida e pós-gates da instrumentação, autorizar uma única tentativa F1 com finalidade diagnóstica explícita e mesmos parâmetros/corpus/modelo/perfil/guardas. Previsão anterior60min com25% e reserva máxima7200sA/job120min, sem elevar timeout; atualizar o saldo noSHAprotegido antes de qualquer despacho. Se ocorrer guarda reservada, parar; se houver defeito técnico, apresentar causa e contraprova antes de propor repetição. Se o PO permitir aproveitamento de eventual PASS completo, aplicam-se todos os critérios originais; isso não é concedido por esta proposta. V10 continua condicionado ao F1 e à previsão/admissão vigentes. Não criar modo de contorno, reduzir cobertura ou alegar que a causa foi resolvida.
+
+TEST lacrado, chavesOFF, nenhuma ativação/HML/PROD/20k/escala; JornadaLocal/NAS/IBGE preservados. #2099/#1851 permanecem abertas; #1931 continua com escala suspensa e limitações históricas. Registrar a decisão do PO antes de qualquer execução que exceda a condição atual de repetição.
