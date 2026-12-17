@@ -42,3 +42,7 @@ Permanecem obrigatórios: gabarito independente, cobertura integral de 10.000 ba
 ## Continuidade técnica F1 —17/12
 
 A tentativa49981990006 preserva FAIL e débito260sA; [reprodução e correção da ponte auxiliarIBGE](Correcao_F1_Ponte_IBGE_2099_20261217.md). Reutilizar o transporte cadastral já aprovado, preservando produtor v1, equivalência integral e todos os verificadores/guardas. Repetição somente após contraprova e admissão; V10 permanece condicionado ao F1. Este registro executa a autorização técnica do mandato, sem nova decisão científica ou de política.
+
+### Preparo offline da repetição F1 —17/12
+
+[Run49999407786 e correção do modo herdado](Correcao_F1_Modo_Autotestes_2099_20261217.md). A cadeia inicial passou; a repetição parou nos autotestes antes de compilar/executar os bancos. Isolar somente o processo de testes, mantendo guardas e modo real, é correção instrumental dentro da autorização técnica. Repetição condicionada às contraprovas/gates e novo pré-registro; nenhuma mudança de política/critério ou aceite antecipado.

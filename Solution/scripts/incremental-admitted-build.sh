@@ -5,7 +5,10 @@ if [[ "${JORNADA_E2E_ACCEPTED_2099:-false}" == true ]]; then
 else
 test "$(git rev-parse HEAD:Solution/src)" = cd15cda528ed329f150d79d92cc6aac750ebc265
 fi
-python3 -m unittest discover -s tests/scripts -p 'test_*incremental*.py'
+# Offline fixtures declare their own modes. Keep the selected campaign mode in
+# the parent shell for admission and both real builds, not in this test process.
+env -u JORNADA_E2E_ACCEPTED_2099 -u JORNADA_ACCEPTED_2099_CHAIN_ACTIVE \
+  python3 -m unittest discover -s tests/scripts -p 'test_*incremental*.py'
 if [[ "$JORNADA_PAIRED_2011" == true ]]; then
   bash scripts/incremental-paired-build.sh 1
   exit 0
