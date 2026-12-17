@@ -135,9 +135,10 @@ def run(folder, ordinal, *, recover_poison=False):
         time.sleep(delay)
         delay = min(10, delay*2)
     with (folder/"directed-drain.log").open("xb") as log:
-        subprocess.run(["dotnet", ROOT/"src/Jornada.Linkage.Runner/bin/Release/net10.0/Jornada.Linkage.Runner.dll",
-                        "--v9-dev-incremental-queue","drain"], cwd=ROOT, check=True,
-                       timeout=900, stdout=log, stderr=subprocess.STDOUT, env=accepted2099.runner_env())
+        command=["dotnet",ROOT/"src/Jornada.Linkage.Runner/bin/Release/net10.0/Jornada.Linkage.Runner.dll","--v9-dev-incremental-queue","drain"]
+        if accepted2099.enabled():command=["dotnet",ROOT/"tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll",delivery,str(ordinal)]
+        subprocess.run(command, cwd=ROOT, check=True,
+                       timeout=900, stdout=log, stderr=subprocess.STDOUT, env=accepted2099.drain_env())
     accepted2099.after_package(delivery,ordinal)
     verify_rows(sql, delivery, ordinal, get)
     after = history(rows)

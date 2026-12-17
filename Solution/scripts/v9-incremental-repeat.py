@@ -448,6 +448,8 @@ def compare(root):
         receipt["cpfReview"] = totals
     receipt["differences" if diagnostic_only else "legacyDifferences"] = differences
     report_path = Path(os.environ["RUNNER_TEMP"]) / "v9-incremental-repeat.json"
+    if accepted2099.selected():
+        receipt['acceptedDevProfiles']=accepted2099.read_reports([a['attempt'],b['attempt']])
     histories = [{}, {}]
     comparisons = []
     for ordinal in range(1, 9):

@@ -81,12 +81,13 @@ def verify(fixture, folder, attempt, http, rows):
                       ("deliveries-private.json",delivered)):
         with (fixture/name).open("x") as f:
             json.dump(obj,f)
-    sql = """SELECT CONCAT(LOWER(CONVERT(char(36),r.linkage_run_id)),'|',r.registros_elegiveis,'|',r.avaliados)
+    import e2e_accepted2099 as accepted2099
+    sql = f"""SELECT CONCAT(LOWER(CONVERT(char(36),r.linkage_run_id)),'|',r.registros_elegiveis,'|',r.avaliados)
              FROM ingestao.v9_fila_entrega q JOIN identidade.linkage_run r ON r.linkage_run_id=q.run_id
              JOIN identidade.modelo_linkage m ON m.modelo_id=r.modelo_id
              WHERE r.status='PUBLICADO' AND r.tipo_run='INCREMENTAL' AND r.modelo_versao=9
                AND r.registros_elegiveis=r.avaliados
-               AND m.snapshot_referencia='6655a82cdda7f46f95896ce0a9abe26cc17ff290665a8347adb1a13683ec68ee'
+               AND m.snapshot_referencia='{accepted2099.operational_winner()}'
              ORDER BY q.ordinal"""
     runs = []
     for line in http.sql_rows(sql,attempt):

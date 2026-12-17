@@ -457,6 +457,12 @@ def incremental_1k():
         measurements = inspect_run(OUT, sha)
         apoio = typed_apoio_receipt(read(OUT / "apoio-tipo.json"), sha, run, attempt)
         repeat = read(temp / "v9-incremental-repeat.json")
+        import e2e_accepted2099 as accepted2099
+        if accepted2099.selected():
+            profiles=accepted2099.read_reports([r['attempt'] for r in repeat['rounds']])
+            if profiles!=repeat.get('acceptedDevProfiles'):raise ValueError('ACCEPTED2099_PROFILE_RECEIPT')
+        elif repeat.get('acceptedDevProfiles') is not None:
+            raise ValueError('ACCEPTED2099_UNEXPECTED_PROFILE')
         cpu_user, cpu_system, rss = (temp / "harness-resources").read_text().split()
         cpu = float(cpu_user) + float(cpu_system)
         passed = (all(outcome == "success" for outcome in steps.values()) and all(measurements.values())

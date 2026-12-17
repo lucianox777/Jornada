@@ -26,6 +26,7 @@ catalog=--v9-dev-full-1k
 if [[ -n "${JORNADA_INCREMENTAL_ORDER:-}" ]]; then catalog=--v9-dev-integral-http-10k; fi
 dotnet "$runner" "$catalog" catalog >"$round/catalog.log" 2>&1
 if [[ "${JORNADA_E2E_ACCEPTED_2099:-false}" == true ]]; then
+  export JORNADA_ACCEPTED_2099_CHAIN_ACTIVE=true
   python3 scripts/e2e_accepted2099.py install
   source "$root/accepted-profile.env"
 else
@@ -91,3 +92,5 @@ if [[ "$factual" == true ]]; then
   [[ "$(scalar 'SELECT CONCAT(admitido,CHAR(124),concluido) FROM ingestao.v9_fila_cursor')" == '10|10' ]]
   python3 scripts/incremental_directed_fact.py "$round" 11
 fi
+
+if [[ "${JORNADA_E2E_ACCEPTED_2099:-false}" == true ]]; then python3 scripts/e2e_accepted2099.py report; fi

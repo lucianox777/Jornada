@@ -49,7 +49,7 @@ on:
         type: boolean
         default: false
       accepted2099:
-        description: 'Perfil DEV aceito D1–D8 + leitura Gold + primeira âncora CPF; somente F1/V10 na master protegida'
+        description: 'Perfil DEV aceito D1–D8 + leitura Gold + primeira âncora CPF; F1 na master protegida; V10 aguarda definição da referência'
         type: boolean
         default: false
       expected_sha:
@@ -73,6 +73,7 @@ jobs:
     timeout-minutes: ${{ inputs.stock2099 && inputs.causal_order == 'lower38-20k' && 330 || inputs.causal_order == 'lower38-20k' && 234 || inputs.causal_order == 'lower38-parity' && 75 || inputs.causal_order == 'lower38-proof' && 53 || inputs.causal_order == 'lower38-train' && 122 || inputs.causal_order == 'lower38-small' && 50 || inputs.causal_order == 'p5-grupos-ensaio' && 65 || inputs.causal_order == 'p5-grupos-20k' && 150 || inputs.causal_order == 'p5-b-contraste' && 110 || (inputs.p3_causal || inputs.incremental_10k_orders || inputs.causal_order == 'p5-b-40k') && 330 || 120 }}
     env:
       JORNADA_E2E_ACCEPTED_2099: ${{ inputs.accepted2099 && 'true' || 'false' }}
+      JORNADA_E2E_ACCEPTED_PROFILE_MODE: ${{ inputs.accepted2099 && !inputs.incremental_1k && !inputs.incremental_10k_orders && 'F1' || '' }}
       JORNADA_INCREMENTAL_RANK_WITNESS: 'true'
       JORNADA_PROCESSOR_PHASES: ${{ inputs.incremental_10k_orders && (inputs.causal_order == 'vinculo-vigente' || inputs.causal_order == 'cpf-vigente') && 'true' || 'false' }}
       JORNADA_STOCK2099: ${{ inputs.stock2099 && 'true' || 'false' }}
@@ -145,7 +146,8 @@ jobs:
             [[ "$JORNADA_STOCK2099" == false && "$JORNADA_STOCK2097" == false ]]
             [[ "$JORNADA_PAIRED_PROCESSOR" == false && "$ORIGINAL_PAIR" == false && "$JORNADA_PAIRED_2011" == false ]]
             [[ "$JORNADA_ORDER_A_DIAGNOSTIC" == false && "$JORNADA_RANK_DIAGNOSTIC" == false ]]
-            [[ ( "$INCREMENTAL" == true && "$ORDERS" == false ) || ( "$ORDERS" == true && "$INCREMENTAL" == false ) ]]
+            [[ "$INCREMENTAL" == false && "$ORDERS" == false ]] || { echo ACCEPTED2099_V10_REFERENCE_PENDING; exit 2; }
+            printf '%s\n' 'JORNADA_RUNTIME_MODE=DEV' 'DOTNET_ENVIRONMENT=Development' 'ASPNETCORE_ENVIRONMENT=Development' >> "$GITHUB_ENV"
           fi
           [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683

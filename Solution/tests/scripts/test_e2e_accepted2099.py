@@ -9,11 +9,17 @@ from unittest.mock import patch
 S=Path(__file__).resolve().parents[2];sys.path.insert(0,str(S/'scripts'))
 import e2e_accepted2099 as profile
 class AcceptedProfileTests(unittest.TestCase):
-    def environment(self):return dict(JORNADA_E2E_ACCEPTED_2099='true',GITHUB_ACTIONS='true',RUNNER_ENVIRONMENT='github-hosted',GITHUB_REPOSITORY='lucianox777/Jornada',GITHUB_REF='refs/heads/master',GITHUB_REF_PROTECTED='true',GITHUB_EVENT_NAME='workflow_dispatch',JORNADA_RUNTIME_MODE='DEV',GITHUB_ACTOR='lucianox777',GITHUB_TRIGGERING_ACTOR='lucianox777',GITHUB_REPOSITORY_OWNER='lucianox777',JORNADA_P3_TARGET_ORDER='none')
+    def environment(self):return dict(JORNADA_E2E_ACCEPTED_2099='true',GITHUB_ACTIONS='true',RUNNER_ENVIRONMENT='github-hosted',GITHUB_REPOSITORY='lucianox777/Jornada',GITHUB_REF='refs/heads/master',GITHUB_REF_PROTECTED='true',GITHUB_EVENT_NAME='workflow_dispatch',JORNADA_RUNTIME_MODE='DEV',GITHUB_ACTOR='lucianox777',GITHUB_TRIGGERING_ACTOR='lucianox777',GITHUB_REPOSITORY_OWNER='lucianox777',JORNADA_P3_TARGET_ORDER='none',JORNADA_E2E_ACCEPTED_PROFILE_MODE='F1',DOTNET_ENVIRONMENT='Development')
     def test_default_is_off_and_preserves_original_winner_without_side_effects(self):
         with patch.dict(os.environ,{},clear=True),patch.object(profile,'sql') as sql:
             self.assertFalse(profile.enabled());self.assertEqual(profile.operational_winner(),profile.PARENT)
             profile.before_package();sql.assert_not_called()
+    def test_selected_profile_does_not_modify_the_independent_legacy_HTTP_chain(self):
+        with patch.dict(os.environ,self.environment(),clear=True),patch.object(profile,'state') as state:
+            self.assertTrue(profile.selected());self.assertFalse(profile.enabled())
+            self.assertEqual(profile.operational_winner(),profile.PARENT);profile.before_package();state.assert_not_called()
+            os.environ['JORNADA_ACCEPTED_2099_CHAIN_ACTIVE']='true'
+            self.assertTrue(profile.enabled());self.assertEqual(profile.operational_winner(),profile.CHILD)
     def test_only_accepted_master_DEV_custody_context(self):
         env=self.environment();self.assertTrue(profile.admission(env))
         for key,value in [('GITHUB_REF','refs/heads/feat/2099-gold-cpf'),('GITHUB_REF_PROTECTED','false'),('RUNNER_ENVIRONMENT','self-hosted'),('GITHUB_EVENT_NAME','pull_request'),('JORNADA_RUNTIME_MODE','PROD'),('JORNADA_E2E_ACCEPTED_2099','false'),('JORNADA_STOCK2099','true'),('JORNADA_STOCK2097','true'),('JORNADA_PAIRED_2011','true'),('JORNADA_P3_CAUSAL','true'),('JORNADA_P3_TARGET_ORDER','lower38-20k'),('GITHUB_TRIGGERING_ACTOR','other')]:
@@ -41,6 +47,78 @@ class AcceptedProfileTests(unittest.TestCase):
         state=dict(attempt='11111111-1111-4111-8111-111111111111',grant='22222222-2222-4222-8222-222222222222')
         with patch.object(profile,'enabled',return_value=True),patch.object(profile,'state',return_value=state),patch.object(profile,'sql',return_value='0') as sql,patch.object(profile,'run_probe') as probe,self.assertRaises(ValueError):profile.before_package()
         self.assertEqual(sql.call_count,1);probe.assert_not_called()
+    def test_profile_receipts_fail_closed_for_missing_cut_pin_consumption_or_type(self):
+        rows=[dict(ordinal=i,grantConsumedByRunner=True,parent=profile.PARENT,child=profile.CHILD,configuration=profile.CONFIGURATION) for i in range(1,12)]
+        profile.verify_rows(rows,11)
+        for key,value in [('ordinal',True),('grantConsumedByRunner',False),('child',profile.PARENT),('configuration','0'*64)]:
+            changed=copy.deepcopy(rows);changed[0][key]=value
+            with self.subTest(key=key),self.assertRaises(ValueError):profile.verify_rows(changed,11)
+        with self.assertRaises(ValueError):profile.verify_rows(rows[:8],11)
+    def test_exact_F1_admission_and_step_selection_preserve_functional_chain(self):
+        from test_stock2099_workflow import steps,Stock2099WorkflowTests
+        import re
+        import subprocess
+        import tempfile
+        from types import SimpleNamespace
+        actual=steps();script=next(x['script'] for x in actual if x.get('id')=='admission')
+        with tempfile.NamedTemporaryFile() as target:
+            env=Stock2099WorkflowTests().env(target.name)
+            env.update(JORNADA_E2E_ACCEPTED_2099='true',JORNADA_STOCK2099='false',JORNADA_STOCK2097='false',
+                JORNADA_P3_TARGET_ORDER='none',GITHUB_REF='refs/heads/master',GITHUB_REF_PROTECTED='true')
+            result=subprocess.run(['bash','-euo','pipefail'],input=script,text=True,env=env,capture_output=True)
+            self.assertEqual(result.returncode,0,result.stderr)
+            for key in ('INCREMENTAL','ORDERS','HTTP_10K','JORNADA_P3_CAUSAL','JORNADA_STOCK2099','JORNADA_STOCK2097'):
+                result=subprocess.run(['bash','-euo','pipefail'],input=script,text=True,env={**env,key:'true'},capture_output=True)
+                self.assertNotEqual(result.returncode,0,key)
+        inputs=SimpleNamespace(accepted2099=True,expected_sha='a'*40,stock2099=False,stock2097=False,causal_order='none',
+            incremental_1k=False,incremental_10k_orders=False,incremental_order_a_diagnostic=False,
+            incremental_rank_diagnostic=False,paired_2011=False,paired_processor=False,p3_causal=False,http_cohort_10k=False)
+        state=SimpleNamespace();selected=[]
+        for step in actual:
+            expression=step.get('if','true').removeprefix('${{').removesuffix('}}').strip().replace('&&',' and ').replace('||',' or ')
+            expression=re.sub(r'!(?!=)',' not ',expression)
+            for name,value in [('success()','True'),('always()','True'),('failure()','False'),('cancelled()','False')]:expression=expression.replace(name,value)
+            expression=re.sub(r'\btrue\b','True',expression);expression=re.sub(r'\bfalse\b','False',expression)
+            active=bool(eval(expression,{'__builtins__':{}},{'inputs':inputs,'steps':state}))
+            if 'id' in step:setattr(state,step['id'],SimpleNamespace(outcome='success' if active else 'skipped'))
+            if active:selected.append(step)
+        names='\n'.join(x.get('name','') for x in selected)
+        self.assertIn('Comparar os oito cortes e publicar o recibo de reprodutibilidade',names)
+        self.assertIn('Conferir o recibo funcional incremental e as evidências da cadeia HTTP',names)
+        self.assertIn('Compilar o runtime admitido',names)
+        self.assertIn('Descartar a cópia privada da tentativa',names)
+        self.assertFalse({'threshold_contrast','threshold_parity','lower_proof','lower_panel','group_study','contrast'} & {x.get('id') for x in selected})
+    def test_extra_deliveries_keep_the_same_round_scope_as_the_eight_cuts(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            private=Path(folder);round2=private/'round-2';round2.mkdir()
+            with patch.dict(os.environ,{'INCREMENTAL_ROUND':'2'},clear=True),patch.object(profile,'enabled',return_value=True),patch.object(profile,'root',return_value=private),patch.object(profile,'runner_env',return_value={'ConnectionStrings__Jornada':'private-consumer'}):
+                actual=profile.drain_env()
+                self.assertEqual(actual['JORNADA_V9_E2E_PRIVATE_ROOT'],str(round2))
+                self.assertEqual(actual['ConnectionStrings__Jornada'],'private-consumer')
+    def test_permission_preflight_inspects_each_dedicated_principal_and_fails_closed(self):
+        principals={role:{'user':role,'password':'private'} for role in ('runner','operator','services')}
+        with patch.object(profile,'sql',return_value='1') as sql:
+            profile.verify_permissions(principals,('identidade.sp_publicar_resolucao_progressiva_linkage_lote',))
+            self.assertEqual([c.args[1]['user'] for c in sql.call_args_list],['runner','operator','services'])
+            runner=sql.call_args_list[0].args[0]
+            self.assertIn("qualidade.sp_registrar_conflitos_linkage_publicados",runner)
+            self.assertIn("runner_dev.consume_threshold_grant',N'OBJECT',N'EXECUTE'),0)=0",runner)
+            self.assertIn("runner_dev.issue_stock2097_grant',N'OBJECT',N'EXECUTE'),0)=0",runner)
+            self.assertIn("'qualidade','SCHEMA','EXECUTE'),0)=0",runner)
+            self.assertNotIn('GRANT ',runner)
+        with patch.object(profile,'sql',side_effect=['1','0']) as sql,self.assertRaises(ValueError):
+            profile.verify_permissions(principals,())
+        self.assertEqual(sql.call_count,2)
+    def test_SQL_failure_exposes_only_numeric_header_and_closed_phase(self):
+        from types import SimpleNamespace
+        env={**self.environment(),'JORNADA_V9_DEV_ATTEMPT':'11111111-1111-4111-8111-111111111111','GITHUB_RUN_ID':'123','GITHUB_RUN_ATTEMPT':'1'}
+        failed=SimpleNamespace(returncode=1,stdout='',stderr='Msg 229, Level 14, State 5, Server PRIVATE_ENDPOINT\nPRIVATE_VALUE credential=DO_NOT_PRINT')
+        with patch.dict(os.environ,env,clear=True),patch.object(profile.subprocess,'run',return_value=failed):
+            profile.phase('permissions')
+            with self.assertRaisesRegex(ValueError,r'^ACCEPTED2099_SQL_FAILED phase=permissions exit=1 msg=229 level=14 state=5$'):
+                profile.sql('PRIVATE_QUERY')
+        with self.assertRaises(ValueError):profile.phase('PRIVATE_VALUE')
     def test_permanent_best_tie_comparator_controls_remain_in_official_suite(self):
         source=(S/'tests/scripts/test_cpf2099_engineering_equivalence.py').read_text()
         self.assertIn('test_approved_anchor_rejects_distinct_people_tied_in_best_even_without_role_change',source)

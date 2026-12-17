@@ -77,7 +77,7 @@ internal static class IncrementalRankProbe
         var attempt = Guid.ParseExact(Env("JORNADA_V9_DEV_ATTEMPT")!, "D");
         var measureBound = args.Length == 3 && args[2] == "source-fdr";
         if ((args.Length != 2 && !measureBound) || !Guid.TryParseExact(args[0], "D", out var delivery)
-            || !int.TryParse(args[1], out var cut) || cut is < 1 or > 8
+            || !int.TryParse(args[1], out var cut) || cut < 1 || cut > (Stock2097Probe.Accepted2099Custody ? 11 : 8)
             || Env("JORNADA_INCREMENTAL_RANK_WITNESS") != "true"
             || !V9DevQueueCommand.QueueEnabled(config, attempt, V9DevRunnerSetup.Campaign38Winner))
             throw new InvalidOperationException("INCREMENTAL_PROBE_ADMISSION");

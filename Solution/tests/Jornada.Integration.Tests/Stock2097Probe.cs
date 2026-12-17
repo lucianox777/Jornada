@@ -21,7 +21,8 @@ internal static class Stock2097Probe
         && Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME") == "workflow_dispatch"
         && Environment.GetEnvironmentVariable("GITHUB_REF") == "refs/heads/master"
         && Environment.GetEnvironmentVariable("GITHUB_REF_PROTECTED") == "true"
-        && Environment.GetEnvironmentVariable("JORNADA_P3_TARGET_ORDER") == "none";
+        && Environment.GetEnvironmentVariable("JORNADA_P3_TARGET_ORDER") == "none"
+        && Environment.GetEnvironmentVariable("JORNADA_E2E_ACCEPTED_PROFILE_MODE") == "F1";
 
     internal static async Task DeriveEngineeringControl(string[] args)
     {
