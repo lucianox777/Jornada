@@ -11,10 +11,11 @@ umask 077
 }
 rm -f -- "$OUT/ibge-1k-post-failure"
 bridge_root="$OUT/ibge-1k"
-[[ ! -e "$bridge_root" && ! -L "$bridge_root" ]] || {
+bridge_original="$OUT/ibge-1k-v1"
+[[ ! -e "$bridge_root" && ! -L "$bridge_root" && ! -e "$bridge_original" && ! -L "$bridge_original" ]] || {
   echo 'ERRO: saída IBGE preexistente; não sobrescrever nem reutilizar.' >&2; exit 47;
 }
-mkdir -m 700 -- "$bridge_root"
+mkdir -m 700 -- "$bridge_original"
 
 # Random, short-lived HMAC key: only synthetic opaque IDs, never persisted;
 # corpus generator itself is deterministic for seed, versions and IBGE inputs.
@@ -27,7 +28,15 @@ JORNADA_SYNTH_PSEUDONYMIZATION_KEY="$(python3 -c 'import secrets; print(secrets.
     --birth-daily-source "$ROOT/data/reference/synthetic-birth-sp/birth_daily_sp_projection2024_2026.json" \
     --people 1000 --seed 355 --error-profile clean --gestores 4 \
     --data-referencia 2026-11-22T00:00:00+00:00 \
-    --out "$bridge_root" > /dev/null
+    --out "$bridge_original" > /dev/null
+
+# The scientific producer intentionally retains its v1 contract. Reuse the
+# already-governed cadastral v1/v7 transport, preserving the original bytes and
+# proving every other field, oracle, relationship and row order unchanged.
+python3 "$ROOT/scripts/v9-e2e-ibge-bridge-preflight.py" \
+  --root "$bridge_original" --receipt "$OUT/ibge-1k-v1-preflight.json"
+python3 "$ROOT/scripts/e2e_ibge_cadastral.py" "$bridge_original" "$bridge_root"
+cp -- "$bridge_root/cadastral-transport-parity.json" "$OUT/ibge-cadastral-transport-parity.json"
 
 preflight="$OUT/ibge-1k-preflight.json"
 python3 "$ROOT/scripts/v9-e2e-ibge-bridge-preflight.py" \
@@ -70,12 +79,20 @@ PYKEY
   http="$(post_ibge_delivery)"
   [[ "$http" == 202 ]] || {
     printf '%s\t%s\t%s\n' "$gestor" http "$http" > "$OUT/ibge-1k-post-failure"
-    echo "ERRO: ponte IBGE $gestor HTTP=$http; sem divulgar payload." >&2; exit 49;
+    echo "ERRO: ponte IBGE $gestor HTTP=$http; sem divulgar payload." >&2
+    if [[ "${JORNADA_E2E_DIAGNOSTICS:-false}" == true ]]; then
+      printf 'E2E_HTTP_ERROR_V1|ibge|v9-e2e-ibge-http.sh|%s|49\n' "$LINENO" >&2
+    fi
+    exit 49;
   }
   entrega="$(json_get "$response" entregaId)" || entrega=""
   [[ "$entrega" =~ ^[0-9a-fA-F-]{36}$ ]] || {
     printf '%s\t%s\t%s\n' "$gestor" receipt "$http" > "$OUT/ibge-1k-post-failure"
-    echo 'ERRO: ponte IBGE retornou identificador de Entrega inválido.' >&2; exit 49;
+    echo 'ERRO: ponte IBGE retornou identificador de Entrega inválido.' >&2
+    if [[ "${JORNADA_E2E_DIAGNOSTICS:-false}" == true ]]; then
+      printf 'E2E_HTTP_ERROR_V1|ibge|v9-e2e-ibge-http.sh|%s|49\n' "$LINENO" >&2
+    fi
+    exit 49;
   }
   wait_processed "$entrega" "$OUT/ibge-http-$gestor-status.json" "$gestor" "$manager_key"
   bronze="$(scalar "SELECT COUNT_BIG(*) FROM bronze.entrega_arquivo WHERE entrega_id='$entrega';")"
@@ -161,4 +178,4 @@ python3 "$ROOT/scripts/v9-e2e-ibge-http-lineage.py" \
   --receipt "$OUT/ibge-http-1k-summary.json"
 
 # Truth, synthetic identifiers, names, ZIPs and private HMAC provenance never enter Actions artifacts.
-rm -rf -- "$bridge_root"
+rm -rf -- "$bridge_root" "$bridge_original"

@@ -454,16 +454,22 @@ def incremental_1k():
     steps = {name: os.environ[name + "_STEP"] for name in names}
     passed = False
     diagnostic = None
+    transport = None
     try:
         diagnostic_path=temp/'e2e-http-diagnostic.json'
         if diagnostic_path.is_file():
             from e2e_http_diagnostic import validate
             diagnostic=validate(read(diagnostic_path),sha,run,attempt)
+        transport_path=OUT/'ibge-cadastral-transport-parity.json'
+        if transport_path.is_file():
+            from e2e_ibge_cadastral import validate_receipt
+            transport=validate_receipt(read(transport_path))
         measurements = inspect_run(OUT, sha)
         apoio = typed_apoio_receipt(read(OUT / "apoio-tipo.json"), sha, run, attempt)
         repeat = read(temp / "v9-incremental-repeat.json")
         import e2e_accepted2099 as accepted2099
         if accepted2099.selected():
+            if transport is None:raise ValueError('ACCEPTED2099_IBGE_TRANSPORT_RECEIPT')
             profiles=accepted2099.read_reports([r['attempt'] for r in repeat['rounds']])
             if profiles!=repeat.get('acceptedDevProfiles'):raise ValueError('ACCEPTED2099_PROFILE_RECEIPT')
         elif repeat.get('acceptedDevProfiles') is not None:
@@ -483,6 +489,7 @@ def incremental_1k():
     receipt = dict(schema="V9_DEV_INCREMENTAL_HTTP_1K_V1", sha=sha, run=run, attempt=attempt,
                    steps=steps, functional1kPassed=passed, integralAcceptanceEvaluated=False)
     if diagnostic is not None:receipt['httpDiagnostic']=diagnostic
+    if transport is not None:receipt['ibgeCadastralTransport']=transport
     (temp / "e2e-integral-dev.json").write_text(json.dumps(receipt, sort_keys=True))
     return 0 if passed else 1
 

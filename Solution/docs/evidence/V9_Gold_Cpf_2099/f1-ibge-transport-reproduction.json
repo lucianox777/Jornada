@@ -1,0 +1,179 @@
+{
+  "baseSha": "698627604859b61551552364e2f7ab06c3df6fa5",
+  "cleanup": {
+    "ephemeralCredentialFileDeleted": true,
+    "ownContainersRemoved": true,
+    "ownVolumesRemoved": true,
+    "protectedEnvironmentAltered": false
+  },
+  "httpLineage": {
+    "E2E_INTEGRAL_PASS": false,
+    "E2E_NUCLEO_PASS": false,
+    "activated": false,
+    "baseIdentities": 1000,
+    "bridgeManifestSha256": "A472CF9D1FD978A50D94CB260BD85D1695DCEE1A981C628C5854911AEA139960",
+    "bronzeFiles": 4,
+    "bronzeLotesTerminalVerified": 4,
+    "commitSha": "698627604859b61551552364e2f7ab06c3df6fa5",
+    "deliveries": 4,
+    "deliveryProofs": [
+      {
+        "bronzePayloadAndBytesVerified": true,
+        "deliveryIdSha256": "97AE611C127F4344289E416F4F32AE2D96159BB8BD6DB1751AA65B17C139AF26",
+        "gestor": "SEHAB",
+        "httpStatus": 202,
+        "lotesProcessadosVerified": true,
+        "packageSha256": "ACF64D2B432F8B834C21902AD299BFDD2850DAADA20DE6848941C99908FBE72A",
+        "silverPersons": 478,
+        "silverSourceSetSha256Utf16le": "8578282EF156A34DD493038F4B6AF5C005A05BDB1D81D758D7C83B68721E20D1",
+        "zipBytes": 29759
+      },
+      {
+        "bronzePayloadAndBytesVerified": true,
+        "deliveryIdSha256": "E137AE920540E5A6A230AFE4D8BAB75334FBC84AB22D677629B4785B185D99C6",
+        "gestor": "SMADS",
+        "httpStatus": 202,
+        "lotesProcessadosVerified": true,
+        "packageSha256": "2D82C04CE9EEE2044DBF812BE09C29AC471784F6BFE5726D7DBE4810AEDDD435",
+        "silverPersons": 483,
+        "silverSourceSetSha256Utf16le": "90555674CD214EBAE95EC21C18B2DEA5CFF43FCE607FEB7AE56B034C58947BFA",
+        "zipBytes": 29981
+      },
+      {
+        "bronzePayloadAndBytesVerified": true,
+        "deliveryIdSha256": "942FCC7C91DFB7F4B05FFA7B4403DBACE7910211EB4FE472754997A8C73D0624",
+        "gestor": "SMDET",
+        "httpStatus": 202,
+        "lotesProcessadosVerified": true,
+        "packageSha256": "479BBE9790BE666F47849DB30E95780AF85C4E13D8FA4459D61E36A86D444015",
+        "silverPersons": 499,
+        "silverSourceSetSha256Utf16le": "88EE3C797D642D46DE85BAC2D39F77F2DAEB83DD7CE43441672460B23B218357",
+        "zipBytes": 30920
+      },
+      {
+        "bronzePayloadAndBytesVerified": true,
+        "deliveryIdSha256": "9E3777CDE4F150B8590BD413AF7A08601845E761D729E7F5687D767D235274B8",
+        "gestor": "SMS",
+        "httpStatus": 202,
+        "lotesProcessadosVerified": true,
+        "packageSha256": "901ED13F65A21B9738F730739FB4F98218B98070A9BE37FDE6FC2E304CE0981C",
+        "silverPersons": 497,
+        "silverSourceSetSha256Utf16le": "E74D206E06A5A28281781D918EE58DA3F1579706097BD442ADC097FF0BEA43D5",
+        "zipBytes": 31138
+      }
+    ],
+    "excludedObservations": 0,
+    "generatorFingerprintSha256": "5EF4212D3618373775DDB54263A0685B3F46A579ED3ED7E85BA46C07857FDCB8",
+    "generatorVersion": "JORNADA_SYNTH_CORPUS_CSHARP_V1",
+    "groundTruthSidecarSha256": "D174BE5962B3266211475B1299919902089A374A03C58CF8C2D81F7A17EF13CB",
+    "httpZipBronzePayloadsVerified": 4,
+    "materializedObservations": 1957,
+    "populationProfile": "DEMOGRAPHIC_PRIMARY_V1",
+    "schema": "V9_E2E_IBGE_HTTP_1K_V2",
+    "scientificValidation": false,
+    "scope": "SYNTHETIC_DEV_HTTP_BRONZE_SILVER_ONLY_NOT_V9_CERTIFICATION",
+    "seed": 355,
+    "silverPersons": 1957,
+    "silverSourceIdentityDigestMethod": "SHA256_UTF16LE_LF_SORTED_OPAQUE_SOURCE_V1",
+    "silverSourceIdentitySetsVerified": 4,
+    "sourceObservations": 1957,
+    "sourceSetSha256Utf16le": "2F830C715BB4515E4ED76C523204FFF490C60F779457D75EBB72AB3A8B8181E9",
+    "status": "PASS",
+    "v9RunnerVerified": false
+  },
+  "implementationFileSha256": {
+    "Solution/scripts/e2e-integral-dev-evidence.py": "8d1254e6a561003f0058c69394e8df219df2dabc8d54db8e3a3c54925b3b532e",
+    "Solution/scripts/e2e_ibge_cadastral.py": "7bac44ceeb8deb55fa264b9cfede09651a5787159e873f8a6196ee8911b71a69",
+    "Solution/scripts/local-e2e.sh": "24b9754fff13ecca87b87e65e056166fe8b2d916444ca7ea33ab36df39fe2190",
+    "Solution/scripts/v9-e2e-ibge-http.sh": "03571ea307c46683da3bd01f451fcddaeb4f6a3adaa3254ba834b1228dbd4b7b"
+  },
+  "knownASeconds": 142496,
+  "knownBHostedSecondsBeforeNewGates": 299453,
+  "localAfter": {
+    "exit": 1,
+    "scope": "ENGINEERING_B_NO_38_NO_ACCEPTANCE",
+    "wallSeconds": 204.611
+  },
+  "localAfterLimitation": "Whole local command stopped at unchanged Apoio hosted-CI guard; no hosted identity or custody was simulated.",
+  "localBefore": {
+    "guardExit": 49,
+    "httpStatus": 400,
+    "providedPersonSchema": 1,
+    "requiredPersonSchema": 7,
+    "wallSeconds": 149.343
+  },
+  "originalRemoteFailure": {
+    "artifact": 17083920330,
+    "attempt": 1,
+    "exit": 49,
+    "individualRemoteHttpStatusPreserved": false,
+    "phase": "ibge",
+    "run": 49981990006,
+    "seconds": 260,
+    "zipSha256": "b3cf6b2b80bd711a37af835dbff2a46f9df3eb42a1a5ef97f29bcf56c7a6ef09"
+  },
+  "postProofReceiptValidation": {
+    "change": "Closed whitelist of four actual public corpus filenames; no materialization or comparison change. Existing actual receipt revalidated.",
+    "moduleSha256": "a445bf16297f0393ea830474d467e600cc580ede5abaf0bbb5c193f6656c1125",
+    "passed": true
+  },
+  "runtimeTree": "d6c384d6382f0642d87475c54ef0380cb689f25a",
+  "schema": "F1_AUXILIARY_IBGE_ENGINEERING_RECONCILIATION_V1",
+  "scope": "LOCAL_ENGINEERING_B_NO_38_NOT_F1_ACCEPTANCE",
+  "tests": {
+    "diagnostic": 6,
+    "ibgeOffline": 28
+  },
+  "transport": {
+    "baseIdentities": 1000,
+    "corpusFilesSha256": {
+      "gabarito.json": "55a3dd551b179db1140f8899aa3ebaf2dc4a85da21fde0f976a3c7697cdfcbb1",
+      "generation-manifest.json": "718bd317023f09d2eaee1782230b0bf577dbe202bbbcecbcfd3a82d8f5463b1f",
+      "observacoes.csv": "b33bf38a3baf18e298d2c335c3b032d30642432fde87616f103ef05883932d72",
+      "pessoas_verdade.csv": "c4aa0d6c257835ce7fb750f320e9c0383e7f15c0b9e886ac87d06a5a4a498d8f"
+    },
+    "oracleUnchanged": true,
+    "orderingUnchanged": true,
+    "otherPersonFieldsUnchanged": true,
+    "packages": [
+      {
+        "manager": "SEHAB",
+        "manifestWithoutSchemaVersionSha256": "bbba5bd816d249fc28c465a6cc033eedcfefa51b44731747b2afcf8d3e84881c",
+        "people": 478,
+        "peopleV1Sha256": "74b21101617a3341f25f6bd9a5e0841cdead9dfce478c07575a8c1b266f277aa",
+        "peopleV2WithoutStampSha256": "74b21101617a3341f25f6bd9a5e0841cdead9dfce478c07575a8c1b266f277aa",
+        "recordsSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "manager": "SMADS",
+        "manifestWithoutSchemaVersionSha256": "540463ab0e59589de55fada0a0a20a8933c2c2775d77413fe489a352fa793f18",
+        "people": 483,
+        "peopleV1Sha256": "dc80aca130b08f247355069eb0d515386449619fae573e2ec4573a219662b884",
+        "peopleV2WithoutStampSha256": "dc80aca130b08f247355069eb0d515386449619fae573e2ec4573a219662b884",
+        "recordsSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "manager": "SMDET",
+        "manifestWithoutSchemaVersionSha256": "359ad718a3fcb27a87e28574dfca4151d143fc53ec5fbba5d5a15c0c360efaca",
+        "people": 499,
+        "peopleV1Sha256": "4845836b978b957f9fe36d2c0000c4c7ab6ca8d3620458aa3bb8e96c3e87a315",
+        "peopleV2WithoutStampSha256": "4845836b978b957f9fe36d2c0000c4c7ab6ca8d3620458aa3bb8e96c3e87a315",
+        "recordsSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "manager": "SMS",
+        "manifestWithoutSchemaVersionSha256": "5f362a34c17e79a7a7c07a102f0e7998618c6f03871e7325bb1beab601738575",
+        "people": 497,
+        "peopleV1Sha256": "0ec5ff785544900608fbd64bdc5eb77ed361d45125ed0628a7a89fd34f1c4706",
+        "peopleV2WithoutStampSha256": "0ec5ff785544900608fbd64bdc5eb77ed361d45125ed0628a7a89fd34f1c4706",
+        "recordsSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "recordsUnchanged": true,
+    "schema": "IBGE_FLAT_CADASTRAL_TRANSPORT_V1",
+    "sourceSchema": 1,
+    "targetSchema": 7,
+    "truthWithoutTransportSha256": "1b430593831f7edb59c83a57df049424a82c0a742d13c24c8550f34d980c80c4",
+    "versions": 1957
+  }
+}
