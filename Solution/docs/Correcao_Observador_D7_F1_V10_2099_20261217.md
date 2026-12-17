@@ -19,3 +19,9 @@ F1 eV10 passam explicitamente a pasta privada de cada cadeia; controles adiciona
 MEDIDO localmente,sem#38/SQL/campanha: três controles C# aprovados(cobertura/escrita exclusiva,duplicidade/ausência/extra/run divergente,guarda real sem observador),15controles Python do perfil e130incrementais offline aprovados. Sonda compilada no modoIncrementalRankProbe. Preparações locais tiveram erros de overloadsNUnit e namespace que iniciava fixtureSQL; corrigidos sem remover assert/controle/guarda,provas finais separadas de suas falhas. Sem custoA/P5; engenhariaB contabilizada pelos jobs efetivos.
 
 Gates/campanhas ainda pendentes,não declarar novo aceite. Antes de despachar: verificar master protegida,Source d6c384d6382f0642d87475c54ef0380cb689f25a,guardaBash integral/flags e passos noSHAintegrado,ausência de duplicidade e previsão/saldo atualizados. A conhecido143434s,B356265s antes deste ciclo; não reiniciar contadores. V10somente apósF1aprovado no mesmoSHA e admissão própria. Registrar resultados/artefatos autenticados e débitos na#2099/#1851.
+
+### Correção de classificação da fixture
+
+CI candidata6cbe1ca95: deterministic-build reproduziu a regra canônica de que toda fixture do projetoIntegration declara Integration ou ExternalRealData. A fixture nova estavaUnit. Corrigida paraIntegration,pois testa a fronteira real scorer/sonda; nenhuma asserção ou teste excluído. Permanece sem dependênciaSQL e fora do namespace que iniciaSQL. Reexecutar gate local e CI no novoHEAD antes do merge. Falha não é campanha nem consumoA/P5.
+
+Validação da correção de classificação: filtro canônico exato `TestCategory!=Integration&TestCategory!=SQLSmoke`,2595/2595 aprovados,zero skips,21s,local sem rebuild/SQL. O filtro Unit anterior(2079pass/1skip)era mais estreito e não substitui essa prova. Assertivas e critério de fronteira preservados; novoHEAD exigirá gates próprios.

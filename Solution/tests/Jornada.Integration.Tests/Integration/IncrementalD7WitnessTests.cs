@@ -7,7 +7,7 @@ using Jornada.Tests.Integration;
 
 namespace Jornada.InstrumentalTests;
 
-[TestFixture,Category("Unit")]
+[TestFixture,Category("Integration")]
 public sealed class IncrementalD7WitnessTests
 {
     private static V9Stock2097EvidenceDiagnostic.Receipt Empty() => new(0,0,0,0,0,0,0,0,false,
