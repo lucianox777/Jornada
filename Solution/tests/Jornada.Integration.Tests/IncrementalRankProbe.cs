@@ -131,6 +131,8 @@ internal static class IncrementalRankProbe
         DirectoryInfo root, Guid delivery, int cut, bool timing)
     {
         Guid observed = Guid.Empty;
+        var d7 = scorer.Grant?.Stock2097 == true ? new IncrementalD7Witness() : null;
+        if (d7 is not null) scorer.OriginEvidenceDiagnosticObserver = d7.Observe;
         if (timing)
         {
             scorer.DiagnosticTimingObserver = (read, snapshot, grouping, scoring, translation) =>
@@ -145,6 +147,8 @@ internal static class IncrementalRankProbe
         {
             if (observed != Guid.Empty || ids.Count != groups.Count || ids.Count != candidates.Count)
                 throw new InvalidDataException("INCREMENTAL_PROBE_COVERAGE");
+            d7?.Verify(run, ids);
+            d7?.Write(root, run, delivery, cut, ids.Count);
             observed = run;
             if (Environment.GetEnvironmentVariable("JORNADA_PAIRED_2011") == "true")
             {

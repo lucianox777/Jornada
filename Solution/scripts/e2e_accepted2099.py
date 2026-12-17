@@ -178,7 +178,7 @@ def before_package():
     phase('index')
     run_probe(['stock2099-index'],runner_env())
 
-def after_package(delivery,ordinal):
+def after_package(delivery,ordinal,witness_root=None):
     if not enabled():return
     phase('receipt')
     s=state();delivery=uuid.UUID(str(delivery));grant=uuid.UUID(s['grant']);attempt=uuid.UUID(s['attempt'])
@@ -191,7 +191,17 @@ def after_package(delivery,ordinal):
         AND g.issued_by='{s['principals']['operator']['user']}' AND r.status='PUBLICADO'
         AND EXISTS(SELECT 1 FROM identidade.modelo_linkage m WHERE m.modelo_id=r.modelo_id AND m.snapshot_referencia='{CHILD}')
         AND q.entrega_id='{delivery}' AND q.ordinal={ordinal} AND q.publicado_em IS NOT NULL;""")=="1")
-    row=dict(ordinal=ordinal,grantConsumedByRunner=True,parent=PARENT,child=CHILD,configuration=CONFIGURATION)
+    if witness_root is None:witness_root=drain_env()['JORNADA_V9_E2E_PRIVATE_ROOT']
+    witness=json.loads((Path(witness_root)/f'stock-d7-{ordinal}.json').read_bytes())
+    ids=[r['id'] for r in witness['observations']]
+    require(str(uuid.UUID(witness['delivery']))==str(delivery) and type(witness['cut']) is int and witness['cut']==ordinal
+            and witness['coverageVerified'] is True and type(witness['evaluated']) is int
+            and witness['evaluated']==len(ids) and len(set(ids))==len(ids)
+            and all(type(i)is int and i>0 for i in ids))
+    run=uuid.UUID(witness['run'])
+    require(sql(f"SELECT COUNT(*) FROM identidade.linkage_run WHERE linkage_run_id='{run}' AND correlation_id='{delivery}' AND status='PUBLICADO' AND avaliados={len(ids)};")=="1")
+    row=dict(ordinal=ordinal,grantConsumedByRunner=True,parent=PARENT,child=CHILD,configuration=CONFIGURATION,
+             d7CoverageVerified=True,d7Observations=len(ids))
     with (root()/('accepted-receipts-'+attempt.hex+'.jsonl')).open('a') as out:out.write(json.dumps(row)+'\n')
 
 def receipt(expected_count=None):
@@ -206,6 +216,7 @@ def verify_rows(rows,expected_count=None):
     require(type(rows)is list and len(rows)>=8 and (expected_count is None or len(rows)==expected_count))
     require([r.get('ordinal') for r in rows]==list(range(1,len(rows)+1)))
     require(all(type(r['ordinal'])is int and r['grantConsumedByRunner']is True
+                and r.get('d7CoverageVerified') is True and type(r.get('d7Observations')) is int and r['d7Observations']>=0
                 and (r['parent'],r['child'],r['configuration'])==(PARENT,CHILD,CONFIGURATION) for r in rows))
 
 def read_reports(round_attempts):

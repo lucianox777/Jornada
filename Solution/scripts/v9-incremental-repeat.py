@@ -404,7 +404,7 @@ def measure(root):
                     del row[field]
         serving_facts = [r for r in rows["facts"] if r["entrega_completa"] is not None]
         with_uuid = sum(r["servingUuid"] is not None for r in serving_facts)
-        accepted2099.after_package(item["deliveryId"],ordinal)
+        accepted2099.after_package(item["deliveryId"],ordinal,dest)
         cuts.append({"factualAttribution": {"silver":len(rows["facts"]), "serving":len(serving_facts),
                                             "withUuid":with_uuid, "withoutUuid":len(serving_facts)-with_uuid},
                      "ordinal":ordinal,"wave":wave,"manager":manager,"zipSha256":item["zipSha256"],

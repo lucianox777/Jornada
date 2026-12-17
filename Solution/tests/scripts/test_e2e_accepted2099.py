@@ -48,9 +48,9 @@ class AcceptedProfileTests(unittest.TestCase):
         with patch.object(profile,'enabled',return_value=True),patch.object(profile,'state',return_value=state),patch.object(profile,'sql',return_value='0') as sql,patch.object(profile,'run_probe') as probe,self.assertRaises(ValueError):profile.before_package()
         self.assertEqual(sql.call_count,1);probe.assert_not_called()
     def test_profile_receipts_fail_closed_for_missing_cut_pin_consumption_or_type(self):
-        rows=[dict(ordinal=i,grantConsumedByRunner=True,parent=profile.PARENT,child=profile.CHILD,configuration=profile.CONFIGURATION) for i in range(1,12)]
+        rows=[dict(ordinal=i,grantConsumedByRunner=True,d7CoverageVerified=True,d7Observations=0,parent=profile.PARENT,child=profile.CHILD,configuration=profile.CONFIGURATION) for i in range(1,12)]
         profile.verify_rows(rows,11)
-        for key,value in [('ordinal',True),('grantConsumedByRunner',False),('child',profile.PARENT),('configuration','0'*64)]:
+        for key,value in [('d7CoverageVerified',False),('d7Observations',True),('d7Observations',-1),('ordinal',True),('grantConsumedByRunner',False),('child',profile.PARENT),('configuration','0'*64)]:
             changed=copy.deepcopy(rows);changed[0][key]=value
             with self.subTest(key=key),self.assertRaises(ValueError):profile.verify_rows(changed,11)
         with self.assertRaises(ValueError):profile.verify_rows(rows[:8],11)
@@ -92,7 +92,7 @@ class AcceptedProfileTests(unittest.TestCase):
         self.assertFalse({'threshold_contrast','threshold_parity','lower_proof','lower_panel','group_study','contrast'} & {x.get('id') for x in selected})
     def test_V10_accepts_historical_differences_only_under_the_adopted_profile(self):
         env={**self.environment(),'JORNADA_E2E_ACCEPTED_PROFILE_MODE':'V10','GITHUB_SHA':'a'*40,'GITHUB_RUN_ID':'123','GITHUB_RUN_ATTEMPT':'1'}
-        rows=lambda:[dict(ordinal=i,grantConsumedByRunner=True,parent=profile.PARENT,child=profile.CHILD,configuration=profile.CONFIGURATION) for i in range(1,9)]
+        rows=lambda:[dict(ordinal=i,grantConsumedByRunner=True,d7CoverageVerified=True,d7Observations=0,parent=profile.PARENT,child=profile.CHILD,configuration=profile.CONFIGURATION) for i in range(1,9)]
         profiles=[dict(cuts=rows()) for _ in range(3)]
         cut=lambda i:dict(ordinal=i,quality=dict(people=10000,versions=23204,tp=1000,fp=1,fn=10,truePairs=1010,predictedPairs=1001),
             individual=dict(source=dict(trueAccepted=1000,falseAccepted=1,accepted=1001),publicationProof=dict(confirmationDifferences=0,precedenceDifferences=0,publicationDifferences=0),historicalPairParity=False),
@@ -148,4 +148,23 @@ class AcceptedProfileTests(unittest.TestCase):
         source=(S/'tests/scripts/test_cpf2099_engineering_equivalence.py').read_text()
         self.assertIn('test_approved_anchor_rejects_distinct_people_tied_in_best_even_without_role_change',source)
         self.assertIn('test_approved_unique_best_allows_full_second_tie_set_permutation',source)
+
+    def test_d7_private_receipt_is_bound_and_reconciled_before_public_summary(self):
+        import tempfile
+        import uuid
+        with tempfile.TemporaryDirectory() as d:
+            folder=Path(d);delivery=str(uuid.uuid4());run=str(uuid.uuid4())
+            state=dict(attempt=str(uuid.uuid4()),grant=str(uuid.uuid4()),principals={'operator':{'user':'issuer'}})
+            good=dict(run=run,delivery=delivery,cut=1,evaluated=2,coverageVerified=True,
+                      observations=[dict(id=11,receipt={}),dict(id=12,receipt={})])
+            path=folder/'stock-d7-1.json'
+            with patch.object(profile,'enabled',return_value=True),patch.object(profile,'phase'),patch.object(profile,'root',return_value=folder),patch.object(profile,'state',return_value=state),patch.object(profile,'sql',return_value='1') as sql:
+                path.write_text(json.dumps(good));profile.after_package(delivery,1,folder)
+                self.assertEqual(sql.call_count,2)
+                for key,value in [('delivery',str(uuid.uuid4())),('cut',2),('coverageVerified',False),('evaluated',True),('evaluated',3),('observations',[dict(id=11),dict(id=11)]),('observations',[dict(id=True),dict(id=12)])]:
+                    bad=copy.deepcopy(good);bad[key]=value;path.write_text(json.dumps(bad))
+                    with self.subTest(key=key),self.assertRaises(ValueError):profile.after_package(delivery,1,folder)
+                path.write_text(json.dumps(good));sql.return_value='0'
+                with self.assertRaises(ValueError):profile.after_package(delivery,1,folder)
+
 if __name__=='__main__':unittest.main()
