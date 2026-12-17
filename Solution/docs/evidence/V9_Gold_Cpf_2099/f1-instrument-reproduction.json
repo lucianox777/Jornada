@@ -1,0 +1,74 @@
+{
+  "scientificAttempt": {
+    "run": 49966344071,
+    "attempt": 1,
+    "sha": "9d21aee1f60e232fc73a0b27c5bc548d97fd7f0b",
+    "artifact": 17076147450,
+    "artifactSha256": "08722c083f508a790ee6265eec1222109c5bbf838577edede65e1dea56c0b365",
+    "jobSeconds": 226,
+    "functional1kPassed": false,
+    "integralAcceptanceEvaluated": false,
+    "initialHttpCauseNotRecorded": true,
+    "originalMemberSha256": "6be96a5821289c4ba01cc6c637b37053721185bc9ede700d6234c3b513205d4c"
+  },
+  "localBefore": {
+    "scope": "PUBLIC_AUXILIARY_FIXTURE_NO_38",
+    "exit": 1,
+    "module": "local-e2e.sh",
+    "line": 641,
+    "status": "REJEITADA",
+    "sqlClass": "PACOTE_OU_CONTRATO_INVALIDO",
+    "structuredReason": "CODIGO_PESSOA_ORIGEM_DUPLICADO",
+    "distinctDeclaredBases": 1000,
+    "distinctSources": 1,
+    "resources": "wall_seconds=123.75 user_seconds=21.22 system_seconds=6.66 maxrss_kib=215940"
+  },
+  "localAfter": {
+    "scope": "PUBLIC_AUXILIARY_FIXTURE_NO_38",
+    "wholeCommandExit": 1,
+    "volume": {
+      "status": "PASS",
+      "personCount": 1000,
+      "seed": 355,
+      "httpAccepted": true,
+      "processed": true,
+      "httpIdempotencyReplaySameDelivery": true,
+      "bronzeFiles": 1,
+      "silverPersons": 1000,
+      "silverRecords": 1000,
+      "processedItems": 2000,
+      "goldPersons": 1000,
+      "servingRecords": 1000,
+      "zipSha256": "e0ef64edd2b34e6f0f00f837816e4899b48c3056a895f107d866a86490565e4c",
+      "e2eElapsedMs": 58220,
+      "scientificValidation": false,
+      "activated": false
+    },
+    "laterStop": "CI_ONLY_APOIO_GUARD_NOT_REACHED_IN_ORIGINAL_BEFORE_VOLUME_FIX",
+    "wholeLocalCommandNotPassed": true,
+    "resources": "wall_seconds=152.93 user_seconds=28.34 system_seconds=12.33 maxrss_kib=196336"
+  },
+  "fieldParity": {
+    "scope": "AUXILIARY_AA01_HTTP_VOLUME_NOT_SCIENTIFIC_355_CORPUS",
+    "count": 1000,
+    "onlyChangedField": "codigoPessoaOrigem",
+    "otherPersonFieldsSha256": "c2879073ae5727a636b27f66e73d95cc479bb1eeab02035550c39081764ffc61",
+    "manifestSha256": "5acbc156fcaedaae9d392966cdd8a922ab1f8ae161ea8b8ddb17ff3f68ee6579",
+    "recordsSha256": "fb0c6f0c0e36b263048b8cd1c8ecb9f4c6342e15b0a046936bf2b9fe727d2d61",
+    "oldDistinctOrigins": 1,
+    "newDistinctOrigins": 1000
+  },
+  "schemaGrantProof": {
+    "scope": "SCHEMA_GRANT_COMPATIBILITY_ENGINEERING_NOT_MODEL_PROOF",
+    "legacyMissingSchemaSqlError": 15151,
+    "newGuardedMissingSchema": "PASS_NO_EFFECT",
+    "existingGoldSelectInsert": true,
+    "missingStagingPermission": false,
+    "databaseControl": false,
+    "model38Accessed": false,
+    "publicationAttempted": false
+  },
+  "model38AccessedLocally": false,
+  "testOpened": false,
+  "newScientificDispatch": false
+}

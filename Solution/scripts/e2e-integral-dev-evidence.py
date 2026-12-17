@@ -453,7 +453,12 @@ def incremental_1k():
     names = ("ADMISSION", "CHECKOUT", "CUSTODY", "ISOLATION", "HTTP", "CONTRACTS", "APOIO", "RUNTIME", "CLEANUP", "REPEAT")
     steps = {name: os.environ[name + "_STEP"] for name in names}
     passed = False
+    diagnostic = None
     try:
+        diagnostic_path=temp/'e2e-http-diagnostic.json'
+        if diagnostic_path.is_file():
+            from e2e_http_diagnostic import validate
+            diagnostic=validate(read(diagnostic_path),sha,run,attempt)
         measurements = inspect_run(OUT, sha)
         apoio = typed_apoio_receipt(read(OUT / "apoio-tipo.json"), sha, run, attempt)
         repeat = read(temp / "v9-incremental-repeat.json")
@@ -477,6 +482,7 @@ def incremental_1k():
         pass
     receipt = dict(schema="V9_DEV_INCREMENTAL_HTTP_1K_V1", sha=sha, run=run, attempt=attempt,
                    steps=steps, functional1kPassed=passed, integralAcceptanceEvaluated=False)
+    if diagnostic is not None:receipt['httpDiagnostic']=diagnostic
     (temp / "e2e-integral-dev.json").write_text(json.dumps(receipt, sort_keys=True))
     return 0 if passed else 1
 

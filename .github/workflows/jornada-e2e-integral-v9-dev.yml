@@ -251,8 +251,7 @@ jobs:
         run: |
           umask 077
           /usr/bin/time -q -f '%U %S %M' -o "$RUNNER_TEMP/harness-resources" \
-            python3 scripts/jornada-runner.py --profile e2e --allow-reset e2e \
-            >"$RUNNER_TEMP/jornada-e2e-internal.log" 2>&1
+            python3 scripts/e2e_http_diagnostic.py --profile e2e --allow-reset e2e
       - name: Conferir rotas efetivamente mapeadas nos dois hosts
         id: runtime
         if: ${{ !inputs.incremental_1k && !inputs.incremental_10k_orders && (inputs.causal_order != 'p5-b-40k' && inputs.causal_order != 'p5-b-contraste' && inputs.causal_order != 'p5-grupos-ensaio' && inputs.causal_order != 'p5-grupos-20k' && inputs.causal_order != 'lower38-small' && inputs.causal_order != 'lower38-train' && inputs.causal_order != 'lower38-proof' && inputs.causal_order != 'lower38-parity' && inputs.causal_order != 'lower38-20k') }}

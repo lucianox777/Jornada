@@ -31,6 +31,7 @@ def verify(directory: Path, expected_count: int) -> dict:
         raise ValueError("manifest differs from frozen AA01_v2 fixture")
     keys: set[str] = set()
     cpfs: set[str] = set()
+    origins: set[str] = set()
     person_count = 0
     with (directory / "pessoas.jsonl").open(encoding="utf-8") as stream:
         for line in stream:
@@ -43,6 +44,11 @@ def verify(directory: Path, expected_count: int) -> dict:
                     or not isinstance(cpf, str) or len(cpf) != 11 or not cpf.isdigit()
                     or key in keys or cpf in cpfs):
                 raise ValueError("invalid or duplicated synthetic person")
+            origin = row.get("codigoPessoaOrigem")
+            if (not isinstance(origin, str) or not origin.strip() or len(origin)>120
+                    or origin in origins or origin != f"FONTE-E2E-VOL-355-{person_count:06d}"):
+                raise ValueError("invalid or duplicated synthetic origin")
+            origins.add(origin)
             expected_key = f"PESSOA-E2E-VOL-{person_count:06d}"
             if key != expected_key or cpf != _generator.make_cpf(person_count, 355):
                 raise ValueError("synthetic identity deviates from frozen seed/index")
@@ -74,7 +80,7 @@ def verify(directory: Path, expected_count: int) -> dict:
         raise ValueError("record cardinality or reference mismatch")
     return {"status": "PASS", "scope": "SYNTHETIC_FIXTURE_INTEGRITY_NOT_LINKAGE_ORACLE",
             "personCount": person_count, "recordCount": record_count,
-            "uniquePersonReferences": len(keys), "uniqueCpfCount": len(cpfs)}
+            "uniquePersonReferences": len(keys), "uniqueCpfCount": len(cpfs), "uniqueOriginCount": len(origins)}
 
 
 def main() -> int:

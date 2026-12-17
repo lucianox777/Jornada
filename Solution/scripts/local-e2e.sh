@@ -5,6 +5,11 @@ ENV_FILE="${JORNADA_LOCAL_ENV_FILE:-$ROOT/.env}"
 EXAMPLE="$ROOT/.env.example"
 API_URL="${JORNADA_E2E_API_URL:-http://127.0.0.1:5088}"
 OUT="$ROOT/.local/e2e"
+e2e_diagnostic_phase(){
+  export JORNADA_E2E_PHASE="$1"
+  if [[ "${JORNADA_E2E_DIAGNOSTICS:-false}" == true ]]; then printf 'E2E_HTTP_PHASE_V1|%s\n' "$1" >&2; fi
+}
+e2e_diagnostic_phase setup
 
 need(){ command -v "$1" >/dev/null 2>&1 || { echo "ERRO: comando '$1' não encontrado." >&2; exit 2; }; }
 for x in docker dotnet curl python3; do need "$x"; done
@@ -27,6 +32,7 @@ if [[ "$strict_chain" == true ]]; then
   chain_ports=(5188)
 fi
 rm -f -- "$OUT/resultado-api-evidence.json"
+e2e_diagnostic_phase database
 JORNADA_SQL_DATABASE_OVERRIDE="$DB" "$ROOT/scripts/local-db.sh" reset >/dev/null
 CONN="Server=localhost,$PORT;Database=$DB;User Id=sa;Password=$JORNADA_SQL_SA_PASSWORD;TrustServerCertificate=true;Encrypt=false"
 export ConnectionStrings__Jornada="$CONN"
@@ -76,6 +82,7 @@ else
   staged_sehab="$sehab_contracts"
 fi
 
+e2e_diagnostic_phase build
 # Compila uma vez para que API e Worker não disputem restore/build em paralelo.
 # Em CI, os packages.lock.json vêm do job dependency-lock e o restore deve ser estritamente bloqueado.
 if [[ "${JORNADA_E2E_LOCKED_RESTORE:-false}" == "true" ]]; then
@@ -83,6 +90,7 @@ if [[ "${JORNADA_E2E_LOCKED_RESTORE:-false}" == "true" ]]; then
 else
   (cd "$ROOT" && dotnet restore Jornada.sln --use-lock-file && python3 scripts/nuget-lock-gate.py --root . --summary .local/e2e/nuget-lock-summary.json && dotnet restore Jornada.sln --locked-mode && dotnet build Jornada.sln --configuration Release --no-restore -warnaserror)
 fi
+e2e_diagnostic_phase api
 if [[ "$strict_chain" == true ]]; then
   chain_database http "$JORNADA_SQL_CONTAINER_NAME" "$DB" "$PORT"
   chain_start "$ROOT/src/Jornada.Api" "$OUT/api.log" dotnet bin/Release/net10.0/Jornada.Api.dll
@@ -197,6 +205,7 @@ echo "E2E GESTOR PERSON CONTRACT DIGEST: SEHAB schema=$active_sehab_person_schem
 [[ -n "$expected_sehab_person_hash" && "$actual_sehab_person_hash" == "$expected_sehab_person_hash" ]] || { echo 'ERRO: digest cadastral SEHAB diverge entre arquivo e catálogo antes do Processor.' >&2; exit 12; }
 
 
+e2e_diagnostic_phase authorization
 # Negativas Gate 6: nenhuma requisição recusada cria Entrega ou arquivo Staging.
 benefit_access_key="$(python3 - "$ROOT/config/security/test-access-keys.json" <<'PY'
 import json,sys
@@ -612,6 +621,7 @@ cat "$OUT/other-contracts-e2e-evidence.json"
 
 # Opt-in: first 1k-person HTTP→Bronze→Processor→Silver→Gold/Serving volume gate.
 # Default remains OFF; no change to the existing small E2E acceptance.
+e2e_diagnostic_phase volume
 if [[ "${JORNADA_E2E_HTTP_VOLUME_COUNT:-0}" == 1000 ]]; then
   [[ "${JORNADA_E2E_HTTP_VOLUME_COUNT}" == 1000 ]] || {
     echo 'E2E HTTP volume: only the predeclared 1000-person phase is allowed.' >&2; exit 40;
@@ -704,6 +714,7 @@ fi
 
 # Opt-in on the existing manual E2E workflow: reuse the C# IBGE-derived
 # generator and bridge without replacing the original AA01 1k/Serving proof.
+e2e_diagnostic_phase ibge
 case "${JORNADA_E2E_IBGE_1K:-false}" in
   true) source "$ROOT/scripts/v9-e2e-ibge-http.sh" ;;
   false) : ;;
@@ -720,6 +731,7 @@ elif [[ "${JORNADA_E2E_HTTP_VOLUME_COUNT:-0}" != 0 &&
   exit 46
 fi
 
+e2e_diagnostic_phase apoio
 if [[ "${JORNADA_E2E_APOIO_TIPO:-false}" == true ]]; then
   source "$ROOT/scripts/e2e-apoio-tipo.sh"
 fi
