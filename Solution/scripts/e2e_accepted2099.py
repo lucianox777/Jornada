@@ -135,6 +135,8 @@ def install():
     procedures=('auditoria.sp_calcular_fingerprint_modelo_linkage','identidade.sp_assegurar_origem_progressiva','identidade.sp_capturar_reavaliacao_cpf','identidade.sp_capturar_vigencia_cadastral_linkage','identidade.sp_incluir_referencias_anteriores_cpf','identidade.sp_publicar_reavaliacao_cpf','identidade.sp_publicar_resolucao_progressiva_linkage_lote','identidade.sp_recompor_gold_linkage_lote','identidade.sp_recompor_gold_pessoa','identidade.sp_registrar_plano_composicao','identidade.sp_registrar_transicoes_linkage_run','identidade.sp_reservar_cpf_ancora','identidade.sp_reservar_uuid_composicao','identidade.sp_verificar_reancoragem_cpf','ingestao.sp_recalcular_entrega')
     for proc in procedures:sql(f'GRANT EXECUTE ON OBJECT::{proc} TO [{sv}],[{ru}];')
     sql(f'GRANT EXECUTE ON OBJECT::qualidade.sp_registrar_conflitos_linkage_publicados TO [{ru}]; GRANT SELECT ON OBJECT::controle.credencial_api TO [{sv}]; GRANT SELECT,INSERT ON OBJECT::controle.api_evento TO [{sv}]; GRANT VIEW DEFINITION TO [{sv}]; GRANT SELECT ON SCHEMA::ref TO [{sv}],[{ru}]; GRANT SELECT,INSERT,UPDATE ON SCHEMA::qualidade TO [{sv}];')
+    # The real Processor writes its own heartbeat through the service principal.
+    sql(f"GRANT SELECT,INSERT,UPDATE ON OBJECT::controle.runtime_componente TO [{sv}];")
     phase('permissions')
     verify_permissions(principals,procedures)
     phase('pins')
@@ -162,6 +164,11 @@ def verify_permissions(principals,procedures):
             "COALESCE(HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','CONTROL'),0)=0",
             "COALESCE(HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','ALTER'),0)=0",
             "COALESCE(HAS_PERMS_BY_NAME('qualidade','SCHEMA','EXECUTE'),0)=0"]
+        if role == "services":
+            expressions.extend(
+                f"COALESCE(HAS_PERMS_BY_NAME(N'controle.runtime_componente',N'OBJECT',N'{permission}'),0)={expected}"
+                for permission, expected in (("SELECT", 1), ("INSERT", 1), ("UPDATE", 1), ("DELETE", 0))
+            )
         require(sql('SELECT CASE WHEN '+' AND '.join(expressions)+' THEN 1 ELSE 0 END;',principals[role])=='1')
 
 def before_package():

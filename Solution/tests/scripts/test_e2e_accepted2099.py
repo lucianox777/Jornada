@@ -153,6 +153,11 @@ class AcceptedProfileTests(unittest.TestCase):
             self.assertIn("runner_dev.issue_stock2097_grant',N'OBJECT',N'EXECUTE'),0)=0",runner)
             self.assertIn("'qualidade','SCHEMA','EXECUTE'),0)=0",runner)
             self.assertNotIn('GRANT ',runner)
+            service = sql.call_args_list[2].args[0]
+            for permission in ("SELECT", "INSERT", "UPDATE"):
+                self.assertIn(f"'controle.runtime_componente',N'OBJECT',N'{permission}'),0)=1", service)
+            self.assertIn("'controle.runtime_componente',N'OBJECT',N'DELETE'),0)=0", service)
+
         with patch.object(profile,'sql',side_effect=['1','0']) as sql,self.assertRaises(ValueError):
             profile.verify_permissions(principals,())
         self.assertEqual(sql.call_count,2)
