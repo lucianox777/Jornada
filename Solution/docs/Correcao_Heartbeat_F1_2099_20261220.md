@@ -1,0 +1,9 @@
+# Heartbeat do Processor na tentativa descartável F1
+
+A run 50664893491/1, no SHA f7d78bef, consumiu 832 s A e reprovou em MONITOR_HEARTBEAT_MISSING. O recibo 17381918745 foi autenticado pelo SHA-256 do ZIP 3e5efb86e4591414562f3bd0f6329a9208d535e2e47881904ac64a8963b00e8e. Cada base registrou 1.699 origens PROVISORIA e 258 REFERENCIA antes e 1.957 REFERENCIA depois. Houve 1.699 transições PROVISORIA→REFERENCIA, 258 REFERENCIA→REFERENCIA e zero INDEFINIDA. Os oito cortes da segunda base chegaram à prova das APIs, com 2.349 versões e 16 fatos atribuídos. O monitor reprovou antes dos controles adicionais e da comparação formal das bases. Nenhum aceite F1 foi declarado.
+
+O perfil monta o Processor com o principal descartável de serviços. O heartbeat canônico executa MERGE em controle.runtime_componente, mas o instalador não concedia a esse principal os privilégios sobre o objeto. O heartbeat é best-effort e a falha de escrita não interrompe o processamento dos lotes. A correção concede SELECT, INSERT e UPDATE somente nesse objeto para serviços e verifica que DELETE segue ausente. O monitor continua exigindo Api, Processor e ResultadoApi online. A correção se limita ao instrumento DEV.
+
+Aplicação da decisão de 20/12 sobre falha técnica demonstrada. Após a contraprova, gates, squash e pós-merge, admite-se a primeira das duas novas tentativas F1. V10 exige aceite F1 no novo SHA, com pré-registro e previsão próprios. A conhecido após esta falha é 145.232 s. Foram liberados 6.368 s da reserva. TEST permanece lacrado.
+
+Contraprova SQL em contêiner sem rede, com a imagem fixada pelo workflow e a migração canônica de monitoramento. O MERGE extraído do reporter retornou 229 e não gravou heartbeat com o usuário sem privilégios. O mesmo MERGE registrou RUNNING após a concessão por objeto, com DELETE negado. A primeira preparação local precisou de ajuste de batch e prontidão do sqlcmd. Nenhum ambiente persistente foi usado.

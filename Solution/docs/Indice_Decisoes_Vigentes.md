@@ -1,3 +1,5 @@
+> **F1 em 20/12.** A cobertura revisada passou nas duas bases da run 50664893491/1. O monitor reprovou por ausência de heartbeat. A correção é restrita ao principal descartável e o aceite segue pendente. [Evidência e correção](Correcao_Heartbeat_F1_2099_20261220.md).
+
 > **PO 20/12.** Retomada F1/V10 do perfil adotado com agregados por base, cobertura INDEFINIDA diagnóstica apenas no F1 e parada V10 por regressão de qualidade frente a P1. Aceites ainda pendentes. [Decisão e precedência](Decisao_Cobertura_E2E_2099_20261220.md).
 
 > **Parada F1 após D7 —17/12:** [cobertura de estados reprovada](Parada_F1_Estados_2099_20261217.md). Run50130071453/1,primeira base concluída,segunda recusada porSTATE_CUT_COVERAGE no final do corte8. Classes efetivas não preservadas; causa operacional não demonstrada. Aplicar paradaPO,item4: sem novo F1/V10 ou alteração de guarda/massa/critério por inferência. A144400s,966s debitados,reserva6234s não consumida liberada; D7 e demais aceites históricos preservados.
