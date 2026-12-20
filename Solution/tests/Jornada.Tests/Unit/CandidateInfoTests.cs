@@ -118,7 +118,7 @@ public sealed class CandidateInfoTests
     }
 
     [Test]
-    public void Technical_rc_manifest_and_dotnet_build_identity_must_match()
+    public void Dotnet_build_preserves_assembly_versions_and_reports_the_current_development_cycle()
     {
         var root = FindRepositoryRoot();
         var propsPath = Path.Combine(root, "Solution", "Directory.Build.props");
@@ -131,7 +131,7 @@ public sealed class CandidateInfoTests
             .GroupBy(element => element.Name.LocalName)
             .ToDictionary(group => group.Key, group => group.Last().Value, StringComparer.Ordinal);
 
-        var expectedSemVer = technicalRc.GetProperty("semver").GetString();
+        const string expectedInformationalVersion = "9.1.1-dev";
         var expectedAssemblyVersion = technicalRc.GetProperty("assembly_version").GetString();
         var expectedFileVersion = technicalRc.GetProperty("file_version").GetString();
         var assembly = typeof(CandidateInfoTests).Assembly;
@@ -144,13 +144,13 @@ public sealed class CandidateInfoTests
             Assert.That(properties.ContainsKey("VersionSuffix"), Is.False, "RC binário não deve alterar a versão NuGet dos projetos.");
             Assert.That(properties["AssemblyVersion"], Is.EqualTo(expectedAssemblyVersion));
             Assert.That(properties["FileVersion"], Is.EqualTo(expectedFileVersion));
-            Assert.That(properties["InformationalVersion"], Is.EqualTo(expectedSemVer));
+            Assert.That(properties["InformationalVersion"], Is.EqualTo(expectedInformationalVersion));
             Assert.That(properties["IncludeSourceRevisionInInformationalVersion"], Is.EqualTo("true"));
             Assert.That(properties["SourceRevisionId"], Is.EqualTo("$(GITHUB_SHA)"));
 
             Assert.That(assembly.GetName().Version?.ToString(), Is.EqualTo(expectedAssemblyVersion));
             Assert.That(fileVersion, Is.EqualTo(expectedFileVersion));
-            Assert.That(informationalVersion, Does.StartWith(expectedSemVer!));
+            Assert.That(informationalVersion, Is.EqualTo(expectedInformationalVersion).Or.StartsWith(expectedInformationalVersion + "+"));
         }));
     }
 
