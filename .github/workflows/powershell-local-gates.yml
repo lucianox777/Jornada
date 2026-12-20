@@ -3,6 +3,9 @@ name: jornada-powershell-local-gates
 on:
   push:
     paths:
+      - 'Solution/scripts/local-e2e.sh'
+      - 'Solution/scripts/e2e-item-retransmission-zip.py'
+      - 'Solution/tests/fixtures/ingestao/AA01_v2/**'
       - 'Solution/scripts/local-ddl-upgrade.ps1'
       - 'Solution/scripts/local-test.ps1'
       - 'Solution/scripts/local-fault-injection.ps1'
@@ -64,6 +67,9 @@ on:
       - '.github/workflows/powershell-local-gates.yml'
   pull_request:
     paths:
+      - 'Solution/scripts/local-e2e.sh'
+      - 'Solution/scripts/e2e-item-retransmission-zip.py'
+      - 'Solution/tests/fixtures/ingestao/AA01_v2/**'
       - 'Solution/scripts/local-ddl-upgrade.ps1'
       - 'Solution/scripts/local-test.ps1'
       - 'Solution/scripts/local-fault-injection.ps1'
@@ -366,7 +372,7 @@ jobs:
           $sh = Get-Content -Raw -Encoding UTF8 scripts/local-e2e.sh
           $person = Get-Content -Encoding UTF8 tests/fixtures/ingestao/AA01_v2/pessoas.jsonl | Select-Object -First 1 | ConvertFrom-Json
           $fact = Get-Content -Encoding UTF8 tests/fixtures/ingestao/AA01_v2/registros.jsonl | Select-Object -First 1 | ConvertFrom-Json
-          if (-not [string]::IsNullOrWhiteSpace($person.codigoPessoaOrigem)) {
+          if ($person.codigoPessoaOrigem -cne 'FONTE-ENG-AA01-0001') {
             throw 'A fixture mudou: reavaliar o contrato de retransmissão com código persistente de Pessoa.'
           }
           if ($fact.codigoRegistroOrigem -ne 'E2E-AA01-2026-000001') {
@@ -374,6 +380,8 @@ jobs:
           }
           foreach ($script in @($ps, $sh)) {
             foreach ($fragment in @(
+              "ip.classe_item='PESSOA'",
+              "o.codigo_pessoa_origem='FONTE-ENG-AA01-0001'",
               "ip.classe_item='REGISTRO'",
               "ip.codigo_origem='E2E-AA01-2026-000001'",
               "ip.resultado='RETRANSMITIDO'"
@@ -383,8 +391,11 @@ jobs:
               }
             }
           }
-          if ($ps -notmatch '\$factRetrans\s+-ne\s+1' -or $ps -match '\$retrans\s+-lt\s+2') {
-            throw 'O E2E PowerShell deve exigir exatamente um REGISTRO retransmitido, sem pressupor Pessoa com origem persistente.'
+          if ($ps -notmatch '\$factRetrans\s+-ne\s+1' -or
+              $ps -notmatch '\$personRetrans\s+-ne\s+1' -or $ps -notmatch '\$retrans\s+-ne\s+2' -or
+              -not $sh.Contains('"$fact_retrans" == 1') -or
+              -not $sh.Contains('"$person_retrans" == 1 && "$retrans" == 2')) {
+            throw 'Os dois E2Es devem exigir exatamente uma pessoa e um fato retransmitidos.'
           }
           Write-Host 'E2E RETRANSMISSION FIXTURE PARITY: OK'
 
