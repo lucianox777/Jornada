@@ -1,3 +1,5 @@
+> **PO 20/12.** Retomada F1/V10 do perfil adotado com agregados por base, cobertura INDEFINIDA diagnóstica apenas no F1 e parada V10 por regressão de qualidade frente a P1. Aceites ainda pendentes. [Decisão e precedência](Decisao_Cobertura_E2E_2099_20261220.md).
+
 > **17/12 — F1/V10 em parada específica:** [STATE_CUT_COVERAGE](Parada_F1_Estados_2099_20261217.md),run50130071453/1. Cobertura final reprovada,contagens não preservadas e causa não demonstrada; item4 doPO exige relatar/parar. Não repetir apenas para obter logs ou dispensar a guarda. CorreçãoD7 integrada/validada permanece no seu escopo; nenhum novo E2E.
 
 > **F1 #2099 bloqueado —17/12:** [drain sem causa preservada](Bloqueio_F1_Drain_2099_20261217.md). Run50010430830/aa3fbec9fFAIL no primeiro drain; cadeiaHTTP/compilação passaram, nenhum corteaceito comprovado. Log nativo descartado, causa/classificação indeterminadas. Preparar captura sanitizada sem alterar recusa; novo F1/V10 depende de diagnóstico causal ou decisão específica doPO, nunca repetição apenas para logs. A143103s, TESTlacrado, nenhum novo aceite.

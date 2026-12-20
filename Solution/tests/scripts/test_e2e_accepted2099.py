@@ -98,10 +98,23 @@ class AcceptedProfileTests(unittest.TestCase):
             individual=dict(source=dict(trueAccepted=1000,falseAccepted=1,accepted=1001),publicationProof=dict(confirmationDifferences=0,precedenceDifferences=0,publicationDifferences=0),historicalPairParity=False),
             p3Comparison=dict(differentComponents=['gold']))
         rounds=[dict(plan=dict(order=o,attempt=str(i),winner=profile.CHILD),acceptedDevProfile=profiles[i],cuts=[cut(c) for c in range(1,9)]) for i,o in enumerate('ABC')]
+        from accepted2099_states import aggregate
+        for order in rounds:
+            for row in order["cuts"]:
+                row["quality"].update(splitBases=1, fusedBases=0, fusedGold=0)
+                row["indefinidaOrigins"] = 1
+                row["splitCategories"] = dict(splitBases=1, cpfVersusNoCpfDestinations=1,
+                                              withoutCpf=0, involvingD1=0, involvingD2=0)
+            order["cuts"][-1]["progressiveStates"] = aggregate(
+                {1:"PROVISORIA", 2:"REFERENCIA"}, {1:"INDEFINIDA", 2:"REFERENCIA"})
+        reference = {(order["plan"]["order"], row["ordinal"]): {"pair":dict(row["quality"])}
+                     for order in rounds for row in order["cuts"]}
+        for order in rounds:
+            order["p1CategoryContrast"] = profile.order_contrast(order, reference)
         value=dict(schema='V9_DEV_INCREMENTAL_10K_ORDERS_P3_V1',sha='a'*40,run='123',attempt='1',measured=True,
             acceptanceBasis='ADOPTED_DEV_2099_ORACLE',p1Role='HISTORICAL_DIAGNOSTIC',rounds=rounds,acceptedDevProfiles=profiles,
             sourceFdrWithinLimit=True,historicalPairParity=False,requiresCausalComparison=True)
-        with patch.dict(os.environ,env,clear=True),patch.object(profile,'read_reports',return_value=profiles):
+        with patch.dict(os.environ,env,clear=True),patch.object(profile,'read_reports',return_value=profiles), patch('incremental_p3_baseline.load_reference', return_value=reference):
             profile.verify_orders(value)
             for key,bad in [('sourceFdrWithinLimit',False),('acceptanceBasis','LEGACY'),('p1Role','OMITTED'),('sha','b'*40)]:
                 with self.subTest(key=key),self.assertRaises(ValueError):profile.verify_orders({**value,key:bad})
@@ -113,6 +126,14 @@ class AcceptedProfileTests(unittest.TestCase):
             bad=copy.deepcopy(value);bad['rounds'][0]['cuts'].pop()
             with self.assertRaises(ValueError):profile.verify_orders(bad)
         with patch.dict(os.environ,{**env,'JORNADA_E2E_ACCEPTED_2099':'false'},clear=True),self.assertRaises(ValueError):profile.verify_orders(value)
+        for field, delta in (("splitBases", -1), ("fp", -1), ("tp", 1)):
+            order = copy.deepcopy(rounds[0])
+            older = copy.deepcopy(reference)
+            older["A", 8]["pair"][field] += delta
+            order["p1CategoryContrast"] = profile.order_contrast(order, older)
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "P1_QUALITY_REGRESSION_STOP"):
+                profile.verify_order_policy(order, older)
+
     def test_extra_deliveries_keep_the_same_round_scope_as_the_eight_cuts(self):
         import tempfile
         with tempfile.TemporaryDirectory() as folder:

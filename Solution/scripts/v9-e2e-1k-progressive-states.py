@@ -28,14 +28,21 @@ def truth_origins(root):
     return origins
 
 
-def measure(root, cut, *, api_url=None, first_states=None, admitted=None):
+def measure(root, cut, *, api_url=None, first_states=None, admitted=None, accepted_base=None):
     attempt = uuid.UUID(os.environ["JORNADA_V9_DEV_ATTEMPT"])
     require(cut in ("before", "after") and os.environ.get("GITHUB_ACTIONS") == "true"
             and os.environ.get("JORNADA_E2E_V9_DEV_FULL") == "true"
             and os.environ.get("JORNADA_RUNTIME_MODE") == "DEV", "STATE_ADMISSION")
+    if accepted_base is not None:
+        from e2e_accepted2099 import admission, enabled
+        admission()
+        require(enabled() and os.environ.get("JORNADA_E2E_ACCEPTED_PROFILE_MODE") == "F1"
+                and accepted_base in (1, 2) and api_url is not None and first_states is not None,
+                "STATE_ADOPTED_F1_SCOPE")
     if api_url is not None:
-        require(api_url == os.environ["ASPNETCORE_URLS"] == "http://127.0.0.1:5090" and
-                os.environ.get("INCREMENTAL_ROUND") == "2", "STATE_INCREMENTAL_LISTENER")
+        expected_round = accepted_base or 2
+        require(api_url == os.environ["ASPNETCORE_URLS"] == f"http://127.0.0.1:{5088 + expected_round}"
+                and os.environ.get("INCREMENTAL_ROUND") == str(expected_round), "STATE_INCREMENTAL_LISTENER")
         HTTP["http"].__globals__["API"] = api_url
     query = """SELECT CONCAT(p.gestor_codigo,'|',p.codigo_pessoa_origem,'|',p.initial_uuid,'|',
         p.canonical_uuid,'|',p.estado,'|',p.versao,'|',g.estado_identidade,'|',v.estado_identidade)
@@ -59,8 +66,14 @@ def measure(root, cut, *, api_url=None, first_states=None, admitted=None):
         counts[state] += 1
     expected_origins = admitted if cut == "before" and first_states is not None else truth_origins(root)
     require(set(states) == expected_origins, "STATE_ORIGIN_CENSUS")
+    if accepted_base is not None and cut == "after":
+        from accepted2099_states import aggregate, record, require_coverage
+        coverage = aggregate({key: row[3] for key, row in first_states.items()},
+                             {key: row[3] for key, row in states.items()})
+        record(accepted_base, coverage)
+        require_coverage(coverage, "F1")
     required = {"PROVISORIA", "REFERENCIA"} if cut == "before" else {"INDEFINIDA", "REFERENCIA"}
-    if first_states is None or cut == "after":
+    if accepted_base is None and (first_states is None or cut == "after"):
         require(required <= set(counts), "STATE_CUT_COVERAGE")
     credentials = HTTP["credentials"]()
     for manager, expected in sorted(documents.items()):
@@ -94,8 +107,11 @@ def measure(root, cut, *, api_url=None, first_states=None, admitted=None):
             require(state == previous_state and person == previous_person, "STATE_REFERENCE_CHANGED")
         elif previous_state != state:
             require(version > previous_version, "STATE_UNVERSIONED_TRANSITION")
-    require(transitions["PROVISORIA_INDEFINIDA"] > 0 and transitions["REFERENCIA_REFERENCIA"] > 0,
+    require((accepted_base is not None or transitions["PROVISORIA_INDEFINIDA"] > 0)
+            and transitions["REFERENCIA_REFERENCIA"] > 0,
             "STATE_REQUIRED_TRANSITIONS")
+    if accepted_base == 1:
+        return
     with (root / "progressive-state-receipt.json").open("x") as out:
         json.dump({"schema": "V9_DEV_1K_PROGRESSIVE_STATES", "before": dict(Counter(x[3] for x in before.values())),
                    "after": dict(counts), "transitions": dict(transitions), "origins": len(states), "managers": len(documents),

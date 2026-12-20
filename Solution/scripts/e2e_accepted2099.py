@@ -240,6 +240,46 @@ def verify_pair_safety(q):
             and q['tp']+q['fp']==q['predictedPairs'] and q['tp']+q['fn']==q['truePairs']
             and (q['predictedPairs']==0 or 100*q['fp']<=q['predictedPairs']))
 
+def order_contrast(result, reference):
+    """Keep each comparison on its matching order and cut."""
+    order = result["plan"]["order"]
+    comparisons = []
+    for cut in result["cuts"]:
+        ordinal = cut["ordinal"]
+        historical = reference[order, ordinal]["pair"]
+        actual = cut["quality"]
+        require(all(actual[key] == historical[key] for key in ("people", "versions", "truePairs")))
+        divisions = cut["splitCategories"]
+        keys = ("cpfVersusNoCpfDestinations", "withoutCpf", "involvingD1", "involvingD2")
+        require(divisions["splitBases"] == actual["splitBases"] and
+                all(type(divisions[key]) is int and 0 <= divisions[key] <= actual["splitBases"]
+                    for key in keys))
+        fields = ("splitBases", "fusedBases", "fusedGold", "tp", "fp", "fn", "truePairs")
+        current = {key: actual[key] for key in fields}
+        previous = {key: historical[key] for key in fields}
+        for counters in (current, previous):
+            counters["recall"] = counters["tp"] / counters["truePairs"] if counters["truePairs"] else None
+        current.update({key: divisions[key] for key in keys})
+        previous.update(dict.fromkeys(keys + ("indefinidaOrigins",)))
+        current["indefinidaOrigins"] = cut["indefinidaOrigins"]
+        regressions = [key for key in ("splitBases", "fp") if current[key] > previous[key]]
+        if current["tp"] < previous["tp"]:
+            regressions.append("recall")
+        comparisons.append(dict(ordinal=ordinal, adopted=current, p1=previous, regressions=regressions))
+    return comparisons
+
+
+def verify_order_policy(result, reference):
+    from accepted2099_states import require_coverage
+    from incremental_order_census import require as gate
+    counts = result["cuts"][-1].get("progressiveStates")
+    gate(isinstance(counts, dict), "STATE_PUBLIC_SCHEMA")
+    require_coverage(counts, "V10")
+    contrast = order_contrast(result, reference)
+    gate(result["p1CategoryContrast"] == contrast, "P1_CATEGORY_CONTRAST")
+    gate(not any(row["regressions"] for row in contrast), "P1_QUALITY_REGRESSION_STOP")
+
+
 def verify_orders(value):
     admission();require(os.environ['JORNADA_E2E_ACCEPTED_PROFILE_MODE']=='V10')
     require(value['measured'] is True and value['sha']==os.environ['GITHUB_SHA']
@@ -249,6 +289,8 @@ def verify_orders(value):
     rounds=value['rounds'];require(len(rounds)==3 and [r['plan']['order'] for r in rounds]==list('ABC'))
     profiles=read_reports([r['plan']['attempt'] for r in rounds])
     require(value['acceptedDevProfiles']==profiles and value['sourceFdrWithinLimit'] is True)
+    from incremental_p3_baseline import load_reference
+    reference = load_reference()
     for result,profile in zip(rounds,profiles,strict=True):
         require(result['plan']['winner']==CHILD and result['acceptedDevProfile']['cuts']==profile['cuts'])
         cuts=result['cuts'];require(len(cuts)==8 and [c['ordinal'] for c in cuts]==list(range(1,9)))
@@ -264,6 +306,7 @@ def verify_orders(value):
             # Historical differences remain evidence, never rewritten as equality.
             require(type(cut['individual']['historicalPairParity']) is bool
                     and type(cut['p3Comparison']['differentComponents']) is list)
+        verify_order_policy(result, reference)
 
 def report():
     count=11 if os.environ['INCREMENTAL_ROUND']=='2' and os.environ['JORNADA_E2E_ACCEPTED_PROFILE_MODE']=='F1' else 8
