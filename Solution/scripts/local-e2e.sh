@@ -437,9 +437,8 @@ if [[ "${JORNADA_E2E_RESULTADO_API:-false}" == "true" ]]; then
   # O probe recebe o arquivo concreto e mede os próprios bytes (SHA-256 + comprimento).
   python3 "$ROOT/scripts/e2e-resultado-entrega.py" "$resultado_url" "$retransmission_name" "$id2" "$OUT/resultado-api-evidence.json" "$retransmission_package"
 fi
-# A Pessoa do fixture não possui codigoPessoaOrigem. idPessoaEntrega é local à remessa,
-# portanto a segunda Entrega recebe nova observação da Pessoa, ancorada ao mesmo CPF,
-# e não é falsamente tratada como a mesma origem persistente.
+person_retrans="$(scalar "SELECT COUNT(*) FROM ingestao.item_processado ip JOIN ingestao.lote l ON l.lote_id=ip.lote_id JOIN silver.pessoa_origem o ON o.pessoa_origem_id=ip.pessoa_origem_id WHERE l.entrega_id='$id2' AND ip.classe_item='PESSOA' AND o.codigo_pessoa_origem='FONTE-ENG-AA01-0001' AND ip.resultado='RETRANSMITIDO';")"
+[[ "$person_retrans" == 1 && "$retrans" == 2 ]] || { echo "ERRO: esperados a pessoa da origem persistente e o fato retransmitidos; pessoas=$person_retrans itens=$retrans." >&2; exit 8; }
 [[ "$(scalar "SELECT COUNT(*) FROM gold.beneficio_concedido WHERE codigo_registro_origem='E2E-AA01-2026-000001' AND status_analitico='VIGENTE';")" == 1 ]] || { echo 'ERRO: retransmissão duplicou a versão Gold vigente.' >&2; exit 8; }
 
 python3 - "$OUT/evidence.json" "$id1" "$id2" "$pessoa_uuid" "$retrans" <<'PY'
