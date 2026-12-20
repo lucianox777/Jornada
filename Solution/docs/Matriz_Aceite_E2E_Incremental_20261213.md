@@ -1,3 +1,5 @@
+> **Aceite DEV de 20/12.** E2E_INTEGRAL_PASS_DEV em 4eb2e89c com F1 50671572911/1 e V10 50673764133/1. Escala 70k/100k suspensa na #1931. [Relatório e recibos](Aceite_E2E_DEV_2099_20261220.md).
+
 > **Precedência do PO para o perfil DEV #2099:** no novo V10, aceite pelo gabarito e regras adotadas; P1 permanece contraste histórico diagnóstico, com todos os demais gates preservados. [Decisão](Decisao_Adocao_DEV_Cpf_2099_E2E_20261216.md#esclarecimento-do-po--referência-histórica-no-v10-retomada-de-1612). Não reclassifica os aceites ou FAILs anteriores. F1 e V10 novos ainda pendentes.
 
 > **DECIDIDO pelo PO,16/12 — adoção somente DEV da #2099:** [governança, proteção da verdade e E2E final](Decisao_Adocao_DEV_Cpf_2099_E2E_20261216.md). 20k completo autenticado:808âncoras corretas/1errada, segurançaPASS, limitação decusto poravaliação preservada. #2100 pode integrar somente após filtro deverdade, comparadorpermanente e gates; depois novoF1+V10 noSHAadmitido. Nenhum novoE2Eouativação já declarado; chavesOFF, TESTlacrado, escala suspensa.

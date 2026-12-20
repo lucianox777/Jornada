@@ -1,3 +1,5 @@
+> **Aceite DEV de 20/12.** E2E_INTEGRAL_PASS_DEV em 4eb2e89c com F1 50671572911/1 e V10 50673764133/1. Escala 70k/100k suspensa na #1931. [Relatório e recibos](Aceite_E2E_DEV_2099_20261220.md).
+
 > **PO 20/12.** Retomada F1/V10 do perfil adotado com agregados por base, cobertura INDEFINIDA diagnóstica apenas no F1 e parada V10 por regressão de qualidade frente a P1. Aceites ainda pendentes. [Decisão e precedência](Decisao_Cobertura_E2E_2099_20261220.md).
 
 > **17/12 — F1/V10 em parada específica:** [STATE_CUT_COVERAGE](Parada_F1_Estados_2099_20261217.md),run50130071453/1. Cobertura final reprovada,contagens não preservadas e causa não demonstrada; item4 doPO exige relatar/parar. Não repetir apenas para obter logs ou dispensar a guarda. CorreçãoD7 integrada/validada permanece no seu escopo; nenhum novo E2E.
