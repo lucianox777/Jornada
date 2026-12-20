@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Measure a single registered order inside a job sharing the eight ZIPs across three clean databases."""
-from collections import defaultdict
+from collections import Counter, defaultdict
 import hashlib
 import json
 import os
@@ -93,9 +93,29 @@ def measure(root, order, diagnostic=None):
     first_eligible = {}
     cuts = []
     affected = []
+    first_states = {}
+    accepted = accepted2099.enabled()
+
+    def prepublication_states():
+        # Read the whole admitted origin set before each drain. First sighting
+        # defines the initial state of that origin, as in the functional 1k.
+        values = {}
+        for row in http.sql_rows(
+            "SELECT CONCAT(gestor_codigo,'|',codigo_pessoa_origem,'|',estado) "
+            "FROM serving.v_identidade_origem_progressiva;", attempt
+        ):
+            manager, origin, state = row.split("|")
+            key = (manager, origin)
+            require(key not in values, "DUPLICATE_ORIGIN")
+            values[key] = state
+        for key, state in values.items():
+            first_states.setdefault(key, state)
+
     def published(ordinal, wave, item, observed):
         manager = item["manager"]
         require(sequence[ordinal-1]==(wave,manager) and item["zipSha256"].lower()==packages[wave,manager]["zipSha256"], "ORDINAL")
+        if accepted:
+            prepublication_states()
         methods = ",".join("'" + value + "'" for value in sorted(protected))
         if diagnostic:
             diagnostic.mark(ordinal, "head")
@@ -315,7 +335,24 @@ def measure(root, order, diagnostic=None):
             cuts[-1]["cpfReview"] = cpf_review.read_cut(item["deliveryId"], ordinal, lambda sql: http.sql_scalar(sql, attempt))
         accepted2099.after_package(item["deliveryId"],ordinal,folder)
         cuts[-1]["p3Comparison"] = p3.compare_cut(reference[order, ordinal], cuts[-1])
-        emit(folder/f"aggregate-cut-{ordinal}.json",cuts[-1])
+        if accepted:
+            from accepted2099_states import aggregate
+            from stock2097_split_bases import split_bases
+            admitted_oracle = defaultdict(dict)
+            for row in rows["versions"]:
+                key = (row["gestor"], row["origem"])
+                admitted_oracle[key[0]][key[1]] = bases[(row["gestor"], row["origem"], row["versao"])]
+            division = split_bases(
+                [{"manager": manager, "origins": sources}
+                 for manager, sources in admitted_oracle.items()], rows, rows["versions"])
+            require(division["splitBases"] == quality["splitBases"], "STATE_SPLIT_CENSUS")
+            cuts[-1]["splitCategories"] = {key: value for key, value in division.items() if key != "groups"}
+            states = Counter(row["estado"] for row in origins.values())
+            cuts[-1]["indefinidaOrigins"] = states["INDEFINIDA"]
+            if ordinal == 8:
+                cuts[-1]["progressiveStates"] = aggregate(
+                    first_states, {key: row["estado"] for key, row in origins.items()})
+        emit(folder/f"aggregate-cut-{ordinal}.json", cuts[-1])
         if diagnostic:
             diagnostic.completed=ordinal
             diagnostic.mark(ordinal, "cut_receipt")
@@ -329,10 +366,15 @@ def measure(root, order, diagnostic=None):
         from incremental_p3_pair_state import candidate_reference
         result["cpfReview"] = summarize(cuts)
         result["cpfReferenceDifferences"] = reference_coverage(cuts, candidate_reference()["orders"][order])
+    if accepted:
+        result["p1CategoryContrast"] = accepted2099.order_contrast(result, reference)
     emit(folder/"order.json", result)
     emit(Path(os.environ["RUNNER_TEMP"]) / f"v9-incremental-order-{order}.json",
          dict(schema="V9_DEV_INCREMENTAL_10K_ORDER_P3_V1", run=os.environ["GITHUB_RUN_ID"],
               attempt=os.environ["GITHUB_RUN_ATTEMPT"], **result))
+    if accepted:
+        accepted2099.verify_order_policy(result, reference)
+
 
 
 def validate_order(round_, changed, reference):
@@ -400,6 +442,9 @@ def consolidate(root):
             cuts = [http.get_json(file) for file in sorted(folder.glob("aggregate-cut-*.json"))]
             require([c["ordinal"] for c in cuts] == list(range(1, len(cuts)+1)), "PARTIAL_CUT_SEQUENCE")
             entry = dict(order=order, outcome=states[order], cuts=cuts)
+            if accepted2099.selected() and cuts:
+                entry["p1CategoryContrast"] = accepted2099.order_contrast(
+                    {"plan": {"order": order}, "cuts": cuts}, p3.load_reference())
             gap_file = folder / "source-gap.json"
             if gap_file.is_file():
                 require(states[order] == "failure", "SOURCE_GAP_ORDER")

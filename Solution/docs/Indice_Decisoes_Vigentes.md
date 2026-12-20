@@ -1,3 +1,5 @@
+> **PO 20/12.** Retomada F1/V10 do perfil adotado com agregados por base, cobertura INDEFINIDA diagnóstica apenas no F1 e parada V10 por regressão de qualidade frente a P1. Aceites ainda pendentes. [Decisão e precedência](Decisao_Cobertura_E2E_2099_20261220.md).
+
 > **Parada F1 após D7 —17/12:** [cobertura de estados reprovada](Parada_F1_Estados_2099_20261217.md). Run50130071453/1,primeira base concluída,segunda recusada porSTATE_CUT_COVERAGE no final do corte8. Classes efetivas não preservadas; causa operacional não demonstrada. Aplicar paradaPO,item4: sem novo F1/V10 ou alteração de guarda/massa/critério por inferência. A144400s,966s debitados,reserva6234s não consumida liberada; D7 e demais aceites históricos preservados.
 
 > **PO17/12 — continuidade F1/V10:** [observadorD7 e repetição após correção](Correcao_Observador_D7_F1_V10_2099_20261217.md). Causa50057629311 demonstrada; integrar observador/recibos/cobertura sem remover guarda,com gates/squash/pós-merge/pré-registro. F1PASS permiteV10no mesmoSHA,com admissão própria; até duas novas tentativas por defeito técnico demonstrado,paradas reservadas preservadas. Sem consulta redundante; TESTlacrado.

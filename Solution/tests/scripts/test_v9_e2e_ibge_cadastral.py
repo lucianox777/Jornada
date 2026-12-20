@@ -204,7 +204,15 @@ class FlatCadastralTests(unittest.TestCase):
              patch.object(e2e_accepted2099, 'read_reports', return_value=['proof']):
             self.assertEqual(1, evidence.incremental_1k())
             dump(out / 'ibge-cadastral-transport-parity.json', transport)
+            self.assertEqual(1, evidence.incremental_1k())
+            from accepted2099_states import aggregate, record
+            counts = aggregate({1:'PROVISORIA', 2:'REFERENCIA'}, {1:'REFERENCIA', 2:'REFERENCIA'})
+            for base in (1, 2):
+                record(base, counts)
             self.assertEqual(0, evidence.incremental_1k())
+            receipt = json.loads((temp / 'e2e-integral-dev.json').read_bytes())
+            self.assertEqual(receipt['progressiveStatesByBase'], {'1':counts, '2':counts})
+            self.assertEqual(receipt['acceptedDevProfiles'], ['proof'])
             self.assertEqual(transport, json.loads((temp / 'e2e-integral-dev.json').read_bytes())['ibgeCadastralTransport'])
             invalid = copy.deepcopy(transport);invalid['versions'] += 1
             dump(out / 'ibge-cadastral-transport-parity.json', invalid)

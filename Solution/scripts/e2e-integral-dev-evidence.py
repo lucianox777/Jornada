@@ -456,7 +456,17 @@ def incremental_1k():
     diagnostic = None
     transport = None
     runner_diagnostic = None
+    states_by_base = {}
+    accepted_profiles = None
     try:
+        import e2e_accepted2099 as accepted2099
+        if accepted2099.selected():
+            from accepted2099_states import read_base, require_coverage
+            for base in (1, 2):
+                if (temp / f"accepted2099-states-{base}.json").is_file():
+                    states_by_base[str(base)] = read_base(temp, base)
+            for counts in states_by_base.values():
+                require_coverage(counts, "F1")
         diagnostic_path=temp/'e2e-http-diagnostic.json'
         if diagnostic_path.is_file():
             from e2e_http_diagnostic import validate
@@ -474,9 +484,11 @@ def incremental_1k():
         repeat = read(temp / "v9-incremental-repeat.json")
         import e2e_accepted2099 as accepted2099
         if accepted2099.selected():
+            if set(states_by_base) != {'1', '2'}:raise ValueError('ACCEPTED2099_STATE_RECEIPTS')
             if transport is None:raise ValueError('ACCEPTED2099_IBGE_TRANSPORT_RECEIPT')
             profiles=accepted2099.read_reports([r['attempt'] for r in repeat['rounds']])
             if profiles!=repeat.get('acceptedDevProfiles'):raise ValueError('ACCEPTED2099_PROFILE_RECEIPT')
+            accepted_profiles = profiles
         elif repeat.get('acceptedDevProfiles') is not None:
             raise ValueError('ACCEPTED2099_UNEXPECTED_PROFILE')
         cpu_user, cpu_system, rss = (temp / "harness-resources").read_text().split()
@@ -493,6 +505,8 @@ def incremental_1k():
         pass
     receipt = dict(schema="V9_DEV_INCREMENTAL_HTTP_1K_V1", sha=sha, run=run, attempt=attempt,
                    steps=steps, functional1kPassed=passed, integralAcceptanceEvaluated=False)
+    if states_by_base:receipt['progressiveStatesByBase']=states_by_base
+    if passed and accepted_profiles is not None:receipt['acceptedDevProfiles']=accepted_profiles
     if diagnostic is not None:receipt['httpDiagnostic']=diagnostic
     if transport is not None:receipt['ibgeCadastralTransport']=transport
     if runner_diagnostic is not None:receipt['runnerDiagnostic']=runner_diagnostic

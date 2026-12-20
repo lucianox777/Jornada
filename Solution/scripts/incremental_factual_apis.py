@@ -113,7 +113,7 @@ def verify(fixture, folder, attempt, http, rows):
     return dict(identity=result,checks=receipts,publishedRuns=len(runs))
 
 
-def functional_receipt(second, apoio, sha, run, attempt, directed):
+def functional_receipt(second, apoio, sha, run, attempt, directed, *, accepted_profile=False):
     from incremental_directed_fact import receipt as expected_directed
     gate = peer("e2e-integral-dev-evidence.py")
     require(second["plan"]["commit"] == sha and gate["typed_apoio_receipt"](apoio,sha,run,attempt),
@@ -128,7 +128,7 @@ def functional_receipt(second, apoio, sha, run, attempt, directed):
     states = second["progressiveStates"]
     require((states["sha"],states["githubRun"],states["attempt"]) == (sha,run,attempt)
             and states["managers"] == 4 and states["origins"] >= 1000
-            and states["transitions"]["PROVISORIA_INDEFINIDA"] > 0
+            and (accepted_profile or states["transitions"]["PROVISORIA_INDEFINIDA"] > 0)
             and states["transitions"]["REFERENCIA_REFERENCIA"] > 0, "FACTUAL_PROGRESSIVE_STATES")
     facts = check["checks"]["factual"]
     if json.dumps(directed, sort_keys=True) != json.dumps(expected_directed(sha,run,attempt,11), sort_keys=True):

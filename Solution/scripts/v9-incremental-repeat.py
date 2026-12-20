@@ -357,7 +357,8 @@ def measure(root):
     fact_clocks = {}
     truth_versions = []
     functional = not paired.enabled() and number == 2 and os.environ.get("JORNADA_RANK_DIAGNOSTIC") != "true"
-    if functional:
+    accepted_base = number if accepted2099.enabled() and os.environ["JORNADA_E2E_ACCEPTED_PROFILE_MODE"] == "F1" else None
+    if functional or accepted_base:
         import incremental_factual_apis as factual
         first_states = {}
         admitted_origins = set()
@@ -366,9 +367,9 @@ def measure(root):
     def published(ordinal, wave, item, observed):
         manager = item["manager"]
         require((wave,manager,item["zipSha256"])==order[ordinal-1],"INCREMENTAL_ORDINAL")
-        if functional:
+        if functional or accepted_base:
             admitted_origins.update((manager,opaque) for opaque in sources[wave,manager])
-            progressive(fixture,"before",api_url=http.API,first_states=first_states,admitted=admitted_origins)
+            progressive(fixture,"before",api_url=http.API,first_states=first_states,admitted=admitted_origins,accepted_base=accepted_base)
         with (dest/f"drain-{ordinal}.log").open("xb") as log:
             cmd = ["dotnet", "tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll",
                    item["deliveryId"], str(ordinal)]
@@ -379,8 +380,8 @@ def measure(root):
         require(result.returncode==0,"INCREMENTAL_DRAIN_FAILED")
         require(http.sql_scalar(receipt_query(ordinal, item["deliveryId"], item["zipSha256"], plan["winner"]), attempt)
                 == "1", "INCREMENTAL_RECEIPT_FAILED")
-        if functional and ordinal == 8:
-            progressive(fixture,"after",api_url=http.API,first_states=first_states)
+        if (functional or accepted_base) and ordinal == 8:
+            progressive(fixture,"after",api_url=http.API,first_states=first_states,accepted_base=accepted_base)
         rows = snapshot(attempt, diagnostic=True, p3_proof=True)
         proof = publication_proof(rows)
         import incremental_rank_diagnostic as rank
@@ -505,7 +506,8 @@ def compare(root):
         try:
             functional = functional_receipt(b,http.get_json(root/"round-2"/"apoio-tipo.json"),
                                                          os.environ["GITHUB_SHA"],receipt["run"],receipt["attempt"],
-                                                         http.get_json(root/"round-2"/"directed-fact.json"))
+                                                         http.get_json(root/"round-2"/"directed-fact.json"),
+                                                         accepted_profile=accepted2099.selected())
             require(os.environ["P3_SECOND_ROUND_OUTCOME"] == "success", "INCREMENTAL_ROUND_FAILED")
             receipt["functional1k"] = functional
         except (ValueError, OSError, TypeError, KeyError) as exc:
