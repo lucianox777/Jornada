@@ -1,3 +1,5 @@
+> **PO 21/12 — fusões entre grupos, #1931.** Autoriza uma única medição instrumental adicional do 40k, com reserva de até 330 min. Sem 100k. Divergência por corte interrompe a análise. [Atribuição, limites e retomada](Decisao_Escala_V9_DEV_1931_20261220.md#aditivo-de-2112--atribuição-das-fusões).
+
 > **PO 20/12 — escala DEV #1931.** Autorizado 40k em braço único com o perfil v9.1.0. O 100k depende da projeção com margem por job e por corte. [Mandato, critérios e precedência](Decisao_Escala_V9_DEV_1931_20261220.md).
 
 > **PO 20/12 — paridade PowerShell após #2091.** Corrigir o gate de retransmissão pelo contrato de origem obrigatória e verificar na master, com inventário dos workflows por caminhos. [Decisão e limites](Decisao_Gate_PowerShell_Origem_20261220.md).

@@ -24,7 +24,7 @@ internal static class IncrementalRankProbe
         {
             await Stock2097Probe.Control2099(args);return;
         }
-        if (args.FirstOrDefault() == "stock2099-export")
+        if (args.FirstOrDefault() is "stock2099-export" or "fusion1931-cpf")
         {
             await Stock2097Probe.Export2099(args);return;
         }

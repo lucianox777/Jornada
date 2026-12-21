@@ -26,6 +26,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
     require(stage in (3,4), "ENGINEERING_STAGE")
     hosted = custody is not None
     accepted_scale = hosted and os.environ.get("JORNADA_P3_TARGET_ORDER") == "accepted-40k"
+    attribute_fusions = accepted_scale or (not hosted and stock2099 and stage == 4 and profile_input is not None)
     maximum_cut = 32 if accepted_scale else 16
     stock_policy = stock2097 or stock2099
     authorized = stage == 4 or stock2099
@@ -259,6 +260,10 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                           Linkage__V9Cpf2099__Enabled="true" if stage==4 else "false")
             if not accepted_scale:
                 config["JORNADA_STOCK2099" if hosted else "JORNADA_ENGINEERING_STOCK2099"]="true"
+        if attribute_fusions:
+            from scale_fusions import FusionHistory
+            fusion = FusionHistory(cuts)
+            config["JORNADA_FUSION_1931"]="1"
         if combined_check or hosted:
             config["JORNADA_THRESHOLD_PARITY_AUDIT"]="1"
         if profile_input is not None:
@@ -527,6 +532,8 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                 lot_times, query_interval = read_lot_times(lambda query:sql(db,query).splitlines(),str(delivery))
                 processor_internal = cut_measurements(lot_times,events,*client_observation,query_interval)
             verify_receipt(processor_internal)
+            if attribute_fusions:
+                invoke("dotnet",probe+"/Jornada.Integration.Tests.dll","fusion1931-cpf",str(delivery),str(i),identity=("sa",password))
             sql_processor = sql_profile.snapshot(sql,db) if profile_input is not None else None
             waits_processor = sql_profile.wait_snapshot(sql,db) if profile_input is not None else None
             phase("authorization")
@@ -751,7 +758,10 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                     if stock2099 or os.environ.get("JORNADA_STOCK2097") == "true":
                         from collections import Counter
                         from stock2097_split_bases import CPF_PRESENCE_SQL, split_bases
-                        cpf_rows = [json.loads(line) for line in sql(db,CPF_PRESENCE_SQL,json_rows=True).splitlines() if line.strip()]
+                        presence = CPF_PRESENCE_SQL
+                        if attribute_fusions:
+                            presence = presence.replace("p.versao_interna versao,", "p.versao_interna versao,p.pessoa_observacao_id probeId,")
+                        cpf_rows = [json.loads(line) for line in sql(db,presence,json_rows=True).splitlines() if line.strip()]
                         quality["stock2097SplitBases"] = split_bases(cuts[:i],rows,cpf_rows)
                         require(quality["stock2097SplitBases"]["splitBases"]==quality["versionPairs"]["splitBases"],
                                 "STOCK2097_SPLIT_INDEPENDENT_BALANCE")
@@ -773,6 +783,11 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                         quality["cpf2099"]=cpf_summary(private_cpf,cuts[:i],winner_sha,report_sha,stage==4,
                             json.loads(report.read_bytes())["parameters"]["upper"], audit_best=accepted_scale)
 
+                        if attribute_fusions:
+                            side=json.loads((folder/f"fusion-cpf-{i}.json").read_bytes())
+                            require(side["attempt"]==str(attempt) and side["delivery"]==str(delivery)
+                                    and side["cut"]==i,"FUSION1931_CUT")
+                            quality["fusion1931"]=fusion.observe(i,rows,cpf_rows,receipt,private_cpf,side["rows"],quality)
                     if stock2099 and profile_input is not None:
                         quality['engineeringIndexPackageInvariant']=dict(before=engineering_index_before,after=engineering_index_after,
                             unchanged=engineering_index_before==engineering_index_after,scope='INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER')

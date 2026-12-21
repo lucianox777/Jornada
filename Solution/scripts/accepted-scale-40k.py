@@ -24,7 +24,10 @@ FAILURES = {
     "P5_SCALE_POPULATION", "P5_SCALE_PREFIX_VERSIONS", "P5_SCALE_LOGICAL_CORPUS", "P5_SCALE_SEAL", "P5_SCALE_TEMPDB_SAMPLE",
     "P5_SCALE_WAIT_COUNTER_RESET", "P5_SCALE_WAIT_SCHEMA", "PROPAGATION",
     "QUEUE_INDEX_RECEIPT", "SERVING", "STOCK2097_PAIR_FDR_SAFETY_STOP",
-    "THRESHOLD_CLOSURE_WINDOW",
+    "THRESHOLD_CLOSURE_WINDOW", "FUSION1931_CUT", "P5_FUSION1931_RECEIPT",
+    "P5_FUSION1931_DUPLICATE", "P5_FUSION1931_PASS", "P5_FUSION1931_CENSUS", "P5_FUSION1931_TF",
+    "P5_FUSION1931_GROUP", "P5_FUSION1931_SEQUENCE", "P5_FUSION1931_VERSIONS",
+    "P5_FUSION1931_WITNESSES", "P5_FUSION1931_ORACLE_BALANCE", "P5_FUSION1931_FLOW",
 }
 
 
@@ -77,6 +80,9 @@ def main():
             cut = cuts[ordinal-1]
             state = json.loads((folder/"aggregate.jsonl").read_text().splitlines()[-1])
             require(state["cut"] == ordinal and state["grantConsumed"] is True, "SCALE_RECEIPT")
+            attribution = row["fusion1931"]
+            require(attribution["schema"] == "FUSION1931_V1" and attribution["cut"] == ordinal
+                    and attribution["falsePairs"] == row["versionPairs"]["fp"], "FUSION1931_RECEIPT")
             receipt["cuts"].append(dict(cut=ordinal, group=(ordinal-1)//8+1,
                 versions=cut["versions"], admittedBases=cut["stock"], completeBases=cut["completePeople"],
                 quality=row, publication=state))
