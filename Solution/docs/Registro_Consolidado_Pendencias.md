@@ -1,3 +1,5 @@
+> **PO 21/12 — fusões entre grupos, #1931.** Autoriza uma única medição instrumental adicional do 40k, com reserva de até 330 min. Sem 100k. Divergência por corte interrompe a análise. [Atribuição, limites e retomada](Decisao_Escala_V9_DEV_1931_20261220.md#aditivo-de-2112--atribuição-das-fusões).
+
 > **PO 20/12 — escala DEV #1931.** Autorizado 40k em braço único com o perfil v9.1.0. O 100k depende da projeção com margem por job e por corte. [Mandato, critérios e precedência](Decisao_Escala_V9_DEV_1931_20261220.md).
 
 > **Release v9.1.0 em 20/12.** Tag anotada em `61c829fa1`, aceite E2E integral DEV em `4eb2e89c`, mesma árvore de runtime. Escala suspensa na #1931. [Registro do corte e versão do ciclo seguinte](Release_V9_1_0_20261220.md).

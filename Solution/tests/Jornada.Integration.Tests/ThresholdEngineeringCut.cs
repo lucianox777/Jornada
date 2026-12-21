@@ -167,12 +167,14 @@ internal static class ThresholdEngineeringCut
             || await V9DevDeliveryQueue.HeadAsync(db, true, default) != delivery)
             throw new InvalidDataException("ENGINEERING_HEAD");
         var observations = new Dictionary<long,V9ControlledDevCohortScorer.ThresholdObservation>();
+        Fusion1931Probe? fusion = null;
         if (auditDecisions)
         {
             Phase("calibrator-model-load");
             var model = await V9FittedSnapshotArtifact.ReadPinnedAsync(
                 Path.Combine("/private/selection", fixture + ".operational.json"), fixture);
             Phase("runner-prepare");
+            if (Fusion1931Probe.Enabled) fusion = new(model);
             var expected = new Dictionary<long, (ProbabilisticLinkageDecision Raw, ProbabilisticLinkageDecision Translated)>();
             scorer.ThresholdInputObserver = (state, frozen) => {
                 if (candidateAudit)
@@ -208,15 +210,25 @@ internal static class ThresholdEngineeringCut
                         .OrderBy(record => record.ObservationId).ToArray();
                     Guid Key(long record) => V9FrozenSourceResolveReplay.ObservationGuid(checked((int)record));
                     var owners = records.ToDictionary(record => Key(record.ObservationId), record => record.Candidate.PersonUuid);
-                    var ranking = model.RankPreview(state.AuthenticatedSilverByObservation[id],
-                        records.Select(record => record.Candidate with { PersonUuid = Key(record.ObservationId) }).ToArray())
-                        .GroupBy(score => owners[score.PessoaUuid]).Select(g => g.First() with { PessoaUuid = g.Key })
+                    var rankedRecords = model.RankPreview(state.AuthenticatedSilverByObservation[id],
+                        records.Select(record => record.Candidate with { PersonUuid = Key(record.ObservationId) }).ToArray());
+                    var ranking = rankedRecords.GroupBy(score => owners[score.PessoaUuid]).Select(g => g.First() with { PessoaUuid = g.Key })
                         .OrderByDescending(score => score.LogOdds).ThenBy(score => score.PessoaUuid).ToArray();
                     var decision = model.ResolveRankedPreview(V9OperationalSqlModelConverter.ModelIdFromWinnerSha(fixture),
                         ranking, people.Count == 0 ? "SEM_CANDIDATO_NO_RULESET_BLOCKING" : V9ControlledDevSecureEvidenceScore.NoSecureEvidence);
                     if (ranking.Length < people.Count && decision.Status != ResolutionStatus.CONFLITO)
                         decision = decision with { Status = ResolutionStatus.NAO_RESOLVIDO, PessoaUuidResolvido = null,
                             Motivo = V9ControlledDevSecureEvidenceScore.NoSecureEvidence };
+                    if (fusion is not null)
+                    {
+                        fusion.Source(id,state.AuthenticatedSilverByObservation[id]);
+                        if (decision.MelhorCandidatoUuid is Guid best)
+                        {
+                            var match = rankedRecords.First(x => owners[x.PessoaUuid] == best);
+                            var record = records.First(x => Key(x.ObservationId)==match.PessoaUuid);
+                            fusion.Best(id,best,match.LogOdds,record.Candidate);
+                        }
+                    }
                     raw.Add(id, decision);
                 }
                 var translated = V9ControlledDevGroupGoldR1.TranslateWithCpfReviews(groups, raw, state.CandidatesByObservation,
@@ -245,9 +257,10 @@ internal static class ThresholdEngineeringCut
             }
             if (args[1] == "3") scorer.ThresholdObserver = new(parameters, Observe);
             else scorer.GrantedDecisionObserver = Observe;
-            scorer.DiagnosticObserver = (run, ids, _, _, _, scores, candidates) =>
+            scorer.DiagnosticObserver = (run, ids, _, _, directions, scores, candidates) =>
             {
                 Phase("instrument-census");
+                fusion?.Observe(db,ids,directions,scorer.StockWitnesses);
                 var censusClock = System.Diagnostics.Stopwatch.StartNew();
                 if (!observations.Keys.ToHashSet().SetEquals(ids) || ids.Count != observations.Count)
                     throw new InvalidDataException("ENGINEERING_COVERAGE");
@@ -342,7 +355,7 @@ internal static class ThresholdEngineeringCut
         using var stream = new FileStream($"/private/round-2/threshold-{cut}.json", FileMode.CreateNew);
         await JsonSerializer.SerializeAsync(stream, new { attempt, delivery, cut, result, grant = scorer.Grant?.Id,
             observations = observations.Values.OrderBy(r => r.ObservationId), phases, elapsedMs = phaseClock.ElapsedMilliseconds,
-            timingSchema = 2, candidateReadAuditObservations, rankWitnesses, groupWitnesses,
+            timingSchema = 2, candidateReadAuditObservations, rankWitnesses, groupWitnesses, fusionRows=fusion?.PrivateRows,
             stock2097, stockEvidence, stockProposals = scorer.StockWitnesses, observerMilliseconds = new {
                 preparationMs, independentReplayMs, censusVerificationMs, candidateReadAuditMs,
                 classificationParityMs = parityTicks*1000d/System.Diagnostics.Stopwatch.Frequency,
