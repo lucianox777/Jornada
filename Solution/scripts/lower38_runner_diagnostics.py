@@ -83,9 +83,9 @@ def unavailable(arm, cut):
                 transaction="INDETERMINADO",publication="INDETERMINADO")
 
 
-def summarize(raw, arm, cut, parent_seconds, *, failed=False, timed_out=False, sequence=1):
+def summarize(raw, arm, cut, parent_seconds, *, failed=False, timed_out=False, sequence=1, max_cut=16):
     if (not isinstance(raw, bytes) or len(raw)>64*1024**2 or type(arm) is not int or arm not in (3,4)
-            or type(cut) is not int or not 1<=cut<=16 or type(parent_seconds) not in (int,float)
+            or type(cut) is not int or max_cut not in (16,32) or not 1<=cut<=max_cut or type(parent_seconds) not in (int,float)
             or not math.isfinite(parent_seconds) or parent_seconds<0):
         raise ValueError("RUNNER_DIAGNOSTIC_INVALID")
     lines=raw.splitlines(keepends=True)
@@ -167,17 +167,17 @@ def summarize(raw, arm, cut, parent_seconds, *, failed=False, timed_out=False, s
     return result
 
 
-def read(path, arm, cut, parent_seconds, *, failed=False, timed_out=False, sequence=1):
+def read(path, arm, cut, parent_seconds, *, failed=False, timed_out=False, sequence=1, max_cut=16):
     # Diagnostic failure is explicit and never prevents the caller's cleanup.
     try:
         if path.stat().st_size>64*1024**2: return unavailable(arm,cut)
-        return summarize(path.read_bytes(),arm,cut,parent_seconds,failed=failed,timed_out=timed_out,sequence=sequence)
+        return summarize(path.read_bytes(),arm,cut,parent_seconds,failed=failed,timed_out=timed_out,sequence=sequence,max_cut=max_cut)
     except Exception:
         return unavailable(arm,cut)
 
 
 def read_invocation(path, comparison_arm, runner_arm, cut, parent_seconds, *,
-                    stock2099=False, failed=False, timed_out=False, sequence=1):
+                    stock2099=False, failed=False, timed_out=False, sequence=1, max_cut=16):
     """Bind the journal to the actual invoked Runner mode, retaining the arm.
 
     #2099 runs publication mode 4 in both comparison arms. Do not relabel the
@@ -189,7 +189,7 @@ def read_invocation(path, comparison_arm, runner_arm, cut, parent_seconds, *,
             or runner_arm != (4 if stock2099 else comparison_arm)):
         raise ValueError("RUNNER_DIAGNOSTIC_INVOCATION_BINDING")
     result = read(path, runner_arm, cut, parent_seconds, failed=failed,
-                  timed_out=timed_out, sequence=sequence)
+                  timed_out=timed_out, sequence=sequence, max_cut=max_cut)
     if stock2099:
         result = {**result, "comparisonArm": comparison_arm, "runnerArm": runner_arm}
     return result

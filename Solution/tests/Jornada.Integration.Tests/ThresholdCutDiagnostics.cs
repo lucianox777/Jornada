@@ -90,12 +90,12 @@ internal sealed class ThresholdCutDiagnostics : IDisposable
     internal long Written { get; private set; }
     internal bool Unavailable { get; private set; }
 
-    internal ThresholdCutDiagnostics(string path, int arm, int cut, int sequence = 1)
+    internal ThresholdCutDiagnostics(string path, int arm, int cut, int sequence = 1, int maximumCut = 16)
     {
         this.arm = arm; this.cut = cut; this.sequence = sequence;
         try
         {
-            if (arm is not (3 or 4) || cut is < 1 or > 16 || sequence is < 1 or > 10000) throw new InvalidDataException();
+            if (arm is not (3 or 4) || cut < 1 || maximumCut is not (16 or 32) || cut > maximumCut || sequence is < 1 or > 10000) throw new InvalidDataException();
             writer = new StreamWriter(new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read));
             Write(null);
         }

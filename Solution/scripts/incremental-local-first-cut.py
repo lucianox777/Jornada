@@ -325,7 +325,7 @@ def disposable_sql(private, *, reference=False, hosted_pilot=False):
     # On the hosted pilot use the runner's standard SQL allocation, as in the 10k.
     limits = [] if hosted_pilot else ["--memory", "3072m", "--cpus", "2", "-e", "MSSQL_MEMORY_LIMIT_MB=2304"]
     contrast_labels = []
-    if hosted_pilot and os.environ.get("JORNADA_P3_TARGET_ORDER") == "lower38-20k":
+    if hosted_pilot and os.environ.get("JORNADA_P3_TARGET_ORDER") in ("lower38-20k", "accepted-40k"):
         require(os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted", "CONTRAST_CLEANUP_SCOPE")
         label = os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]
         require(all(c in "0123456789-" for c in label), "CONTRAST_CLEANUP_LABEL")

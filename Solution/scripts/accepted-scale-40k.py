@@ -1,0 +1,109 @@
+"""Measure the accepted DEV profile in the protected custody job."""
+import json
+import os
+from pathlib import Path
+import runpy
+import subprocess
+import sys
+import time
+
+from accepted_scale_metrics import verify_population
+from e2e_accepted2099 import CHILD, CONFIGURATION, PARENT, root as custody_root, verify_runtime
+from incremental_p5_corpus import aggregate_digest
+from incremental_p5_measure import require, save
+
+SOLUTION = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(SOLUTION / "tests/lower38"))
+from engineering_trajectory import trajectory
+
+FAILURES = {
+    "ACCEPTED_SCALE_CUT_LIMIT", "ACCEPTED_SCALE_CUSTODY", "ACCEPTED_SCALE_PINS",
+    "CONTRAST_SAFE_CLOSURE", "CPF2099_BEST_TIE_APPROVED", "CPF2099_BEST_TIE_WITNESS",
+    "CPF2099_GRANT_UNAVAILABLE", "ENGINEERING_CHILD_FAILED", "GRANT_CONSUMPTION",
+    "P5_GROUP_PLAN", "P5_HISTORICAL_PROFILE", "P5_SCALE_COUNTER_SCHEMA",
+    "P5_SCALE_POPULATION", "P5_SCALE_PREFIX_VERSIONS", "P5_SCALE_LOGICAL_CORPUS", "P5_SCALE_SEAL", "P5_SCALE_TEMPDB_SAMPLE",
+    "P5_SCALE_WAIT_COUNTER_RESET", "P5_SCALE_WAIT_SCHEMA", "PROPAGATION",
+    "QUEUE_INDEX_RECEIPT", "SERVING", "STOCK2097_PAIR_FDR_SAFETY_STOP",
+    "THRESHOLD_CLOSURE_WINDOW",
+}
+
+
+LOGICAL_DELIVERIES = (
+    "1b5ca42db4ed0f92a51b94f59c03cae3cae1727accdc9269055b1f7a7a0d4e8c",
+    "c627554b95fe0e69d43ab75892c980653b56f22b47b6b53890cbc36f80676ba2",
+    "ee4266cb4fa2e788674ddabd10ea75b38b0fa13a86b673e61230da180ef7085f",
+    "25e0e92e9364b82bb6167ab1a220cb8dfdd440f358e1d61fc3393d0592eab292",
+)
+
+
+def main():
+    os.umask(0o077)
+    os.chdir(SOLUTION)
+    env = os.environ
+    root = custody_root()
+    verify_runtime()
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    require(head == env["GITHUB_SHA"] == env["GITHUB_WORKFLOW_SHA"]
+            and env["JORNADA_E2E_ACCEPTED_PROFILE_MODE"] == "SCALE40K", "SCALE_DISPATCH")
+    start = float(env["JORNADA_P5_START"])
+    output = root.parent / "accepted-40k.json"
+    receipt = dict(schema="V9_DEV_ACCEPTED_SCALE_40K_V1", sha=head, runtime=subprocess.check_output(
+        ["git","rev-parse","HEAD:Solution/src"],text=True).strip(), run=env["GITHUB_RUN_ID"],
+        attempt=env["GITHUB_RUN_ATTEMPT"], parent=PARENT, child=CHILD, configuration=CONFIGURATION,
+        seed=41709, order="B", expectedBases=40000, phase="prepare", cuts=[], diagnostics=[],
+        jobStartedAt=env["JORNADA_P5_JOB_STARTED_AT"], jobLimitMinutes=330, closureMinutes=15,
+        complete=False, statisticalCertification=False, stateDisposition="discard", prefixReferenceRun=49837930800)
+    save(receipt,output)
+    try:
+        require(json.loads((root/"selection/winner-pin-receipt.json").read_bytes())["winnerSha256"] == PARENT,
+                "SCALE_PARENT")
+        subprocess.run(["dotnet","tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll",
+                        "stock2097-derive",str(root/"stock2097")],capture_output=True,check=True)
+        cuts,proof = runpy.run_path("scripts/incremental-p5-groups.py")["materialize"](root,False,blocks=4)
+        verify_population(cuts,proof)
+        logical = tuple(aggregate_digest([d["content"] for d in block["deliveries"]]) for block in proof["proofs"])
+        require(logical == LOGICAL_DELIVERIES, "SCALE_LOGICAL_CORPUS")
+        save(dict(cuts=cuts,proof=proof),root/"sealed.json")
+        receipt.update(phase="trajectory", seal=aggregate_digest(proof), prefixLogicalProfile=proof["planProfile"],
+                       expectedVersions=sum(c["versions"] for c in cuts), logicalDeliveries=logical,
+                       prefixVersions=sum(c["versions"] for c in cuts[:16]))
+        require(receipt["prefixVersions"] == 46659, "SCALE_PREFIX_VERSIONS")
+        save(receipt,output)
+        folder = root/"stage-4"
+        folder.mkdir(mode=0o700)
+
+        def record_cut(ordinal):
+            row = json.loads((folder/f"quality-{ordinal}.json").read_bytes())
+            cut = cuts[ordinal-1]
+            state = json.loads((folder/"aggregate.jsonl").read_text().splitlines()[-1])
+            require(state["cut"] == ordinal and state["grantConsumed"] is True, "SCALE_RECEIPT")
+            receipt["cuts"].append(dict(cut=ordinal, group=(ordinal-1)//8+1,
+                versions=cut["versions"], admittedBases=cut["stock"], completeBases=cut["completePeople"],
+                quality=row, publication=state))
+            receipt.pop("inFlight",None)
+            save(receipt,output)
+
+        def record_phase(ordinal,phase,timing):
+            receipt["inFlight"] = dict(cut=ordinal,phase=phase,timing=timing)
+            save(receipt,output)
+
+        def record_diagnostic(diagnostic):
+            receipt["diagnostics"].append(diagnostic)
+            save(receipt,output)
+
+        trajectory(None,folder,4,custody=root,stock2099=True,on_cut=record_cut,
+                   on_phase=record_phase,on_diagnostic=record_diagnostic)
+        require(len(receipt["cuts"]) == 32 and receipt["cuts"][-1]["completeBases"] == 40000,
+                "SCALE_COMPLETE")
+        receipt.update(complete=True, phase="complete")
+    except Exception as exc:
+        code = str(exc).split(" ",1)[0]
+        receipt["failure"] = code if code in FAILURES else "INSTRUMENT_OR_COVERAGE"
+        raise SystemExit("ACCEPTED_SCALE_40K_INCOMPLETE") from None
+    finally:
+        receipt["elapsedSeconds"] = time.monotonic()-start
+        save(receipt,output)
+
+
+if __name__ == "__main__":
+    main()

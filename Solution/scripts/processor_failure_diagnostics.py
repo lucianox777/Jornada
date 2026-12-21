@@ -28,8 +28,8 @@ VALIDATION_STAGES = {'PERSISTENCIA_ATRIBUTO', 'PERSISTENCIA_TERRITORIO', 'PERSIS
                      'MANIFEST', 'CONTRATO', 'PARSE', 'PACOTE'}
 
 
-def summarize(stderr, lines, arm, cut, *, elapsed_seconds):
-    if (type(arm) is not int or arm not in (3, 4) or type(cut) is not int or not 1 <= cut <= 16
+def summarize(stderr, lines, arm, cut, *, elapsed_seconds, max_cut=16):
+    if (type(arm) is not int or arm not in (3, 4) or type(cut) is not int or max_cut not in (16,32) or not 1 <= cut <= max_cut
             or type(elapsed_seconds) not in (int, float) or not 0 <= elapsed_seconds < 24 * 3600
             or not isinstance(stderr, bytes)):
         raise ValueError('PROCESSOR_DIAGNOSTIC_SCOPE')
@@ -89,7 +89,7 @@ def summarize(stderr, lines, arm, cut, *, elapsed_seconds):
                 transaction='INDETERMINADO', publication='INDETERMINADO')
 
 
-def read(stderr, path, arm, cut, *, elapsed_seconds):
+def read(stderr, path, arm, cut, *, elapsed_seconds, max_cut=16):
     try:
         # Read only the final bounded private log window. Earlier events may be
         # absent; this cannot prove absence of errors or a transaction rollback.
@@ -99,8 +99,8 @@ def read(stderr, path, arm, cut, *, elapsed_seconds):
             stream.seek(max(0, stream.tell() - 2 * 1024 * 1024))
             if truncated:
                 stream.readline()
-            result = summarize(stderr, stream, arm, cut, elapsed_seconds=elapsed_seconds)
+            result = summarize(stderr, stream, arm, cut, elapsed_seconds=elapsed_seconds, max_cut=max_cut)
             return {**result, 'logStatus': 'TAIL_WINDOW' if truncated else 'OBSERVED'}
     except Exception:
-        return {**summarize(stderr, [], arm, cut, elapsed_seconds=elapsed_seconds),
+        return {**summarize(stderr, [], arm, cut, elapsed_seconds=elapsed_seconds, max_cut=max_cut),
                 'logStatus': 'DIAGNOSTIC_UNAVAILABLE'}

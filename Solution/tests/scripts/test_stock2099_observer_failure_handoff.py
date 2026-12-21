@@ -30,7 +30,7 @@ class ObserverFailureHandoffTests(unittest.TestCase):
             exported=[]
             namespace=dict(os=os,time=time,subprocess=subprocess,json=json,stock2099=True,
                            command='threshold-custody',app='isolated-fake-child',folder=folder,
-                           root=root,stage=arm,i=2,scale=True,on_diagnostic=exported.append,sql=lambda *a,**k:'{}',db='JornadaV9Dev_test',delivery='11111111-1111-4111-8111-111111111111')
+                           root=root,stage=arm,i=2,scale=True,accepted_scale=False,cut_deadline=None,maximum_cut=16,on_diagnostic=exported.append,sql=lambda *a,**k:'{}',db='JornadaV9Dev_test',delivery='11111111-1111-4111-8111-111111111111')
             exec(compile(module,'<actual-trajectory-invoke>','exec'),namespace)
             output=io.StringIO()
             with patch.object(subprocess,'run',side_effect=child) as run,contextlib.redirect_stdout(output):

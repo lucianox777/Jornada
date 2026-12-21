@@ -1,3 +1,5 @@
+> **PO 20/12 — escala DEV #1931.** Autorizado 40k em braço único com o perfil v9.1.0. O 100k depende da projeção com margem por job e por corte. [Mandato, critérios e precedência](Decisao_Escala_V9_DEV_1931_20261220.md).
+
 > **Release v9.1.0 em 20/12.** Tag anotada em `61c829fa1`, aceite E2E integral DEV em `4eb2e89c`, mesma árvore de runtime. Escala suspensa na #1931. [Registro do corte e versão do ciclo seguinte](Release_V9_1_0_20261220.md).
 
 > **Aceite DEV de 20/12.** E2E_INTEGRAL_PASS_DEV em 4eb2e89c com F1 50671572911/1 e V10 50673764133/1. Escala 70k/100k suspensa na #1931. [Relatório e recibos](Aceite_E2E_DEV_2099_20261220.md).

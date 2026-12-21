@@ -72,10 +72,10 @@ internal static class ThresholdEngineeringCut
     {
         // Diagnostic admission never weakens ExecuteCore's full custody/fixture checks.
         using var journal = args.Length == 4 && args[1] is "3" or "4" or "rollback"
-            && int.TryParse(args[3], out var cut) && cut is >= 1 and <= 16
+            && int.TryParse(args[3], out var cut) && cut >= 1 && cut <= Stock2097Probe.MaximumCut
             && int.TryParse(Environment.GetEnvironmentVariable("JORNADA_DIAGNOSTIC_SEQUENCE"), out var sequence) && sequence is >= 1 and <= 10000
             && !(args[0] == "threshold-engineering" && Environment.GetEnvironmentVariable("JORNADA_ENGINEERING_DIAGNOSTICS") == "0")
-            ? new ThresholdCutDiagnostics($"/private/round-2/runner-diagnostic-{cut}-{sequence}.jsonl", args[1] == "3" ? 3 : 4, cut, sequence) : null;
+            ? new ThresholdCutDiagnostics($"/private/round-2/runner-diagnostic-{cut}-{sequence}.jsonl", args[1] == "3" ? 3 : 4, cut, sequence, Stock2097Probe.MaximumCut) : null;
         try { await ExecuteCore(args, journal); }
         catch (Exception error) { journal?.Failed(error); throw; }
     }
@@ -129,7 +129,7 @@ internal static class ThresholdEngineeringCut
         var stockEvidence = new Dictionary<long,V9Stock2097EvidenceDiagnostic.Receipt>();
         if (stock2097)
         {
-            var experiment2099 = hosted ? Environment.GetEnvironmentVariable("JORNADA_STOCK2099") == "true"
+            var experiment2099 = hosted ? Environment.GetEnvironmentVariable("JORNADA_STOCK2099") == "true" || Stock2097Probe.Accepted40kCustody
                 : Environment.GetEnvironmentVariable("GITHUB_ACTIONS") is null
                     && Environment.GetEnvironmentVariable("JORNADA_ENGINEERING_STOCK2099") == "true";
             if (args[1] != "4" || !(experiment2099 || hosted && Environment.GetEnvironmentVariable("JORNADA_STOCK2097") == "true"))
@@ -141,7 +141,7 @@ internal static class ThresholdEngineeringCut
         }
         var attempt = Guid.ParseExact(Environment.GetEnvironmentVariable("JORNADA_V9_DEV_ATTEMPT")!, "D");
         if (args.Length != 4 || args[1] is not ("3" or "4" or "rollback") || !Guid.TryParse(args[2], out var delivery)
-            || !int.TryParse(args[3], out var cut) || cut is < 1 or > 16
+            || !int.TryParse(args[3], out var cut) || cut < 1 || cut > Stock2097Probe.MaximumCut
             || hosted && (args[1] == "rollback" || V9DevRunnerSetup.Campaign38Winner != CampaignWinner)
             || !hosted && Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != null
             || Directory.GetDirectories("/sys/class/net").Length != 1 || !Directory.Exists("/sys/class/net/lo")

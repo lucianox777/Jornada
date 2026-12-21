@@ -1,3 +1,5 @@
+> **PO 20/12 — escala DEV #1931.** Autorizado 40k em braço único com o perfil v9.1.0. O 100k depende da projeção com margem por job e por corte. [Mandato, critérios e precedência](Decisao_Escala_V9_DEV_1931_20261220.md).
+
 > **PO 20/12 — paridade PowerShell após #2091.** Corrigir o gate de retransmissão pelo contrato de origem obrigatória e verificar na master, com inventário dos workflows por caminhos. [Decisão e limites](Decisao_Gate_PowerShell_Origem_20261220.md).
 
 > **Release v9.1.0 em 20/12.** Tag anotada em `61c829fa1`, aceite E2E integral DEV em `4eb2e89c`, mesma árvore de runtime. Escala suspensa na #1931. [Registro do corte e versão do ciclo seguinte](Release_V9_1_0_20261220.md).

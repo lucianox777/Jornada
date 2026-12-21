@@ -388,7 +388,7 @@ class IntegralDevWorkflowTests(unittest.TestCase):
         self.assertEqual(self.workflow["permissions"], {"contents": "read"})
         job = self.workflow["jobs"]["dev-1k"]
         self.assertEqual(job["runs-on"], "ubuntu-latest")
-        self.assertEqual(job["timeout-minutes"], "${{ inputs.stock2099 && inputs.causal_order == 'lower38-20k' && 330 || inputs.causal_order == 'lower38-20k' && 234 || inputs.causal_order == 'lower38-parity' && 75 || inputs.causal_order == 'lower38-proof' && 53 || inputs.causal_order == 'lower38-train' && 122 || inputs.causal_order == 'lower38-small' && 50 || inputs.causal_order == 'p5-grupos-ensaio' && 65 || inputs.causal_order == 'p5-grupos-20k' && 150 || inputs.causal_order == 'p5-b-contraste' && 110 || (inputs.p3_causal || inputs.incremental_10k_orders || inputs.causal_order == 'p5-b-40k') && 330 || 120 }}")
+        self.assertEqual(job["timeout-minutes"], "${{ (inputs.causal_order == 'accepted-40k' || inputs.stock2099 && inputs.causal_order == 'lower38-20k') && 330 || inputs.causal_order == 'lower38-20k' && 234 || inputs.causal_order == 'lower38-parity' && 75 || inputs.causal_order == 'lower38-proof' && 53 || inputs.causal_order == 'lower38-train' && 122 || inputs.causal_order == 'lower38-small' && 50 || inputs.causal_order == 'p5-grupos-ensaio' && 65 || inputs.causal_order == 'p5-grupos-20k' && 150 || inputs.causal_order == 'p5-b-contraste' && 110 || (inputs.p3_causal || inputs.incremental_10k_orders || inputs.causal_order == 'p5-b-40k') && 330 || 120 }}")
         self.assertEqual((inputs["incremental_10k_orders"]["type"], inputs["incremental_10k_orders"]["default"]), ("boolean", "false"))
         self.assertEqual(self.steps[0]["id"], "admission")
         self.assertEqual(self.steps[1]["with"]["ref"], "${{ github.sha }}")
@@ -449,6 +449,26 @@ class IntegralDevWorkflowTests(unittest.TestCase):
                            ("GITHUB_TRIGGERING_ACTOR", "other")]:
             with self.subTest(key=key, value=value):
                 self.assertNotEqual(subprocess.run(["bash", "-c", script], env={**env, key: value}).returncode, 0)
+
+    def test_scale40k_guard_requires_protected_opt_in_without_other_modes(self):
+        import subprocess
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as temp:
+            env = dict(GITHUB_REPOSITORY="lucianox777/Jornada", GITHUB_REPOSITORY_OWNER="lucianox777",
+                       GITHUB_ACTOR="lucianox777", GITHUB_TRIGGERING_ACTOR="lucianox777",
+                       GITHUB_EVENT_NAME="workflow_dispatch", GITHUB_REF="refs/heads/master", GITHUB_REF_TYPE="branch",
+                       GITHUB_REF_PROTECTED="true", EXPECTED_SHA="a"*40, GITHUB_SHA="a"*40,
+                       JORNADA_P3_TARGET_ORDER="accepted-40k", JORNADA_E2E_ACCEPTED_2099="true",
+                       JORNADA_P3_CAUSAL="false", JORNADA_ORDER_A_DIAGNOSTIC="false", JORNADA_RANK_DIAGNOSTIC="false",
+                       JORNADA_PAIRED_2011="false", JORNADA_PAIRED_PROCESSOR="false", ORIGINAL_PAIR="false",
+                       JORNADA_STOCK2097="false", JORNADA_STOCK2099="false",
+                       HTTP_10K="false", ORDERS="false", INCREMENTAL="false", GITHUB_ENV=temp+"/env")
+            script = self.steps[0]["run"]
+            self.assertEqual(subprocess.run(["bash","-c",script], env=env).returncode, 0)
+            for key, value in (("JORNADA_E2E_ACCEPTED_2099","false"), ("ORDERS","true"), ("INCREMENTAL","true"),
+                               ("JORNADA_STOCK2099","true"), ("GITHUB_REF_PROTECTED","false")):
+                self.assertNotEqual(subprocess.run(["bash","-c",script], env=env|{key:value}).returncode, 0)
 
     def test_rank_diagnostic_requires_incremental_1k_and_excludes_10k(self):
         import os
@@ -541,7 +561,7 @@ class IntegralDevWorkflowTests(unittest.TestCase):
         # of preceding steps. Only the operators and contexts used here are accepted.
         import sqlite3
         from contextlib import closing
-        token = re.compile(r"inputs\.(\w+)|steps\.(\w+)\.outcome|success\(\)|always\(\)|'success'|'failure'|'skipped'|'p5-b-40k'|'p5-b-contraste'|'p5-grupos-ensaio'|'p5-grupos-20k'|'lower38-small'|'lower38-train'|'lower38-proof'|'lower38-parity'|'lower38-20k'|!=|==|&&|\|\||!|[()]")
+        token = re.compile(r"inputs\.(\w+)|steps\.(\w+)\.outcome|success\(\)|always\(\)|'success'|'failure'|'skipped'|'p5-b-40k'|'p5-b-contraste'|'p5-grupos-ensaio'|'p5-grupos-20k'|'lower38-small'|'lower38-train'|'lower38-proof'|'lower38-parity'|'lower38-20k'|'accepted-40k'|!=|==|&&|\|\||!|[()]")
         operators = {"&&":"AND", "||":"OR", "!":"NOT", "==":"=", "!=":"<>", "(":"(", ")":")"}
         inputs = self.workflow["on"]["workflow_dispatch"]["inputs"]
         expected = [
@@ -549,17 +569,18 @@ class IntegralDevWorkflowTests(unittest.TestCase):
             "Preparar restore bloqueado", "target_prepare", "target_p3", "Selar a conclusão da candidata e separar os estados",
             "target_p1", "target_compare", "target_receipt", "Descartar a cópia privada da tentativa",
         ]
-        for order in ("A", "C", "B", "p5-b-40k", "p5-b-contraste", "p5-grupos-ensaio", "p5-grupos-20k", "lower38-small","lower38-train","lower38-proof","lower38-parity","lower38-20k"):
+        for order in ("A", "C", "B", "p5-b-40k", "p5-b-contraste", "p5-grupos-ensaio", "p5-grupos-20k", "lower38-small","lower38-train","lower38-proof","lower38-parity","lower38-20k","accepted-40k"):
             flags = {k: v.get("default") == "true" for k, v in inputs.items() if v["type"] == "boolean"}
             contrast = order == "p5-b-contraste"
             groups = order.startswith("p5-grupos-")
             panel = order in ("lower38-small","lower38-train")
             proof = order == "lower38-proof"
-            scale = order == "lower38-20k"
+            accepted_scale = order == "accepted-40k"
+            scale = order in ("lower38-20k","accepted-40k")
             parity = order == "lower38-parity"
             pilot = order.startswith("p5-") or panel or proof or parity or scale
-            stage = "threshold_contrast" if scale else "threshold_parity" if parity else "lower_proof" if proof else "lower_panel" if panel else "group_study" if groups else "contrast" if contrast else "p5"
-            flags.update(incremental_10k_orders=not pilot, p3_causal=not pilot, causal_order=order)
+            stage = "accepted_scale" if accepted_scale else "threshold_contrast" if scale else "threshold_parity" if parity else "lower_proof" if proof else "lower_panel" if panel else "group_study" if groups else "contrast" if contrast else "p5"
+            flags.update(incremental_10k_orders=not pilot, p3_causal=not pilot, causal_order=order, accepted2099=accepted_scale)
             for failure in ((None, stage, "threshold_budget") if scale else (None, stage if pilot else "target_p3")):
                 outcomes, selected = {}, []
                 with closing(sqlite3.connect(":memory:")) as db:
@@ -600,7 +621,7 @@ class IntegralDevWorkflowTests(unittest.TestCase):
                 if parity:
                     planned = expected[:6] + [stage, "Publicar recibo agregado das etapas 3 e 4", "Descartar a cópia privada da tentativa"]
                 if scale:
-                    planned = expected[:6] + ["threshold_budget", stage, "Publicar recibo agregado do confronto 20k", "Descartar a cópia privada da tentativa"]
+                    planned = expected[:6] + ["threshold_budget", stage, "Publicar recibo agregado do 40k aceito" if accepted_scale else "Publicar recibo agregado do confronto 20k", "Descartar a cópia privada da tentativa"]
                     if failure == "threshold_budget":
                         planned = expected[:6] + ["threshold_budget", "Descartar a cópia privada da tentativa"]
                 self.assertEqual(selected, planned, (order, failure))
@@ -636,7 +657,7 @@ class IntegralDevWorkflowTests(unittest.TestCase):
             self.assertNotEqual(evaluate("false").returncode, 0)
 
     def test_artifact_is_exact_receipt_and_physical_failure_is_not_ignored(self):
-        repeat, paired, target, a, c, b, orders, pilot, contrast, groups, panel, proof, parity, threshold_contrast, upload = [s for s in self.steps if "upload-artifact@" in s.get("uses", "")]
+        repeat, paired, target, a, c, b, orders, pilot, contrast, groups, panel, proof, parity, threshold_contrast, accepted_scale, upload = [s for s in self.steps if "upload-artifact@" in s.get("uses", "")]
         self.assertEqual(parity["with"]["path"], "${{ runner.temp }}/threshold-parity.json")
         self.assertIn("steps.threshold_parity.outcome == 'failure'", parity["if"])
         self.assertEqual(proof["with"]["path"], "${{ runner.temp }}/lower38-proof.json")
