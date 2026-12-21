@@ -75,7 +75,7 @@ internal static class ThresholdEngineeringCut
             && int.TryParse(args[3], out var cut) && cut >= 1 && cut <= Stock2097Probe.MaximumCut
             && int.TryParse(Environment.GetEnvironmentVariable("JORNADA_DIAGNOSTIC_SEQUENCE"), out var sequence) && sequence is >= 1 and <= 10000
             && !(args[0] == "threshold-engineering" && Environment.GetEnvironmentVariable("JORNADA_ENGINEERING_DIAGNOSTICS") == "0")
-            ? new ThresholdCutDiagnostics($"/private/round-2/runner-diagnostic-{cut}-{sequence}.jsonl", args[1] == "3" ? 3 : 4, cut, sequence) : null;
+            ? new ThresholdCutDiagnostics($"/private/round-2/runner-diagnostic-{cut}-{sequence}.jsonl", args[1] == "3" ? 3 : 4, cut, sequence, Stock2097Probe.MaximumCut) : null;
         try { await ExecuteCore(args, journal); }
         catch (Exception error) { journal?.Failed(error); throw; }
     }

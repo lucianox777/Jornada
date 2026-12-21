@@ -7,6 +7,23 @@ namespace Jornada.Tests.Integration;
 [Category("Integration")]
 public sealed class ThresholdCutDiagnosticsTests
 {
+    [TestCase(16, 16, true)]
+    [TestCase(17, 16, false)]
+    [TestCase(32, 32, true)]
+    [TestCase(33, 32, false)]
+    public void Diagnostic_cut_limit_is_explicit_and_preserves_historical_boundary(int cut, int maximum, bool accepted)
+    {
+        var path = Path.GetTempFileName();
+        File.Delete(path);
+        try
+        {
+            using var journal = new ThresholdCutDiagnostics(path, 4, cut, maximumCut: maximum);
+            Assert.That(journal.Unavailable, Is.EqualTo(!accepted));
+            Assert.That(File.Exists(path), Is.EqualTo(accepted));
+        }
+        finally { File.Delete(path); }
+    }
+
     [TestCase("RUNNER_V9_CPF_REVIEW_ORIGIN_MISMATCH","V9_PREPARE_CPF_TRANSLATION")]
     [TestCase("RUNNER_V9_DEV_RAW_DECISIONS_INCOMPLETE","V9_PREPARE_TRANSLATED_COVERAGE")]
     [TestCase("RUNNER_V9_THRESHOLD_INCOMPATIBLE_RESOLUTION","V9_THRESHOLD_RESOLUTION_GUARD")]
