@@ -25,12 +25,14 @@ def require(value, code):
 def trajectory(build, root, stage, prior=None, controls=False, positive_rollback=False, custody=None, combined_check=False, on_cut=None, on_phase=None, profile_input=None, profile_layout="none", budget_history=None, on_diagnostic=None, diagnostic_fault=None, publication_sql_failure=False, engineering_stop_after=None, policy_snapshot_fault=False, engineering_load_profile=False, stock2097=False, stock2099=False):
     require(stage in (3,4), "ENGINEERING_STAGE")
     hosted = custody is not None
+    accepted_scale = hosted and os.environ.get("JORNADA_P3_TARGET_ORDER") == "accepted-40k"
+    maximum_cut = 32 if accepted_scale else 16
     stock_policy = stock2097 or stock2099
     authorized = stage == 4 or stock2099
     run_stage = 4 if stock2099 else stage
     require(not (stock2097 and stock2099), "STOCK2099_EXCLUSIVE_MODE")
     require(not stock2099 or (not controls and not positive_rollback and diagnostic_fault is None
-            and (hosted and os.environ.get("JORNADA_STOCK2099")=="true"
+            and (hosted and (accepted_scale or os.environ.get("JORNADA_STOCK2099")=="true")
                  or not hosted and os.environ.get("JORNADA_ENGINEERING_STOCK2099")=="true" and build is not None)),
             "STOCK2099_SCOPE")
     require(engineering_stop_after is None or not hosted and stage==4 and profile_input is not None
@@ -40,7 +42,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             "ENGINEERING_POLICY_FAULT_SCOPE")
     require(not engineering_load_profile or not hosted and profile_input is not None and combined_check,
             "ENGINEERING_LOAD_PROFILE_SCOPE")
-    scale = hosted and os.environ.get("JORNADA_P3_TARGET_ORDER") == "lower38-20k"
+    scale = hosted and os.environ.get("JORNADA_P3_TARGET_ORDER") in ("lower38-20k", "accepted-40k")
     require(not stock2097 or scale and stage == 4 and os.environ.get("JORNADA_STOCK2097") == "true"
             and not controls and not positive_rollback and profile_input is None, "STOCK2097_ARM_SCOPE")
     require(not publication_sql_failure or positive_rollback and not hosted,
@@ -50,7 +52,11 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             "ENGINEERING_DIAGNOSTIC_FAULT_SCOPE")
     if hosted:
         stock_candidate = False
-        if stock2099:
+        if accepted_scale:
+            from e2e_accepted2099 import root as accepted_root, verify_runtime
+            verify_runtime()
+            require(stock2099 and stage == 4 and prior is None and custody == accepted_root(), "ACCEPTED_SCALE_CUSTODY")
+        elif stock2099:
             from stock2099_admission import read_admission
             read_admission()
             stock_candidate = True
@@ -61,7 +67,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
         require(not controls and not positive_rollback and build is None and os.environ.get("GITHUB_ACTIONS") == "true"
                 and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted"
                 and (stock_candidate or os.environ.get("GITHUB_REF_PROTECTED") == "true")
-                and os.environ.get("JORNADA_P3_TARGET_ORDER") in ("lower38-parity", "lower38-20k") and custody.resolve() == custody
+                and os.environ.get("JORNADA_P3_TARGET_ORDER") in ("lower38-parity", "lower38-20k", "accepted-40k") and custody.resolve() == custody
                 and custody == Path(os.environ["JORNADA_V9_E2E_PRIVATE_ROOT"]) and root.parent == custody,
                 "THRESHOLD_CUSTODY")
         winner_sha = "6655a82cdda7f46f95896ce0a9abe26cc17ff290665a8347adb1a13683ec68ee"
@@ -93,7 +99,10 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
     local = runpy.run_path("scripts/incremental-local-first-cut.py")
     sealed = json.loads((input_dir/"sealed.json").read_bytes())
     cuts = sealed["cuts"]
-    if scale:
+    if accepted_scale:
+        from accepted_scale_metrics import verify_population
+        verify_population(cuts, sealed["proof"])
+    elif scale:
         runpy.run_path("scripts/incremental-p5-groups.py")["verify_threshold_population"](cuts, sealed["proof"])
     elif profile_input is not None:
         require(sealed.get("scope") == "ENGINEERING_B_SQL_GROWTH" and sealed.get("seed") == 31709
@@ -129,6 +138,16 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
         local["disposable_sql"].__wrapped__.__globals__["SOLUTION"]=build/"Solution"
     with local["disposable_sql"](root, hosted_pilot=hosted) as state:
         stack,name,sid,password,db,attempt,sql = state
+        cut_deadline = None
+        if accepted_scale:
+            disposable_sql = sql
+
+            def sql(database, statement, *, json_rows=False, timeout=None):
+                if cut_deadline is not None:
+                    remaining = int(cut_deadline - time.monotonic())
+                    require(remaining > 0, "ACCEPTED_SCALE_CUT_LIMIT")
+                    timeout = min(timeout, remaining) if timeout is not None else remaining
+                return disposable_sql(database, statement, json_rows=json_rows, timeout=timeout)
         if stock2099 and not hosted:
             require(sql(db,"SELECT CASE WHEN OBJECT_DEFINITION(OBJECT_ID('runner_dev.register_stock2097_model')) LIKE '%eb07231bad9e5fe065b83541e0d526ba235d3deb5e562ed35e66fd1e5492aa09%' THEN 1 ELSE 0 END;")=="1",
                     "STOCK2099_STAGED_SCHEMA_PIN")
@@ -179,8 +198,12 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                     args += ["-e","JORNADA_ENGINEERING_DIAGNOSTIC_FAULT"]
             began = time.monotonic()
             expired = False
+            limit = timeout or (3600 if observer_call or runner_call and accepted_scale else 1200 if scale else 300)
+            if cut_deadline is not None:
+                limit = min(limit, cut_deadline - time.monotonic())
+                require(limit > 0, "ACCEPTED_SCALE_CUT_LIMIT")
             try:
-                r=subprocess.run([*args,app,*argv],capture_output=True,env=env,timeout=timeout or (3600 if observer_call else 1200 if scale else 300))
+                r=subprocess.run([*args,app,*argv],capture_output=True,env=env,timeout=limit)
             except subprocess.TimeoutExpired as exc:
                 if not runner_call and not observer_call:
                     raise
@@ -191,7 +214,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                 ordinal=int(argv[5])
                 diagnostic=read_diagnostic(folder/f"runner-diagnostic-{ordinal}-{diagnostic_sequence}.jsonl",
                     stage,3 if argv[3] == "3" else 4,ordinal,time.monotonic()-began,stock2099=stock2099,
-                    failed=bool(r.returncode),timed_out=expired,sequence=diagnostic_sequence)
+                    failed=bool(r.returncode),timed_out=expired,sequence=diagnostic_sequence,max_cut=maximum_cut)
                 last_diagnostic = diagnostic
                 (root/f"diagnostic-{ordinal}-{diagnostic_sequence}.json").write_text(json.dumps(diagnostic))
                 if on_diagnostic is not None:
@@ -203,7 +226,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                 if observer_call:
                     from processor_failure_diagnostics import read as read_processor_failure
                     diagnostic = read_processor_failure(r.stderr, folder/"processor.log", stage, i,
-                        elapsed_seconds=time.monotonic()-began)
+                        elapsed_seconds=time.monotonic()-began,max_cut=maximum_cut)
                     from processor_runtime_diagnostics import capture as capture_runtime
                     diagnostic['runtimeState']=capture_runtime(sql,db,app,folder,delivery)
                     diagnostic.update(processTimedOut=expired, childExitCode=r.returncode
@@ -226,11 +249,16 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                            (custody/"stock2097", Path("/private/custody/stock2097"), True)])
             config.update(JORNADA_STOCK2097="true" if stock2097 else "false", GITHUB_ACTIONS="true", RUNNER_ENVIRONMENT="github-hosted",
                           JORNADA_P3_TARGET_ORDER="lower38-20k", JORNADA_V9_E2E_PRIVATE_ROOT="/private/custody")
+        if accepted_scale:
+            for key in ("JORNADA_E2E_ACCEPTED_2099","JORNADA_E2E_ACCEPTED_PROFILE_MODE","GITHUB_REPOSITORY",
+                        "GITHUB_EVENT_NAME","GITHUB_REF","GITHUB_REF_PROTECTED","JORNADA_P3_TARGET_ORDER"):
+                config[key] = os.environ[key]
         if stock2099:
             config.update(Linkage__V9Stock2097__Enabled="true",
                           Linkage__V9GoldRead2099__Enabled="true" if stage==4 else "false",
                           Linkage__V9Cpf2099__Enabled="true" if stage==4 else "false")
-            config["JORNADA_STOCK2099" if hosted else "JORNADA_ENGINEERING_STOCK2099"]="true"
+            if not accepted_scale:
+                config["JORNADA_STOCK2099" if hosted else "JORNADA_ENGINEERING_STOCK2099"]="true"
         if combined_check or hosted:
             config["JORNADA_THRESHOLD_PARITY_AUDIT"]="1"
         if profile_input is not None:
@@ -312,6 +340,9 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             winner = derived_root/(winner_sha+".operational.json")
             report = derived_root/"stock2097-configuration.json"
             report_sha = derivation["configurationSha256"]
+            if accepted_scale:
+                from e2e_accepted2099 import CHILD, CONFIGURATION
+                require((winner_sha, report_sha) == (CHILD, CONFIGURATION), "ACCEPTED_SCALE_PINS")
             require(hashlib.sha256(winner.read_bytes()).hexdigest() == winner_sha
                     and hashlib.sha256(report.read_bytes()).hexdigest() == report_sha, "STOCK2097_DERIVED_BYTES")
             if winner != selection/winner.name:shutil.copyfile(winner, selection/winner.name)
@@ -367,6 +398,10 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                 before=sql_profile.load_counters(sql,db)
                 sql_profile.costly_statements(sql,db)
                 (root/"engineering-preflight.json").write_text(json.dumps(before))
+        if accepted_scale:
+            # As in the accepted E2E profile, the Processor owns its heartbeat.
+            sql(db,"GRANT SELECT,INSERT,UPDATE ON OBJECT::controle.runtime_componente TO eng_services;")
+            from accepted_scale_metrics import CutResources
         print(f"stage={stage} permissionChecks={len(checks)} missing=0",flush=True)
         # Start ordinary receiver and Processor only, after administrative installation.
         services=principals["eng_services"]
@@ -451,6 +486,11 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                 print(f"stage={stage} cut={i} phase={name} elapsedSeconds={window['cutSeconds']:.6f}",flush=True)
                 if on_phase is not None:
                     on_phase(i,name,window)
+            if accepted_scale:
+                cut_resources = CutResources(disposable_sql, db, root)
+                stack.callback(cut_resources.close)
+                cut_resources.start()
+                cut_deadline = cut_started + 3600
             if stock2099:
                 phase("authorization")
                 grant=issue_grant()
@@ -490,7 +530,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             sql_processor = sql_profile.snapshot(sql,db) if profile_input is not None else None
             waits_processor = sql_profile.wait_snapshot(sql,db) if profile_input is not None else None
             phase("authorization")
-            if stage==4:
+            if stage==4 and not accepted_scale:
                 require(hashlib.sha256((prior/"packages"/cut["file"]).read_bytes()).hexdigest()==cut["sha"], "INPUT_PARITY")
             if authorized and not stock2099:grant=issue_grant()
             if controls:
@@ -731,7 +771,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                         require(private_cpf["cut"]==i and private_cpf["delivery"]==str(delivery)
                                 and private_cpf["attempt"]==str(attempt),"CPF2099_CUT_BINDING")
                         quality["cpf2099"]=cpf_summary(private_cpf,cuts[:i],winner_sha,report_sha,stage==4,
-                            json.loads(report.read_bytes())["parameters"]["upper"])
+                            json.loads(report.read_bytes())["parameters"]["upper"], audit_best=accepted_scale)
 
                     if stock2099 and profile_input is not None:
                         quality['engineeringIndexPackageInvariant']=dict(before=engineering_index_before,after=engineering_index_after,
@@ -788,6 +828,9 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             if public_row is not None:
                 with (root/"aggregate.jsonl").open("a") as stream:
                     stream.write(json.dumps(public_row)+"\n")
+            if accepted_scale:
+                quality["resources"] = cut_resources.close(collect=True)
+                quality["timingLimitSeconds"] = 3600
             if quality is not None:
                 quality["timing"] = cut_timer.receipt()
                 quality["timing"].update(httpSeconds=http_finished-cut_started,
@@ -799,6 +842,10 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             if os.environ.get("JORNADA_STOCK2097") == "true" or stock2099 and hosted:
                 require(quality["pairSafety"]["status"] != "FAIL", "STOCK2097_PAIR_FDR_SAFETY_STOP")
             full_window = cut_timer.receipt()
+            if accepted_scale:
+                require(quality["cpf2099"]["approvedBestTies"] == 0, "CPF2099_BEST_TIE_APPROVED")
+                require(full_window["cutSeconds"] <= 3600, "ACCEPTED_SCALE_CUT_LIMIT")
+            cut_deadline = None
             cut_durations.append(full_window["cutSeconds"])
             print(f"stage={stage} cut={i} published totalSeconds={full_window['cutSeconds']:.6f}",flush=True)
 
@@ -831,7 +878,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
         if stage==4:
             if not stock_policy:
                 require(creations>0,"NO_POSITIVE_CREATION")
-            print(f"stage=4 creations={creations} consumed=16",flush=True)
+            print(f"stage=4 creations={creations} consumed={len(cuts)}",flush=True)
 
 
 if __name__ == "__main__":

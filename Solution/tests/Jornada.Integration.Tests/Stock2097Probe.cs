@@ -21,8 +21,13 @@ internal static class Stock2097Probe
         && Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME") == "workflow_dispatch"
         && Environment.GetEnvironmentVariable("GITHUB_REF") == "refs/heads/master"
         && Environment.GetEnvironmentVariable("GITHUB_REF_PROTECTED") == "true"
-        && Environment.GetEnvironmentVariable("JORNADA_P3_TARGET_ORDER") == "none"
-        && Environment.GetEnvironmentVariable("JORNADA_E2E_ACCEPTED_PROFILE_MODE") is "F1" or "V10";
+        && (Environment.GetEnvironmentVariable("JORNADA_P3_TARGET_ORDER"),
+            Environment.GetEnvironmentVariable("JORNADA_E2E_ACCEPTED_PROFILE_MODE")) is ("none", "F1" or "V10") or ("accepted-40k", "SCALE40K");
+
+    internal static bool Accepted40kCustody => Accepted2099Custody
+        && Environment.GetEnvironmentVariable("JORNADA_P3_TARGET_ORDER") == "accepted-40k";
+
+    internal static int MaximumCut => Accepted40kCustody ? 32 : 16;
 
     internal static async Task DeriveEngineeringControl(string[] args)
     {
@@ -236,7 +241,7 @@ internal static class Stock2097Probe
 
     internal static async Task Export2099(string[] args)
     {
-        if(args.Length!=3 || !Guid.TryParse(args[1],out var delivery) || !int.TryParse(args[2],out var cut) || cut is <1 or >16
+        if(args.Length!=3 || !Guid.TryParse(args[1],out var delivery) || !int.TryParse(args[2],out var cut) || cut < 1 || cut > MaximumCut
             || !(Environment.GetEnvironmentVariable("JORNADA_STOCK2099")=="true" || Accepted2099Custody
                  || Environment.GetEnvironmentVariable("GITHUB_ACTIONS") is null && Environment.GetEnvironmentVariable("JORNADA_ENGINEERING_STOCK2099")=="true"))
             throw new InvalidDataException("CPF2099_EXPORT_SCOPE");

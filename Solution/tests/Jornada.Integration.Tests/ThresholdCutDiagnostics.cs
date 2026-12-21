@@ -95,7 +95,7 @@ internal sealed class ThresholdCutDiagnostics : IDisposable
         this.arm = arm; this.cut = cut; this.sequence = sequence;
         try
         {
-            if (arm is not (3 or 4) || cut is < 1 or > 16 || sequence is < 1 or > 10000) throw new InvalidDataException();
+            if (arm is not (3 or 4) || cut < 1 || cut > Stock2097Probe.MaximumCut || sequence is < 1 or > 10000) throw new InvalidDataException();
             writer = new StreamWriter(new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read));
             Write(null);
         }

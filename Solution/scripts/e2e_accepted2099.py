@@ -43,8 +43,8 @@ def admission(env=None):
             and env.get('GITHUB_ACTOR')==env.get('GITHUB_TRIGGERING_ACTOR')==env.get('GITHUB_REPOSITORY_OWNER')=='lucianox777'
             and env.get('JORNADA_P3_CAUSAL','false')=='false' and env.get('JORNADA_STOCK2099','false')=='false'
             and env.get('JORNADA_STOCK2097','false')=='false' and env.get('JORNADA_PAIRED_2011','false')=='false'
-            and env.get('JORNADA_P3_TARGET_ORDER','none')=='none'
-            and env.get('JORNADA_E2E_ACCEPTED_PROFILE_MODE') in ('F1','V10')
+            and (env.get('JORNADA_P3_TARGET_ORDER','none'),env.get('JORNADA_E2E_ACCEPTED_PROFILE_MODE'))
+                in (('none','F1'),('none','V10'),('accepted-40k','SCALE40K'))
             and env.get('DOTNET_ENVIRONMENT')=='Development')
     return True
 

@@ -13,7 +13,7 @@ def count(value):
     return value
 
 
-def summarize(private,cuts,winner,configuration,enabled,upper):
+def summarize(private,cuts,winner,configuration,enabled,upper,*,audit_best=False):
     upper=Decimal(str(upper))
     model=str(UUID(bytes_le=bytes.fromhex(winner)[:16]))
     require(private['schema']=='CPF2099_PRIVATE_CUT_V1' and type(enabled)is bool,'CPF2099_SCHEMA')
@@ -31,6 +31,7 @@ def summarize(private,cuts,winner,configuration,enabled,upper):
               revalidationPhases={k:0 for k in ('read-gold-plan','read-gold-open','read-gold-stream','read-gold-independent',
                   'read-gold-hydrate','read-gold-membership-guard','read-gold-remount','origins','current-roster-and-anchors')})
     affected=set()
+    best_ties = approved_best_ties = 0
     for row in decisions:
         require(enabled and row['winner']==winner and row['configuration']==configuration
                 and row['observation'] not in ids and row['anchor'] is not None,'CPF2099_BINDING')
@@ -76,6 +77,15 @@ def summarize(private,cuts,winner,configuration,enabled,upper):
                 require(Decimal(str(sum(phases.values())))<=Decimal(str(bound))+Decimal('0.001'),'CPF2099_COST_BOUNDS')
         else:
             require('measurementVersion' not in t,'CPF2099_COST_SCHEMA');cost['unmeasuredEvaluations']+=1
+        if audit_best:
+            raw = a['Raw']
+            best, second, margin = (raw[key] for key in ('MelhorCandidatoUuid','SegundoCandidatoUuid','Margem'))
+            # For the frozen V9 decision, Margem is the exact Best−Second LogOdds.
+            require((second is None) == (margin is None) and (second is None or best != second and best is not None),
+                    'CPF2099_BEST_TIE_WITNESS')
+            tied = second is not None and Decimal(str(margin)) == 0
+            best_ties += tied
+            approved_best_ties += tied and row['proposed'] is not None
         if row['proposed'] is None:
             require(a['Person'] is None and a['Outcome']!='CPF_PRIMEIRA_ANCORA_GOLD_2099','CPF2099_REJECTION_BALANCE')
             totals['rejected']+=1;continue
@@ -96,9 +106,10 @@ def summarize(private,cuts,winner,configuration,enabled,upper):
         if category!='correctPure':totals['wrongAttachments']+=1;affected.add(base)
     require(totals['evaluations']==totals['approved']+totals['rejected']==sum(outcomes.values())
             and totals['approved']==totals['correctPure']+totals['wrongPure']+totals['mixed'], 'CPF2099_TOTAL_BALANCE')
+    tie_counts = dict(bestTies=best_ties, approvedBestTies=approved_best_ties) if audit_best else {}
     return dict(schema='CPF2099_CUT_V1',unit='FIRST_CPF_CONSTITUTION_DECISIONS',pairUnit='RECORD_COMPARISON_INCIDENCES',
                 timingScope='SUBSET_OF_PROCESSOR_NOT_ADDITIVE_EXCLUDES_AUDIT_AND_ANCHOR_WRITER',
-                cost=cost,wrongAffectedBases=len(affected),outcomes=dict(outcomes),**totals)
+                cost=cost,wrongAffectedBases=len(affected),outcomes=dict(outcomes),**totals,**tie_counts)
 
 
 

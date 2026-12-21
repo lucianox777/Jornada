@@ -44,6 +44,10 @@ def job_budget(payload, sha, run_id, now, monotonic, total_minutes=234):
 
 def main():
     env = os.environ
+    scale = env.get("JORNADA_P3_TARGET_ORDER") == "accepted-40k"
+    if scale:
+        from e2e_accepted2099 import verify_runtime
+        verify_runtime()
     stock_candidate = False
     if env.get("JORNADA_STOCK2099") == "true":
         if env.get("JORNADA_STOCK2097") == "true":
@@ -63,7 +67,7 @@ def main():
             and (stock_candidate or env["GITHUB_REF"] == "refs/heads/master"
                  and env["GITHUB_REF_PROTECTED"] == "true")
             and env["RUNNER_ENVIRONMENT"] == "github-hosted"
-            and env["JORNADA_P3_TARGET_ORDER"] == "lower38-20k"
+            and (env["JORNADA_P3_TARGET_ORDER"] == "lower38-20k" or scale)
             and env["GITHUB_ACTOR"] == env["GITHUB_TRIGGERING_ACTOR"] == env["GITHUB_REPOSITORY_OWNER"]):
         raise ValueError("LOWER38_JOB_ADMISSION")
     run_id, attempt = env["GITHUB_RUN_ID"], env["GITHUB_RUN_ATTEMPT"]
@@ -74,7 +78,7 @@ def main():
         capture_output=True, text=True, timeout=30)
     if result.returncode:
         raise ValueError("LOWER38_JOB_METADATA")
-    total_minutes=330 if env.get("JORNADA_STOCK2099")=="true" else 234
+    total_minutes=330 if scale or env.get("JORNADA_STOCK2099")=="true" else 234
     origin, minutes, started = job_budget(json.loads(result.stdout), env["GITHUB_SHA"],
         run_id, datetime.now(timezone.utc), time.monotonic(),total_minutes)
     with Path(env["GITHUB_ENV"]).open("a") as target:

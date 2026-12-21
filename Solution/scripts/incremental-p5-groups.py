@@ -15,22 +15,23 @@ from incremental_p5_input_witness import witness
 from incremental_p5_measure import require, save
 
 
-def materialize(root, small, *, engineering_key=None):
+def materialize(root, small, *, engineering_key=None, blocks=2):
+    require(blocks == 2 or blocks == 4 and not small, "GROUP_BLOCKS")
     population, size, seed = (160,80,31709) if small else (40000,10000,41709)
     source=runpy.run_path("scripts/e2e-http-cohort-driver.py")["generate_waves"](root,seed,people=population,engineering_key=engineering_key)
     fixture=root/"fixture"
     runpy.run_path("scripts/v9_prepare_cadastral_corpus.py")["materialize"](source,fixture)
     all_packages=root/"all-packages"
     plan=prepare_two_small_groups(fixture,all_packages) if small else prepare(fixture,all_packages,seed)
-    cuts=plan[:16]
-    proofs=[witness(fixture,size,offset=offset) for offset in (0,size)]
+    cuts=plan[:8*blocks]
+    proofs=[witness(fixture,size,offset=offset) for offset in range(0,size*blocks,size)]
     packages=root/"packages"
     packages.mkdir(mode=0o700)
     for c,p in zip(cuts,[d for proof in proofs for d in proof["deliveries"]],strict=True):
         require((c["manager"],c["wave"],c["versions"])==(p["manager"],p["wave"],p["versions"]), "GROUP_PLAN")
         (all_packages/c["file"]).rename(packages/c["file"])
     fields=("ordinal","manager","wave","versions","profile","stock","completePeople")
-    profile=aggregate_digest([{k:c[k] for k in fields} for c in cuts])
+    profile=aggregate_digest([{k:c[k] for k in fields} for c in cuts[:16]])
     if not small:
         require(profile=="fc05ad3239f424a289f796d3169f02a4b11bbabf0334abb2311825153234cc03"
                 and proofs[0]["truth"]=="2b195ea48dc06f080d604b6f28814e80b2ea4f66ac0d2e8deabc3dc1bea9582e"
