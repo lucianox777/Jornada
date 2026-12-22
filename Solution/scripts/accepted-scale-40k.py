@@ -8,6 +8,7 @@ import sys
 import time
 
 from accepted_scale_metrics import verify_population
+from scale_mitigation import build_receipt
 from e2e_accepted2099 import CHILD, CONFIGURATION, PARENT, root as custody_root, verify_runtime
 from incremental_p5_corpus import aggregate_digest
 from incremental_p5_measure import require, save
@@ -17,6 +18,7 @@ sys.path.insert(0, str(SOLUTION / "tests/lower38"))
 from engineering_trajectory import trajectory
 
 FAILURES = {
+    "SCALE_C_READER_PIN", "SCALE_C_BINARY_VARIANT", "SCALE_C_BINARY_DIVERGENCE",
     "ACCEPTED_SCALE_CUT_LIMIT", "ACCEPTED_SCALE_CUSTODY", "ACCEPTED_SCALE_PINS",
     "CONTRAST_SAFE_CLOSURE", "CPF2099_BEST_TIE_APPROVED", "CPF2099_BEST_TIE_WITNESS",
     "CPF2099_GRANT_UNAVAILABLE", "ENGINEERING_CHILD_FAILED", "GRANT_CONSUMPTION",
@@ -58,6 +60,10 @@ def main():
         complete=False, statisticalCertification=False, stateDisposition="discard", prefixReferenceRun=49837930800)
     save(receipt,output)
     try:
+        variant = env.get("JORNADA_MITIGATION_C", "false")
+        require(variant in ("true", "false"), "SCALE_DISPATCH")
+        receipt["experiment1931"] = build_receipt(SOLUTION, variant == "true")
+        save(receipt, output)
         require(json.loads((root/"selection/winner-pin-receipt.json").read_bytes())["winnerSha256"] == PARENT,
                 "SCALE_PARENT")
         subprocess.run(["dotnet","tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll",

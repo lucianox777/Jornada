@@ -1,3 +1,5 @@
+> **PO 22/12 — #1931, mitigação sem adoção.** A preservado, B inviável com os parâmetros congelados e C experimental opt-in na custódia de 40k. Sem 100k. [Decisão, evidências e limites](Decisao_Escala_V9_DEV_1931_20261220.md#mitigação-experimental-das-fusões-em-2212).
+
 > **PO 21/12 — #1931 após B21.** Uma repetição do 40k autorizada após correção e gates, até 330 min. Amostragem de recursos diagnóstica, capacidade efetiva e equivalência preservadas. Separar estoque ativo e entradas. [Decisão, recibo parcial e prova](Decisao_Escala_V9_DEV_1931_20261220.md#repetição-após-b21-e-cobertura-dos-episódios-ativos).
 
 > **PO 21/12 — fusões entre grupos, #1931.** Autoriza uma única medição instrumental adicional do 40k, com reserva de até 330 min. Sem 100k. Divergência por corte interrompe a análise. [Atribuição, limites e retomada](Decisao_Escala_V9_DEV_1931_20261220.md#aditivo-de-2112--atribuição-das-fusões).

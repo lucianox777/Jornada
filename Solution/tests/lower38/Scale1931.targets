@@ -1,0 +1,13 @@
+<Project>
+  <!-- Imported only by the disposable #1931 C build. -->
+  <Target Name="UseRestrictedFoundation1931" BeforeTargets="CoreCompile" Condition="'$(MSBuildProjectName)' == 'Jornada.Linkage.Runner'">
+    <PropertyGroup>
+      <Scale1931Reader>$(MSBuildProjectDirectory)/obj/Scale1931/V9ControlledDevSecureOriginReader.cs</Scale1931Reader>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(Scale1931Reader)')" Text="SCALE_C_READER_REQUIRED" />
+    <ItemGroup>
+      <Compile Remove="V9ControlledDevSecureOriginReader.cs" />
+      <Compile Include="$(Scale1931Reader)" />
+    </ItemGroup>
+  </Target>
+</Project>
