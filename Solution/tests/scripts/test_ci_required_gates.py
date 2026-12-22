@@ -379,7 +379,8 @@ class IntegralDevWorkflowTests(unittest.TestCase):
     def test_only_manual_dispatch_on_a_read_only_hosted_runner(self):
         self.assertEqual(list(self.workflow["on"]), ["workflow_dispatch"])
         inputs = self.workflow["on"]["workflow_dispatch"]["inputs"]
-        self.assertEqual(set(inputs), {"expected_sha", "http_cohort_10k", "incremental_1k", "paired_2011", "paired_processor", "causal_order", "p3_causal", "incremental_rank_diagnostic", "incremental_10k_orders", "incremental_order_a_diagnostic", "stock2097", "stock2099", "accepted2099"})
+        self.assertEqual(set(inputs), {"expected_sha", "http_cohort_10k", "incremental_1k", "paired_2011", "paired_processor", "causal_order", "p3_causal", "incremental_rank_diagnostic", "incremental_10k_orders", "incremental_order_a_diagnostic", "stock2097", "stock2099", "accepted2099", "mitigation_c1931"})
+        self.assertEqual((inputs["mitigation_c1931"]["type"], inputs["mitigation_c1931"]["default"]), ("boolean", "false"))
         self.assertEqual((inputs["stock2097"]["type"], inputs["stock2097"]["default"]), ("boolean", "false"))
         self.assertEqual((inputs["stock2099"]["type"], inputs["stock2099"]["default"]), ("boolean", "false"))
         self.assertEqual((inputs["incremental_rank_diagnostic"]["type"], inputs["incremental_rank_diagnostic"]["default"]), ("boolean", "false"))
@@ -466,6 +467,11 @@ class IntegralDevWorkflowTests(unittest.TestCase):
                        HTTP_10K="false", ORDERS="false", INCREMENTAL="false", GITHUB_ENV=temp+"/env")
             script = self.steps[0]["run"]
             self.assertEqual(subprocess.run(["bash","-c",script], env=env).returncode, 0)
+            variant = env | {"JORNADA_MITIGATION_C": "true"}
+            self.assertEqual(subprocess.run(["bash","-c",script], env=variant).returncode, 0)
+            for key, value in (("JORNADA_P3_TARGET_ORDER", "none"), ("JORNADA_MITIGATION_C", "unknown"),
+                               ("JORNADA_E2E_ACCEPTED_2099", "false"), ("GITHUB_REF_PROTECTED", "false")):
+                self.assertNotEqual(subprocess.run(["bash","-c",script], env=variant|{key:value}).returncode, 0)
             for key, value in (("JORNADA_E2E_ACCEPTED_2099","false"), ("ORDERS","true"), ("INCREMENTAL","true"),
                                ("JORNADA_STOCK2099","true"), ("GITHUB_REF_PROTECTED","false")):
                 self.assertNotEqual(subprocess.run(["bash","-c",script], env=env|{key:value}).returncode, 0)
