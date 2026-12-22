@@ -1,3 +1,5 @@
+> **PO 21/12 — #1931 após B21.** Uma repetição do 40k autorizada após correção e gates, até 330 min. Amostragem de recursos diagnóstica, capacidade efetiva e equivalência preservadas. Separar estoque ativo e entradas. [Decisão, recibo parcial e prova](Decisao_Escala_V9_DEV_1931_20261220.md#repetição-após-b21-e-cobertura-dos-episódios-ativos).
+
 > **PO 21/12 — fusões entre grupos, #1931.** Autoriza uma única medição instrumental adicional do 40k, com reserva de até 330 min. Sem 100k. Divergência por corte interrompe a análise. [Atribuição, limites e retomada](Decisao_Escala_V9_DEV_1931_20261220.md#aditivo-de-2112--atribuição-das-fusões).
 
 > **PO 20/12 — escala DEV #1931.** Autorizado 40k em braço único com o perfil v9.1.0. O 100k depende da projeção com margem por job e por corte. [Mandato, critérios e precedência](Decisao_Escala_V9_DEV_1931_20261220.md).

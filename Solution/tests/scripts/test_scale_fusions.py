@@ -84,6 +84,38 @@ class FusionTests(unittest.TestCase):
         final = self.snapshot(6)
         self.assertEqual(sum(x["flow"]["removedFP"] for x in final["buckets"]),4)
 
+    def test_surviving_episodes_retain_profiles_without_counting_again(self):
+        for args in [(1,"private_a","D1"),(2,"private_b","LINK"),
+                     (2,"private_b","DET",2),(3,"private_c","CPF"),(3,"private_c","DET",2)]:
+            self.add(*args)
+        self.start()
+        for cut in range(1,6):
+            result = self.snapshot(cut)
+            self.assertEqual(result["profileCoverage"].get("profiled",0),result["activeEpisodes"])
+            for bucket in result["buckets"]:
+                active=bucket["flow"]["active"]
+                for field in ("logOdds","margin","blocking","goldCandidates","sourcefirst"):
+                    self.assertEqual(sum(bucket["histograms"][field].values()),active)
+        self.assertEqual(result["profileCoverage"]["withPass"],3)
+        self.assertEqual(result["newProfileCoverage"]["profiled"],0)
+        self.assertEqual(sum(b["flow"].get("started",0) for b in result["buckets"]),0)
+        self.assertEqual(sum(b["flow"]["activeFP"] for b in result["buckets"]),8)
+
+    def test_only_live_profiles_survive_partial_retraction(self):
+        for args in [(1,"private_a","DET"),(2,"private_b","LINK"),
+                     (2,"private_c","LINK"),(2,"private_c","DET",2)]:
+            self.add(*args)
+        self.start()
+        for cut in range(1,4):
+            self.snapshot(cut)
+        self.versions[2]["currentUuid"]="separate"
+        self.versions[3]["currentUuid"]="separate"
+        result=self.snapshot(4)
+        self.assertEqual(result["profileCoverage"]["profiled"],1)
+        for bucket in result["buckets"]:
+            self.assertEqual(sum(bucket["histograms"].get("margin",{}).values()),
+                             bucket["flow"].get("active",0))
+
     def test_same_group_and_deterministic(self):
         self.add(1,"private_a","DET")
         self.add(1,"private_b","DET")
@@ -109,6 +141,31 @@ class FusionTests(unittest.TestCase):
         self.assertEqual((b["cause"],b["flow"]["initialFP"]),("D2",1))
         self.assertEqual(b["histograms"]["logOdds"],{"HIGH":2})
         self.assertEqual(b["histograms"]["margin"],{"NA":2})
+
+    def test_no_winner_is_accounted_for_without_inventing_a_score(self):
+        self.add(1,"private_a","DET")
+        self.add(1,"private_b","DET")
+        self.start()
+        self.snapshot(1)
+        out=self.snapshot(2)
+        self.assertEqual(out["profileCoverage"]["withoutComparableWinner"],1)
+        self.assertEqual(out["profileCoverage"]["profiled"],0)
+        self.assertEqual(out["buckets"][0]["histograms"]["logOdds"],{"NA":1})
+
+    def test_two_new_links_in_one_episode_keep_both_scores(self):
+        self.add(1,"private_a","LINK")
+        self.add(1,"private_b","LINK")
+        self.cuts[0]["origins"].update(self.cuts.pop()["origins"])
+        self.cuts[0]["versions"]=2
+        for r in self.rows["decisions"]:
+            r["ordinal"]=1
+        self.start()
+        out=self.history.observe(1,self.rows,self.presence,dict(observations=self.observations,
+            fusionRows=self.probes),dict(decisions=[]),[],stock_quality(self.cuts,self.rows))
+        self.assertEqual(out["activeEpisodes"],1)
+        self.assertEqual(out["profileCoverage"]["profiled"],2)
+        self.assertEqual(out["buckets"][0]["histograms"]["logOdds"],{"NEAR":2})
+        self.assertEqual(out["buckets"][0]["histograms"]["margin"],{"NEAR":2})
 
     def test_missing_or_unbalanced_witness_rejected(self):
         self.add(1,"private_a","D1")
