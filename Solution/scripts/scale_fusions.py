@@ -64,6 +64,25 @@ def profile(witness, decision, edge=None):
     return result
 
 
+def add_active_profile(histogram, flow, coverage, opened, is_new, incoming_group, profiles):
+    """Count each live episode at its original exposure, including coentrants."""
+    if incoming_group is not None:
+        histogram["incomingGroup"][incoming_group] += 1
+    for counter in (coverage, opened) if is_new else (coverage,):
+        counter["profiled"] += len(profiles)
+        counter["withPass"] += sum(p["blocking"] != "NA" for p in profiles)
+        counter["withoutComparableWinner"] += int(not profiles)
+    if not profiles:
+        # A deterministic or unattributable episode has no comparable winner.
+        flow["unprofiledActive"] += 1
+        for field in ("logOdds","margin"):
+            histogram[field]["NA"] += 1
+    for values in profiles:
+        flow["activeProfiles"] += 1
+        for field,val in values.items():
+            histogram[field].update(val if isinstance(val,list) else [val])
+
+
 class FusionHistory:
     """Episode = destination × unordered pair of distinct true bases, continuous across cuts."""
     def __init__(self, cuts):
@@ -131,7 +150,8 @@ class FusionHistory:
         mixed_bases = set()
         mixed = fp = cross = new_mixed = 0
         # A destination with three bases gives three episodes but one mixed destination.
-        coverage = Counter()
+        coverage = Counter(profiled=0, withPass=0, withoutComparableWinner=0)
+        opened = coverage.copy()
         for d, by_base in members.items():
             if len(by_base) < 2:
                 continue
@@ -159,8 +179,8 @@ class FusionHistory:
                     count["started"] += 1
                     count["initialFP"] += len(pairs)
                     count["coArrival"] += int(len(incoming)==2)
-                    if len(incoming) == 1:
-                        hist[label]["incomingGroup"][self.group[incoming[0]]] += 1
+                    incoming_group = self.group[incoming[0]] if len(incoming) == 1 else None
+                    episode_profiles = []
                     for cause,oid in direct:
                         if cause == "CPF_FIRST":
                             profiles = [profile(cpf_probes[oid],anchors[oid]["evidence"]["assessment"])]
@@ -173,16 +193,10 @@ class FusionHistory:
                             profiles = [profile(probes[oid],obs[oid])]
                         else:
                             profiles = []
-                        if not profiles:
-                            coverage["withoutComparableWinner"] += 1
-                        for values in profiles:
-                            coverage["profiled"] += 1
-                            coverage["withPass"] += int(values["blocking"] != "NA")
-                            count["profiledDecisionsOrDirections"] += 1
-                            for field,val in values.items():
-                                hist[label][field].update(val if isinstance(val,list) else [val])
+                        episode_profiles.extend(profiles)
+                    count["profiledDecisionsOrDirections"] += len(episode_profiles)
                 else:
-                    label, previous = self.active[episode]
+                    label, previous, incoming_group, episode_profiles = self.active[episode]
                     count = counts[label]
                     count["removedFP"] += len(previous-pairs)
                     for pair in pairs-previous:
@@ -190,10 +204,14 @@ class FusionHistory:
                             "laterNewVersionFP" if any(versions[k]["ordinal"] == cut for k in pair)
                             else "laterReassignedFP")
                         count[cause] += 1
-                active[episode] = label,pairs
+                # Retain only the opening bands of this episode, never a UUID in
+                # the exported histogram. Rebuild the stock after retractions.
+                active[episode] = label,pairs,incoming_group,episode_profiles
+                add_active_profile(hist[label], count, coverage, opened, label[0] == cut,
+                                   incoming_group, episode_profiles)
                 count["active"] += 1
                 count["activeFP"] += len(pairs)
-        for episode,(label,pairs) in self.active.items():
+        for episode,(label,pairs,_,_) in self.active.items():
             if episode not in active:
                 counts[label]["ended"] += 1
                 counts[label]["removedFP"] += len(pairs)
@@ -204,10 +222,16 @@ class FusionHistory:
         delta = sum(sum(c[n] for n in ("initialFP","laterCpfFP","laterNewVersionFP","laterReassignedFP"))
                     - c["removedFP"] for c in counts.values())
         require(self.total+delta == fp, "FUSION1931_FLOW")
+        require(coverage["profiled"] == sum(c["activeProfiles"] for c in counts.values())
+                and coverage["withoutComparableWinner"] == sum(c["unprofiledActive"] for c in counts.values())
+                and opened["profiled"] == sum(c["profiledDecisionsOrDirections"] for c in counts.values())
+                and all(sum(hist[label][field].values()) == c["activeProfiles"] + c["unprofiledActive"]
+                        >= c["active"] for label,c in counts.items() for field in ("logOdds","margin")),
+                "FUSION1931_PROFILE_BALANCE")
         self.active,self.prior,self.cut,self.total = active,current,cut,fp
-        return dict(schema="FUSION1931_V1",cut=cut, falsePairs=fp, crossGroupFP=cross,
+        return dict(schema="FUSION1931_V2",cut=cut, falsePairs=fp, crossGroupFP=cross,
                     withinGroupFP=fp-cross, activeEpisodes=len(active), newMixedDestinations=new_mixed,
-                    profileCoverage=dict(coverage), buckets=[
+                    profileCoverage=dict(coverage), newProfileCoverage=dict(opened), buckets=[
                     dict(start=label[0], groups=label[1], cause=label[2], previouslyMixed=label[3],
                          foundation=label[4], flow=dict(counts[label]), histograms=dict(hist[label]))
                     for label in sorted(counts)])

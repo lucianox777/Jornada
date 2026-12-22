@@ -21,7 +21,7 @@ FAILURES = {
     "CONTRAST_SAFE_CLOSURE", "CPF2099_BEST_TIE_APPROVED", "CPF2099_BEST_TIE_WITNESS",
     "CPF2099_GRANT_UNAVAILABLE", "ENGINEERING_CHILD_FAILED", "GRANT_CONSUMPTION",
     "P5_GROUP_PLAN", "P5_HISTORICAL_PROFILE", "P5_SCALE_COUNTER_SCHEMA",
-    "P5_SCALE_POPULATION", "P5_SCALE_PREFIX_VERSIONS", "P5_SCALE_LOGICAL_CORPUS", "P5_SCALE_SEAL", "P5_SCALE_TEMPDB_SAMPLE",
+    "P5_SCALE_POPULATION", "P5_SCALE_PREFIX_VERSIONS", "P5_SCALE_LOGICAL_CORPUS", "P5_SCALE_SEAL", "P5_SCALE_CAPACITY", "P5_FUSION1931_PROFILE_BALANCE",
     "P5_SCALE_WAIT_COUNTER_RESET", "P5_SCALE_WAIT_SCHEMA", "PROPAGATION",
     "QUEUE_INDEX_RECEIPT", "SERVING", "STOCK2097_PAIR_FDR_SAFETY_STOP",
     "THRESHOLD_CLOSURE_WINDOW", "FUSION1931_CUT", "P5_FUSION1931_RECEIPT",
@@ -81,7 +81,7 @@ def main():
             state = json.loads((folder/"aggregate.jsonl").read_text().splitlines()[-1])
             require(state["cut"] == ordinal and state["grantConsumed"] is True, "SCALE_RECEIPT")
             attribution = row["fusion1931"]
-            require(attribution["schema"] == "FUSION1931_V1" and attribution["cut"] == ordinal
+            require(attribution["schema"] == "FUSION1931_V2" and attribution["cut"] == ordinal
                     and attribution["falsePairs"] == row["versionPairs"]["fp"], "FUSION1931_RECEIPT")
             receipt["cuts"].append(dict(cut=ordinal, group=(ordinal-1)//8+1,
                 versions=cut["versions"], admittedBases=cut["stock"], completeBases=cut["completePeople"],

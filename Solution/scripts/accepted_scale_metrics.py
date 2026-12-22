@@ -1,5 +1,9 @@
 """Closed aggregate counters for a single isolated scale trajectory."""
+import errno
+import re
+import subprocess
 import threading
+from collections import Counter
 
 from e2e_http_resources import ResourceWindow
 from incremental_p5_measure import require
@@ -48,7 +52,13 @@ class CutResources:
         self.host = ResourceWindow(volume)
         self.stop = threading.Event()
         self.thread = None
-        self.error = False
+        self.started = False
+        self.failures = Counter()
+        self.host_started = False
+        self.capacity_failure = False
+        self.samples = 0
+        self.peak = {}
+        self.minimum_free = None
 
     def query(self, statement):
         return self.sql(self.database, statement, timeout=10)
@@ -68,43 +78,72 @@ class CutResources:
     def sample(self):
         value = self.tempdb()
         self.samples += 1
-        for key in self.peak:
-            self.peak[key] = max(self.peak[key], value[key])
-        self.minimum_free = min(self.minimum_free, value["unallocatedBytes"])
+        free = value["unallocatedBytes"]
+        for key, amount in value.items():
+            if key != "unallocatedBytes":
+                self.peak[key] = max(self.peak.get(key, 0), amount)
+        self.minimum_free = min(self.minimum_free, free) if self.minimum_free is not None else free
         return value
+
+    def diagnostic(self, phase, read):
+        # Only resource instrumentation is optional. Never log exception text,
+        # SQL output, command lines or connection parameters.
+        try:
+            return read()
+        except Exception as exc:
+            # This boundary wraps only read-only diagnostic operations. Never
+            # silently lose an unanticipated exception in the sampling thread.
+            if isinstance(exc, MemoryError) or getattr(exc, "errno", None) in (errno.ENOMEM, errno.ENOSPC):
+                raise ValueError("P5_SCALE_CAPACITY") from None
+            if isinstance(exc, subprocess.CalledProcessError):
+                # sqlcmd returns SQL Server errors on stdout. Keep confirmed
+                # memory and space failures fatal even inside the sampler.
+                text = str(exc.output or "") + str(exc.stderr or "")
+                if exc.returncode in (137, -9) or re.search(
+                        r"\bMsg\s+(?:701|802|8645|8651|1101|1105|9002|3959)\b", text):
+                    raise ValueError("P5_SCALE_CAPACITY") from None
+                reason = "TIMEOUT" if re.search(r"timed? out|timeout", text, re.I) else "SQL"
+            elif isinstance(exc, (TimeoutError, subprocess.TimeoutExpired)):
+                reason = "TIMEOUT"
+            elif isinstance(exc, ValueError):
+                reason = "COUNTER_RESET" if exc.args == ("P5_SCALE_WAIT_COUNTER_RESET",) else "SCHEMA"
+            else:
+                reason = "UNAVAILABLE"
+            self.failures[phase+"_"+reason] += 1
+            return None
 
     def sample_loop(self):
         while not self.stop.wait(2):
             try:
-                self.sample()
-            except Exception:
-                self.error = True
+                self.diagnostic("TEMPDB_PERIODIC", self.sample)
+            except ValueError:
+                self.capacity_failure = True
                 return
 
-    def start(self):
-        self.before = counts(self.query(STOCK), ("goldPeople","indexRows"))
-        self.waits_before = self.wait_stats()
-        self.tempdb_before = self.tempdb()
-        self.peak = dict(self.tempdb_before)
-        self.minimum_free = self.peak.pop("unallocatedBytes")
-        self.samples = 1
+    def begin_host(self):
         self.host.__enter__()
-        self.thread = threading.Thread(target=self.sample_loop, daemon=True)
-        self.thread.start()
+        self.host_started = True
 
-    def close(self, *, collect=False):
-        if self.thread is None:
-            return None
-        self.stop.set()
-        self.thread.join()
-        self.thread = None
-        self.host.__exit__(None, None, None)
-        if not collect:
-            return None
-        require(not self.error, "SCALE_TEMPDB_SAMPLE")
-        after = self.sample()
-        stock_after = counts(self.query(STOCK), ("goldPeople","indexRows"))
+    def start(self):
+        self.before = self.diagnostic("STOCK_START", self.stock)
+        self.waits_before = self.diagnostic("WAITS_START", self.wait_stats)
+        self.tempdb_before = self.diagnostic("TEMPDB_START", self.sample)
+        self.diagnostic("HOST_START", self.begin_host)
+        self.started = True
+        self.diagnostic("SAMPLER_START", self.begin_thread)
+
+    def begin_thread(self):
+        thread = threading.Thread(target=self.sample_loop, daemon=True)
+        thread.start()
+        self.thread = thread
+
+    def stock(self):
+        return counts(self.query(STOCK), ("goldPeople","indexRows"))
+
+    def wait_delta(self):
         waits = self.wait_stats()
+        if self.waits_before is None:
+            return None
         delta = {}
         for name, previous in self.waits_before.items():
             require(name in waits and all(waits[name][k] >= n for k,n in previous.items()), "SCALE_WAIT_COUNTER_RESET")
@@ -112,9 +151,30 @@ class CutResources:
             row = {key: value-self.waits_before.get(name, {}).get(key,0) for key,value in values.items()}
             if any(row.values()):
                 delta[name] = row
-        host = self.host.receipt(0)
+        return delta
+
+    def close(self, *, collect=False):
+        if not self.started:
+            return None
+        self.started = False
+        self.stop.set()
+        if self.thread is not None:
+            self.thread.join()
+            self.thread = None
+        if self.host_started:
+            self.diagnostic("HOST_END", lambda: self.host.__exit__(None, None, None))
+        if not collect:
+            return None
+        require(not self.capacity_failure, "SCALE_CAPACITY")
+        after = self.diagnostic("TEMPDB_END", self.sample)
+        stock_after = self.diagnostic("STOCK_END", self.stock)
+        delta = self.diagnostic("WAITS_END", self.wait_delta)
+        host = self.diagnostic("HOST_RECEIPT", lambda: self.host.receipt(0)) if self.host_started else None
+        if host is None:
+            host = dict(rssBytes=None,diskBytes=None,samples=0)
         return dict(stockBefore=self.before, stockAfter=stock_after, peakRssBytes=host["rssBytes"],
                     peakDiskBytes=host["diskBytes"], rssSamples=host["samples"],
-                    tempdb=dict(before=self.tempdb_before, after=after, peak=self.peak,
+                    samplingFailures=dict(self.failures), samplingComplete=not self.failures,
+                    tempdb=dict(before=self.tempdb_before, after=after, peak=self.peak or None,
                                 minimumUnallocatedBytes=self.minimum_free, samples=self.samples, nominalIntervalSeconds=2),
                     sqlWaits=delta, waitsScope="DEDICATED_SQL_INSTANCE_DELTA_INCLUDES_BACKGROUND_NOT_WALL_TIME")
