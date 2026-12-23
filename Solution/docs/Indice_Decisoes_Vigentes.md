@@ -1,3 +1,5 @@
+> **PO 23/12 — #1931.** C não adotado após o corte 29. Continua o perfil DEV da v9.1.0. Experimento encerrado, chave OFF. B, C estreito e medição de homônimos permanecem propostas. [Decisão, recibos e especificação](Resultado_Fusoes_1931_20261223.md).
+
 > **PO 22/12 — #1931, mitigação sem adoção.** A preservado, B inviável com os parâmetros congelados e C experimental opt-in na custódia de 40k. Sem 100k. [Decisão, evidências e limites](Decisao_Escala_V9_DEV_1931_20261220.md#mitigação-experimental-das-fusões-em-2212).
 
 > **PO 21/12 — #1931 após B21.** Uma repetição do 40k autorizada após correção e gates, até 330 min. Amostragem de recursos diagnóstica, capacidade efetiva e equivalência preservadas. Separar estoque ativo e entradas. [Decisão, recibo parcial e prova](Decisao_Escala_V9_DEV_1931_20261220.md#repetição-após-b21-e-cobertura-dos-episódios-ativos).
