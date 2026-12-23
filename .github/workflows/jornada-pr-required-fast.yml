@@ -181,7 +181,7 @@ jobs:
           python3 -m unittest Solution/tests/scripts/test_v9_publication_scale_curve.py
           python3 -m unittest Solution/tests/scripts/test_v9_winner38_custody.py
           python3 -m unittest Solution/tests/scripts/test_winner38_snapshot_microprofile.py
-          python3 -m unittest Solution/tests/scripts/test_score1931.py
+          python3 -m unittest Solution/tests/scripts/test_score1931.py Solution/tests/scripts/test_decision1931.py
           python3 -m unittest Solution/tests/scripts/test_incremental_processor_timing.py
           python3 -m unittest Solution/tests/scripts/test_lower38_job_budget.py
           python3 -m unittest discover -s Solution/tests/scripts -p 'test_stock2097*.py'

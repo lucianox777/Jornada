@@ -168,6 +168,7 @@ internal static class ThresholdEngineeringCut
             throw new InvalidDataException("ENGINEERING_HEAD");
         var observations = new Dictionary<long,V9ControlledDevCohortScorer.ThresholdObservation>();
         Fusion1931Probe? fusion = null;
+        Decision1931? anatomy = null;
         if (auditDecisions)
         {
             Phase("calibrator-model-load");
@@ -175,6 +176,7 @@ internal static class ThresholdEngineeringCut
                 Path.Combine("/private/selection", fixture + ".operational.json"), fixture);
             Phase("runner-prepare");
             if (Fusion1931Probe.Enabled) fusion = new(model);
+            if (Decision1931.Enabled) anatomy = new(model);
             var expected = new Dictionary<long, (ProbabilisticLinkageDecision Raw, ProbabilisticLinkageDecision Translated)>();
             scorer.ThresholdInputObserver = (state, frozen) => {
                 if (candidateAudit)
@@ -229,10 +231,27 @@ internal static class ThresholdEngineeringCut
                             fusion.Best(id,best,match.LogOdds,record.Candidate);
                         }
                     }
+                    anatomy?.Gold(id,state.AuthenticatedSilverByObservation[id],people,state.SecureOriginFactsByPerson!,decision);
                     raw.Add(id, decision);
                 }
                 var translated = V9ControlledDevGroupGoldR1.TranslateWithCpfReviews(groups, raw, state.CandidatesByObservation,
                     state.ExistingResolvedGoldLinksByObservation!, neighbors, state.NoEligibleBlockingPassObservationIds!, review);
+                if (anatomy != null)
+                {
+                    var variants = anatomy.Silver(ids,panel,edges,grouping);
+                    for (int j=0;j<6;j++)
+                    {
+                        var alternative = V9ControlledDevGroupGoldR1.TranslateWithCpfReviews(variants[j],
+                            anatomy.Rows.ToDictionary(x=>x.Id,x=>x.Decisions[j]),state.CandidatesByObservation,
+                            state.ExistingResolvedGoldLinksByObservation!, neighbors,state.NoEligibleBlockingPassObservationIds!,review);
+                        foreach (var row in anatomy.Rows)
+                        {
+                            if (j==0 && alternative[row.Id]!=translated[row.Id])
+                                throw new InvalidDataException("DECISION1931_R1");
+                            row.Links[j] = alternative[row.Id].PessoaUuidResolvido;
+                        }
+                    }
+                }
                 foreach (var id in ids) expected.Add(id, (raw[id], translated[id]));
                 independentReplayMs += replayClock.Elapsed.TotalMilliseconds;
                 Phase("runner-post-replay");
@@ -355,7 +374,7 @@ internal static class ThresholdEngineeringCut
         using var stream = new FileStream($"/private/round-2/threshold-{cut}.json", FileMode.CreateNew);
         await JsonSerializer.SerializeAsync(stream, new { attempt, delivery, cut, result, grant = scorer.Grant?.Id,
             observations = observations.Values.OrderBy(r => r.ObservationId), phases, elapsedMs = phaseClock.ElapsedMilliseconds,
-            timingSchema = 2, candidateReadAuditObservations, rankWitnesses, groupWitnesses, fusionRows=fusion?.PrivateRows,
+            timingSchema = 2, candidateReadAuditObservations, rankWitnesses, groupWitnesses, fusionRows=fusion?.PrivateRows, anatomy,
             stock2097, stockEvidence, stockProposals = scorer.StockWitnesses, observerMilliseconds = new {
                 preparationMs, independentReplayMs, censusVerificationMs, candidateReadAuditMs,
                 classificationParityMs = parityTicks*1000d/System.Diagnostics.Stopwatch.Frequency,

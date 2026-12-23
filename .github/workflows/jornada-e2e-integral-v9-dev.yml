@@ -52,6 +52,11 @@ on:
         description: 'Perfil DEV aceito D1–D8 + leitura Gold + primeira âncora CPF; F1/V10 na master protegida; P1 diagnóstico no perfil aceito'
         type: boolean
         default: false
+      decision_profile:
+        description: 'Diagnóstico estático #1931 no 40k aceito. Controle ou décadas com gêmeos'
+        type: choice
+        options: [none, control, decades]
+        default: none
       mitigation_c1931:
         description: 'Somente 40k DEV #1931, braço C experimental com D8 restrita'
         type: boolean
@@ -76,6 +81,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: ${{ (inputs.causal_order == 'accepted-40k' || inputs.stock2099 && inputs.causal_order == 'lower38-20k') && 330 || inputs.causal_order == 'lower38-20k' && 234 || inputs.causal_order == 'lower38-parity' && 75 || inputs.causal_order == 'lower38-proof' && 53 || inputs.causal_order == 'lower38-train' && 122 || inputs.causal_order == 'lower38-small' && 50 || inputs.causal_order == 'p5-grupos-ensaio' && 65 || inputs.causal_order == 'p5-grupos-20k' && 150 || inputs.causal_order == 'p5-b-contraste' && 110 || (inputs.p3_causal || inputs.incremental_10k_orders || inputs.causal_order == 'p5-b-40k') && 330 || 120 }}
     env:
+      JORNADA_DECISION_PROFILE: ${{ inputs.decision_profile || 'none' }}
       JORNADA_MITIGATION_C: ${{ inputs.mitigation_c1931 && 'true' || 'false' }}
       JORNADA_E2E_ACCEPTED_2099: ${{ inputs.accepted2099 && 'true' || 'false' }}
       JORNADA_E2E_ACCEPTED_PROFILE_MODE: ${{ inputs.accepted2099 && !inputs.incremental_1k && (inputs.causal_order == 'accepted-40k' && 'SCALE40K' || inputs.incremental_10k_orders && 'V10' || 'F1') || '' }}
@@ -154,6 +160,11 @@ jobs:
             [[ "$INCREMENTAL" == false ]] # F1 functional or V10 orders; never reproducibility-only mode
             printf '%s\n' 'JORNADA_RUNTIME_MODE=DEV' 'DOTNET_ENVIRONMENT=Development' 'ASPNETCORE_ENVIRONMENT=Development' >> "$GITHUB_ENV"
           fi
+          case "${JORNADA_DECISION_PROFILE:-none}" in
+            none) ;;
+            control|decades) [[ "$JORNADA_P3_TARGET_ORDER" == accepted-40k && "$JORNADA_MITIGATION_C" == false ]] ;;
+            *) exit 1 ;;
+          esac
           [[ "${JORNADA_MITIGATION_C:-false}" == false || ( "$JORNADA_MITIGATION_C" == true && "${JORNADA_P3_TARGET_ORDER:-none}" == accepted-40k ) ]]
           [[ "${JORNADA_P3_TARGET_ORDER:-none}" != accepted-40k || "${JORNADA_E2E_ACCEPTED_2099:-false}" == true ]]
           [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
@@ -681,12 +692,19 @@ jobs:
         run: |
           set -euo pipefail
           build_args=()
+          if [[ "$JORNADA_DECISION_PROFILE" != none ]]; then
+            python3 scripts/decision_profile1931.py
+            build_args+=("-p:CustomAfterMicrosoftCommonTargets=$PWD/tests/lower38/Anatomy1931.targets")
+          fi
           if [[ "$JORNADA_MITIGATION_C" == true ]]; then
             python3 scripts/scale_mitigation.py
             build_args+=("-p:CustomAfterMicrosoftCommonTargets=$PWD/tests/lower38/Scale1931.targets")
           fi
           dotnet build Jornada.sln -c Release --no-restore "${build_args[@]}"
           dotnet build tests/Jornada.Integration.Tests -c Release --no-restore --no-dependencies -p:IncrementalRankProbe=true
+          if [[ "$JORNADA_DECISION_PROFILE" == decades ]]; then
+            dotnet build tools/Homonimos409 -c Release
+          fi
           python3 -u scripts/accepted-scale-40k.py
       - name: Publicar recibo agregado do 40k aceito
         if: always() && (steps.accepted_scale.outcome == 'success' || steps.accepted_scale.outcome == 'failure')

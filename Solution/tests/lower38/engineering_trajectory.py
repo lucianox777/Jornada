@@ -264,6 +264,8 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             from scale_fusions import FusionHistory
             fusion = FusionHistory(cuts)
             config["JORNADA_FUSION_1931"]="1"
+            if accepted_scale and os.environ.get("JORNADA_DECISION_PROFILE") in ("control","decades"):
+                config["JORNADA_ANATOMY"]="1"
         if combined_check or hosted:
             config["JORNADA_THRESHOLD_PARITY_AUDIT"]="1"
         if profile_input is not None:
@@ -788,6 +790,9 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                             require(side["attempt"]==str(attempt) and side["delivery"]==str(delivery)
                                     and side["cut"]==i,"FUSION1931_CUT")
                             quality["fusion1931"]=fusion.observe(i,rows,cpf_rows,receipt,private_cpf,side["rows"],quality)
+                            if config.get("JORNADA_ANATOMY") == "1":
+                                from decision_aggregate1931 import aggregate
+                                quality["decision1931"]=aggregate(fusion,cpf_rows,receipt,private_cpf,side)
                     if stock2099 and profile_input is not None:
                         quality['engineeringIndexPackageInvariant']=dict(before=engineering_index_before,after=engineering_index_after,
                             unchanged=engineering_index_before==engineering_index_after,scope='INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER')

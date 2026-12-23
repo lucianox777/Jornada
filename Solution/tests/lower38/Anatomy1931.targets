@@ -1,0 +1,9 @@
+<Project>
+  <!-- Disposable custody build only. No instrumentation in the shipping binary. -->
+  <Target Name="CaptureCpf1931" BeforeTargets="CoreCompile" Condition="'$(MSBuildProjectName)' == 'Jornada.Linkage.Runner'">
+    <ItemGroup>
+      <Compile Remove="V9DevFirstCpf2099.cs" />
+      <Compile Include="$(MSBuildProjectDirectory)/obj/Anatomy1931/V9DevFirstCpf2099.cs" />
+    </ItemGroup>
+  </Target>
+</Project>

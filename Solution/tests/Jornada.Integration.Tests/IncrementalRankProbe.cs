@@ -20,6 +20,11 @@ internal static class IncrementalRankProbe
 
     public static async Task Main(string[] args)
     {
+        if (args is ["decision1931-public", var fixturePath])
+        {
+            await Decision1931.CheckPublicFixture(fixturePath);
+            return;
+        }
         if (args.FirstOrDefault() is "stock2099-control-derive" or "stock2099-control-install")
         {
             await Stock2097Probe.Control2099(args);return;

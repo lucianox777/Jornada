@@ -147,6 +147,7 @@ class FusionHistory:
         hist = defaultdict(lambda: defaultdict(Counter))
         counts = defaultdict(Counter)
         active = {}
+        self.openers = {}
         mixed_bases = set()
         mixed = fp = cross = new_mixed = 0
         # A destination with three bases gives three episodes but one mixed destination.
@@ -171,6 +172,7 @@ class FusionHistory:
                     direct = [(c,i) for c,i in events if c != "OTHER"]
                     if len(incoming) == 2 and any(c == "PROBABILISTIC" for c,_ in direct):
                         direct = [(c,i) for c,i in direct if not c.startswith("CPF")]
+                    self.openers[episode] = direct
                     kinds = {c for c,_ in direct}
                     reason = next(iter(kinds)) if len(kinds)==1 else "OTHER"
                     groups = tuple(sorted((self.group[a],self.group[b])))

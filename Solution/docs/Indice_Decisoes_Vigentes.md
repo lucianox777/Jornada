@@ -1,3 +1,5 @@
+> **PO 23/12 — #1931 e #409.** [Diagnóstico de decisões e perfil separado de décadas e gêmeos](Decisoes_Perfis_1931_409_20261223.md). Dois 40k sintéticos sob custódia, com controle por corte e cinco contrafactuais estáticos. Sem adoção ou recalibração. Continuam a supressão municipal, o perfil DEV vigente e TEST lacrado.
+
 > **PO 23/12 — #409 e #1931, emenda.** [Sigilo municipal mínimo de dez com proteção de totais e diferenças](Medicao_Homonimos_409_20261223.md) substitui cinco no kit. [Anatomia do escore](Anatomia_Escore_1931_20261223.md) exclusivamente em custódia remota, sem linkage, ajuste ou adoção.
 
 > **PO 23/12 — #409 e #1931.** [Kit e curvas sintéticas de homônimos e qualidade](Medicao_Homonimos_409_20261223.md), com [protocolo local](Protocolo_Custodiante_409.md). Autorizada apenas a medição sintética sem linkage. Uso real pendente. Supressão revista pela emenda acima. C continua rejeitado e B permanece proposta.

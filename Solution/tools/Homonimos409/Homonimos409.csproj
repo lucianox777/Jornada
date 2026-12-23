@@ -4,6 +4,7 @@
     <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="Jornada.Ingestion"><HintPath>../../src/Jornada.Ingestion/bin/$(Configuration)/net10.0/Jornada.Ingestion.dll</HintPath></Reference>
     <Reference Include="Jornada.Contracts"><HintPath>../../src/Jornada.Contracts/bin/$(Configuration)/net10.0/Jornada.Contracts.dll</HintPath></Reference>
     <Reference Include="Jornada.Linkage.Core"><HintPath>../../src/Jornada.Linkage.Core/bin/$(Configuration)/net10.0/Jornada.Linkage.Core.dll</HintPath></Reference>
     <Reference Include="Jornada.Linkage.SyntheticCorpus"><HintPath>../../src/Jornada.Linkage.SyntheticCorpus/bin/$(Configuration)/net10.0/Jornada.Linkage.SyntheticCorpus.dll</HintPath></Reference>
