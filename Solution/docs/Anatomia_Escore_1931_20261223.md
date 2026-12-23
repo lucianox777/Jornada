@@ -1,0 +1,28 @@
+# Anatomia do escore de perfis sintéticos · #1931
+
+**GOV-V9-1931-ANATOMIA-20261223 · decisão do PO em 23/12/2026 · DECIDIDO.** Autoriza somente decompor o escore congelado de perfis construídos, em custódia oficial remota. Complementa o [resultado anterior](Resultado_Fusoes_1931_20261223.md) e a [linha de base de homônimos](Medicao_Homonimos_409_20261223.md). Preserva a não adoção de C. B continua proposta. Sem linkage, calibração, alteração de prior, TF, margens, limiares, política ou configuração. Sem acesso ao filho D3, dados reais, TEST ou execução de escala. O diagnóstico não reproduz os registros descartados das fusões.
+
+## Execução e proteção
+
+**IMPLEMENTADO como instrumento isolado.** O modo manual `score1931` do workflow [oficial de custódia](../../.github/workflows/jornada-v9-winner38-custody.yml) é exclusivo da master protegida, proprietário, tentativa 1, runner hospedado, permissões de leitura e limite de 15 minutos de engenharia. Previsão de cinco minutos, A/P5 zero. As rotas de renovação e microperfil são mutuamente exclusivas com esse modo. Compila somente Core, Contracts e [sonda](../tools/Score1931/Program.cs). Não executa o Runner, SQL, calibrador, seleção de pares ou publicação de vínculos.
+
+O [procedimento existente](../scripts/v9-winner38-custody.py) confere origem, tentativa, SHA, nome e expiração do artefato 15076996165, digest do envelope, ZIP original e JSON operacional. O leitor validado volta a conferir o digest científico `6655a82cdda7f46f95896ce0a9abe26cc17ff290665a8347adb1a13683ec68ee` e a serialização byte a byte. A autorização do PO delimita o cálculo. Permanecem as restrições de [divulgação da custódia](Microperfil_Snapshot_38_20261213.md). Nenhum termo, frequência individual, probabilidade m ou u, peso, prior bruto, payload, chave ou registro é exportado. O [validador](../tools/Score1931/receipt.py) aceita apenas códigos inteiros em grade fixa, com SHA, run e tentativa. A limpeza obrigatória precede o upload do recibo. Erro impede o upload. O #38 não é baixado pela máquina DEV.
+
+## Grade fixada antes da observação
+
+A ordem, do laço externo ao interno, é a seguinte.
+
+1. Quatro faixas IBGE de frequência publicada da pessoa, com limites inferiores inclusivos de 0, 0,01%, 0,1% e 1%. Usar em cada unidade o token mediano na ordenação por frequência e desempate ordinal, dentre tokens alfabéticos com ao menos três letras compatíveis com a unidade e o contraste isolado. Não escolher pelo escore. Fixar o prenome materno da igualdade na terceira faixa. Os dois tokens da pessoa vêm da mesma faixa. A grade descreve perfis e não frequências populacionais ou todos os cruzamentos.
+2. Pessoa em igualdade integral, primeiro e último iguais com meio divergente, só primeiro igual ou só último igual. O [comparador canônico](../src/Jornada.Contracts/CompositeNominalComparisonV9.cs) distingue os quatro níveis. TF usa apenas prenome em ExactFull e ExactFirst, apenas último sobrenome em ExactLast e nenhuma unidade em ExactFirstLast.
+3. Mãe em igualdade integral, alta similaridade HighFull, divergência Other ou ausência Missing. O modelo usa uma única célula nominal conjunta pessoa × mãe. O efeito da mãe é o contraste entre células, sem somar uma segunda razão marginal inventada.
+4. Nascimento igual, mesmo mês e ano com dois dígitos do dia diferentes, divergente em todos os componentes ou ausente. Ausência é neutra na data. A ausência materna tem célula nominal própria.
+
+O [núcleo FS](../src/Jornada.Linkage.Core/FellegiSunterScoring.cs) avalia 256 perfis. LogOdds sem TF = logito do prior global + log(m/u) nominal conjunto + componente de nascimento. Adicionar as duas diferenças de contribuição nominal entre o cálculo com o respectivo TF e o cálculo sem TF. O cálculo usa a referência U, modo, mínimo e pesos congelados. A regra bilateral de sobrenome compartilhado não é acionada, pois não há ExactLast materno. Verificar a soma antes do arredondamento de oito casas da fronteira contratual. A contraprova inicial com controle de engenharia identificou que comparar diretamente o escore arredondado a 1e−10 era incorreto. A verificação de arredondamento contempla meia unidade da oitava casa e resolução de ponto flutuante. Em pré-voo, a fixture pública de controle eb07231b percorreu a grade. Não é evidência do #38.
+
+## Leitura do recibo SCORE1931_V1
+
+Por sigilo, uma contribuição de código inteiro assinado k diferente de zero expressa magnitude no intervalo [(|k|−1)/2, |k|/2), saturado em |k|=128. Zero significa efeito neutro. Cada linha contém seis intervalos (nominal, data, TF pessoa, TF mãe, total sem TF, total com TF) e cinco regiões do escore (sem TF, com TF, sem a parcela da data, sem a parcela nominal conjunta e sem a parcela do prior). Regiões 0, 1 e 2 significam, respectivamente, abaixo de ln(19), de ln(19) até antes de ln(99) e a partir de ln(99). As regiões são calculadas antes de converter em faixas. Os contrastes subtraem parcelas algebricamente e não mudam o modelo. Cruzar um patamar de escore não demonstra vínculo efetivo, que também depende do conjunto de candidatos, da margem, da elegibilidade e das guardas.
+
+A ilustração de B desloca o escore por −ln(n−1) menos o logito global, sem limites calibrados. Para n=1 o logito de 1 não é finito (limite +∞). Os códigos de deslocamento cobrem n=5,10,20,38 nessa ordem. Não substituir n=1 por constante, nem interpretar a ilustração como política selecionada.
+
+**MEDIÇÃO do vencedor e conclusão.** Vincular o recibo autenticado e a análise à [#1931](https://github.com/lucianox777/Jornada/issues/1931). Distinguir a importância algébrica nesta grade do diagnóstico causal das fusões históricas. Toda recomendação futura depende do PO.

@@ -101,19 +101,21 @@ internal sealed class Population(bool linked)
         }
         long repeated = members.Sum() - members[0];
         output.Cells(label + ".eligible", [members.Sum()]);
-        if (repeated is > 0 and < Report.Minimum || members[0] is > 0 and < Report.Minimum)
+        if (buckets.Skip(1).Sum() < Report.Minimum || members[0] is > 0 and < Report.Minimum)
         {
             // Withhold the entire breakdown when its complement identifies a small group.
+            output.Cells(label + ".coarse", [0, 0]);
             output.Cells(label + ".pairs", [0]);
             output.Cells(label + ".repeated", [0]);
             output.Cells(label + ".keys", new long[7]);
             output.Cells(label + ".members", new long[7]);
             return;
         }
+        output.Cells(label + ".coarse", [members[0], repeated]);
         output.Cells(label + ".pairs", [pairs], [repeated]);
         output.Cells(label + ".repeated", [repeated]);
         output.Cells(label + ".keys", buckets);
-        output.Cells(label + ".members", members);
+        output.Cells(label + ".members", members, buckets);
     }
 
     private static int Band(long n, long total) => n * 10000 < total ? 0 :

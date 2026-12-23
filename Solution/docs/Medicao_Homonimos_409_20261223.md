@@ -2,40 +2,42 @@
 
 **GOV-V9-HOMONIMOS-409-20261223 · PO · 23/12/2026 · DECIDIDO.** O PO autorizou construir o [kit local](../tools/Homonimos409/) e medir a linha sintética em quatro tamanhos. O objetivo é avaliar a exposição a homônimos antes de interpretar as fusões de [#1931](https://github.com/lucianox777/Jornada/issues/1931#issuecomment-7951978742). Complementa a [decisão sobre C e proposta de B](Resultado_Fusoes_1931_20261223.md). A [#409](https://github.com/lucianox777/Jornada/issues/409) permanece aberta para medição real representativa e autorizada. Perfil DEV v9.1.0 preservado. Sem linkage incremental, calibração, campanha de escala operacional ou acesso a bases institucionais, #38 ou painel TEST lacrado.
 
-**IMPLEMENTADO e MEDIDO em sintético.** [Curvas completas em JSONL](Curvas_Homonimos_409_20261223.txt), quatro linhas em ordem crescente. SHA-256 `07ee89844034db2fd869d5453ab553cb25094aac8e23f47f2290b66d20ae7736`. **Sem validação populacional ou ativação.** O [protocolo do custodiante](Protocolo_Custodiante_409.md) separa preparação e liberação.
+**Emenda municipal do PO de 23/12/2026 · GOV-409-SIGILO-MUNICIPAL-20261223 · DECIDIDO e IMPLEMENTADO.** Para o kit das Secretarias o PO adota o mínimo municipal de dez do critério de sigilo de nomes do Censo 2022. Substitui apenas neste kit a aplicação provisória do precedente sintético de cinco. A regra abrange totais, complementos, diferenças e suporte. A classe experimental do calibrador não é alterada. Sem autorização para medir dados pessoais. A versão anterior da #2121 permanece no histórico e não deve ser utilizada para novas liberações.
 
-## Resultados
+**MEDIDO em sintético e reeditado sem nova geração.** [Curvas municipais em JSONL](Curvas_Homonimos_409_20261223.txt), quatro linhas em ordem crescente. SHA-256 `788b8f32ba0b7d9f7e576446b8f67c61876a1cc7003ae624cc02d20a9457b64f`. [Protocolo do custodiante](Protocolo_Custodiante_409.md). A reedição lê exclusivamente o agregado de SHA fixado no commit anterior. Ignora detalhes cuja proteção não possa ser comprovada. Não recompõe células históricas retidas.
 
-Uma pessoa contribui uma vez pela primeira versão observada, em ordem de onda e gestor, inclusive quando faltam campos. A pessoa entra no denominador de uma combinação somente se todos os campos estiverem presentes. Cada chave com n pessoas gera n(n−1)/2 pares não ordenados. R significa célula retida, inclusive zeros e supressão complementar.
+## Resultados municipais por faixa
 
-| Pessoas | Versões | Pessoas com nome repetido | Pares de nome | Nome e nascimento, pares / elegíveis | Com mãe também, pares / elegíveis |
-|---:|---:|---:|---:|---:|---:|
-| 10.000 | 23.464 | 338 (3,38%) | 421 | R / 9.913 | R / 9.411 |
-| 40.000 | 93.402 | 2.714 (6,79%) | 7.569 | R / 39.600 | R / 37.657 |
-| 100.000 | 233.565 | 9.349 (9,35%) | 42.056 | R / 98.996 | R / 94.122 |
-| 1.000.000 | 2.335.007 | 180.898 (18,09%) | 4.292.138 | 141 / 990.095 | R / 940.528 |
+As populações são tamanhos do desenho. **Cada valor publicado v representa o intervalo inteiro de v até v+9**. R retém inclusive zeros e complementos. Somar limites inferiores não fornece o total exato. Nas tabelas, a barra separa a faixa do numerador da faixa do denominador. Não dividir seus limites inferiores para publicar taxas exatas.
 
-**Pessoas em blocos não unitários / elegíveis.** Primeiro passe por prenome e ano. Segundo por último token e fonética da mãe. Terceiro por fonética do nome e último token da mãe. Não somar passes, que se sobrepõem.
+Uma pessoa contribui uma vez pela primeira versão observada em ordem de onda e gestor. Cada combinação requer todos os campos presentes. Cada chave de n pessoas produz n(n−1)/2 pares não ordenados.
 
-| Pessoas | P_FIRST_BIRTH_YEAR | P_LAST_M_PHON | P_PHON_M_LAST | Pessoas em bloco de 20–49 no primeiro passe |
+| População | Pessoas com nome repetido | Pares de nome | Nome e nascimento, pares / elegíveis | Com mãe também, pares / elegíveis |
 |---:|---:|---:|---:|---:|
-| 10.000 | 2.774 / 9.913 | 112 / 9.491 | 10 / 9.491 | R |
-| 40.000 | 20.184 / 39.600 | 982 / 38.034 | 164 / 38.034 | 1.918 |
-| 100.000 | 65.147 / 98.996 | 3.901 / 95.074 | 767 / 95.074 | 4.345 |
-| 1.000.000 | 864.202 / 990.095 | 99.657 / 949.930 | 29.468 / 949.930 | 223.000 |
+| 10.000 | 330 | 420 | R / 9.910 | R / 9.410 |
+| 40.000 | 2.710 | 7.560 | R / 39.600 | R / 37.650 |
+| 100.000 | 9.340 | 42.050 | R / 98.990 | R / 94.120 |
+| 1.000.000 | 180.890 | 4.292.130 | 140 / 990.090 | R / 940.520 |
 
-**Unidades nominais na faixa ≥1%**, contadas nas pessoas. A frequência do termo usa o total de ocorrências da unidade na própria população ou na referência municipal publicada. As duas colunas por unidade podem coincidir na faixa superior e divergir nas demais.
+**Exposição por passe.** Prenome e ano, último token e fonética da mãe, fonética do nome e último token da mãe. O bloco estático inclui a própria pessoa. Os demais membros não equivalem aos candidatos de uma consulta incremental, sujeitos a ordem, aliases e união de passes. Não somar passes sobrepostos.
 
-| Pessoas | Prenome local / IBGE | Sobrenome local / IBGE | Sobrenomes elegíveis | Pessoas em uma só Secretaria |
+| População | P_FIRST_BIRTH_YEAR | P_LAST_M_PHON | P_PHON_M_LAST |
+|---:|---:|---:|---:|
+| 10.000 | 2.770 / 9.910 | 110 / 9.490 | R / 9.490 |
+| 40.000 | 20.180 / 39.600 | 980 / 38.030 | 160 / 38.030 |
+| 100.000 | 65.140 / 98.990 | 3.900 / 95.070 | 760 / 95.070 |
+| 1.000.000 | 864.200 / 990.090 | 99.650 / 949.930 | 29.460 / 949.930 |
+
+**Frequência ≥1%.** Pessoas na faixa segundo o total de ocorrências da unidade na população local ou na referência publicada. A concordância em uma faixa não garante concordância nas demais.
+
+| População | Prenome local / IBGE | Sobrenome local / IBGE | Sobrenomes elegíveis | Uma só Secretaria |
 |---:|---:|---:|---:|---:|
-| 10.000 | 1.191 / 1.079 | 3.561 / 3.547 | 9.955 | 4.026 |
-| 40.000 | 4.349 / 4.349 | 14.447 / 14.024 | 39.834 | 16.033 |
-| 100.000 | 10.779 / 10.779 | 35.011 / 35.011 | 99.573 | 40.095 |
-| 1.000.000 | 107.134 / 107.134 | 352.279 / 352.279 | 995.931 | 399.907 |
+| 10.000 | 1.190 / 1.070 | 3.560 / 3.540 | 9.950 | 4.020 |
+| 40.000 | 4.340 / 4.340 | 14.440 / 14.020 | 39.830 | 16.030 |
+| 100.000 | 10.770 / 10.770 | 35.010 / 35.010 | 99.570 | 40.090 |
+| 1.000.000 | 107.130 / 107.130 | 352.270 / 352.270 | 995.930 | 399.900 |
 
-Em 40k, 50,97% das pessoas elegíveis ao passe prenome/ano compartilham bloco. A fração sobe a 87,28% em 1 milhão. O bloco estático inclui a própria pessoa. O número de outras pessoas nesse bloco é n−1. Consultas incrementais veem outro estoque, aliases, versões e união de passes. O número de candidatos de uma decisão não pode ser reconstruído por essa distribuição.
-
-A [atribuição do braço A](https://github.com/lucianox777/Jornada/issues/1931#issuecomment-7951978742) mediu 42 episódios, 179 falsos pares e 44 incidências de decisões, 27 com LogOdds em [ln(19), ln(99)). Entre as 44, as faixas ≥1% da fonte incluíram 24 prenomes e 35 sobrenomes, ante 4.349/40.000 e 14.024/39.834 nas pessoas do kit. Os histogramas são marginais. Essa concentração orienta a comparação futura com população representativa, sem atribuir causa, risco individual ou taxa municipal. O próprio gerador usa o IBGE. A comparação com essa fonte é dependente. Mantém-se [a especificação de B](https://github.com/lucianox777/Jornada/issues/1931#issuecomment-7993886922) como proposta.
+No 40k, cerca de metade dos elegíveis compartilha o bloco de prenome e ano, contra aproximadamente 87% no milhão. Na [atribuição do braço A](https://github.com/lucianox777/Jornada/issues/1931#issuecomment-7951978742), nomes comuns apareceram com frequência entre os episódios de fusão. São unidades e denominadores diferentes. O gerador usa o próprio IBGE, portanto a comparação com essa fonte é dependente. Sem inferência de risco individual, causa ou taxa municipal. Ver [diagnóstico de escore](Anatomia_Escore_1931_20261223.md).
 
 ## Reprodução offline
 
@@ -45,10 +47,9 @@ Partir de `Solution` no commit da entrega, com SDK do repositório e pacotes res
 set -eu
 dotnet restore Jornada.sln --locked-mode
 dotnet build src/Jornada.Linkage.SyntheticCorpus -c Release --no-restore
-dotnet build src/Jornada.Linkage.Parameters.Worker -c Release --no-restore
 dotnet build tools/Homonimos409 -c Release
 python3 tools/Homonimos409/test_kit.py -v
-dotnet tools/Homonimos409/bin/Release/net10.0/Homonimos409.dll synthetic > curvas.jsonl
+git show 62e2b989d7642bef0913cfe70655e93188a7d37d:Solution/docs/Curvas_Homonimos_409_20261223.txt | python3 tools/Homonimos409/republish.py > curvas.jsonl
 cmp curvas.jsonl docs/Curvas_Homonimos_409_20261223.txt
 ```
 
@@ -64,21 +65,19 @@ O adaptador autorizado do custodiante deve preparar texto UTF-8 JSONL sem linhas
 - Cada versão tem `Office` inteiro 0–99, `Day` data ISO de referência, `Name`, `Mother`, `Birth` (data ISO), `Cpf`, `Reason` como strings ou nulos explícitos. `Expected` é booleano obrigatório se houver universo daquele slot. Marcar verdadeiro só para correspondência única com a lista de versões devidas e enviadas. Fora dela, falso. Sem universo, omitir. Declarações inconsistentes de cobertura são recusadas.
 - `Referral` e `FollowUpDue` são booleanos opcionais, padrão falso. Usar o primeiro encaminhamento documentado sem CPF prévio válido, com `Day` do evento. O segundo indica janela de acompanhamento vencida no corte, definida previamente no protocolo local. Não inferir encaminhamento do motivo. Sem registro de eventos não medir efetividade. Os testes contêm exemplos exclusivamente artificiais.
 
-**Saída.** Um objeto por população, sem rótulos fornecidos pelo operador. Posições abaixo na ordem do vetor. `units` é o denominador total. Dividir somente componentes visíveis da mesma população, período e unidade. A posição retida `null` não é denominador utilizável.
+**Saída.** Um objeto por população, sem rótulos fornecidos pelo operador. Posições abaixo na ordem do vetor. `units` é o denominador total. Para uma taxa entre faixas visíveis da mesma população, período e unidade, limitar o resultado entre numerador mínimo / denominador máximo e numerador máximo / denominador mínimo, truncando em 100%. A posição retida `null` não é denominador utilizável.
 
-- `first`, `last` usam `.eligible` e contagens de pessoas por frequência `.local` e `.ibge` nas faixas <0,01%, de 0,01 a <0,1%, de 0,1 a <1%, ≥1%. A última posição adicional do IBGE indica sem publicação. A diferença entre total e elegíveis mede falta de token somente quando divulgável.
+- `first`, `last` usam `.eligible` e contagens de pessoas por frequência `.local` e `.ibge` nas faixas <0,01%, de 0,01 a <0,1%, de 0,1 a <1%, ≥1%. A última posição adicional do IBGE indica sem publicação. Não deduzir ausências subtraindo intervalos.
 - `name`, `nameBirth`, `nameBirthMother` e os três passes usam `.eligible`, `.pairs`, `.repeated` (unidades em chaves de n≥2), `.keys` (quantidade de chaves) e `.members` (unidades), estes dois últimos por n de 1, 2–4, 5–9, 10–19, 20–49, 50–99 e ≥100. Ausência de componente impede a formação da chave.
-- `versions` e `offices` contam pessoas com 1, 2, 3, 4 e ≥5 versões ou Secretarias distintas. `Sxx.Syy` é a interseção de pessoas, sobreposta às demais. Em 40k, 23.967 pessoas aparecem em mais de uma Secretaria e 9.134 simultaneamente em S00 e S01. Slots sintéticos 00–03 seguem SEHAB, SMADS, SMDET e SMS. Nenhuma estatística representa o órgão real.
-- Por slot, `.units` conta unidades presentes e `.sent` versões recebidas. Em `.coverage` usar segunda / primeira posição, correspondências únicas / universo esperado. Nos vetores `.quality1` a `.quality5` a primeira posição é sempre o total enviado. A segunda mede, respectivamente, falta de nome, falta de mãe, nascimento ausente ou posterior à referência, trio completo e trio completo com CPF válido ou motivo corrente explícito. A última é completude estrutural. Em 40k S00, 22.453/23.573 (95,25%) atenderam ao último indicador. Nenhuma taxa de envio foi estimada no gerador por falta de universo externo. A data segue a onda de índice zero do gerador, 22/11/2026 mais o ordinal começando em zero. A correção de um deslocamento inicial de um dia alterou uma versão de S03 no milhão nos indicadores 3–5.
-- `cpfLast` usa a última observação por unidade. `Sxx.cpf` usa todas as versões da Secretaria. Ordem conforme [taxonomia](Pessoa_V5_Contrato_371.md) e [contrato corrente](../src/Jornada.Processor.Worker/PersonContractRules.cs) com classes de auditoria adicionais. CPF estruturalmente válido, NAO_INFORMADO_ORIGEM, SEM_DOCUMENTACAO_BASE_DECLARADA, COM_DOCUMENTACAO_SEM_CPF_CONHECIDO, EM_REGULARIZACAO, legado SEM_CPF, motivo ausente ou desconhecido, CPF inválido, CPF informado junto com motivo. O teste de dígito não atesta titularidade. Preservar códigos novos no sistema de origem e revisar o contrato antes de interpretar desconhecidos. Uma faixa de indisponibilidade documental pode separar declarações explícitas e somar os não esclarecidos apenas como cenário superior. Nenhuma categoria prova inexistência no cadastro federal. Em 40k, 35.087/40.000 últimas observações tinham ausência na origem pela regra do gerador. Não inferir condição documental, prevalência ou ausência em todas as versões.
+- `versions` e `offices` contam pessoas com 1, 2, 3, 4 e ≥5 versões ou Secretarias distintas. `Sxx.Syy` é a interseção de pessoas, sobreposta às demais. A interseção S00 e S01 em 40k ficou na faixa 9.130–9.139. Slots sintéticos 00–03 seguem SEHAB, SMADS, SMDET e SMS. Nenhuma estatística representa o órgão real.
+- Por slot, `.units` conta unidades presentes e `.sent` versões recebidas. Em `.coverage` usar segunda / primeira posição, correspondências únicas / universo esperado. Nos vetores `.quality1` a `.quality5` a primeira posição é sempre o total enviado. A segunda mede, respectivamente, falta de nome, falta de mãe, nascimento ausente ou posterior à referência, trio completo e trio completo com CPF válido ou motivo corrente explícito. A última é completude estrutural. Em 40k S00, cerca de 95% atenderam ao último indicador. Nenhuma taxa de envio foi estimada no gerador por falta de universo externo. A data segue a onda de índice zero do gerador, 22/11/2026 mais o ordinal começando em zero. A data foi conferida na #2121.
+- `cpfLast` usa a última observação por unidade. `Sxx.cpf` usa todas as versões da Secretaria. Ordem conforme [taxonomia](Pessoa_V5_Contrato_371.md) e [contrato corrente](../src/Jornada.Processor.Worker/PersonContractRules.cs) com classes de auditoria adicionais. CPF estruturalmente válido, NAO_INFORMADO_ORIGEM, SEM_DOCUMENTACAO_BASE_DECLARADA, COM_DOCUMENTACAO_SEM_CPF_CONHECIDO, EM_REGULARIZACAO, legado SEM_CPF, motivo ausente ou desconhecido, CPF inválido, CPF informado junto com motivo. O teste de dígito não atesta titularidade. Preservar códigos novos no sistema de origem e revisar o contrato antes de interpretar desconhecidos. Uma faixa de indisponibilidade documental pode separar declarações explícitas e somar os não esclarecidos apenas como cenário superior. Nenhuma categoria prova inexistência no cadastro federal. Em 40k, cerca de 88% das últimas observações tinham ausência na origem pela regra do gerador. Não inferir condição documental, prevalência ou ausência em todas as versões.
 - `referrals` conta pessoas encaminhadas. `outcomes` distingue sem retorno após vencimento, sem retorno ainda censurado, retorno com situação documental explícita sem CPF utilizável, retorno inconclusivo ou conflitante, CPF válido e internamente consistente observado depois. `days` divide o último grupo por intervalo até a primeira observação válida em dia posterior (1–30, 31–90, 91–365, >365). Uma associação temporal não estima o efeito causal de encaminhar.
 
 ## Divulgação e limites
 
-O precedente [de cinco ocorrências](V9_V3_U_Fallback_Attribution_Protocol_20261106.md) está no [acumulador sintético](../src/Jornada.Linkage.Parameters.Worker/V9SourceGapAttribution.cs). O kit usa a mesma constante. Células com contagem ou suporte abaixo do mínimo ficam retidas, inclusive zero. Versões repetidas da mesma pessoa não bastam para alcançar o suporte no modo com chave. Há supressão complementar nos vetores com células positivas pequenas e em taxas com complemento pequeno. A liberação exige esquema fechado, verificação local e revisão de inferências cruzadas. O verificador confere formato e limiar, sem autenticar o conteúdo de arquivos substituídos. Somente liberar bytes produzidos e conferidos localmente.
+A agregação inicial ocorre em memória. Cada faixa numérica contém dez inteiros. Se uma célula positiva ou seu suporte estiver abaixo de dez, reter sua partição, com proteção complementar dos totais e das tabelas relacionadas. O modo com chave conta também pessoas distintas. O detalhe de chaves e membros é solidário. Para coincidências raras, `.coarse` agrupa membros em chave única e repetida, com pelo menos dez chaves repetidas antes de publicar pares ou exposição. Quando o agregado anterior não permite comprovar todas as faixas finas, a reedição as retém conjuntamente. A saída ao vivo pode por isso conter mais faixas que a reedição.
 
-**PROPOSTA PENDENTE DO PO.** Avaliar o mínimo de cinco também no contexto institucional, sujeito a análise de risco, complementaridade entre tabelas, publicações sucessivas e definição do controlador. A regra sintética isolada não garante anonimização. Uma medição representativa requer método amostral ou censo, cobertura dos sistemas e períodos, análise de não resposta, conflitos e sensibilidade à escolha da primeira versão. Decidir o método de incerteza segundo o desenho efetivo antes de publicar estimativas. Sem aprovação, permanece vedado o uso real neste mandato.
+As contagens são divulgadas somente em dezenas, inclusive totais. Diferenças de limites publicados são múltiplos de dez, sem resíduo positivo de um a nove. O verificador recusa contagens exatas fora dessa grade, subtotais incompatíveis, dimensões indevidas e vetores truncados. A liberação exige revisão do custodiante contra outras tabelas e publicações, inclusive as anteriores. O verificador não autentica o arquivo e não prova anonimização diante de informação auxiliar externa. A #409 segue aberta para desenho representativo, revisão de base legal, RIPD, risco de diferenciação e autorização institucional. Não estimar ausência municipal de CPF com a simulação.
 
-## Verificação local
-
-**VALIDADO no escopo de engenharia.** Release .NET 10, seis testes de caixa-preta, controles de arquitetura e superfície de segurança. A execução final das quatro populações levou cerca de 48 s e foi reproduzida byte a byte. Os testes exercitam normalização, chaves completas e ausentes, versões, interseções, regularização, motivos de ausência, consistência de universo e recusa de vazamento individual, contagens pequenas e estruturas indevidas. A verificação local é independente dos gates de integração. Resultados da PR e do pós-merge serão vinculados à #409.
+**VALIDADO em engenharia.** Sete testes de caixa-preta, incluindo falha da versão anterior diante da regra nova, supressão de totais, grupos pequenos, complementos e verificação do arquivo reeditado. Corpo de evidência anterior preservado no histórico. Nenhuma execução de escala.

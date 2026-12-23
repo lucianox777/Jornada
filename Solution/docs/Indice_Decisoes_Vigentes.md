@@ -1,4 +1,6 @@
-> **PO 23/12 — #409 e #1931.** [Kit e curvas sintéticas de homônimos e qualidade](Medicao_Homonimos_409_20261223.md), com [protocolo local](Protocolo_Custodiante_409.md). Autorizada apenas a medição sintética sem linkage. Uso real e regra institucional de divulgação pendentes. C continua rejeitado e B permanece proposta.
+> **PO 23/12 — #409 e #1931, emenda.** [Sigilo municipal mínimo de dez com proteção de totais e diferenças](Medicao_Homonimos_409_20261223.md) substitui cinco no kit. [Anatomia do escore](Anatomia_Escore_1931_20261223.md) exclusivamente em custódia remota, sem linkage, ajuste ou adoção.
+
+> **PO 23/12 — #409 e #1931.** [Kit e curvas sintéticas de homônimos e qualidade](Medicao_Homonimos_409_20261223.md), com [protocolo local](Protocolo_Custodiante_409.md). Autorizada apenas a medição sintética sem linkage. Uso real pendente. Supressão revista pela emenda acima. C continua rejeitado e B permanece proposta.
 
 > **PO 23/12 — #1931.** C não adotado após o corte 29. Continua o perfil DEV da v9.1.0. Experimento encerrado, chave OFF. B, C estreito e medição de homônimos permanecem propostas. [Decisão, recibos e especificação](Resultado_Fusoes_1931_20261223.md).
 

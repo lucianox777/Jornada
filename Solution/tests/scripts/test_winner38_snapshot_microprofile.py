@@ -192,7 +192,7 @@ class SnapshotMicroprofileTests(unittest.TestCase):
 
     def test_workflow_modes_cannot_dispatch_a_campaign_or_export_private_material(self):
         text=(ROOT/'.github/workflows/jornada-v9-winner38-custody.yml').read_text()
-        self.assertIn('options: [renewal, snapshot-bootstrap-preflight, snapshot-microprofile]',text)
+        self.assertIn('options: [renewal, snapshot-bootstrap-preflight, snapshot-microprofile, score1931]',text)
         job=text.split('  microprofile:',1)[1]
         self.assertIn("timeout-minutes: ${{ inputs.operation == 'snapshot-bootstrap-preflight' && 5 || 15 }}",job)
         self.assertIn("if: inputs.operation == 'snapshot-microprofile' && github.ref == 'refs/heads/master'",job)
