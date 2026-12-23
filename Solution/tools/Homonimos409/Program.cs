@@ -6,6 +6,12 @@ try
 {
     switch (args)
     {
+        case ["decades"]:
+            await Synthetic.GenerateAsync(await References.LoadAsync(), true);
+            break;
+        case ["decades-waves", var destination]:
+            await Synthetic.GenerateAsync(await References.LoadAsync(), true, destination);
+            break;
         case ["synthetic"]:
             await Synthetic.GenerateAsync(await References.LoadAsync());
             break;
@@ -18,7 +24,7 @@ try
             Report.Verify(Console.In.ReadToEnd().TrimEnd('\r', '\n'));
             break;
         default:
-            Console.Error.WriteLine("Homonimos409 synthetic | measure | verify");
+            Console.Error.WriteLine("Homonimos409 synthetic | decades | measure | verify");
             return 2;
     }
     return 0;

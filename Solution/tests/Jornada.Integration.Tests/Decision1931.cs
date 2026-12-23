@@ -1,0 +1,262 @@
+#if INCREMENTAL_RANK_PROBE
+using System.Text.Json;
+using Jornada.Contracts;
+using Jornada.Linkage.Parameters.Worker;
+using Jornada.Linkage.Runner;
+using Evidence = Jornada.Linkage.Runner.V9ControlledDevSecureEvidenceScore.Evidence;
+using Origin = Jornada.Linkage.Runner.V9ControlledDevSecureOriginReader.OriginFacts;
+using static Jornada.Linkage.Runner.CompositeNominalTfSideV9;
+
+namespace Jornada.Tests.Integration;
+
+// Never receives the oracle. Candidate keys and individual terms stay under /private.
+internal sealed class Decision1931(V9FittedSnapshot model)
+{
+    internal static bool Enabled => Stock2097Probe.Accepted40kCustody &&
+        Environment.GetEnvironmentVariable("JORNADA_ANATOMY") == "1";
+    private readonly FrozenFellegiSunterJointNominalV9 joint = FrozenFellegiSunterJointNominalV9.Freeze(
+        model.Payload.JointCells, model.Payload.NominalContractVersion);
+    private readonly IReadOnlyDictionary<string,double> numeric = FellegiSunterScoring.ToDoubleParameters(model.Payload.Parameters);
+    private readonly Guid modelId = V9OperationalSqlModelConverter.ModelIdFromWinnerSha(model.ContentSha256);
+    public List<Observation> Rows { get; } = [];
+    internal sealed record Observation(long Id, Guid[] People, long[][] Membership, string[] Bands,
+        Pair[] Records, ProbabilisticLinkageDecision[] Decisions, Guid?[] Links);
+    internal sealed record Pair(long Id, Guid Owner, string Person, string Mother, string Birth, int Mask,
+        double Prior, double Joint, double[] Dates, double PersonTf, double MotherTf, CandidateScore[] Scores);
+
+    private V9SnapshotUnitTf Slot(CompositeNominalTfSideV9 side, NominalFrequencyUnitV9 unit) =>
+        model.Payload.UnitTfCalibrations!.Single(x => x.Side == side && x.Unit == unit);
+
+    private string[] Bands(string? name) => new[]{NominalFrequencyUnitV9.FirstName,
+        NominalFrequencyUnitV9.LastContentSurname}.Select(unit =>
+    {
+        var token = V9NominalTfTermCoverage.UnitToken(name,unit);
+        if (token == null) return "MISSING";
+        var fit = Slot(Person, unit).Calibration;
+        if (fit == null || !fit.Frequencies.TryGetValue(token,out var f)) return "UNPUBLISHED";
+        return f switch { < .0001m => "LT_1E4", < .001m => "LT_1E3", < .01m => "LT_1E2", _ => "GE_1E2" };
+    }).ToArray();
+
+    private CompositeNominalTfPreviewV9? Term(CompositeNominalTfSideV9 side, CompositeNominalLevelV9 level,
+        string? left, string? right)
+    {
+        if (V9NominalTfUnitSelection.ForLevel(level) is not { } unit) return null;
+        var slot = Slot(side,unit);
+        if (slot.State != V9SnapshotTfFitState.Active) return null;
+        var fit = slot.Calibration!;
+        var token = V9NominalTfTermCoverage.UnitToken(left, unit);
+        if (token == null || token != V9NominalTfTermCoverage.UnitToken(right,unit)
+            || model.Payload.UnpublishedTermPolicy != V9TfUnpublishedTermPolicyV9.ImputeContextPopulation)
+            throw new InvalidDataException("DECISION1931_TERM");
+        return new(side,fit.Reference,token,V9UnpublishedNominalFrequency.Resolve(fit.Frequencies,token,
+            model.Payload.ContextPopulation,model.Payload.UnpublishedOccurrenceCount),
+            fit.NominalUReference!.ResolveTerm(fit.Frequencies,token),fit.Weight ?? model.Payload.TfWeight,
+            fit.MinimumFrequency,fit.MinimumIndependentSupport,fit.Mode);
+    }
+
+    private Pair Calculate(IdentityObservation source, Evidence e, int n)
+    {
+        var c = e.Candidate;
+        var a = source.NomeCompleto; var b = c.FullName;
+        var m = source.NomeMae; var r = c.MotherName;
+        var birth = source.DataNascimento;
+        var mask = birth is { } x && c.BirthDate is { } y
+            ? (x.Day==y.Day ? 1:0) | (x.Month==y.Month ? 2:0) | (x.Year==y.Year ? 4:0) : -1;
+        var cell = joint.Classify(a,b,m,r);
+        var tp = Term(Person,cell.Person,a,b);
+        var tm = Term(Mother,cell.Mother,m,r);
+        double Adjustment(CompositeNominalTfPreviewV9? p, CompositeNominalTfPreviewV9? t) =>
+            CompositeNominalTfPreviewEvaluatorV9.CalculateBilateral(cell.Person,cell.Mother,a,b,m,r,p,t,
+                model.Payload.SharedSurnameMode);
+        var plain = FellegiSunterScoring.CalculateFrozenCompositeNominalV9PreviewWithBreakdown(
+            model.Payload.Parameters,a,b,m,r,joint,n,birth,c.BirthDate,null,numeric);
+        if (plain.PriorKind != "MODEL_PRIOR") throw new InvalidDataException("DECISION1931_PRIOR");
+        var dates = plain.Contributions.Where(x => x.Evidence != "NOMINAL_CONJUNTO_V9").ToArray();
+        var prior = (double)plain.PriorLogOdds;
+        var both = Adjustment(tp,tm);
+        var pOnly = Adjustment(tp,null);
+        var mOnly = Adjustment(null,tm);
+        CandidateScore Score(double adj, double origin)
+        {
+            double odds = origin + (cell.LogLikelihoodRatio + adj);
+            foreach (var d in dates) odds += (double)d.LogLikelihoodRatio;
+            var score = FellegiSunterScoring.ToContractScore(new(1d/(1d+Math.Exp(-Math.Clamp(odds,-40d,40d))),odds));
+            return new(c.PersonUuid,score.Posterior,score.LogOdds,mask==7 && cell.Person==CompositeNominalLevelV9.ExactFull);
+        }
+        var actual = Score(both,prior);
+        var canonical = FellegiSunterScoring.CalculateFrozenCompositeNominalV9BilateralPreviewScore(
+            model.Payload.Parameters,a,b,m,r,joint,n,birth,c.BirthDate,tp,tm,numeric,model.Payload.SharedSurnameMode);
+        if (actual.Score!=canonical.Posterior || actual.LogOdds!=canonical.LogOdds)
+            throw new InvalidDataException("DECISION1931_SCORE");
+        return new(e.ObservationId,c.PersonUuid,cell.Person.ToString(),cell.Mother.ToString(),
+            string.Join("+",dates.Select(x => x.State)),mask,prior,cell.LogLikelihoodRatio,
+            dates.Select(d => (double)d.LogLikelihoodRatio).ToArray(),pOnly,both-pOnly,
+            [actual,Score(mOnly,prior),Score(pOnly,prior),Score(0,prior),actual,n<2 ? actual : Score(both,-Math.Log(n-1))]);
+    }
+
+    // Retain the entire authenticated population. A veto cannot promote an incomplete
+    // b1 census to an empty block. Only eligible records compete for each person.
+    internal Observation Gold(long id, IdentityObservation source, IReadOnlyList<Guid> people,
+        IReadOnlyDictionary<Guid,IReadOnlyList<Origin>> origins, ProbabilisticLinkageDecision expected,
+        V9DevFirstCpf2099.Frozen? cpf = null)
+    {
+        var facts = people.SelectMany(p => origins[p]).ToArray();
+        var records = facts.Where(V9ControlledDevSecureEvidenceScore.IsSecureOrigin)
+            .SelectMany(o => o.Observations).OrderBy(e => e.ObservationId).ToArray();
+        var pairs = records.Select(e => Calculate(source,e,people.Count)).ToArray();
+        var decisions = new ProbabilisticLinkageDecision[6];
+        var links = new Guid?[6];
+        for (int j=0;j<6;j++)
+        {
+            var ranking = pairs.Where(x => j!=4 || x.Mask!=0).GroupBy(x => x.Owner)
+                .Select(g => g.MaxBy(x => x.Scores[j].LogOdds)!.Scores[j])
+                .OrderByDescending(x => x.LogOdds).ThenBy(x => x.PessoaUuid).ToArray();
+            var decision = model.ResolveRankedPreview(modelId,ranking,people.Count==0 ?
+                "SEM_CANDIDATO_NO_RULESET_BLOCKING" : V9ControlledDevSecureEvidenceScore.NoSecureEvidence);
+            if (pairs.Select(x=>x.Owner).Distinct().Count() < people.Count && decision.Status != ResolutionStatus.CONFLITO)
+                decision = decision with { Status=ResolutionStatus.NAO_RESOLVIDO, PessoaUuidResolvido=null,
+                    Motivo=V9ControlledDevSecureEvidenceScore.NoSecureEvidence };
+            decisions[j] = decision;
+            var dest = decision.PessoaUuidResolvido;
+            if (cpf != null && dest is Guid target && !AcceptCpf(source,cpf,target,j)) dest=null;
+            links[j]=dest;
+        }
+        if (decisions[0] != expected) throw new InvalidDataException("DECISION1931_REPLAY");
+        var row = new Observation(id,people.ToArray(),people.Select(p=>origins[p].Select(o=>o.OriginId).ToArray()).ToArray(),
+            Bands(source.NomeCompleto),pairs,decisions,links);
+        Rows.Add(row);
+        return row;
+    }
+
+    private bool AcceptCpf(IdentityObservation source, V9DevFirstCpf2099.Frozen f, Guid person,int j)
+    {
+        if (f.Anchored.Contains(person)) return false;
+        var gold = f.Frame.Candidates.Single(c => c.PessoaUuid==person);
+        var core = new IdentityCore(source.NomeCompleto,source.DataNascimento,source.NomeMae);
+        if (CpfIdentityConsistency.Evaluate(new(gold.NomeCompleto,gold.DataNascimento,gold.NomeMae),core).IsConflict)
+            return false;
+        var current = f.Current.Where(x => x.Person==person).ToArray();
+        if (current.Length==0 || current.Length!=f.Origins[person].Count) return false;
+        foreach (var active in current)
+        {
+            if (active.State!="VIGENTE" || active.Observation is not long oid) return false;
+            var e=f.Origins[person].Single(o => o.OriginId==active.Origin).Observations.Single(x=>x.ObservationId==oid);
+            var pair=Calculate(source,e,f.Frame.Evidence.CandidateUuids.Count);
+            if (pair.Scores[j].Score<model.Payload.Threshold || j==4 && pair.Mask==0 ||
+                CpfIdentityConsistency.Evaluate(new(e.Candidate.FullName,e.Candidate.BirthDate,e.Candidate.MotherName),core).IsConflict)
+                return false;
+        }
+        return true;
+    }
+
+    internal static async Task CheckPublicFixture(string path)
+    {
+        const string control="eb07231bad9e5fe065b83541e0d526ba235d3deb5e562ed35e66fd1e5492aa09";
+        var parent = await V9ValidatedOperationalModelFile.ReadPinnedAsync(path);
+        var child = V9Stock2097Snapshot.Derive(parent,control);
+        var observer = new Decision1931(child);
+        var a = new DateOnly(1970,3,2);
+        var b = new DateOnly(1990,5,8);
+        var panel = new[] {
+            new V9PhysicalCalibrationObservation(1,"a","DEV","A","ANA SILVA","MARIA LIMA",a),
+            new V9PhysicalCalibrationObservation(2,"b","DEV","B","ANA SILVA","MARIA LIMA",a),
+            new V9PhysicalCalibrationObservation(3,"c","DEV","C","ANA COSTA",null,b),
+            new V9PhysicalCalibrationObservation(4,"d","DEV","D","BIA SILVA","MARTA LIMA",null)
+        };
+        (int A,int B)[] edges = [(1,2),(1,3),(1,4),(2,3),(2,4)];
+        observer.Silver([1,2,3,4],panel,edges,V9FrozenSourceResolveReplay.ReplayDev(child,panel,edges));
+        var person = Guid.NewGuid();
+        var source = new IdentityObservation(null,"SEM_CPF","ANA SILVA",a,"MARIA LIMA");
+        var facts = new Dictionary<Guid,IReadOnlyList<Origin>> {
+            [person]=[new Origin(person,11,person,person,"REFERENCIA",1,false,false,false,false,false,false,
+                [new Evidence(17,11,new V9SnapshotCandidate(person,source.NomeCompleto,a,source.NomeMae))])
+                {HasPublishedStockCreationFoundation=true}] };
+        var frame = new V9DevFirstCpf2099.Frozen(new(new(1,"",new[]{person}),
+            [new(person,source.NomeCompleto,a,source.NomeMae)]),facts,[new(person,11,"VIGENTE",17)],[]);
+        var raw = V9DevFirstCpf2099.Assess(child,source,frame);
+        var attempt = Guid.NewGuid();
+        var data = JsonSerializer.Deserialize<FrozenInput>(JsonSerializer.Serialize(
+            new {attempt,id=1,source,frozen=frame,foundations=new long[]{11}}))!;
+        observer.Replay(data,1,attempt,raw.Raw,raw.Person);
+        if (observer.Rows.Single().Records.Length!=1 || observer.SilverRows.Count!=4 ||
+            observer.SilverRows[0].Records[1].Mask!=0 || observer.SilverRows[0].Records[2].Mask!=-1 ||
+            observer.SilverRows[0].Records[0].Scores[0]!=observer.SilverRows[0].Records[0].Scores[4])
+            throw new InvalidDataException("DECISION1931_FIXTURE");
+        Console.WriteLine("DECISION1931_PUBLIC_PASS");
+    }
+
+    private sealed record FrozenInput(Guid attempt, long id, IdentityObservation source, V9DevFirstCpf2099.Frozen frozen, long[] foundations);
+
+    internal void Cpf(long id, Guid attempt, JsonElement evidence, Guid? destination)
+    {
+        var path = FormattableString.Invariant($"/private/round-2/pre-{id}.json");
+        var data = JsonSerializer.Deserialize<FrozenInput>(File.ReadAllBytes(path))!;
+        var expected = evidence.GetProperty("assessment").GetProperty("Raw").Deserialize<ProbabilisticLinkageDecision>()!;
+        Replay(data,id,attempt,expected,destination);
+        File.Delete(path);
+    }
+
+    private void Replay(FrozenInput data,long id,Guid attempt,ProbabilisticLinkageDecision expected,Guid? destination)
+    {
+        var founders = data.foundations.ToHashSet();
+        var frame = data.frozen with { Origins=data.frozen.Origins.ToDictionary(pair=>pair.Key,
+            pair=>(IReadOnlyList<Origin>)pair.Value.Select(o=>o with {
+                HasPublishedStockCreationFoundation=founders.Contains(o.OriginId) }).ToArray()) };
+        if (data.id!=id || data.attempt!=attempt || data.source.Cpf!=null)
+            throw new InvalidDataException("DECISION1931_CPF_BINDING");
+        var row = Gold(id,data.source,frame.Frame.Evidence.CandidateUuids,frame.Origins,expected,frame);
+        if (row.Links[0]!=destination) throw new InvalidDataException("DECISION1931_CPF_GUARDS");
+    }
+
+    public List<Observation> SilverRows { get; } = [];
+    internal Dictionary<long,Guid>[] Silver(IReadOnlyList<long> ids, V9PhysicalCalibrationObservation[] panel,
+        IReadOnlyList<(int A,int B)> edges,V9FrozenSourceReplayResult baseline)
+    {
+        var grouping = model.Payload.CandidateGrouping!;
+        var graph = edges.SelectMany(x => new[]{(x.A,x.B),(x.B,x.A)}).ToLookup(x=>x.Item1,x=>x.Item2);
+        Guid Key(int index) => V9FrozenSourceResolveReplay.ObservationGuid(index);
+        var byKey = panel.ToDictionary(o => Key(o.ObservationId), o=>o.ObservationId);
+        var expected = baseline.Decisions.ToDictionary(d=>d.ObservationId,d=>d.Decision);
+        foreach (var o in panel)
+        {
+            var source = new IdentityObservation(null,"SEM_CPF",o.PersonName,o.BirthDate,o.MotherName);
+            var targets = graph[o.ObservationId].Order().ToArray();
+            var records = targets.Select(i => {
+                var target = panel[i-1];
+                return Calculate(source,new Evidence(ids[i-1],i,new V9SnapshotCandidate(Key(i),target.PersonName,
+                    target.BirthDate,target.MotherName)),targets.Length);
+            }).ToArray();
+            SilverRows.Add(new(ids[o.ObservationId-1], targets.Select(Key).ToArray(),
+                targets.Select(i=>new[]{ids[i-1]}).ToArray(),Bands(o.PersonName),records,
+                new ProbabilisticLinkageDecision[6],new Guid?[6]));
+        }
+        var map = SilverRows.Select((row,i)=>(i,row)).ToDictionary(x=>x.i+1,x=>x.row.Records.ToDictionary(r=>byKey[r.Owner]));
+        var output = new Dictionary<long,Guid>[6];
+        for (int j=0;j<6;j++)
+        {
+            var links = edges.Where(e=>j!=4 || map[e.A][e.B].Mask!=0)
+                .Select(e=>new V9BlindFsSqlEdge(e.A,e.B,map[e.A][e.B].Scores[j].LogOdds,map[e.B][e.A].Scores[j].LogOdds)).ToArray();
+            var groups = V9BlindIncrementalIdentityGrouping.BuildDev(panel,links,
+                grouping.MinimumPairPosterior,grouping.MaximumObservationsPerIdentity).IdentityByObservation;
+            output[j] = groups.ToDictionary(k=>ids[k.Key-1],k=>k.Value);
+            for (int i=1;i<=panel.Length;i++)
+            {
+                var row = SilverRows[i-1];
+                var ranking = row.Records.Where(r=>j!=4 || r.Mask!=0).Select(r=>r.Scores[j])
+                    .OrderByDescending(x=>x.LogOdds).ThenBy(x=>x.PessoaUuid)
+                    .GroupBy(x=>groups[byKey[x.PessoaUuid]]).Select(g=>(Group:g.Key,Best:g.First()))
+                    .OrderByDescending(x=>x.Best.LogOdds).ThenBy(x=>x.Group).ToArray();
+                var decision = model.ResolveRankedPreview(Key(i),
+                    ranking.Select(x=>x.Best with { PessoaUuid=x.Group }).ToArray());
+                if (j==0 && (groups[i]!=baseline.IdentityByObservation[i] || expected[i]!=decision))
+                    throw new InvalidDataException("DECISION1931_SILVER_REPLAY");
+                Guid? Owner(Guid? group) => group==null ? null : ranking.Single(x=>x.Group==group).Best.PessoaUuid;
+                row.Decisions[j] = decision with { MelhorCandidatoUuid = Owner(decision.MelhorCandidatoUuid),
+                    SegundoCandidatoUuid=Owner(decision.SegundoCandidatoUuid),PessoaUuidResolvido=Owner(decision.PessoaUuidResolvido) };
+                row.Links[j] = row.Decisions[j].PessoaUuidResolvido;
+            }
+        }
+        return output;
+    }
+}
+#endif

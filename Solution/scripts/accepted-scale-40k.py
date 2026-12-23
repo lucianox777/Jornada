@@ -18,6 +18,7 @@ sys.path.insert(0, str(SOLUTION / "tests/lower38"))
 from engineering_trajectory import trajectory
 
 FAILURES = {
+    "P5_CONTROL_1931_DIVERGENCE", "P5_DECISION1931_COVERAGE", "P5_DECADES_PROFILE",
     "SCALE_C_READER_PIN", "SCALE_C_BINARY_VARIANT", "SCALE_C_BINARY_DIVERGENCE",
     "ACCEPTED_SCALE_CUT_LIMIT", "ACCEPTED_SCALE_CUSTODY", "ACCEPTED_SCALE_PINS",
     "CONTRAST_SAFE_CLOSURE", "CPF2099_BEST_TIE_APPROVED", "CPF2099_BEST_TIE_WITNESS",
@@ -41,6 +42,22 @@ LOGICAL_DELIVERIES = (
 )
 
 
+DECADE_DELIVERIES = (
+    "5432be13301133d4f9d5115061f4df28236cf400fa1821ebe3e0e1ed6c503bee",
+    "2fcba2ea2a28dd26c7ebcfe8be564224f5b965f4cdc9591e0102cef3fa24447b",
+    "d5b7c4e71a2817fad8d4fc92914264059fc2917b3cc1b65f438b18233b5d4737",
+    "e868e63d9e359c3499987d161926cc9b52b013f575b7b2074c7ef22e417581fb",
+)
+
+def check_control(ordinal, metrics):
+    import hashlib
+    raw = (SOLUTION / "scripts/decision_control1931.json").read_bytes()
+    require(hashlib.sha256(raw).hexdigest() == "abebba4fc7cf11b813b09889ebc6d64c91980a9e1fe3874a99816de15d26e923", "CONTROL_1931_DIVERGENCE")
+    reference = json.loads(raw)
+    require([metrics[k] for k in reference["fields"]] == reference["rows"][ordinal-1],
+            "CONTROL_1931_DIVERGENCE")
+
+
 def main():
     os.umask(0o077)
     os.chdir(SOLUTION)
@@ -60,6 +77,14 @@ def main():
         complete=False, statisticalCertification=False, stateDisposition="discard", prefixReferenceRun=49837930800)
     save(receipt,output)
     try:
+        profile = env.get("JORNADA_DECISION_PROFILE", "none")
+        require(profile in ("none", "control", "decades") and
+                (profile == "none" or env["JORNADA_MITIGATION_C"] == "false"), "SCALE_DISPATCH")
+        decades = profile == "decades"
+        if profile != "none":
+            from decision_profile1931 import verify_build
+            receipt.update(decisionProfile=profile, observerSha256=verify_build(SOLUTION),
+                           prefixReferenceRun=None if decades else 49837930800)
         variant = env.get("JORNADA_MITIGATION_C", "false")
         require(variant in ("true", "false"), "SCALE_DISPATCH")
         receipt["experiment1931"] = build_receipt(SOLUTION, variant == "true")
@@ -68,15 +93,15 @@ def main():
                 "SCALE_PARENT")
         subprocess.run(["dotnet","tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll",
                         "stock2097-derive",str(root/"stock2097")],capture_output=True,check=True)
-        cuts,proof = runpy.run_path("scripts/incremental-p5-groups.py")["materialize"](root,False,blocks=4)
+        cuts,proof = runpy.run_path("scripts/incremental-p5-groups.py")["materialize"](root,False,blocks=4,decades=decades)
         verify_population(cuts,proof)
         logical = tuple(aggregate_digest([d["content"] for d in block["deliveries"]]) for block in proof["proofs"])
-        require(logical == LOGICAL_DELIVERIES, "SCALE_LOGICAL_CORPUS")
+        require(logical == (DECADE_DELIVERIES if decades else LOGICAL_DELIVERIES), "SCALE_LOGICAL_CORPUS")
         save(dict(cuts=cuts,proof=proof),root/"sealed.json")
         receipt.update(phase="trajectory", seal=aggregate_digest(proof), prefixLogicalProfile=proof["planProfile"],
                        expectedVersions=sum(c["versions"] for c in cuts), logicalDeliveries=logical,
                        prefixVersions=sum(c["versions"] for c in cuts[:16]))
-        require(receipt["prefixVersions"] == 46659, "SCALE_PREFIX_VERSIONS")
+        require(receipt["prefixVersions"] == (46636 if decades else 46659) and receipt["expectedVersions"] == (93421 if decades else 93402), "SCALE_PREFIX_VERSIONS")
         save(receipt,output)
         folder = root/"stage-4"
         folder.mkdir(mode=0o700)
@@ -94,6 +119,11 @@ def main():
                 quality=row, publication=state))
             receipt.pop("inFlight",None)
             save(receipt,output)
+
+            if profile == "control":
+                check_control(ordinal, row["versionPairs"])
+            if profile != "none":
+                require(row["decision1931"]["cut"] == ordinal, "DECISION1931_COVERAGE")
 
         def record_phase(ordinal,phase,timing):
             receipt["inFlight"] = dict(cut=ordinal,phase=phase,timing=timing)

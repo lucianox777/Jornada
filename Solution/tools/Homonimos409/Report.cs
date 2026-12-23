@@ -146,6 +146,12 @@ internal sealed class Report
         }
         foreach (var (key, counts) in data)
         {
+            if (key == "twinDeliveries")
+            {
+                if (counts.Length != 1 || counts[0] is not long pairs || pairs < Minimum || pairs % Minimum != 0 ||
+                    data["units"][0] is not long size || 2*pairs > size) throw new InvalidDataException();
+                continue;
+            }
             if (!Required.TryGetValue(key, out int width) && !Optional.TryGetValue(key, out width))
             {
                 if (key.Length < 5 || key[0] != 'S' || !char.IsAsciiDigit(key[1]) || !char.IsAsciiDigit(key[2])

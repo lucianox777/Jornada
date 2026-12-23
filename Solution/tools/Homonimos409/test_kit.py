@@ -106,6 +106,14 @@ class Contracts(unittest.TestCase):
                          {"name.repeated": [19], "name.members": [10, 10, None]}):
             self.assertNotEqual(invoke("verify", json.dumps(row | mutation, separators=(",", ":"))).returncode, 0)
 
+    def test_decades(self):
+        for line in BASELINE.with_name("Curvas_Decadas_409_20261223.txt").read_text().splitlines():
+            self.assertEqual(invoke("verify", line).returncode, 0)
+            row = json.loads(line)
+            self.assertGreaterEqual(row["twinDeliveries"][0], 10)
+            for value in (9, 11, row["units"][0]):
+                self.assertNotEqual(invoke("verify",json.dumps(row|{"twinDeliveries":[value]})).returncode,0)
+
     def test_release_boundary(self):
         lines = BASELINE.read_text().splitlines()
         self.assertEqual([json.loads(line)["units"][0] for line in lines],

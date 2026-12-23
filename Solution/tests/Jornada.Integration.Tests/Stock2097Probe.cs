@@ -252,6 +252,7 @@ internal static class Stock2097Probe
         var capture = args[0]=="fusion1931-cpf";
         if (capture && !Fusion1931Probe.Enabled) throw new InvalidDataException("FUSION1931_SCOPE");
         var selected = new Dictionary<long,(Guid,JsonElement)>();
+        var frames = new List<(long Id,JsonElement Data,Guid? Target)>();
         var decisions=new List<object>();var origins=new List<object>();
         await using var command=new SqlCommand("""
             SELECT e.pessoa_observacao_id,g.codigo,s.codigo_pessoa_origem,s.versao_interna,
@@ -270,6 +271,8 @@ internal static class Stock2097Probe
         while(await reader.ReadAsync())
         {
             using var evidence=JsonDocument.Parse(reader.GetString(8));
+            if (capture && Decision1931.Enabled)
+                frames.Add((reader.GetInt64(0),evidence.RootElement.Clone(),reader.IsDBNull(4)?null:reader.GetGuid(4)));
             if (capture && !reader.IsDBNull(4))
                 selected.Add(reader.GetInt64(0),(reader.GetGuid(4),evidence.RootElement.Clone()));
             decisions.Add(new{observation=reader.GetInt64(0),manager=reader.GetString(1),source=reader.GetString(2),
@@ -288,9 +291,12 @@ internal static class Stock2097Probe
             var model = V9FittedSnapshot.Load(await File.ReadAllBytesAsync(
                 Path.Combine("/private/selection",hash+".operational.json")),hash);
             var probe = new Fusion1931Probe(model);
+            Decision1931? anatomy = Decision1931.Enabled ? new(model) : null;
+            if (anatomy!=null)
+                foreach (var row in frames) anatomy.Cpf(row.Id,attempt,row.Data,row.Target);
             probe.Cpf(db,selected);
             await using var side = new FileStream($"/private/round-2/fusion-cpf-{cut}.json",FileMode.CreateNew);
-            await JsonSerializer.SerializeAsync(side,new {attempt,delivery,cut,rows=probe.PrivateRows});
+            await JsonSerializer.SerializeAsync(side,new {attempt,delivery,cut,rows=probe.PrivateRows,anatomy=anatomy?.Rows});
             return;
         }
         command.CommandText="SELECT (SELECT COUNT_BIG(*) FROM ingestao.lote WHERE entrega_id=@delivery),(SELECT COUNT_BIG(*) FROM silver.pessoa_observacao s JOIN ingestao.lote l ON l.lote_id=s.lote_id WHERE l.entrega_id=@delivery AND s.cpf IS NOT NULL);";

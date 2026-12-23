@@ -15,10 +15,11 @@ from incremental_p5_input_witness import witness
 from incremental_p5_measure import require, save
 
 
-def materialize(root, small, *, engineering_key=None, blocks=2):
+def materialize(root, small, *, engineering_key=None, blocks=2, decades=False):
+    require(not decades or blocks == 4 and not small, "GROUP_BLOCKS")
     require(blocks == 2 or blocks == 4 and not small, "GROUP_BLOCKS")
     population, size, seed = (160,80,31709) if small else (40000,10000,41709)
-    source=runpy.run_path("scripts/e2e-http-cohort-driver.py")["generate_waves"](root,seed,people=population,engineering_key=engineering_key)
+    source=runpy.run_path("scripts/e2e-http-cohort-driver.py")["generate_waves"](root,seed,people=population,engineering_key=engineering_key,decades=decades)
     fixture=root/"fixture"
     runpy.run_path("scripts/v9_prepare_cadastral_corpus.py")["materialize"](source,fixture)
     all_packages=root/"all-packages"
@@ -32,7 +33,12 @@ def materialize(root, small, *, engineering_key=None, blocks=2):
         (all_packages/c["file"]).rename(packages/c["file"])
     fields=("ordinal","manager","wave","versions","profile","stock","completePeople")
     profile=aggregate_digest([{k:c[k] for k in fields} for c in cuts[:16]])
-    if not small:
+    if decades:
+        require(profile=="a19bd8cdaada6d1a580734758ce67aeb5b49a0243366c7eb8941b275f3f3628f"
+                and proofs[0]["truth"]=="c7d215c54dd96955ce876d35b5c8135a9c9023cf804adf95004f35c61b163aa6"
+                and proofs[0]["sourceFiles"]=={'observacoes.csv': '874b682464eb55d33da030ac97e7c1b09d52c32daf1a57925ada7f9e8304f9f9', 'pessoas_verdade.csv': '91a174ce1f1052d06b02a2b37c4185c2fc3fa1f6dd075fa273326c0e2321b4e3'}
+                and aggregate_digest([d["content"] for d in proofs[0]["deliveries"]])=="5432be13301133d4f9d5115061f4df28236cf400fa1821ebe3e0e1ed6c503bee","DECADES_PROFILE")
+    elif not small:
         require(profile=="fc05ad3239f424a289f796d3169f02a4b11bbabf0334abb2311825153234cc03"
                 and proofs[0]["truth"]=="2b195ea48dc06f080d604b6f28814e80b2ea4f66ac0d2e8deabc3dc1bea9582e"
                 and proofs[0]["sourceFiles"]=={"observacoes.csv":"8af1227454dcec9c95954bceb85b90fbdeb0a975096c96efe7d0bc9c8dcdf2f9",

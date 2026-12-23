@@ -28,7 +28,7 @@ def script(name, *args):
     subprocess.run([sys.executable, Path(__file__).with_name(name), *args], check=True)
 
 
-def generate_waves(root, seed, *, people=10000, engineering_key=None):
+def generate_waves(root, seed, *, people=10000, engineering_key=None, decades=False):
     if engineering_key is not None and not (seed == 31709 and people == 160
             and os.environ.get("JORNADA_P3_TARGET_ORDER") in ("lower38-proof", "lower38-parity")
             and root == Path(os.environ["JORNADA_V9_E2E_PRIVATE_ROOT"])):
@@ -43,6 +43,10 @@ def generate_waves(root, seed, *, people=10000, engineering_key=None):
                "--wave-delayed-arrival-rate", "0", "--wave-cpf-reveal-rate", "0", "--wave-name-correction-rate", "1",
                "--wave-mother-correction-rate", "1", "--wave-birth-recovery-rate", "1",
                "--data-referencia", "2026-11-22T00:00:00+00:00"]
+    if decades:
+        if (people,seed,engineering_key) != (40000,41709,None):
+            raise ValueError("DECADES_409_SCOPE")
+        command = ["dotnet", "tools/Homonimos409/bin/Release/net10.0/Homonimos409.dll", "decades-waves", original]
     with (root / "generator.log").open("x") as log:
         subprocess.run(command, check=True, stdout=log, stderr=log,
                        env={**os.environ, "JORNADA_SYNTH_PSEUDONYMIZATION_KEY": engineering_key or secrets.token_hex(32)})
