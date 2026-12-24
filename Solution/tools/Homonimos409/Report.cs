@@ -73,6 +73,7 @@ internal sealed class Report
     {
         ["versions"] = 5, ["offices"] = 5, ["referrals"] = 1, ["days"] = 4, ["outcomes"] = 5
     };
+    // Historical reports predate CPF pair measurement and remain verifiable.
     private static readonly Dictionary<string, int> Department = new(StringComparer.Ordinal)
     {
         ["units"] = 1, ["sent"] = 1, ["cpf"] = 9, ["coverage"] = 2,
@@ -146,6 +147,12 @@ internal sealed class Report
         }
         foreach (var (key, counts) in data)
         {
+            if (key == "cpfBirthPairs")
+            {
+                if (counts.Length != 5 || counts.Any(n => n.HasValue && (n < Minimum || n % Minimum != 0)))
+                    throw new InvalidDataException();
+                continue;
+            }
             if (key == "twinDeliveries")
             {
                 if (counts.Length != 1 || counts[0] is not long pairs || pairs < Minimum || pairs % Minimum != 0 ||

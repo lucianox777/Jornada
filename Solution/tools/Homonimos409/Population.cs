@@ -6,7 +6,8 @@ using static Jornada.Contracts.BlockingFeatureNames;
 namespace Homonimos409;
 
 internal sealed record Entry(int Office, DateOnly Day, string? Name, string? Mother, DateOnly? Birth,
-    string? Cpf, string? Reason, bool Referral = false, bool FollowUpDue = false, bool? Expected = null);
+    string? Cpf, string? Reason, bool Referral = false, bool FollowUpDue = false, bool? Expected = null,
+    bool InvalidBirthYear = false);
 
 internal sealed class Population(bool linked)
 {
@@ -21,6 +22,7 @@ internal sealed class Population(bool linked)
     private readonly Dictionary<int, Office> departments = [];
     private readonly Dictionary<(int, int), long> overlap = [];
     private readonly long[] latestCpf = new long[Office.States.Length];
+    private readonly BirthPairs birthPairs = new();
     private readonly FollowUp trajectories = new();
 
     internal void Expect(int slot, long total) => Department(slot).Expected = total;
@@ -37,6 +39,7 @@ internal sealed class Population(bool linked)
         if (rows.Length == 0 || (!linked && rows.Length != 1))
             throw new InvalidDataException();
         Units++;
+        foreach (var version in rows) birthPairs.Add(version);
         if (linked)
         {
             versions[Math.Min(rows.Length, 5) - 1]++;
@@ -140,6 +143,7 @@ internal sealed class Population(bool linked)
     internal Report Snapshot(References reference)
     {
         var result = new Report();
+        birthPairs.Publish(result);
         result.Cells("units", [Units]);
         Frequency(result, "first", first, reference.First);
         Frequency(result, "last", last, reference.Last);

@@ -239,6 +239,11 @@ internal static class ThresholdEngineeringCut
                 if (anatomy != null)
                 {
                     var variants = anatomy.Silver(ids,panel,edges,grouping);
+                    foreach (var id in ids)
+                        anatomy.Context.Add(new(id,
+                            state.ExistingResolvedGoldLinksByObservation!.TryGetValue(id,out var prior) ? prior : null,
+                            neighbors.Contains(id),state.NoEligibleBlockingPassObservationIds!.Contains(id),
+                            review.Contains(id),variants.Select(v=>v[id]).ToArray()));
                     for (int j=0;j<6;j++)
                     {
                         var alternative = V9ControlledDevGroupGoldR1.TranslateWithCpfReviews(variants[j],

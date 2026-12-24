@@ -81,3 +81,22 @@ A agregação inicial ocorre em memória. Cada faixa numérica contém dez intei
 As contagens são divulgadas somente em dezenas, inclusive totais. Diferenças de limites publicados são múltiplos de dez, sem resíduo positivo de um a nove. O verificador recusa contagens exatas fora dessa grade, subtotais incompatíveis, dimensões indevidas e vetores truncados. A liberação exige revisão do custodiante contra outras tabelas e publicações, inclusive as anteriores. O verificador não autentica o arquivo e não prova anonimização diante de informação auxiliar externa. A #409 segue aberta para desenho representativo, revisão de base legal, RIPD, risco de diferenciação e autorização institucional. Não estimar ausência municipal de CPF com a simulação.
 
 **VALIDADO em engenharia.** Sete testes de caixa-preta, incluindo falha da versão anterior diante da regra nova, supressão de totais, grupos pequenos, complementos e verificação do arquivo reeditado. Corpo de evidência anterior preservado no histórico. Nenhuma execução de escala.
+
+### 24/12 · #409 · pares de versões por CPF
+
+**Decidido pelo PO e implementado no kit.** Complemento para medir risco de um veto de data, sem adotá-lo. A chave é o CPF normalizado e validado sem motivo de ausência concorrente. Contar todos os pares não ordenados de versões por CPF na entrada, inclusive entre Secretarias e ordinais distintos, independentemente de Linked. Um CPF com v versões contribui v(v−1)/2 pares. Esta seleção pode excluir populações de interesse e conter CPF indevidamente compartilhado. Não é prova de identidade.
+
+Vetor cpfBirthPairs na ordem igual, parcial, totalmente divergente, ausente e padrão. Prioridade de classificação para padrão em qualquer versão (01/01, ano inválido indicado por InvalidBirthYear com Birth nulo, ou data posterior ao Day da própria versão), depois ausência, igualdade e parcial (algum componente coincide ou dia/mês transpostos). Demais casos são totalmente divergentes. Cada célula é publicada separadamente sem total ou complemento, em faixas municipais de dez pares e com suporte mínimo de dez CPFs distintos. Os agregados antigos permanecem verificáveis. Os resultados abaixo usam as entradas e seeds das curvas de 23/12, sem linkage. Cada valor indica limite inferior de faixa com largura dez. Traço indica supressão e não permite concluir ausência.
+
+|Perfil|Bases|Igual|Parcial|Totalmente divergente|Ausente|Padrão|
+|---|---:|---:|---:|---:|---:|---:|
+|Atual|10.000|1.620|100|—|40|—|
+|Décadas|10.000|1.580|100|—|40|—|
+|Atual|40.000|6.500|400|—|150|10|
+|Décadas|40.000|6.480|400|—|140|10|
+|Atual|100.000|16.410|970|—|430|40|
+|Décadas|100.000|16.430|980|—|410|40|
+|Atual|1.000.000|164.440|10.020|—|4.450|760|
+|Décadas|1.000.000|164.080|9.910|—|4.410|750|
+
+Comparados os campos publicados das curvas anteriores. O histórico do perfil atual foi reemitido com supressão conservadora de alguns histogramas de chaves e membros. Mantidas as supressões históricas. Nove testes do kit passaram. Medição em população real depende de governança e autorização próprias.

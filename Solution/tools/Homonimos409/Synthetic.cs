@@ -57,6 +57,7 @@ internal static class Synthetic
         var fingerprint = SyntheticCorpusInputIdentity.ComputeFingerprint(sample.Options.Seed,manifest.Files,
             additionalInputs: [Decades.Version, Decades.Source, Decades.Period, source.Demographic!.Birth.Sha256]);
         var corpus = await SyntheticCorpusMaterializer.WriteAsync(Path.Combine(output,"corpus"),sample,source,fingerprint);
+        await File.WriteAllLinesAsync(Path.Combine(output, "twins1931.txt"), profile.Second.Order(StringComparer.Ordinal));
         var truth = JsonNode.Parse(File.ReadAllText(corpus.TruthPath))!;
         var record = JsonNode.Parse(File.ReadAllText(corpus.ManifestPath))!;
         foreach (var node in new[]{truth,record})

@@ -568,7 +568,7 @@ class IntegralDevWorkflowTests(unittest.TestCase):
         # of preceding steps. Only the operators and contexts used here are accepted.
         import sqlite3
         from contextlib import closing
-        token = re.compile(r"inputs\.(\w+)|steps\.(\w+)\.outcome|success\(\)|always\(\)|'success'|'failure'|'skipped'|'p5-b-40k'|'p5-b-contraste'|'p5-grupos-ensaio'|'p5-grupos-20k'|'lower38-small'|'lower38-train'|'lower38-proof'|'lower38-parity'|'lower38-20k'|'accepted-40k'|!=|==|&&|\|\||!|[()]")
+        token = re.compile(r"inputs\.(\w+)|steps\.(\w+)\.outcome|success\(\)|always\(\)|'success'|'failure'|'skipped'|'p5-b-40k'|'p5-b-contraste'|'p5-grupos-ensaio'|'p5-grupos-20k'|'lower38-small'|'lower38-train'|'lower38-proof'|'lower38-parity'|'lower38-20k'|'accepted-40k'|'control'|'decades'|!=|==|&&|\|\||!|[()]")
         operators = {"&&":"AND", "||":"OR", "!":"NOT", "==":"=", "!=":"<>", "(":"(", ")":")"}
         inputs = self.workflow["on"]["workflow_dispatch"]["inputs"]
         expected = [
@@ -576,7 +576,8 @@ class IntegralDevWorkflowTests(unittest.TestCase):
             "Preparar restore bloqueado", "target_prepare", "target_p3", "Selar a conclusão da candidata e separar os estados",
             "target_p1", "target_compare", "target_receipt", "Descartar a cópia privada da tentativa",
         ]
-        for order in ("A", "C", "B", "p5-b-40k", "p5-b-contraste", "p5-grupos-ensaio", "p5-grupos-20k", "lower38-small","lower38-train","lower38-proof","lower38-parity","lower38-20k","accepted-40k"):
+        orders = ("A", "C", "B", "p5-b-40k", "p5-b-contraste", "p5-grupos-ensaio", "p5-grupos-20k", "lower38-small","lower38-train","lower38-proof","lower38-parity","lower38-20k","accepted-40k")
+        for order, profile in ([(x,"none") for x in orders] + [("accepted-40k",p) for p in ("control","decades")]):
             flags = {k: v.get("default") == "true" for k, v in inputs.items() if v["type"] == "boolean"}
             contrast = order == "p5-b-contraste"
             groups = order.startswith("p5-grupos-")
@@ -587,7 +588,7 @@ class IntegralDevWorkflowTests(unittest.TestCase):
             parity = order == "lower38-parity"
             pilot = order.startswith("p5-") or panel or proof or parity or scale
             stage = "accepted_scale" if accepted_scale else "threshold_contrast" if scale else "threshold_parity" if parity else "lower_proof" if proof else "lower_panel" if panel else "group_study" if groups else "contrast" if contrast else "p5"
-            flags.update(incremental_10k_orders=not pilot, p3_causal=not pilot, causal_order=order, accepted2099=accepted_scale)
+            flags.update(decision_profile=profile, incremental_10k_orders=not pilot, p3_causal=not pilot, causal_order=order, accepted2099=accepted_scale)
             for failure in ((None, stage, "threshold_budget") if scale else (None, stage if pilot else "target_p3")):
                 outcomes, selected = {}, []
                 with closing(sqlite3.connect(":memory:")) as db:
@@ -629,6 +630,8 @@ class IntegralDevWorkflowTests(unittest.TestCase):
                     planned = expected[:6] + [stage, "Publicar recibo agregado das etapas 3 e 4", "Descartar a cópia privada da tentativa"]
                 if scale:
                     planned = expected[:6] + ["threshold_budget", stage, "Publicar recibo agregado do 40k aceito" if accepted_scale else "Publicar recibo agregado do confronto 20k", "Descartar a cópia privada da tentativa"]
+                    if accepted_scale and profile != "none":
+                        planned.insert(-1,"Publicar decisões sintéticas instrumentadas do 40k")
                     if failure == "threshold_budget":
                         planned = expected[:6] + ["threshold_budget", "Descartar a cópia privada da tentativa"]
                 self.assertEqual(selected, planned, (order, failure))
@@ -664,7 +667,11 @@ class IntegralDevWorkflowTests(unittest.TestCase):
             self.assertNotEqual(evaluate("false").returncode, 0)
 
     def test_artifact_is_exact_receipt_and_physical_failure_is_not_ignored(self):
-        repeat, paired, target, a, c, b, orders, pilot, contrast, groups, panel, proof, parity, threshold_contrast, accepted_scale, upload = [s for s in self.steps if "upload-artifact@" in s.get("uses", "")]
+        repeat, paired, target, a, c, b, orders, pilot, contrast, groups, panel, proof, parity, threshold_contrast, accepted_scale, decisions, upload = [s for s in self.steps if "upload-artifact@" in s.get("uses", "")]
+        self.assertEqual(decisions["with"]["path"], "${{ runner.temp }}/decisions-1931/cut-*.json.gz")
+        self.assertEqual(decisions["with"]["retention-days"], "90")
+        self.assertEqual(decisions["with"]["if-no-files-found"], "error")
+        self.assertIn("steps.accepted_scale.outcome == 'failure'", decisions["if"])
         self.assertEqual(parity["with"]["path"], "${{ runner.temp }}/threshold-parity.json")
         self.assertIn("steps.threshold_parity.outcome == 'failure'", parity["if"])
         self.assertEqual(proof["with"]["path"], "${{ runner.temp }}/lower38-proof.json")

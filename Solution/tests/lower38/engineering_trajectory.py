@@ -26,6 +26,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
     require(stage in (3,4), "ENGINEERING_STAGE")
     hosted = custody is not None
     accepted_scale = hosted and os.environ.get("JORNADA_P3_TARGET_ORDER") == "accepted-40k"
+    observe_fdr = False
     attribute_fusions = accepted_scale or (not hosted and stock2099 and stage == 4 and profile_input is not None)
     maximum_cut = 32 if accepted_scale else 16
     stock_policy = stock2097 or stock2099
@@ -266,6 +267,12 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             config["JORNADA_FUSION_1931"]="1"
             if accepted_scale and os.environ.get("JORNADA_DECISION_PROFILE") in ("control","decades"):
                 config["JORNADA_ANATOMY"]="1"
+                from decision_archive1931 import observational, twins, project as project_decisions, archive
+                archive_dir = custody.parent/"decisions-1931"
+                archive_dir.mkdir(mode=0o700)
+                if os.environ["JORNADA_DECISION_PROFILE"] == "decades":
+                    fusion.twins = twins(custody/"fixture-v1/twins1931.txt", set(fusion.group))
+                    observe_fdr = observational(os.environ)
         if combined_check or hosted:
             config["JORNADA_THRESHOLD_PARITY_AUDIT"]="1"
         if profile_input is not None:
@@ -775,6 +782,8 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                             threshold="0.01", unit="SOURCE_VERSION_PAIRS", confidenceCertification=False,
                             status="NAO_CALCULAVEL" if pairs["predictedPairs"] == 0 else
                                 "PASS" if 100*pairs["fp"] <= pairs["predictedPairs"] else "FAIL")
+                        if observe_fdr:
+                            quality["pairSafety"]["enforcement"] = "OBSERVATIONAL_1931"
                     if stock2099:
                         from decimal import Decimal
                         from stock2099_receipts import summarize as cpf_summary
@@ -793,6 +802,10 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                             if config.get("JORNADA_ANATOMY") == "1":
                                 from decision_aggregate1931 import aggregate
                                 quality["decision1931"]=aggregate(fusion,cpf_rows,receipt,private_cpf,side)
+                                header = json.loads((custody.parent/"accepted-40k.json").read_bytes())
+                                data = project_decisions(header,fusion,cpf_rows,receipt,private_cpf,side,rows)
+                                quality["decisionArchive"] = archive(archive_dir,data,quality["decision1931"])
+                                del data
                     if stock2099 and profile_input is not None:
                         quality['engineeringIndexPackageInvariant']=dict(before=engineering_index_before,after=engineering_index_after,
                             unchanged=engineering_index_before==engineering_index_after,scope='INDEX_AND_COVERAGE_FROM_BEFORE_HTTP_THROUGH_PROCESSOR_COMMIT_BEFORE_RUNNER')
@@ -860,7 +873,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             if on_cut is not None:
                 on_cut(i)
             if os.environ.get("JORNADA_STOCK2097") == "true" or stock2099 and hosted:
-                require(quality["pairSafety"]["status"] != "FAIL", "STOCK2097_PAIR_FDR_SAFETY_STOP")
+                require(quality["pairSafety"]["status"] != "FAIL" or observe_fdr, "STOCK2097_PAIR_FDR_SAFETY_STOP")
             full_window = cut_timer.receipt()
             if accepted_scale:
                 require(quality["cpf2099"]["approvedBestTies"] == 0, "CPF2099_BEST_TIE_APPROVED")
