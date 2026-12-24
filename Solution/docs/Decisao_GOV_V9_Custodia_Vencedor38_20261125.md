@@ -1,5 +1,7 @@
 # Renovação de custódia do vencedor científico #38
 
+> **Vigência em 23/12/2026.** A [decisão sobre as novas execuções sintéticas instrumentadas em DEV](#guarda-em-dev) complementa a renovação de 25/11 e o plano de 30/11. Os estados e prazos abaixo pertencem aos respectivos marcos históricos.
+
 **ID:** GOV-V9-CUSTODIA-VENCEDOR38-20261125. **Estado:** DECIDIDO PELO PO; execução, recuperação, pinagem, validação e integração pendentes. **Autoridade:** “Aprovado com os seus ajustes. Execute a renovação. Na pinagem do Runner, a aceitação da cópia continua exigindo os dois SHA-256 científicos (ZIP original e JSON operacional), nunca só o ID do artefato. Depois siga a fase A.” GOV-DOC-01. Prevalece sobre a data fixa de expiração do plano v8 somente após prova de recuperação e compatibilidade dos consumidores; demais gates intactos.
 
 ## Escopo e razão
@@ -25,3 +27,34 @@ Pinagem implementada para os três consumidores DEV (1k físico, S4b 1k, escala 
 **Plano registrado na §4.3 por delegação.** O GitHub informa expiração em **23/02/2027 às 21h46min20s BRT** (24/02 às 00h46min20s UTC). O executor verificará a disponibilidade a cada uso. Como margem operacional, iniciar a conferência para sucessão até **09/02/2027**. Se já houver custódia institucional utilizável no [arquivo NAS #1830](https://github.com/lucianox777/Jornada/issues/1830), o responsável institucional deverá demonstrar restauração em área isolada, comparar o digest do envelope e os dois hashes e registrar a origem e o resultado da recuperação. A guarda privada 14/14 declarada pelo PO conserva o alcance reconhecido no §3.h.
 
 Se a via NAS ainda não oferecer recuperação comprovada, preparar a sucessão da cópia temporária pelo procedimento de custódia existente. Recuperar o ZIP original byte a byte, verificar os dois hashes, medir o digest do novo envelope, baixar a nova cópia e verificar novamente. Registrar ID, run/tentativa, SHA de origem, digests e expiração efetiva na #1851. O job integral segue vinculado a 15076996165 até decisão que autorize outro ID. Uma troca de referência, acesso institucional ou permissão adicional que dependa do PO será escalada antes da execução. Aplicar a parada de custódia do §9.d se a integridade ou a margem mínima de cinco dias deixar de ser comprovável. O estado deste item é **PLANO REGISTRADO**. Renovação, implantação do NAS e restauração institucional exigem evidências próprias.
+
+## Guarda em DEV
+
+**GOV-V9-GUARDA-DECISOES-SINTETICAS-DEV-20261223 · DECIDIDO pelo PO em 23/12/2026 · [#1931](https://github.com/lucianox777/Jornada/issues/1931).** A partir desta decisão, toda nova execução instrumentada de DEV com dados exclusivamente sintéticos deve conservar em artefato os dados por decisão e por candidato. O objetivo é poder mudar uma hipótese e recalcular o resultado sobre a mesma população de candidatos, sem refazer a ingestão, o linkage ou a publicação. Histogramas permitem comparar distribuições, mas perdem a relação entre candidatos concorrentes, a margem e a verdade sintética.
+
+### Integridade, alcance e precedência
+
+O PO reconhece que essas massas sintéticas de DEV não contêm dados pessoais. A finalidade de GOV-V9-CUSTODIA-VENCEDOR38-20261125 é garantir a integridade do vencedor. O sigilo dos parâmetros do #38 não é requisito dessa custódia. Continuam obrigatórias a verificação de origem, run, tentativa, SHA, envelope e hashes científicos do ZIP original e do JSON operacional, além da identificação do filho D3 e da configuração quando utilizados. A guarda dos dados de decisão não muda o modelo nem substitui a custódia do vencedor.
+
+Para as novas execuções abrangidas, prevalece esta decisão sobre instruções anteriores de descartar a única cópia dos dados sintéticos individuais e reter apenas agregados. Os **relatórios públicos continuam exclusivamente agregados**, inclusive em issues, PRs, resumos e logs. O artefato técnico pode ser acessível no repositório público. Ele deve conter apenas o recorte sintético necessário à análise, sem credenciais, chaves de pseudonimização, segredos, dumps ou cópia indiscriminada da área de trabalho. Continua a limpeza do runner.
+
+**TEST permanece lacrado.** Excluem-se HML, PROD, dados reais e qualquer massa mista. Mantêm-se os controles do [kit municipal #409](Medicao_Homonimos_409_20261223.md). Não há autorização de nova campanha, recalibração, adoção ou mudança de política.
+
+### Conteúdo necessário para reprodução estática
+
+| Unidade | Informação a conservar |
+|---|---|
+| Execução e corte | Versão do formato, identificadores de run e tentativa, SHA, perfil, seed, ordem, corte, modelo e configuração por digest. Identificar a unidade de avaliação e distinguir reavaliações. |
+| Decisão | Identificador sintético estável na execução, rota, número de candidatos distintos antes da pontuação, ranking, empates, margem, escore, decisão bruta e resultado efetivo com motivos e guardas aplicadas. Registrar também os casos sem candidato, sem escore ou sem vínculo. |
+| Candidato e evidência | Todos os concorrentes, inclusive rejeitados e abstidos. Relacionar os registros à pessoa candidata e à decisão. Preservar os níveis de comparação de pessoa, mãe e nascimento, faixas de frequência, elegibilidade, posterior, LogOdds e termos na precisão necessária para reproduzir o ranking. Separar prior, célula nominal conjunta, nascimento, TF da pessoa e TF da mãe, incluindo a interação quando aplicável. |
+| Gabarito e resultado | Associar as chaves sintéticas de fonte, versões e destinos à verdade sintética no instante avaliado. Preservar a composição dos destinos e o contexto necessário às guardas e à classificação do acerto ou erro. O gabarito permanece externo ao caminho de decisão. |
+
+O formato deve permitir reconstituir os conjuntos completos, reconciliar as contagens com o recibo, reproduzir a decisão observada e reordenar **todos** os candidatos nos [contrastes estáticos da #1931](Decisoes_Perfis_1931_409_20261223.md). Distinguir escore zero, ausência de candidato e abstenção. Quando houver agrupamento ou veto, conservar as relações e estados necessários para reaplicá-los. Um contraste estático mantém o estoque daquele instante e não estima cascatas em cortes posteriores.
+
+### Retenção, evidência e transição
+
+Usar a retenção máxima permitida pelo repositório no momento da execução. Em 23/12/2026 a [consulta ao GitHub Actions](https://api.github.com/repos/lucianox777/Jornada/actions/permissions/artifact-and-log-retention) retornou `days=90` e `maximum_allowed_days=90`. Registrar ID, digest, vínculo à execução e expiração efetiva do artefato. Os 90 dias são a configuração observada, sem alteração global ou promessa de guarda permanente.
+
+O [despacho anterior](https://github.com/lucianox777/Jornada/issues/1931#issuecomment-8013130465) fica integralmente preservado, inclusive a execução que aguardava na fila. O [workflow no SHA dc57f5654](https://github.com/lucianox777/Jornada/blob/dc57f5654606f81575fd1c4e3df338a2c4252bc1/.github/workflows/jornada-e2e-integral-v9-dev.yml#L709-L717) prevê recibo agregado por 30 dias e descarte da área privada para o [controle 51464629765/1](https://github.com/lucianox777/Jornada/actions/runs/51464629765) e [décadas 51464634999/1](https://github.com/lucianox777/Jornada/actions/runs/51464634999). Não há efeito retroativo, cancelamento, repetição ou recuperação presumida de dados descartados.
+
+**Estado de entrega.** Registro documental conforme GOV-DOC-01. A retenção detalhada permanece pendente de implementação e validação nos produtores. A comprovação futura exige um artefato recuperável que permita reproduzir os resultados sem repetir o pipeline. A aprovação desta documentação não comprova esse funcionamento.
