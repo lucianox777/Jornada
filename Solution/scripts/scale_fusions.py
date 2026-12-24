@@ -94,6 +94,22 @@ class FusionHistory:
         self.active = {}
         self.foundations = {}
         self.total = 0
+        self.twins = None
+        self.seen_twin_pairs = set()
+        self.twin_starts = 0
+
+    def twin_exposure(self, active):
+        if self.twins is None:
+            return {}
+        twin_keys = {e for e in active if e[1:] in self.twins}
+        pairs = {pair for e in twin_keys for pair in active[e][1]}
+        new = len(pairs - self.seen_twin_pairs)
+        starts = len(twin_keys - self.active.keys())
+        self.twin_starts += starts
+        self.seen_twin_pairs.update(pairs)
+        return dict(twins=dict(activeEpisodes=len(twin_keys), activeFP=len(pairs),
+                    started=starts, firstSeenFP=new, cumulativeEpisodes=self.twin_starts,
+                    cumulativeDistinctFP=len(self.seen_twin_pairs)))
 
     def observe(self, cut, rows, presence, receipt, cpf, side, quality):
         require(cut == self.cut+1, "FUSION1931_SEQUENCE")
@@ -230,9 +246,10 @@ class FusionHistory:
                 and all(sum(hist[label][field].values()) == c["activeProfiles"] + c["unprofiledActive"]
                         >= c["active"] for label,c in counts.items() for field in ("logOdds","margin")),
                 "FUSION1931_PROFILE_BALANCE")
+        twin_stats = self.twin_exposure(active)
         self.active,self.prior,self.cut,self.total = active,current,cut,fp
         return dict(schema="FUSION1931_V2",cut=cut, falsePairs=fp, crossGroupFP=cross,
-                    withinGroupFP=fp-cross, activeEpisodes=len(active), newMixedDestinations=new_mixed,
+                    withinGroupFP=fp-cross, **twin_stats, activeEpisodes=len(active), newMixedDestinations=new_mixed,
                     profileCoverage=dict(coverage), newProfileCoverage=dict(opened), buckets=[
                     dict(start=label[0], groups=label[1], cause=label[2], previouslyMixed=label[3],
                          foundation=label[4], flow=dict(counts[label]), histograms=dict(hist[label]))

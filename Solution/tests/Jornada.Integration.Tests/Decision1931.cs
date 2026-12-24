@@ -9,7 +9,7 @@ using static Jornada.Linkage.Runner.CompositeNominalTfSideV9;
 
 namespace Jornada.Tests.Integration;
 
-// Never receives the oracle. Candidate keys and individual terms stay under /private.
+// Never receives the oracle. Only typed, synthetic decision fields may leave custody.
 internal sealed class Decision1931(V9FittedSnapshot model)
 {
     internal static bool Enabled => Stock2097Probe.Accepted40kCustody &&
@@ -20,9 +20,24 @@ internal sealed class Decision1931(V9FittedSnapshot model)
     private readonly Guid modelId = V9OperationalSqlModelConverter.ModelIdFromWinnerSha(model.ContentSha256);
     public List<Observation> Rows { get; } = [];
     internal sealed record Observation(long Id, Guid[] People, long[][] Membership, string[] Bands,
-        Pair[] Records, ProbabilisticLinkageDecision[] Decisions, Guid?[] Links);
+        Pair[] Records, ProbabilisticLinkageDecision[] Decisions, Guid?[] Links)
+    {
+        public Guard[]? CpfChecks { get; init; }
+        public long[]? SecureOrigins { get; init; }
+    }
+    internal sealed record Guard(Guid Candidate, bool Anchored, bool Conflict, bool Complete,
+        long[] Current, long[] ConflictingRecords, Pair[] OutsideB1);
+    internal sealed record R1(long Id, Guid? Established, bool Neighbor, bool NoPass, bool Review, Guid[] Groups);
+    public List<R1> Context { get; } = [];
+    private List<(int A,int B)> Edges { get; } = [];
+    public IEnumerable<int[]> SilverEdges => Edges.Select(x => new[]{x.A,x.B});
+    public decimal MinimumPair => model.Payload.CandidateGrouping!.MinimumPairPosterior;
+    public int MaximumGroup => model.Payload.CandidateGrouping!.MaximumObservationsPerIdentity;
+    public decimal Threshold => model.Payload.Threshold;
+    public decimal ConflictMargin => model.Payload.ConflictMargin;
     internal sealed record Pair(long Id, Guid Owner, string Person, string Mother, string Birth, int Mask,
-        double Prior, double Joint, double[] Dates, double PersonTf, double MotherTf, CandidateScore[] Scores);
+        double Prior, double Joint, double[] Dates, double PersonTf, double MotherTf, CandidateScore[] Scores,
+        double MotherOnly, double BothTf, long OriginId, string[] TargetBands, bool Compatible);
 
     private V9SnapshotUnitTf Slot(CompositeNominalTfSideV9 side, NominalFrequencyUnitV9 unit) =>
         model.Payload.UnitTfCalibrations!.Single(x => x.Side == side && x.Unit == unit);
@@ -88,10 +103,18 @@ internal sealed class Decision1931(V9FittedSnapshot model)
             model.Payload.Parameters,a,b,m,r,joint,n,birth,c.BirthDate,tp,tm,numeric,model.Payload.SharedSurnameMode);
         if (actual.Score!=canonical.Posterior || actual.LogOdds!=canonical.LogOdds)
             throw new InvalidDataException("DECISION1931_SCORE");
+        var left = IdentityComparison.NormalizeText(a)?.Split(' ',StringSplitOptions.RemoveEmptyEntries);
+        var right = IdentityComparison.NormalizeText(b)?.Split(' ',StringSplitOptions.RemoveEmptyEntries);
+        var mom = IdentityComparison.NormalizeText(m);
+        // Silver adjacency was checked for different managers by BuildDev.
+        bool compatible = mask == 7 && left is { Length: >= 2 } && right is { Length: >= 2 }
+            && left[0]==right[0] && left[^1]==right[^1] && !string.IsNullOrWhiteSpace(mom)
+            && mom==IdentityComparison.NormalizeText(r);
         return new(e.ObservationId,c.PersonUuid,cell.Person.ToString(),cell.Mother.ToString(),
             string.Join("+",dates.Select(x => x.State)),mask,prior,cell.LogLikelihoodRatio,
             dates.Select(d => (double)d.LogLikelihoodRatio).ToArray(),pOnly,both-pOnly,
-            [actual,Score(mOnly,prior),Score(pOnly,prior),Score(0,prior),actual,n<2 ? actual : Score(both,-Math.Log(n-1))]);
+            [actual,Score(mOnly,prior),Score(pOnly,prior),Score(0,prior),actual,n<2 ? actual : Score(both,-Math.Log(n-1))],
+            mOnly,both,e.OriginId,Bands(b),compatible);
     }
 
     // Retain the entire authenticated population. A veto cannot promote an incomplete
@@ -123,9 +146,33 @@ internal sealed class Decision1931(V9FittedSnapshot model)
         }
         if (decisions[0] != expected) throw new InvalidDataException("DECISION1931_REPLAY");
         var row = new Observation(id,people.ToArray(),people.Select(p=>origins[p].Select(o=>o.OriginId).ToArray()).ToArray(),
-            Bands(source.NomeCompleto),pairs,decisions,links);
+            Bands(source.NomeCompleto),pairs,decisions,links)
+        {
+            SecureOrigins = facts.Where(V9ControlledDevSecureEvidenceScore.IsSecureOrigin).Select(o=>o.OriginId).ToArray(),
+            CpfChecks = cpf == null ? null : people.Select(p=>DescribeCpf(source,cpf,p)).ToArray()
+        };
         Rows.Add(row);
         return row;
+    }
+
+    // Snapshot the non-score conditions for every alternative, including rejected candidates.
+    private Guard DescribeCpf(IdentityObservation source, V9DevFirstCpf2099.Frozen f, Guid person)
+    {
+        var core = new IdentityCore(source.NomeCompleto,source.DataNascimento,source.NomeMae);
+        var gold = f.Frame.Candidates.Single(c => c.PessoaUuid==person);
+        var current = f.Current.Where(x=>x.Person==person).ToArray();
+        var observations = current.Where(x=>x.State=="VIGENTE" && x.Observation.HasValue)
+            .SelectMany(x=>f.Origins[person].Where(o=>o.OriginId==x.Origin)
+                .SelectMany(o=>o.Observations).Where(e=>e.ObservationId==x.Observation)).ToArray();
+        var conflicts = observations.Where(e=>CpfIdentityConsistency.Evaluate(
+            new(e.Candidate.FullName,e.Candidate.BirthDate,e.Candidate.MotherName),core).IsConflict);
+        return new(person,f.Anchored.Contains(person),
+            CpfIdentityConsistency.Evaluate(new(gold.NomeCompleto,gold.DataNascimento,gold.NomeMae),core).IsConflict,
+            current.Length>0 && current.Length==f.Origins[person].Count && observations.Length==current.Length,
+            observations.Select(e=>e.ObservationId).ToArray(),conflicts.Select(e=>e.ObservationId).ToArray(),
+            observations.Where(e=>!V9ControlledDevSecureEvidenceScore.IsSecureOrigin(
+                f.Origins[person].Single(o=>o.OriginId==e.OriginId)))
+                .Select(e=>Calculate(source,e,f.Frame.Evidence.CandidateUuids.Count)).ToArray());
     }
 
     private bool AcceptCpf(IdentityObservation source, V9DevFirstCpf2099.Frozen f, Guid person,int j)
@@ -212,6 +259,7 @@ internal sealed class Decision1931(V9FittedSnapshot model)
     internal Dictionary<long,Guid>[] Silver(IReadOnlyList<long> ids, V9PhysicalCalibrationObservation[] panel,
         IReadOnlyList<(int A,int B)> edges,V9FrozenSourceReplayResult baseline)
     {
+        Edges.AddRange(edges);
         var grouping = model.Payload.CandidateGrouping!;
         var graph = edges.SelectMany(x => new[]{(x.A,x.B),(x.B,x.A)}).ToLookup(x=>x.Item1,x=>x.Item2);
         Guid Key(int index) => V9FrozenSourceResolveReplay.ObservationGuid(index);

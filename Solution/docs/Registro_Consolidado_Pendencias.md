@@ -1,3 +1,5 @@
+> **PO 24/12/2026 · #1931 e #409.** [Controle conferido e exceção de FDR de pares exclusiva do diagnóstico décadas 86/1](Controle_Datas_1931_20261224.md). Guarda de decisões e contagem de gêmeos instrumentadas. [Pares por CPF no kit municipal](Medicao_Homonimos_409_20261223.md), sem uso real ou mudança de política.
+
 > **23/12/2026 · [#1931](https://github.com/lucianox777/Jornada/issues/1931) · [Guarda de decisões sintéticas DEV](Decisao_GOV_V9_Custodia_Vencedor38_20261125.md#guarda-em-dev).** Decisão registrada. Implementação pelos responsáveis dos instrumentos pendente para as próximas execuções abrangidas. Preservar todos os candidatos e o gabarito, conferir retenção e demonstrar reprodução estática sem pipeline. Relatórios agregados. Fora do escopo das duas runs já despachadas. Não requer outra decisão sobre a regra de guarda.
 
 > **PO 23/12 — #409 e #1931, emenda.** [Sigilo municipal mínimo de dez com proteção de totais e diferenças](Medicao_Homonimos_409_20261223.md) substitui cinco no kit. [Anatomia do escore](Anatomia_Escore_1931_20261223.md) exclusivamente em custódia remota, sem linkage, ajuste ou adoção.

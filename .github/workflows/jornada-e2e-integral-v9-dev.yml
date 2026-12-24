@@ -693,6 +693,7 @@ jobs:
           set -euo pipefail
           build_args=()
           if [[ "$JORNADA_DECISION_PROFILE" != none ]]; then
+            [[ "$GITHUB_RETENTION_DAYS" == 90 ]]
             python3 scripts/decision_profile1931.py
             build_args+=("-p:CustomAfterMicrosoftCommonTargets=$PWD/tests/lower38/Anatomy1931.targets")
           fi
@@ -714,6 +715,15 @@ jobs:
           path: ${{ runner.temp }}/accepted-40k.json
           if-no-files-found: error
           retention-days: 30
+      - name: Publicar decisões sintéticas instrumentadas do 40k
+        if: always() && (steps.accepted_scale.outcome == 'success' || steps.accepted_scale.outcome == 'failure') && (inputs.decision_profile == 'control' || inputs.decision_profile == 'decades')
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: decisions-1931-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/decisions-1931/cut-*.json.gz
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 90
       - name: Descartar a cópia privada da tentativa
         timeout-minutes: ${{ inputs.incremental_10k_orders && 2 || 120 }}
         if: always() && steps.checkout.outcome == 'success'

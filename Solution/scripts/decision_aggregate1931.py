@@ -1,4 +1,4 @@
-"""Evaluator only. No keys, individual observations or raw terms cross the job boundary."""
+"""Evaluator only. Aggregate reports only. Synthetic replay data use the separate #2124 writer."""
 from collections import Counter, defaultdict
 from math import floor, isfinite
 from incremental_p5_measure import require

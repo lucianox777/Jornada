@@ -62,6 +62,22 @@ class FusionTests(unittest.TestCase):
         self.assertNotIn("private_",json.dumps(out))
         return out
 
+    def test_twins_are_oracle_pairs_not_same_date_or_same_destination(self):
+        for args in [(1,"private_a","D1"),(1,"private_b","LINK"),(1,"private_c","LINK"),
+                     (1,"private_b","DET",2),(1,"private_c","DET",2)]:
+            self.add(*args)
+        self.start()
+        self.history.twins = {("private_a","private_b")}
+        self.assertEqual(self.snapshot(1)["twins"]["activeFP"],0)
+        self.assertEqual(self.snapshot(2)["twins"]["started"],1)
+        mixed = self.snapshot(3)
+        self.assertEqual((mixed["falsePairs"],mixed["twins"]["activeFP"]),(3,1))
+        self.assertEqual(self.snapshot(4)["twins"],dict(activeEpisodes=1,activeFP=2,started=0,
+            firstSeenFP=1,cumulativeEpisodes=1,cumulativeDistinctFP=2))
+        self.versions[0]["currentUuid"]="apart"
+        after = self.snapshot(5)["twins"]
+        self.assertEqual((after["activeFP"],after["cumulativeDistinctFP"]),(0,2))
+
     def test_cross_group_amplification_and_retraction(self):
         for args in [(1,"private_a","D1"),(2,"private_b","LINK"),(2,"private_b","DET",2),
                      (1,"private_a","CPF",2),(3,"private_c","CPF"),(3,"private_c","DET",2)]:

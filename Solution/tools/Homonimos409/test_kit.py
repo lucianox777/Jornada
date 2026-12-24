@@ -106,6 +106,32 @@ class Contracts(unittest.TestCase):
                          {"name.repeated": [19], "name.members": [10, 10, None]}):
             self.assertNotEqual(invoke("verify", json.dumps(row | mutation, separators=(",", ":"))).returncode, 0)
 
+
+    def test_cpf_birth_pairs(self):
+        def cpf(i):
+            digits = [int(x) for x in f"{i+1000:09d}"]
+            for n in (10,11):
+                mod = sum((n-j)*v for j,v in enumerate(digits)) % 11
+                digits.append(0 if mod < 2 else 11-mod)
+            return "".join(map(str,digits))
+        def pair(i, **kw):
+            return [entry(Cpf=cpf(i),Reason=None,Birth="1981-04-06"),
+                    entry(Cpf=cpf(i),Reason=None,Office=2,**kw)]
+        groups=[]
+        for i,kw in enumerate([dict(Birth=b) for b in ("1981-04-06","1981-05-07","1982-06-04",
+                "1982-05-07",None,"1982-01-01","2027-04-06")]+[dict(Birth=None,InvalidBirthYear=True)]):
+            groups.extend(pair(i*10+j,**kw) for j in range(10))
+        # Cross-office and cross-ordinal. All unordered pairs, no invalid keys.
+        groups.extend([[entry(Cpf="00000000000",Reason=None)]*10,[entry()]*10])
+        data = self.measure([[r] for group in groups for r in group],linked=False)
+        self.assertEqual(data["cpfBirthPairs"],[10,20,10,10,30])
+        small = [pair(i,Birth="1982-05-07") for i in range(9)]
+        small += [[entry(Cpf=cpf(99),Reason=None,Birth="1981-04-06")]*15]
+        self.assertEqual(self.measure(small)["cpfBirthPairs"],[None]*5)
+        for bad in ([10,10,9,10,10], [10]*6, [10,11,10,10,10]):
+            self.assertNotEqual(invoke("verify",json.dumps(data|dict(cpfBirthPairs=bad),separators=(",",":"))).returncode,0)
+        self.assertNotEqual(invoke("measure",payload([[entry(InvalidBirthYear=True)]])).returncode,0)
+
     def test_decades(self):
         for line in BASELINE.with_name("Curvas_Decadas_409_20261223.txt").read_text().splitlines():
             self.assertEqual(invoke("verify", line).returncode, 0)
