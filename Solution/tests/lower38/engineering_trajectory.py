@@ -801,8 +801,9 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                             quality["fusion1931"]=fusion.observe(i,rows,cpf_rows,receipt,private_cpf,side["rows"],quality)
                             if config.get("JORNADA_ANATOMY") == "1":
                                 from decision_aggregate1931 import aggregate
-                                quality["decision1931"]=aggregate(fusion,cpf_rows,receipt,private_cpf,side)
                                 header = json.loads((custody.parent/"accepted-40k.json").read_bytes())
+                                quality["decision1931"]=aggregate(fusion,cpf_rows,receipt,private_cpf,side,
+                                    g4=header["experiment1931"]["arm"] == "G4")
                                 data = project_decisions(header,fusion,cpf_rows,receipt,private_cpf,side,rows)
                                 quality["decisionArchive"] = archive(archive_dir,data,quality["decision1931"])
                                 del data

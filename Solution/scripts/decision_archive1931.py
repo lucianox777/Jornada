@@ -4,21 +4,35 @@ import hashlib
 import json
 from pathlib import Path
 
-from decision_aggregate1931 import CHOICES, check, summarize
+from decision_aggregate1931 import CHOICES, check, summarize, veto
 from scale_fusions import key, unique
 
 TWIN_DIGEST = "b19aba11c69ab9728e3934cb85f556d5ef9481aacbba7613c0ece110bfc26a70"
 
 
-def observational(env):
+def admitted(env, number, profile):
     # Workflow-local sequence number, not an input. Only its first attempt qualifies.
     return all(env.get(k) == v for k,v in {
-        "GITHUB_REPOSITORY":"lucianox777/Jornada", "GITHUB_RUN_NUMBER":"86", "GITHUB_RUN_ATTEMPT":"1",
+        "GITHUB_REPOSITORY":"lucianox777/Jornada", "GITHUB_RUN_NUMBER":number, "GITHUB_RUN_ATTEMPT":"1",
         "GITHUB_WORKFLOW_REF":"lucianox777/Jornada/.github/workflows/jornada-e2e-integral-v9-dev.yml@refs/heads/master",
         "GITHUB_REF_PROTECTED":"true", "GITHUB_EVENT_NAME":"workflow_dispatch",
         "JORNADA_E2E_ACCEPTED_2099":"true", "JORNADA_E2E_ACCEPTED_PROFILE_MODE":"SCALE40K",
         "JORNADA_RUNTIME_MODE":"DEV", "JORNADA_P3_TARGET_ORDER":"accepted-40k",
-        "JORNADA_DECISION_PROFILE":"decades", "JORNADA_MITIGATION_C":"false"}.items())
+        "JORNADA_DECISION_PROFILE":profile, "JORNADA_MITIGATION_C":"false"}.items())
+
+
+def g4_enabled(env):
+    flag = env.get("JORNADA_G4_1931", "false")
+    if flag == "false":
+        return False
+    check(flag == "true" and (admitted(env, "87", "decades") or admitted(env, "88", "control")))
+    return True
+
+
+def observational(env):
+    flag = env.get("JORNADA_G4_1931", "false")
+    return (flag == "true" and admitted(env, "87", "decades") or
+            flag == "false" and admitted(env, "86", "decades"))
 
 
 def twins(path, population):
@@ -44,7 +58,7 @@ def pair(row):
     return item
 
 
-def observation(row):
+def observation(row, g4=False):
     result = select(row,"Id People Membership Bands Links SecureOrigins")
     result["n"] = len(row["People"])
     result["Records"] = [pair(r) for r in row["Records"]]
@@ -52,6 +66,8 @@ def observation(row):
     # original order and unranked members remain in People.
     best = {}
     for r in result["Records"]:
+        if g4 and veto(r):
+            continue
         score = r["Scores"][0]["LogOdds"]
         best[r["Owner"]] = max(best.get(r["Owner"],score),score)
     result["TieGroups"] = [[person for person in sorted(best) if best[person] == value]
@@ -75,7 +91,8 @@ def project(header, fusion, presence, receipt, cpf, side, stock):
     versions = {ids[key(r)]:r for r in stock["versions"]}
     source = {ids[k]:fusion.oracle[k[:2]] for k in ids}
     origins = {r["id"]:fusion.oracle[r["manager"],r["source"]] for r in cpf["origins"]}
-    rows = {k:[observation(r) for r in values] for k,values in (
+    g4 = header.get("experiment1931", {}).get("arm") == "G4"
+    rows = {k:[observation(r, g4) for r in values] for k,values in (
         ("runner",a["Rows"]),("silver",a["SilverRows"]),("cpf",side["anatomy"]))}
     used = {r["Id"] for table in rows.values() for r in table}
     used.update(p["Id"] for table in rows.values() for r in table for p in r["Records"])
@@ -84,7 +101,13 @@ def project(header, fusion, presence, receipt, cpf, side, stock):
     members = {i for route in ("runner","cpf") for r in rows[route] for group in r["Membership"] for i in group}
     context = [select(c,"Id Established Neighbor NoPass Review Groups") for c in a["Context"]]
     check(set(unique(context, "Id")) == set(unique(rows["runner"], "Id")))
-    return dict(header=select(header,"run attempt sha seed order parent child configuration runtime decisionProfile seal"),
+    # Track even versions not re-evaluated in this cut. Cross-run joins use
+    # (synthetic base, admission ordinal), never a database id or pseudonym.
+    extra = {}
+    if g4:
+        used.update(versions)
+        extra = dict(g4=True, twins=sorted(fusion.twins or ()))
+    return dict(**extra, header=select(header,"run attempt sha seed order parent child configuration runtime decisionProfile seal"),
                 schema="DEV_DECISIONS_1931_V1", cut=fusion.cut, variants=["observed",*CHOICES],
                 criteria=select(a,"MinimumPair MaximumGroup Threshold ConflictMargin"), edges=a["SilverEdges"], context=context,
                 versions={i:dict(base=source[i], publication=outcomes.get(i),
@@ -105,7 +128,7 @@ def replay(data):
         counts = {int(i):v["Census"] for i,v in meta.items()} if meta is not None else None
         rows = data[route]
         check(all(r["n"] == len(r["People"]) for r in rows))
-        result[route] = summarize(rows,source,source if route=="silver" else destinations,counts,None)
+        result[route] = summarize(rows,source,source if route=="silver" else destinations,counts,None,g4=data.get("g4",False))
     return result
 
 

@@ -12,6 +12,19 @@ namespace Jornada.Tests.Integration;
 // Never receives the oracle. Only typed, synthetic decision fields may leave custody.
 internal sealed class Decision1931(V9FittedSnapshot model)
 {
+    // The shipping assembly cannot enable the experiment by an environment variable.
+    internal static readonly bool G4 = typeof(V9FrozenSourceResolveReplay).Assembly
+        .GetType("Jornada.Linkage.Runner.ExperimentalG4") != null;
+
+    private static bool Eligible(Pair p, int j) => (j != 4 || p.Mask != 0) &&
+        !(G4 && p.Mask == 7 && p.Mother == "ExactFull" && p.Person is "ExactLast" or "Other");
+
+    internal static bool Excluded(IdentityObservation source, V9SnapshotCandidate c) =>
+        G4 && c.BirthDate.HasValue && source.DataNascimento == c.BirthDate &&
+        CompositeNominalComparisonV9.Classify(source.NomeMae, c.MotherName) == CompositeNominalLevelV9.ExactFull &&
+        CompositeNominalComparisonV9.Classify(source.NomeCompleto, c.FullName) is
+            CompositeNominalLevelV9.ExactLast or CompositeNominalLevelV9.Other;
+
     internal static bool Enabled => Stock2097Probe.Accepted40kCustody &&
         Environment.GetEnvironmentVariable("JORNADA_ANATOMY") == "1";
     private readonly FrozenFellegiSunterJointNominalV9 joint = FrozenFellegiSunterJointNominalV9.Freeze(
@@ -131,7 +144,7 @@ internal sealed class Decision1931(V9FittedSnapshot model)
         var links = new Guid?[6];
         for (int j=0;j<6;j++)
         {
-            var ranking = pairs.Where(x => j!=4 || x.Mask!=0).GroupBy(x => x.Owner)
+            var ranking = pairs.Where(x => Eligible(x,j)).GroupBy(x => x.Owner)
                 .Select(g => g.MaxBy(x => x.Scores[j].LogOdds)!.Scores[j])
                 .OrderByDescending(x => x.LogOdds).ThenBy(x => x.PessoaUuid).ToArray();
             var decision = model.ResolveRankedPreview(modelId,ranking,people.Count==0 ?
@@ -189,7 +202,7 @@ internal sealed class Decision1931(V9FittedSnapshot model)
             if (active.State!="VIGENTE" || active.Observation is not long oid) return false;
             var e=f.Origins[person].Single(o => o.OriginId==active.Origin).Observations.Single(x=>x.ObservationId==oid);
             var pair=Calculate(source,e,f.Frame.Evidence.CandidateUuids.Count);
-            if (pair.Scores[j].Score<model.Payload.Threshold || j==4 && pair.Mask==0 ||
+            if (pair.Scores[j].Score<model.Payload.Threshold || !Eligible(pair,j) ||
                 CpfIdentityConsistency.Evaluate(new(e.Candidate.FullName,e.Candidate.BirthDate,e.Candidate.MotherName),core).IsConflict)
                 return false;
         }
@@ -229,6 +242,36 @@ internal sealed class Decision1931(V9FittedSnapshot model)
             observer.SilverRows[0].Records[1].Mask!=0 || observer.SilverRows[0].Records[2].Mask!=-1 ||
             observer.SilverRows[0].Records[0].Scores[0]!=observer.SilverRows[0].Records[0].Scores[4])
             throw new InvalidDataException("DECISION1931_FIXTURE");
+        // Same frozen public cut, independent competition before and after the predicate.
+        var rival = new V9SnapshotCandidate(person, "BIA SILVA", a, source.NomeMae);
+        var fallback = new V9SnapshotCandidate(person,"ANA COSTA",b,null);
+        var cut = new Decision1931(child);
+        foreach (bool another in new[]{false,true})
+        {
+            var observations = new List<Evidence>{new(17,11,rival)};
+            if (another) observations.Add(new(18,11,fallback));
+            facts[person] = [facts[person].Single() with { Observations = observations }];
+            var resolved = V9ControlledDevSecureEvidenceScore.ScoreFromOrigins(child,
+                observer.modelId,source,[person],facts);
+            var row = cut.Gold(another ? 3 : 2,source,[person],facts,resolved.Decision);
+            var p = row.Records[0];
+            var eligible = row.Records.Skip(G4 ? 1 : 0).Select(x=>x.Scores[0]).OrderByDescending(s=>s.LogOdds);
+            var expected = child.ResolveRankedPreview(observer.modelId,eligible.Take(1).ToArray(),
+                V9ControlledDevSecureEvidenceScore.NoSecureEvidence);
+            if (p.Person!="ExactLast" || p.Mask!=7 || p.Mother!="ExactFull" || resolved.Decision!=expected ||
+                resolved.EvidenceReceipt.ScoreableRecords!=observations.Count ||
+                resolved.EvidenceReceipt.PeopleWithoutScoreableEvidence!=0 ||
+                (another && p.Scores[0].LogOdds<=row.Records[1].Scores[0].LogOdds))
+                throw new InvalidDataException("G4_RANK_FIXTURE");
+            var assessment = V9DevFirstCpf2099.Assess(child,source,frame);
+            if (assessment.Raw!=expected) throw new InvalidDataException("G4_CPF_FIXTURE");
+        }
+        panel[1] = new V9PhysicalCalibrationObservation(2,"b","DEV","B","BIA SILVA","MARIA LIMA",a);
+        var silver = V9FrozenSourceResolveReplay.ReplayDev(child,panel[..2],[(1,2)]);
+        cut.Silver([1,2],panel[..2],[(1,2)],silver);
+        if (silver.Decisions.Any(x=>x.Decision.MelhorCandidatoUuid.HasValue==G4))
+            throw new InvalidDataException("G4_SILVER_FIXTURE");
+        Console.WriteLine(G4 ? "G4_ON_PASS" : "G4_OFF_PASS");
         Console.WriteLine("DECISION1931_PUBLIC_PASS");
     }
 
@@ -282,7 +325,7 @@ internal sealed class Decision1931(V9FittedSnapshot model)
         var output = new Dictionary<long,Guid>[6];
         for (int j=0;j<6;j++)
         {
-            var links = edges.Where(e=>j!=4 || map[e.A][e.B].Mask!=0)
+            var links = edges.Where(e=>Eligible(map[e.A][e.B],j))
                 .Select(e=>new V9BlindFsSqlEdge(e.A,e.B,map[e.A][e.B].Scores[j].LogOdds,map[e.B][e.A].Scores[j].LogOdds)).ToArray();
             var groups = V9BlindIncrementalIdentityGrouping.BuildDev(panel,links,
                 grouping.MinimumPairPosterior,grouping.MaximumObservationsPerIdentity).IdentityByObservation;
@@ -290,7 +333,7 @@ internal sealed class Decision1931(V9FittedSnapshot model)
             for (int i=1;i<=panel.Length;i++)
             {
                 var row = SilverRows[i-1];
-                var ranking = row.Records.Where(r=>j!=4 || r.Mask!=0).Select(r=>r.Scores[j])
+                var ranking = row.Records.Where(r=>Eligible(r,j)).Select(r=>r.Scores[j])
                     .OrderByDescending(x=>x.LogOdds).ThenBy(x=>x.PessoaUuid)
                     .GroupBy(x=>groups[byKey[x.PessoaUuid]]).Select(g=>(Group:g.Key,Best:g.First()))
                     .OrderByDescending(x=>x.Best.LogOdds).ThenBy(x=>x.Group).ToArray();

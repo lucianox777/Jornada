@@ -6,4 +6,15 @@
       <Compile Include="$(MSBuildProjectDirectory)/obj/Anatomy1931/V9DevFirstCpf2099.cs" />
     </ItemGroup>
   </Target>
+  <Target Name="ExperimentalG4" BeforeTargets="CoreCompile" Condition="'$(ExperimentG4)' == 'true'">
+    <ItemGroup Condition="'$(MSBuildProjectName)' == 'Jornada.Linkage.Runner'">
+      <Compile Remove="V9ControlledDevSecureEvidenceScore.cs" />
+      <Compile Include="$(MSBuildProjectDirectory)/obj/Anatomy1931/V9ControlledDevSecureEvidenceScore.cs" />
+    </ItemGroup>
+    <ItemGroup Condition="'$(MSBuildProjectName)' == 'Jornada.Linkage.Core'">
+      <Compile Remove="V9FrozenSourceResolveReplay.cs" />
+      <Compile Include="$(MSBuildProjectDirectory)/obj/Anatomy1931/V9FrozenSourceResolveReplay.cs" />
+      <Compile Include="$(MSBuildThisFileDirectory)ExperimentalG4.cs" />
+    </ItemGroup>
+  </Target>
 </Project>
