@@ -147,9 +147,9 @@ internal sealed class Report
         }
         foreach (var (key, counts) in data)
         {
-            if (key == "cpfBirthPairs")
+            if (key is "cpfBirthPairs" or "cpfTwinPairs")
             {
-                if (counts.Length != 5 || counts.Any(n => n.HasValue && (n < Minimum || n % Minimum != 0)))
+                if (counts.Length != (key == "cpfBirthPairs" ? 5 : 3) || counts.Any(n => n.HasValue && (n < Minimum || n % Minimum != 0)))
                     throw new InvalidDataException();
                 continue;
             }

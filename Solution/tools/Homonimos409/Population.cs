@@ -23,6 +23,7 @@ internal sealed class Population(bool linked)
     private readonly Dictionary<(int, int), long> overlap = [];
     private readonly long[] latestCpf = new long[Office.States.Length];
     private readonly BirthPairs birthPairs = new();
+    private readonly TwinPairs twinPairs = new();
     private readonly FollowUp trajectories = new();
 
     internal void Expect(int slot, long total) => Department(slot).Expected = total;
@@ -40,6 +41,7 @@ internal sealed class Population(bool linked)
             throw new InvalidDataException();
         Units++;
         foreach (var version in rows) birthPairs.Add(version);
+        twinPairs.Add(rows);
         if (linked)
         {
             versions[Math.Min(rows.Length, 5) - 1]++;
@@ -144,6 +146,7 @@ internal sealed class Population(bool linked)
     {
         var result = new Report();
         birthPairs.Publish(result);
+        twinPairs.Publish(result);
         result.Cells("units", [Units]);
         Frequency(result, "first", first, reference.First);
         Frequency(result, "last", last, reference.Last);

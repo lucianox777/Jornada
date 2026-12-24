@@ -6,6 +6,10 @@ try
 {
     switch (args)
     {
+        case ["synthetic-40k"]:
+        case ["decades-40k"]:
+            await Synthetic.GenerateAsync(await References.LoadAsync(), args[0] == "decades-40k", firstBatchOnly: true);
+            break;
         case ["decades"]:
             await Synthetic.GenerateAsync(await References.LoadAsync(), true);
             break;
@@ -24,7 +28,7 @@ try
             Report.Verify(Console.In.ReadToEnd().TrimEnd('\r', '\n'));
             break;
         default:
-            Console.Error.WriteLine("Homonimos409 synthetic | decades | measure | verify");
+            Console.Error.WriteLine("Homonimos409 synthetic | decades | synthetic-40k | decades-40k | measure | verify");
             return 2;
     }
     return 0;
