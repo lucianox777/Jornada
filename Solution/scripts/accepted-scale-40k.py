@@ -49,12 +49,16 @@ DECADE_DELIVERIES = (
     "e868e63d9e359c3499987d161926cc9b52b013f575b7b2074c7ef22e417581fb",
 )
 
-def check_control(ordinal, metrics):
+def reference_control(ordinal):
     import hashlib
     raw = (SOLUTION / "scripts/decision_control1931.json").read_bytes()
     require(hashlib.sha256(raw).hexdigest() == "abebba4fc7cf11b813b09889ebc6d64c91980a9e1fe3874a99816de15d26e923", "CONTROL_1931_DIVERGENCE")
     reference = json.loads(raw)
-    require([metrics[k] for k in reference["fields"]] == reference["rows"][ordinal-1],
+    return dict(zip(reference["fields"], reference["rows"][ordinal-1], strict=True))
+
+
+def check_control(ordinal, metrics):
+    require(all(metrics[k] == v for k,v in reference_control(ordinal).items()),
             "CONTROL_1931_DIVERGENCE")
 
 
@@ -80,14 +84,19 @@ def main():
         profile = env.get("JORNADA_DECISION_PROFILE", "none")
         require(profile in ("none", "control", "decades") and
                 (profile == "none" or env["JORNADA_MITIGATION_C"] == "false"), "SCALE_DISPATCH")
+        from decision_archive1931 import g4_enabled
+        g4 = g4_enabled(env)
         decades = profile == "decades"
         if profile != "none":
             from decision_profile1931 import verify_build
-            receipt.update(decisionProfile=profile, observerSha256=verify_build(SOLUTION),
+            receipt.update(decisionProfile=profile, observerSha256=verify_build(SOLUTION, g4),
                            prefixReferenceRun=None if decades else 49837930800)
         variant = env.get("JORNADA_MITIGATION_C", "false")
         require(variant in ("true", "false"), "SCALE_DISPATCH")
         receipt["experiment1931"] = build_receipt(SOLUTION, variant == "true")
+        if g4:
+            receipt["experiment1931"].update(arm="G4", baseline=51543525024 if decades else 51464629765,
+                                             observationalPairFdr=decades)
         save(receipt, output)
         require(json.loads((root/"selection/winner-pin-receipt.json").read_bytes())["winnerSha256"] == PARENT,
                 "SCALE_PARENT")
@@ -114,13 +123,18 @@ def main():
             attribution = row["fusion1931"]
             require(attribution["schema"] == "FUSION1931_V2" and attribution["cut"] == ordinal
                     and attribution["falsePairs"] == row["versionPairs"]["fp"], "FUSION1931_RECEIPT")
+            if profile == "control" and g4:
+                # 51464629765 reproduced this entire reference. The intervention
+                # may change outcomes, never the truth denominator or any guard.
+                from g4_outcomes1931 import pair_bounds
+                row["controlTruePairs"] = pair_bounds(reference_control(ordinal), row["versionPairs"])
             receipt["cuts"].append(dict(cut=ordinal, group=(ordinal-1)//8+1,
                 versions=cut["versions"], admittedBases=cut["stock"], completeBases=cut["completePeople"],
                 quality=row, publication=state))
             receipt.pop("inFlight",None)
             save(receipt,output)
 
-            if profile == "control":
+            if profile == "control" and not g4:
                 check_control(ordinal, row["versionPairs"])
             if profile != "none":
                 require(row["decision1931"]["cut"] == ordinal, "DECISION1931_COVERAGE")

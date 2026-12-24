@@ -134,6 +134,24 @@ class Contracts(unittest.TestCase):
             self.assertNotEqual(invoke("verify",json.dumps(data|dict(cpfBirthPairs=bad),separators=(",",":"))).returncode,0)
         self.assertNotEqual(invoke("measure",payload([[entry(InvalidBirthYear=True)]])).returncode,0)
 
+    def test_g4_cost_per_version_pair(self):
+        def pair(i, x, y, **kwargs):
+            return [entry(Cpf=cpf(i), Reason=None, Name=x+" Beta"),
+                    entry(Cpf=cpf(i), Reason=None, Name=y+" Beta", Office=2, **kwargs)]
+        groups = [pair(10*k+i, x, y) for k,(x,y) in enumerate([
+            ("Álfa","Alfa"), ("Alexandra","Alexandre"), ("Ana","Mariana"),
+            ("Ana Maria","Maria"), ("Ana","Ana Maria")]) for i in range(10)]
+        for j, change in enumerate([dict(Mother=None),dict(Mother="Outra"),dict(Birth="1989-01-01")]):
+            groups += [pair(80+10*j+i,"Ana","Delta",**change) for i in range(10)]
+        data = self.measure(groups)
+        self.assertEqual(data["cpfG4Pairs"], [10,10,10,20])
+        self.assertEqual(self.measure([[r] for g in groups for r in g],linked=False)["cpfG4Pairs"], [10,10,10,20])
+        small = groups[:9]+[[entry(Cpf=cpf(0),Reason=None)]*12]
+        self.assertEqual(self.measure(small)["cpfG4Pairs"],[None]*4)
+        for bad in ([10,9,10,10],[10]*5,[10,10,19,10]):
+            self.assertNotEqual(invoke("verify",json.dumps(data|dict(cpfG4Pairs=bad),
+                                separators=(",",":"))).returncode,0)
+
     def test_twin_pairs(self):
         groups = []
         for band, second in enumerate(("Álfa", "Alexandre", "Omega")):

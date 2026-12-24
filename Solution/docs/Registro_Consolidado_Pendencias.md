@@ -1,3 +1,5 @@
+> **PO 24/12/2026 · #1931 e #409.** [G4 com cascata](Cascata_G4_1931_20261224.md) somente nos diagnósticos DEV de 40k 87/1 e 88/1. FDR por pares observacional só em décadas 87/1. Sem adoção. [Kit de custo por CPF](Medicao_Homonimos_409_20261223.md) validado em sintéticos. Comparação final na retomada.
+
 > **PO 24/12/2026 · #1931.** [G4–G6 no arquivo de décadas](Gemeos_G4_1931_20261224.md). Diagnóstico estático concluído sem cascata ou escolha de regra. G1–G3 e perfil DEV preservados. Qualquer adoção depende de decisão do PO.
 
 > **PO 24/12/2026 · #1931 e #409.** [Décadas, gêmeos e G1–G3](Gemeos_1931_409_20261224.md). Diagnóstico concluído, FDR acima de 1% em 32/32 cortes da exceção esgotada. Sem adoção. [Indicador municipal de pares com CPFs distintos](Medicao_Homonimos_409_20261223.md) validado em sintéticos. Medição institucional depende de decisão do PO e do controlador.

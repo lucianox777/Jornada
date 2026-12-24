@@ -116,3 +116,20 @@ A coincidência é indicadora de possíveis gêmeos. Homônimas, cadastros incor
 A [publicação de 2016 sobre São Paulo](https://doi.org/10.1017/thg.2016.75) e seu [resumo indexado](https://pubmed.ncbi.nlm.nih.gov/27776569/) confirmam o [extrato](../tools/Homonimos409/sinasc-sp.json) de 2003–2014, mães residentes no município, 140 hospitais. Foram **24.589 partos duplos em 2.056.016 partos**, ou 11,95953728‰, arredondados a 11,96‰. O gerador usa a fração inteira exata por oportunidade de parto, ocupando duas posições na ocorrência de gêmeos. Os 736 partos de ordem superior ficam fora do numerador. Incluí-los daria 25.325/2.056.016, ou 12,31751115‰, outra medida. A realização de 509 duplas em 40 mil pessoas não é a fração imposta por parto.
 
 O [TabNet municipal do SINASC](https://prefeitura.sp.gov.br/web/saude/tabnet/nascidos_vivos) descreve nascidos vivos por residência ou ocorrência. O [dicionário](https://prefeitura.sp.gov.br/documents/d/saude/dicionario_de_dados_sinasc) diferencia gravidez única, dupla, tripla ou mais e ignorada. A unidade pública é a declaração por nascido vivo. O estudo usou informação adicional para identificar partos. Não se obteve uma tabulação pública equivalente por parto no mesmo período e recorte. Não dividir mecanicamente as declarações por dois. Diferença numérica independente diante do TabNet permanece não verificada. Nenhuma alteração no gerador ou na fonte.
+
+## Custo potencial de G4 por CPF · PO 24/12/2026 · #409
+
+**DECIDIDO e IMPLEMENTADO.** Ver [G4 com cascata](Cascata_G4_1931_20261224.md). O vetor opcional `cpfG4Pairs` conta pares não ordenados de **versões** com o mesmo CPF válido, sem motivo concorrente de ausência, a mesma mãe completa normalizada e a mesma data presente, válida e não futura. Contam-se também versões em unidades ou Secretarias distintas. Data convencional válida, inclusive 01/01, pode produzir coincidência artificial. Deduplicar retransmissões na entrada.
+
+As quatro posições são igual, parecido, diferente e possível prenome composto registrado parcialmente. Esta última tem precedência para evitar dupla contagem. Exige extensão estrita em palavras inteiras, com a cauda do nome curto depois do primeiro token preservada no final do nome longo e o primeiro token curto presente no prefixo restante. Assim, tanto ANA SILVA quanto MARIA SILVA podem corresponder a ANA MARIA SILVA. Não há coincidência apenas por substring, como ANA em MARIANA. A heurística pode confundir extensão de sobrenome com extensão de prenome. Nos demais casos usa-se o prenome da projeção do kit e, depois da igualdade, Jaro-Winkler ≥ 0,92 como em `cpfTwinPairs`.
+
+**MEDIDO e VALIDADO apenas em sintético** pelo kit Release, modos `synthetic-40k` e `decades-40k`, com verificação dos quatro relatórios. Faixas inclusivas. R inclui zero e células sem pelo menos dez pares e dez CPFs contribuintes distintos. Sem total ou subtotal complementar.
+
+| Perfil | Bases | Igual | Parecido | Diferente | Contido |
+|---|---:|---:|---:|---:|---:|
+| Atual | 10.000 | 970–979 | 60–69 | R | R |
+| Atual | 40.000 | 3.880–3.889 | 220–229 | 20–29 | 40–49 |
+| Décadas | 10.000 | 940–949 | 60–69 | R | R |
+| Décadas | 40.000 | 3.910–3.919 | 210–219 | 10–19 | 30–39 |
+
+A classe diferente estima a exposição de pares potencialmente verdadeiros. G4 usa níveis do nome integral, pode encontrar outras evidências e depende do blocking. CPF incorreto e versões sem CPF limitam a interpretação. A métrica de CPFs distintos indica benefício potencial. Não deduzir saldo líquido entre indicadores de unidades diferentes.

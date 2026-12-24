@@ -51,7 +51,12 @@ def classify(source, targets, link):
     return "true" if targets[link] == {source} else "false"
 
 
-def summarize(rows, observations, mapping, census, events):
+def veto(record):
+    return (record["Mask"] == 7 and record["Mother"] == "ExactFull" and
+            record["Person"] in ("ExactLast", "Other"))
+
+
+def summarize(rows, observations, mapping, census, events, *, g4=False):
     seen = set()
     changes = {x:Counter(falseAvoided=0, trueLost=0, newFalse=0, newTrue=0,
                          winnerSwitch=0, linkSwitch=0, winnerAdded=0, winnerRemoved=0) for x in CHOICES}
@@ -73,12 +78,15 @@ def summarize(rows, observations, mapping, census, events):
         for r in records:
             owner = r["Owner"]
             check(owner in targets and len(r["Scores"]) == 6)
+            if g4 and veto(r):
+                totals["g4ExcludedRecords"] += 1
+                continue
             if owner not in best or r["Scores"][0]["LogOdds"] > best[owner]["Scores"][0]["LogOdds"]:
                 best[owner] = r
         totals["evaluations"] += 1
         totals["people"] += n
         totals["records"] += len(records)
-        totals["unscored"] += n-len(best)
+        totals["unscored"] += n-len({r["Owner"] for r in records})
         d = decisions[0]
         winner = d["MelhorCandidatoUuid"]
         gap = d["Margem"]
@@ -114,7 +122,7 @@ def summarize(rows, observations, mapping, census, events):
     return dict(totals=totals, strata=hist, static=changes)
 
 
-def aggregate(fusion, presence, receipt, cpf, side):
+def aggregate(fusion, presence, receipt, cpf, side, *, g4=False):
     observations = {r["probeId"]:fusion.oracle[r["gestor"],r["origem"]] for r in presence}
     origins = {r["id"]:fusion.oracle[r["manager"],r["source"]] for r in cpf["origins"]}
     gold = {r["ObservationId"]:r["Census"] for r in receipt["observations"]}
@@ -123,9 +131,9 @@ def aggregate(fusion, presence, receipt, cpf, side):
     check(set(unique(data["SilverRows"],"Id")) == set(gold))
     events = {"CPF_FIRST":{}, "PROBABILISTIC":{}}
     result = dict(schema="DECISIONS_1931_V1",cut=fusion.cut,
-                  runner=summarize(data["Rows"],observations,origins,gold,events["PROBABILISTIC"]),
-                  cpf=summarize(side["anatomy"],observations,origins,anchors,events["CPF_FIRST"]),
-                  silver=summarize(data["SilverRows"],observations,observations,None,None))
+                  runner=summarize(data["Rows"],observations,origins,gold,events["PROBABILISTIC"],g4=g4),
+                  cpf=summarize(side["anatomy"],observations,origins,anchors,events["CPF_FIRST"],g4=g4),
+                  silver=summarize(data["SilverRows"],observations,observations,None,None,g4=g4))
     # An episode can have multiple co-entrants. Count its active FP once even then.
     stock = getattr(fusion,"opening_bands",{})
     history = {}

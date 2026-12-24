@@ -214,11 +214,14 @@ internal static class ThresholdEngineeringCut
                     var owners = records.ToDictionary(record => Key(record.ObservationId), record => record.Candidate.PersonUuid);
                     var rankedRecords = model.RankPreview(state.AuthenticatedSilverByObservation[id],
                         records.Select(record => record.Candidate with { PersonUuid = Key(record.ObservationId) }).ToArray());
-                    var ranking = rankedRecords.GroupBy(score => owners[score.PessoaUuid]).Select(g => g.First() with { PessoaUuid = g.Key })
+                    var vetoed = records.Where(r => Decision1931.Excluded(state.AuthenticatedSilverByObservation[id], r.Candidate))
+                        .Select(r => Key(r.ObservationId)).ToHashSet();
+                    var eligibleRecords = rankedRecords.Where(r => !vetoed.Contains(r.PessoaUuid)).ToArray();
+                    var ranking = eligibleRecords.GroupBy(score => owners[score.PessoaUuid]).Select(g => g.First() with { PessoaUuid = g.Key })
                         .OrderByDescending(score => score.LogOdds).ThenBy(score => score.PessoaUuid).ToArray();
                     var decision = model.ResolveRankedPreview(V9OperationalSqlModelConverter.ModelIdFromWinnerSha(fixture),
                         ranking, people.Count == 0 ? "SEM_CANDIDATO_NO_RULESET_BLOCKING" : V9ControlledDevSecureEvidenceScore.NoSecureEvidence);
-                    if (ranking.Length < people.Count && decision.Status != ResolutionStatus.CONFLITO)
+                    if (rankedRecords.Select(r=>owners[r.PessoaUuid]).Distinct().Count() < people.Count && decision.Status != ResolutionStatus.CONFLITO)
                         decision = decision with { Status = ResolutionStatus.NAO_RESOLVIDO, PessoaUuidResolvido = null,
                             Motivo = V9ControlledDevSecureEvidenceScore.NoSecureEvidence };
                     if (fusion is not null)
@@ -226,7 +229,7 @@ internal static class ThresholdEngineeringCut
                         fusion.Source(id,state.AuthenticatedSilverByObservation[id]);
                         if (decision.MelhorCandidatoUuid is Guid best)
                         {
-                            var match = rankedRecords.First(x => owners[x.PessoaUuid] == best);
+                            var match = eligibleRecords.First(x => owners[x.PessoaUuid] == best);
                             var record = records.First(x => Key(x.ObservationId)==match.PessoaUuid);
                             fusion.Best(id,best,match.LogOdds,record.Candidate);
                         }
