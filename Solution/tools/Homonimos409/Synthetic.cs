@@ -7,7 +7,7 @@ namespace Homonimos409;
 
 internal static class Synthetic
 {
-    internal static async Task GenerateAsync(References reference, bool realistic = false, string? destination = null)
+    internal static async Task GenerateAsync(References reference, bool realistic = false, string? destination = null, bool firstBatchOnly = false)
     {
         const string file = "data/reference/synthetic-birth-sp/birth_daily_sp_projection2024_2026.json";
         References.Check(file, "8b8498ec2abe7dcbfafed1d361d2a3afaff77cad5bce29a5927da517fc236a9b");
@@ -19,7 +19,7 @@ internal static class Synthetic
         var profile = realistic ? await Decades.LoadAsync() : null;
         long pairs = 0;
         var population = new Population(true);
-        for (ulong batch = 0; batch < 25; batch++)
+        for (ulong batch = 0; batch < (firstBatchOnly ? 1UL : 25UL); batch++)
         {
             var current = options with { Seed = options.Seed + batch };
             var sample = profile?.Generate(generator, current) ?? generator.Generate(current);

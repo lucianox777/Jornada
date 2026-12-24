@@ -13,6 +13,14 @@ def invoke(mode, payload):
                           text=True, capture_output=True, check=False)
 
 
+def cpf(i):
+    digits = [int(x) for x in f"{i+1000:09d}"]
+    for n in (10,11):
+        mod = sum((n-j)*v for j,v in enumerate(digits)) % 11
+        digits.append(0 if mod < 2 else 11-mod)
+    return "".join(map(str,digits))
+
+
 def entry(**updates):
     defaults = dict(Office=1, Day="2026-04-01", Name="  ÁLFA  Beta ",
                     Mother="Matriz Simulada", Birth="1990-01-01",
@@ -108,12 +116,6 @@ class Contracts(unittest.TestCase):
 
 
     def test_cpf_birth_pairs(self):
-        def cpf(i):
-            digits = [int(x) for x in f"{i+1000:09d}"]
-            for n in (10,11):
-                mod = sum((n-j)*v for j,v in enumerate(digits)) % 11
-                digits.append(0 if mod < 2 else 11-mod)
-            return "".join(map(str,digits))
         def pair(i, **kw):
             return [entry(Cpf=cpf(i),Reason=None,Birth="1981-04-06"),
                     entry(Cpf=cpf(i),Reason=None,Office=2,**kw)]
@@ -131,6 +133,33 @@ class Contracts(unittest.TestCase):
         for bad in ([10,10,9,10,10], [10]*6, [10,11,10,10,10]):
             self.assertNotEqual(invoke("verify",json.dumps(data|dict(cpfBirthPairs=bad),separators=(",",":"))).returncode,0)
         self.assertNotEqual(invoke("measure",payload([[entry(InvalidBirthYear=True)]])).returncode,0)
+
+    def test_twin_pairs(self):
+        groups = []
+        for band, second in enumerate(("Álfa", "Alexandre", "Omega")):
+            for i in range(10):
+                base = 20*band+2*i
+                family = dict(Mother="Matriz Simulada", Birth=f"{1960+base}-04-06", Reason=None)
+                first = "Alexandra" if band == 1 else "Alfa"
+                for j, name in enumerate((first,second)):
+                    row = entry(Name=name+" Beta", Cpf=cpf(base+j), **family)
+                    groups.extend([[row],[row|dict(Office=2)]])
+                groups.append([entry(Cpf="00000000000", **family)])
+        for i in range(10):
+            # Neither different mothers nor different dates nor absent values form a pair.
+            for offset, fields in enumerate((dict(Mother=None), dict(Birth=None), dict(Name=None),
+                                             dict(Mother="Outra Matriz"), dict(Birth=f"{1960+2*i}-03-15"))):
+                groups.append([entry(Cpf=cpf(200+10*offset+i),Reason=None,
+                                     **(dict(Birth=f"{1960+2*i}-04-06") | fields))])
+        data = self.measure(groups, linked=False)
+        self.assertEqual(data["cpfTwinPairs"], [10,10,10])
+        # Nine pairs and ten pairs from just five contributors cannot be published.
+        small = groups[:45]+[[entry(Cpf=cpf(100+i),Reason=None,Name=name)]
+                            for i,name in enumerate(("Lua","Rio","Sol","Paz","Mar"))]
+        self.assertEqual(self.measure(small,linked=False)["cpfTwinPairs"],[None]*3)
+        for bad in ([10,9,10],[10]*4,[10,11,10],["CPF123",10,10]):
+            self.assertNotEqual(invoke("verify",json.dumps(data|dict(cpfTwinPairs=bad),
+                                separators=(",",":"))).returncode,0)
 
     def test_decades(self):
         for line in BASELINE.with_name("Curvas_Decadas_409_20261223.txt").read_text().splitlines():

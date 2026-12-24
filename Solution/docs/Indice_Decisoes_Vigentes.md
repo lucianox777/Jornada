@@ -1,3 +1,5 @@
+> **PO 24/12/2026 · #1931 e #409.** [Décadas, gêmeos e G1–G3](Gemeos_1931_409_20261224.md). Diagnóstico concluído, FDR acima de 1% em 32/32 cortes da exceção esgotada. Sem adoção. [Indicador municipal de pares com CPFs distintos](Medicao_Homonimos_409_20261223.md) validado em sintéticos. Medição institucional depende de decisão do PO e do controlador.
+
 > **PO 24/12/2026 · #1931 e #409.** [Controle conferido e exceção de FDR de pares exclusiva do diagnóstico décadas 86/1](Controle_Datas_1931_20261224.md). Guarda de decisões e contagem de gêmeos instrumentadas. [Pares por CPF no kit municipal](Medicao_Homonimos_409_20261223.md), sem uso real ou mudança de política.
 
 > **PO 23/12/2026 · #1931 · DECIDIDO.** [Guarda por decisão e candidato](Decisao_GOV_V9_Custodia_Vencedor38_20261125.md#guarda-em-dev) nas novas execuções instrumentadas de DEV exclusivamente sintéticas, com gabarito, termos e resultados para contrafactuais estáticos, pela retenção máxima do repositório. Custódia do #38 para integridade. Relatórios públicos agregados. Sem efeito nas runs 51464629765/1 e 51464634999/1. TEST lacrado, HML e dados reais fora do escopo.
