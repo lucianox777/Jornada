@@ -12,9 +12,30 @@ from math import log
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from decision_aggregate1931 import classify
+from decision_aggregate1931 import CHOICES, classify
 from decision_archive1931 import replay, twins
 from incremental_p5_corpus import aggregate_digest
+
+
+CONTROLS = ('', *CHOICES)
+RULES = ('G1', 'G2', 'G3', 'G4', 'G5', 'G6')
+SCENARIOS = CONTROLS + RULES
+
+
+def exclusions(pair, a, b):
+    """Ordering follows the six archived scenarios, then the six static contrasts."""
+    same_date = pair['Mask'] == 7
+    veto_date = pair['Mask'] == 0
+    exact = pair['Mother'] == 'ExactFull'
+    similar = exact or pair['Mother'] == 'HighFull'
+    differs = bool(a and b and a != b and same_date)
+    # The second family is defined by the archived nominal level alone.
+    weak = same_date and pair['Person'] in ('ExactLast', 'Other')
+    g1 = differs and exact
+    g4 = weak and exact
+    return (False, False, False, False, veto_date, False,
+            g1, differs and similar, g1 or veto_date,
+            g4, weak and similar, g4 or veto_date)
 
 
 def read(doc, archive, k):
@@ -24,6 +45,7 @@ def read(doc, archive, k):
     data = archive.read(meta['file'])
     assert hashlib.sha256(data).hexdigest() == meta['sha256'] and len(data) == meta['bytes']
     x = json.loads(gzip.decompress(data))
+    assert x['variants'] == ['observed', *CHOICES]
     assert x['cut'] == k and all(value == doc[key] for key,value in x['header'].items())
     assert all(q['decision1931'][key] == value for key,value in replay(x).items())
     return x
@@ -79,7 +101,7 @@ def groups(x, j):
         ab, ba = (edges[a, b], edges[b, a])
         if ab['drop'][j] or not ab['Compatible']:
             continue
-        value = min(ab['Scores'][j if j < 6 else 0]['LogOdds'], ba['Scores'][j if j < 6 else 0]['LogOdds'])
+        value = min(ab['Scores'][j if j < len(CONTROLS) else 0]['LogOdds'], ba['Scores'][j if j < len(CONTROLS) else 0]['LogOdds'])
         if value >= minimum:
             order.append((-value, a, b))
             valid.update([(a, b), (b, a)])
@@ -96,7 +118,7 @@ def groups(x, j):
 
 def evaluate(row, j, c, group, route):
     """Rank only eligible evidence. Check b1 coverage on the original, unfiltered roster."""
-    col = j if j < 6 else 0
+    col = j if j < len(CONTROLS) else 0
     silver = route == 'silver'
     ranked = {}
     for r in row['Records']:
@@ -127,7 +149,7 @@ def evaluate(row, j, c, group, route):
 
 
 def annotate(x, names):
-    """Scenarios 0..5 are archive controls. 6..8 reuse observed scores for G1..G3."""
+    """Scenarios 0..5 are archive controls. 6..11 reuse observed scores for G1..G6."""
     v = x['versions']
 
     def first(i):
@@ -142,21 +164,19 @@ def annotate(x, names):
                     assert a == b
                 if p['Person'] == 'ExactLast':
                     assert a != b
-                differs = bool(a and b and (a != b) and (p['Mask'] == 7))
-                g1 = differs and p['Mother'] == 'ExactFull'
-                p['drop'] = [False] * 4 + [p['Mask'] == 0, False, g1, g1 or (differs and p['Mother'] == 'HighFull'), g1 or p['Mask'] == 0]
+                p['drop'] = exclusions(p, a, b)
             row['out'] = []
     ctx = {r['Id']: r for r in x['context']}
-    for j in range(9):
+    for j in range(len(SCENARIOS)):
         group = groups(x, j)
         byid = {r['Id']: group[i] for i, r in enumerate(x['silver'], 1)}
         targets = defaultdict(set)
-        if j < 6:
+        if j < len(CONTROLS):
             assert all((index(r['Groups'][j]) == byid[r['Id']] for r in ctx.values())), ('groups', j)
         for route in ['cpf', 'silver', 'runner']:
             for row in x[route]:
                 win, link = evaluate(row, j, x['criteria'], group, route)
-                if j < 6:
+                if j < len(CONTROLS):
                     d = row['Decisions'][j]
                     assert win == d['MelhorCandidatoUuid'] and (route == 'cpf' or link == d['PessoaUuidResolvido']), ('raw', j, route)
                 row['out'].append([win, link])
@@ -166,7 +186,7 @@ def annotate(x, names):
             for row in x[route]:
                 if route == 'runner' and len(targets[byid[row['Id']]]) > 1:
                     row['out'][j][1] = None
-                if j < 6:
+                if j < len(CONTROLS):
                     assert row['out'][j][1] == row['Links'][j], ('links', j, route)
 
 
@@ -174,11 +194,11 @@ def check_exposure(q, ep, c, bro):
     result = {}
     for route, cat in (('runner', 'PROBABILISTIC'), ('cpf', 'CPF_FIRST')):
         vals = q['decision1931']['activeExposure'].get(cat, {})
-        for j, label in enumerate(['', 'noPerson', 'noMother', 'noTf', 'vetoDate', 'priorByN', 'G1', 'G2', 'G3']):
+        for j, label in enumerate(SCENARIOS):
             subset = [(int(bro.get(a) == b), v) for (d, a, b), v in c.items() if (ev := ep[d, a, b][1]) and ev[0][0] == route and (not j or all((y[j] != d for r, y in ev)))]
             n = len(subset)
             fp = sum((v for _, v in subset))
-            if j < 6:
+            if j < len(CONTROLS):
                 want = (vals.get(label + 'DisplacedEpisodes' if j else 'episodes', 0), vals.get(label + 'ExposedFP' if j else 'fp', 0))
                 assert want == (n, fp)
             else:
@@ -192,7 +212,7 @@ def analyze(doc, archive):
     names = {(b, o): n for b, o, n, c, m in tab}
     assert len(names) == len(tab) == 93421
     result = defaultdict(Counter)
-    lost = Counter()
+    lost = {'G1': Counter(), 'G4': Counter()}
     joint = Counter()
     alladmitted = {}
     before = defaultdict(set)
@@ -236,7 +256,7 @@ def analyze(doc, archive):
                         joint[p['Person'], p['Mother'], p['Mask']] += 1
                     if route != 'silver' and t['currentUuid'] and (l == t['currentUuid'].lower()):
                         events[l, b].append((route, [d[1] for d in row['out']]))
-                for j in (6, 7, 8):
+                for j, rule in enumerate(RULES, start=len(CONTROLS)):
                     w1, l1 = row['out'][j]
                     after = classify(b, targets, l1)
                     family = 'twin' if b in bro else 'other'
@@ -249,8 +269,8 @@ def analyze(doc, archive):
                                added and bro.get(b) in targets[l1])
                     for z, v in enumerate(changes):
                         ct[z] += int(bool(v))
-                    if j == 6 and a == 'true' and (after != 'true'):
-                        lost[route, p['Person'], *row['Bands'], p['Mother'], bool(l1)] += 1
+                    if rule in lost and a == 'true' and after != 'true':
+                        lost[rule][route, p['Person'], *row['Bands'], p['Mother'], bool(l1)] += 1
         members = defaultdict(Counter)
         for (b, m), d in alladmitted.items():
             members[d][b] += len(ver[b, m])
@@ -288,7 +308,8 @@ def analyze(doc, archive):
     print('joint', joint.most_common())
     for key, counts in sorted(result.items()):
         print(key, *[counts[i] for i in range(8)])
-    print('lost', sorted(lost.items()))
+    for rule, counts in lost.items():
+        print('lost' if rule == 'G1' else 'lostG4', sorted(counts.items()))
     print('twins', Counter((sum((v in cpf for v in pair)) for pair in twins)))
     print('merged', Counter(((ep[e][2], sum((v in cpf for v in e[1:]))) for e in current if bro.get(e[1]) == e[2])))
     print('distinct', len({(a, b) for d, a, b in current if bro.get(a) == b}))
