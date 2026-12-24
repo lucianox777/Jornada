@@ -1,3 +1,5 @@
+> **PO 23/12/2026 · #1931 · DECIDIDO.** [Guarda por decisão e candidato](Decisao_GOV_V9_Custodia_Vencedor38_20261125.md#guarda-em-dev) nas novas execuções instrumentadas de DEV exclusivamente sintéticas, com gabarito, termos e resultados para contrafactuais estáticos, pela retenção máxima do repositório. Custódia do #38 para integridade. Relatórios públicos agregados. Sem efeito nas runs 51464629765/1 e 51464634999/1. TEST lacrado, HML e dados reais fora do escopo.
+
 > **PO 23/12 — #1931 e #409.** [Diagnóstico de decisões e perfil separado de décadas e gêmeos](Decisoes_Perfis_1931_409_20261223.md). Dois 40k sintéticos sob custódia, com controle por corte e cinco contrafactuais estáticos. Sem adoção ou recalibração. Continuam a supressão municipal, o perfil DEV vigente e TEST lacrado.
 
 > **PO 23/12 — #409 e #1931, emenda.** [Sigilo municipal mínimo de dez com proteção de totais e diferenças](Medicao_Homonimos_409_20261223.md) substitui cinco no kit. [Anatomia do escore](Anatomia_Escore_1931_20261223.md) exclusivamente em custódia remota, sem linkage, ajuste ou adoção.

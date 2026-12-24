@@ -1,3 +1,5 @@
+> **23/12/2026 · [#1931](https://github.com/lucianox777/Jornada/issues/1931) · [Guarda de decisões sintéticas DEV](Decisao_GOV_V9_Custodia_Vencedor38_20261125.md#guarda-em-dev).** Decisão registrada. Implementação pelos responsáveis dos instrumentos pendente para as próximas execuções abrangidas. Preservar todos os candidatos e o gabarito, conferir retenção e demonstrar reprodução estática sem pipeline. Relatórios agregados. Fora do escopo das duas runs já despachadas. Não requer outra decisão sobre a regra de guarda.
+
 > **PO 23/12 — #409 e #1931, emenda.** [Sigilo municipal mínimo de dez com proteção de totais e diferenças](Medicao_Homonimos_409_20261223.md) substitui cinco no kit. [Anatomia do escore](Anatomia_Escore_1931_20261223.md) exclusivamente em custódia remota, sem linkage, ajuste ou adoção.
 
 > **PO 23/12 — #409 e #1931.** [Kit e curvas sintéticas de homônimos e qualidade](Medicao_Homonimos_409_20261223.md), com [protocolo local](Protocolo_Custodiante_409.md). Autorizada apenas a medição sintética sem linkage. Uso real pendente. Supressão revista pela emenda acima. C continua rejeitado e B permanece proposta.
