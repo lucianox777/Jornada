@@ -26,7 +26,7 @@ def g4c_enabled(env):
     if flag == "false":
         return False
     check(flag == "true" and env.get("JORNADA_G4_1931") == "false" and
-          (admitted(env, "89", "decades") or admitted(env, "90", "control")))
+          (admitted(env, "91", "decades") or admitted(env, "92", "control")))
     return True
 
 
