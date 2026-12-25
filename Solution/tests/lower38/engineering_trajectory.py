@@ -803,9 +803,12 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                                 from decision_aggregate1931 import aggregate
                                 header = json.loads((custody.parent/"accepted-40k.json").read_bytes())
                                 quality["decision1931"]=aggregate(fusion,cpf_rows,receipt,private_cpf,side,
-                                    g4=header["experiment1931"]["arm"] == "G4")
+                                    g4=header["experiment1931"]["arm"] in ("G4","G4C"))
                                 data = project_decisions(header,fusion,cpf_rows,receipt,private_cpf,side,rows)
                                 quality["decisionArchive"] = archive(archive_dir,data,quality["decision1931"])
+                                if data.get("g4c"):
+                                    from g4c1931 import creations
+                                    quality["g4c1931"] = creations(data)
                                 del data
                     if stock2099 and profile_input is not None:
                         quality['engineeringIndexPackageInvariant']=dict(before=engineering_index_before,after=engineering_index_after,

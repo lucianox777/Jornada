@@ -1,3 +1,5 @@
+> **PO 25/12/2026 · #1931.** [G4C e G7](Diagnostico_G4C_1931_20261225.md). G4 medido, G7 somente estático. G4C exclusivo dos diagnósticos DEV 89/1 e 90/1, OFF por padrão, FDR eliminatório em ambos. Sem adoção. Resultado na retomada.
+
 > **PO 24/12/2026 · #1931 e #409.** [G4 com cascata](Cascata_G4_1931_20261224.md) somente nos diagnósticos DEV de 40k 87/1 e 88/1. FDR por pares observacional só em décadas 87/1. Sem adoção. [Kit de custo por CPF](Medicao_Homonimos_409_20261223.md) validado em sintéticos. Comparação final na retomada.
 
 > **PO 24/12/2026 · #1931.** [G4–G6 no arquivo de décadas](Gemeos_G4_1931_20261224.md). Diagnóstico estático concluído sem cascata ou escolha de regra. G1–G3 e perfil DEV preservados. Qualquer adoção depende de decisão do PO.

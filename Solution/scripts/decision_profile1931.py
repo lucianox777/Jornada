@@ -34,7 +34,50 @@ def replace(data, anchor, value):
     return data.replace(anchor.encode(), value.encode())
 
 
-def overlays(solution, enabled):
+COHORT = FILE.with_name("V9ControlledDevCohortScorer.cs")
+
+
+def g4c_overlay(solution, gold):
+    cohort = (solution/COHORT).read_bytes()
+    if hashlib.sha256(cohort).hexdigest() != "89b09565bdbc0a984fa26d179b40b05f583aed024ac9d416dc8585936f4fc6a2":
+        raise ValueError("G4C_PIN")
+    gold = replace(gold, 'people.Count == 0 ? "SEM_CANDIDATO_NO_RULESET_BLOCKING" : NoSecureEvidence',
+                   """people.Count == 0 || ExperimentalG4C.Emptied(Census(compared, scoreable, without), ranking.Length)
+                ? ExperimentalG4C.Empty : NoSecureEvidence""")
+    # Only the decision universe is projected. Never modify verified, D7 or the
+    # scoreable-record receipt. Missing evidence cannot satisfy Emptied.
+    cohort = replace(cohort, 'var silverWithCandidates = new HashSet<long>();', """
+        var effective = verified.CandidatesByObservation.ToDictionary();
+        foreach (var (id, decision) in raw)
+            if (decision.Motivo == ExperimentalG4C.Empty && receipts[id].CandidatePeople > 0)
+            {
+                if (!receipts[id].CompleteForThreshold || decision.MelhorCandidatoUuid.HasValue
+                    || decision.SegundoCandidatoUuid.HasValue || decision.PessoaUuidResolvido.HasValue
+                    || verified.NoEligibleBlockingPassObservationIds?.Contains(id) != false)
+                    throw new InvalidDataException("G4C_INCOMPLETE_FRAME");
+                effective[id] = [];
+            }
+        var emptySilver = ExperimentalG4C.EmptySilver(cohort,
+            directions ?? throw new InvalidDataException("G4C_SILVER_CENSUS"));
+        var silverWithCandidates = new HashSet<long>();""")
+    for key in ("a", "b"):
+        old = f"silverWithCandidates.Add(frozenRows[{key} - 1].PessoaObservacaoId);"
+        cohort = replace(cohort, old, f"if (!emptySilver.Contains({key})) " + old)
+    for old, new in (
+        ("groups, raw, verified.CandidatesByObservation,", "groups, raw, effective,"),
+        ("receipts[row.PessoaObservacaoId].CandidatePeople, receipts[row.PessoaObservacaoId].CompleteForThreshold",
+         "effective[row.PessoaObservacaoId].Count, receipts[row.PessoaObservacaoId].CompleteForThreshold"),
+        ("receipt.CandidatePeople, receipt.CompleteForThreshold, receipt.EvidenceMembershipSha256,",
+         "effective[p.Observation].Count, receipt.CompleteForThreshold, receipt.EvidenceMembershipSha256,"),
+        ("parameters.Region(item.Decision, receipt.CandidatePeople,", "parameters.Region(item.Decision, effective[id].Count,"),
+    ):
+        cohort = replace(cohort, old, new)
+    return gold, cohort
+
+
+def overlays(solution, enabled, g4c=False):
+    if g4c and not enabled:
+        raise ValueError("G4C_REQUIRES_G4")
     cpf = render((solution/FILE).read_bytes())
     if not enabled:
         return {FILE: cpf}
@@ -64,18 +107,21 @@ def overlays(solution, enabled):
             return new V9BlindFsSqlEdge""")
     silver = replace(silver, "var collapsed = ranked[source.ObservationId]", """var collapsed = ranked[source.ObservationId]
                 .Where(r => !Veto(source.ObservationId, byGuid[r.PessoaUuid].ObservationId))""")
-    return {FILE: cpf, GOLD: gold, SILVER: silver}
+    files = {FILE: cpf, GOLD: gold, SILVER: silver}
+    if g4c:
+        files[GOLD], files[COHORT] = g4c_overlay(solution, gold)
+    return files
 
 
-def stage(solution, enabled):
-    for file, data in overlays(solution, enabled).items():
+def stage(solution, enabled, g4c=False):
+    for file, data in overlays(solution, enabled, g4c).items():
         dest = solution/file.parent/"obj/Anatomy1931"/file.name
         dest.parent.mkdir(mode=0o700, exist_ok=True)
         with dest.open("xb") as output:
             output.write(data)
 
 
-def verify_build(solution, enabled=False):
+def verify_build(solution, enabled=False, g4c=False):
     projects = (FILE.parent, Path("src/Jornada.Processor.Worker"), Path("src/Jornada.Api"),
                 Path("tests/Jornada.Integration.Tests"))
     for assembly in ("Runner", "Core"):
@@ -85,15 +131,17 @@ def verify_build(solution, enabled=False):
             if (b"ExperimentalG4" in binary) != enabled or (
                     assembly == "Runner" and "/private/round-2/pre-".encode("utf-16le") not in binary):
                 raise ValueError("DECISION1931_BUILD")
+            if assembly == "Runner" and (b"ExperimentalG4C" in binary) != g4c:
+                raise ValueError("G4C_BUILD")
             hashes.add(hashlib.sha256(binary).digest())
         if len(hashes) != 1:
             raise ValueError("DECISION1931_COPY")
-    return hashlib.sha256(overlays(solution, enabled)[FILE]).hexdigest()
+    return hashlib.sha256(overlays(solution, enabled, g4c)[FILE]).hexdigest()
 
 
 if __name__ == "__main__":
     import os
-    from decision_archive1931 import g4_enabled
+    from decision_archive1931 import g4_enabled, g4c_enabled
     from e2e_accepted2099 import verify_runtime
     verify_runtime()
-    stage(Path.cwd(), g4_enabled(os.environ))
+    stage(Path.cwd(), g4_enabled(os.environ), g4c_enabled(os.environ))

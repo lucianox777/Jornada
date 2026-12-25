@@ -17,4 +17,12 @@
       <Compile Include="$(MSBuildThisFileDirectory)ExperimentalG4.cs" />
     </ItemGroup>
   </Target>
+  <Target Name="ExperimentalG4C" BeforeTargets="CoreCompile" Condition="'$(ExperimentG4C)' == 'true' and '$(MSBuildProjectName)' == 'Jornada.Linkage.Runner'">
+    <Error Condition="'$(ExperimentG4)' != 'true'" Text="G4C requires the diagnostic G4 build" />
+    <ItemGroup>
+      <Compile Remove="V9ControlledDevCohortScorer.cs" />
+      <Compile Include="$(MSBuildProjectDirectory)/obj/Anatomy1931/V9ControlledDevCohortScorer.cs" />
+      <Compile Include="$(MSBuildThisFileDirectory)ExperimentalG4C.cs" />
+    </ItemGroup>
+  </Target>
 </Project>

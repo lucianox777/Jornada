@@ -61,6 +61,10 @@ on:
         description: 'Diagnóstico descartável G4 #1931, apenas décadas 87/1 ou controle 88/1'
         type: boolean
         default: false
+      g4c_1931:
+        description: 'G4C descartável #1931, somente décadas 89/1 ou controle 90/1, todas as guardas'
+        type: boolean
+        default: false
       mitigation_c1931:
         description: 'Somente 40k DEV #1931, braço C experimental com D8 restrita'
         type: boolean
@@ -85,6 +89,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: ${{ (inputs.causal_order == 'accepted-40k' || inputs.stock2099 && inputs.causal_order == 'lower38-20k') && 330 || inputs.causal_order == 'lower38-20k' && 234 || inputs.causal_order == 'lower38-parity' && 75 || inputs.causal_order == 'lower38-proof' && 53 || inputs.causal_order == 'lower38-train' && 122 || inputs.causal_order == 'lower38-small' && 50 || inputs.causal_order == 'p5-grupos-ensaio' && 65 || inputs.causal_order == 'p5-grupos-20k' && 150 || inputs.causal_order == 'p5-b-contraste' && 110 || (inputs.p3_causal || inputs.incremental_10k_orders || inputs.causal_order == 'p5-b-40k') && 330 || 120 }}
     env:
+      JORNADA_G4C_1931: ${{ inputs.g4c_1931 && 'true' || 'false' }}
       JORNADA_G4_1931: ${{ inputs.g4_1931 && 'true' || 'false' }}
       JORNADA_DECISION_PROFILE: ${{ inputs.decision_profile || 'none' }}
       JORNADA_MITIGATION_C: ${{ inputs.mitigation_c1931 && 'true' || 'false' }}
@@ -165,6 +170,17 @@ jobs:
             [[ "$INCREMENTAL" == false ]] # F1 functional or V10 orders; never reproducibility-only mode
             printf '%s\n' 'JORNADA_RUNTIME_MODE=DEV' 'DOTNET_ENVIRONMENT=Development' 'ASPNETCORE_ENVIRONMENT=Development' >> "$GITHUB_ENV"
           fi
+          case "${JORNADA_G4C_1931:-false}" in
+            false) ;;
+            true)
+              [[ "${JORNADA_G4_1931:-false}" == false && "$GITHUB_RUN_ATTEMPT" == 1 ]]
+              [[ "$JORNADA_E2E_ACCEPTED_2099" == true && "$JORNADA_P3_TARGET_ORDER" == accepted-40k && "$JORNADA_MITIGATION_C" == false ]]
+              case "$GITHUB_RUN_NUMBER:$JORNADA_DECISION_PROFILE" in
+                89:decades|90:control) ;;
+                *) exit 1 ;;
+              esac ;;
+            *) exit 1 ;;
+          esac
           case "${JORNADA_G4_1931:-false}" in
             false) ;;
             true)
@@ -711,6 +727,7 @@ jobs:
           if [[ "$JORNADA_DECISION_PROFILE" != none ]]; then
             [[ "$GITHUB_RETENTION_DAYS" == 90 ]]
             python3 scripts/decision_profile1931.py
+            if [[ "$JORNADA_G4C_1931" == true ]]; then build_args+=("-p:ExperimentG4=true" "-p:ExperimentG4C=true"); fi
             if [[ "$JORNADA_G4_1931" == true ]]; then build_args+=("-p:ExperimentG4=true"); fi
             build_args+=("-p:CustomAfterMicrosoftCommonTargets=$PWD/tests/lower38/Anatomy1931.targets")
           fi
