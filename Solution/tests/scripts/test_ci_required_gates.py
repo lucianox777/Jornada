@@ -379,9 +379,10 @@ class IntegralDevWorkflowTests(unittest.TestCase):
     def test_only_manual_dispatch_on_a_read_only_hosted_runner(self):
         self.assertEqual(list(self.workflow["on"]), ["workflow_dispatch"])
         inputs = self.workflow["on"]["workflow_dispatch"]["inputs"]
-        self.assertEqual(set(inputs), {"expected_sha", "http_cohort_10k", "incremental_1k", "paired_2011", "paired_processor", "causal_order", "p3_causal", "incremental_rank_diagnostic", "incremental_10k_orders", "incremental_order_a_diagnostic", "stock2097", "stock2099", "accepted2099", "mitigation_c1931", "decision_profile", "g4_1931"})
+        self.assertEqual(set(inputs), {"expected_sha", "http_cohort_10k", "incremental_1k", "paired_2011", "paired_processor", "causal_order", "p3_causal", "incremental_rank_diagnostic", "incremental_10k_orders", "incremental_order_a_diagnostic", "stock2097", "stock2099", "accepted2099", "mitigation_c1931", "decision_profile", "g4_1931", "g4c_1931"})
         self.assertEqual([inputs["decision_profile"][k] for k in ("type","default","options")], ["choice","none",["none","control","decades"]])
         self.assertEqual((inputs["mitigation_c1931"]["type"], inputs["mitigation_c1931"]["default"]), ("boolean", "false"))
+        self.assertEqual((inputs["g4c_1931"]["type"], inputs["g4c_1931"]["default"]), ("boolean", "false"))
         self.assertEqual((inputs["g4_1931"]["type"], inputs["g4_1931"]["default"]), ("boolean", "false"))
         self.assertEqual((inputs["stock2097"]["type"], inputs["stock2097"]["default"]), ("boolean", "false"))
         self.assertEqual((inputs["stock2099"]["type"], inputs["stock2099"]["default"]), ("boolean", "false"))

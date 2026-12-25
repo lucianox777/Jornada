@@ -178,6 +178,7 @@ internal static class ThresholdEngineeringCut
             if (Fusion1931Probe.Enabled) fusion = new(model);
             if (Decision1931.Enabled) anatomy = new(model);
             var expected = new Dictionary<long, (ProbabilisticLinkageDecision Raw, ProbabilisticLinkageDecision Translated)>();
+            var emptyGold = new HashSet<long>();
             scorer.ThresholdInputObserver = (state, frozen) => {
                 if (candidateAudit)
                 {
@@ -199,10 +200,25 @@ internal static class ThresholdEngineeringCut
                     return new V9PhysicalCalibrationObservation(i+1, $"DEV_UNLABELED_{i+1}", "DEV",
                         state.ManagerByObservation[id], o.NomeCompleto, o.NomeMae, o.DataNascimento);
                 }).ToArray();
-                var grouping = V9FrozenSourceResolveReplay.ReplayDev(model, panel, edges);
+                var directionsForReplay = new List<V9DevDirectionalScore>();
+                var grouping = Decision1931.G4C
+                    ? V9FrozenSourceResolveReplay.ReplayDev(model, panel, edges, directionsForReplay.AddRange)
+                    : V9FrozenSourceResolveReplay.ReplayDev(model, panel, edges);
                 var groups = grouping.IdentityByObservation.ToDictionary(pair => ids[pair.Key-1], pair => pair.Value);
                 if (privateRanks) groupWitnesses = groups;
                 var neighbors = edges.SelectMany(e => new[]{ids[e.A-1],ids[e.B-1]}).ToHashSet();
+                // Independent projection from the original graph. Abstentions stay neighbors.
+                var effective = state.CandidatesByObservation.ToDictionary();
+                foreach (var group in directionsForReplay.GroupBy(r => r.Source))
+                {
+                    var id = ids[group.Key-1];
+                    if (group.All(r => {
+                        var t = panel[r.Target-1];
+                        return r.Posterior.HasValue && Decision1931.Excluded(state.AuthenticatedSilverByObservation[id],
+                            new V9SnapshotCandidate(V9FrozenSourceResolveReplay.ObservationGuid(r.Target),
+                                t.PersonName,t.BirthDate,t.MotherName));
+                    })) neighbors.Remove(id);
+                }
                 var raw = new Dictionary<long, ProbabilisticLinkageDecision>();
                 foreach (var id in ids)
                 {
@@ -219,8 +235,15 @@ internal static class ThresholdEngineeringCut
                     var eligibleRecords = rankedRecords.Where(r => !vetoed.Contains(r.PessoaUuid)).ToArray();
                     var ranking = eligibleRecords.GroupBy(score => owners[score.PessoaUuid]).Select(g => g.First() with { PessoaUuid = g.Key })
                         .OrderByDescending(score => score.LogOdds).ThenBy(score => score.PessoaUuid).ToArray();
+                    if (Decision1931.G4C && ranking.Length == 0 && vetoed.Count > 0
+                        && vetoed.Count == records.Length && rankedRecords.Count == records.Length
+                        && owners.Values.Distinct().Count() == people.Count)
+                    {
+                        effective[id] = [];
+                        emptyGold.Add(id);
+                    }
                     var decision = model.ResolveRankedPreview(V9OperationalSqlModelConverter.ModelIdFromWinnerSha(fixture),
-                        ranking, people.Count == 0 ? "SEM_CANDIDATO_NO_RULESET_BLOCKING" : V9ControlledDevSecureEvidenceScore.NoSecureEvidence);
+                        ranking, effective[id].Count == 0 ? "SEM_CANDIDATO_NO_RULESET_BLOCKING" : V9ControlledDevSecureEvidenceScore.NoSecureEvidence);
                     if (rankedRecords.Select(r=>owners[r.PessoaUuid]).Distinct().Count() < people.Count && decision.Status != ResolutionStatus.CONFLITO)
                         decision = decision with { Status = ResolutionStatus.NAO_RESOLVIDO, PessoaUuidResolvido = null,
                             Motivo = V9ControlledDevSecureEvidenceScore.NoSecureEvidence };
@@ -237,7 +260,7 @@ internal static class ThresholdEngineeringCut
                     anatomy?.Gold(id,state.AuthenticatedSilverByObservation[id],people,state.SecureOriginFactsByPerson!,decision);
                     raw.Add(id, decision);
                 }
-                var translated = V9ControlledDevGroupGoldR1.TranslateWithCpfReviews(groups, raw, state.CandidatesByObservation,
+                var translated = V9ControlledDevGroupGoldR1.TranslateWithCpfReviews(groups, raw, effective,
                     state.ExistingResolvedGoldLinksByObservation!, neighbors, state.NoEligibleBlockingPassObservationIds!, review);
                 if (anatomy != null)
                 {
@@ -250,7 +273,7 @@ internal static class ThresholdEngineeringCut
                     for (int j=0;j<6;j++)
                     {
                         var alternative = V9ControlledDevGroupGoldR1.TranslateWithCpfReviews(variants[j],
-                            anatomy.Rows.ToDictionary(x=>x.Id,x=>x.Decisions[j]),state.CandidatesByObservation,
+                            anatomy.Rows.ToDictionary(x=>x.Id,x=>x.Decisions[j]),effective,
                             state.ExistingResolvedGoldLinksByObservation!, neighbors,state.NoEligibleBlockingPassObservationIds!,review);
                         foreach (var row in anatomy.Rows)
                         {
@@ -276,7 +299,7 @@ internal static class ThresholdEngineeringCut
             {
                 var parityStart = System.Diagnostics.Stopwatch.GetTimestamp();
                 if (!expected.Remove(row.ObservationId, out var replay) || replay != (row.Raw, row.Translated) ||
-                    parameters.Region(replay.Translated, row.Census.CandidatePeople, row.Census.CompleteForThreshold,
+                    parameters.Region(replay.Translated, emptyGold.Contains(row.ObservationId) ? 0 : row.Census.CandidatePeople, row.Census.CompleteForThreshold,
                         row.IdentifiedBlockingLoss, stock2097) != row.Region)
                     throw new InvalidDataException("CALIBRATOR_INDEPENDENT_PARITY");
                 observations.Add(row.ObservationId, row);

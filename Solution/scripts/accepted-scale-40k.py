@@ -84,17 +84,22 @@ def main():
         profile = env.get("JORNADA_DECISION_PROFILE", "none")
         require(profile in ("none", "control", "decades") and
                 (profile == "none" or env["JORNADA_MITIGATION_C"] == "false"), "SCALE_DISPATCH")
-        from decision_archive1931 import g4_enabled
+        from decision_archive1931 import g4_enabled, g4c_enabled
         g4 = g4_enabled(env)
+        g4c = g4c_enabled(env)
         decades = profile == "decades"
         if profile != "none":
             from decision_profile1931 import verify_build
-            receipt.update(decisionProfile=profile, observerSha256=verify_build(SOLUTION, g4),
+            receipt.update(decisionProfile=profile, observerSha256=verify_build(SOLUTION, g4, g4c),
                            prefixReferenceRun=None if decades else 49837930800)
         variant = env.get("JORNADA_MITIGATION_C", "false")
         require(variant in ("true", "false"), "SCALE_DISPATCH")
         receipt["experiment1931"] = build_receipt(SOLUTION, variant == "true")
-        if g4:
+        if g4c:
+            receipt["experiment1931"].update(arm="G4C", baseline=51688739647 if decades else 51688784565,
+                                             withoutG4=51543525024 if decades else 51464629765,
+                                             observationalPairFdr=False)
+        elif g4:
             receipt["experiment1931"].update(arm="G4", baseline=51543525024 if decades else 51464629765,
                                              observationalPairFdr=decades)
         save(receipt, output)

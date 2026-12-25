@@ -21,7 +21,18 @@ def admitted(env, number, profile):
         "JORNADA_DECISION_PROFILE":profile, "JORNADA_MITIGATION_C":"false"}.items())
 
 
+def g4c_enabled(env):
+    flag = env.get("JORNADA_G4C_1931", "false")
+    if flag == "false":
+        return False
+    check(flag == "true" and env.get("JORNADA_G4_1931") == "false" and
+          (admitted(env, "89", "decades") or admitted(env, "90", "control")))
+    return True
+
+
 def g4_enabled(env):
+    if g4c_enabled(env):
+        return True
     flag = env.get("JORNADA_G4_1931", "false")
     if flag == "false":
         return False
@@ -30,6 +41,8 @@ def g4_enabled(env):
 
 
 def observational(env):
+    if env.get("JORNADA_G4C_1931", "false") != "false":
+        return False
     flag = env.get("JORNADA_G4_1931", "false")
     return (flag == "true" and admitted(env, "87", "decades") or
             flag == "false" and admitted(env, "86", "decades"))
@@ -91,7 +104,8 @@ def project(header, fusion, presence, receipt, cpf, side, stock):
     versions = {ids[key(r)]:r for r in stock["versions"]}
     source = {ids[k]:fusion.oracle[k[:2]] for k in ids}
     origins = {r["id"]:fusion.oracle[r["manager"],r["source"]] for r in cpf["origins"]}
-    g4 = header.get("experiment1931", {}).get("arm") == "G4"
+    arm = header.get("experiment1931", {}).get("arm")
+    g4 = arm in ("G4", "G4C")
     rows = {k:[observation(r, g4) for r in values] for k,values in (
         ("runner",a["Rows"]),("silver",a["SilverRows"]),("cpf",side["anatomy"]))}
     used = {r["Id"] for table in rows.values() for r in table}
@@ -107,6 +121,8 @@ def project(header, fusion, presence, receipt, cpf, side, stock):
     if g4:
         used.update(versions)
         extra = dict(g4=True, twins=sorted(fusion.twins or ()))
+    if arm == "G4C":
+        extra["g4c"] = True
     return dict(**extra, header=select(header,"run attempt sha seed order parent child configuration runtime decisionProfile seal"),
                 schema="DEV_DECISIONS_1931_V1", cut=fusion.cut, variants=["observed",*CHOICES],
                 criteria=select(a,"MinimumPair MaximumGroup Threshold ConflictMargin"), edges=a["SilverEdges"], context=context,

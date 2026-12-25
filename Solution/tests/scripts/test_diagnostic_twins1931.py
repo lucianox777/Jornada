@@ -20,7 +20,8 @@ class TwinContrasts(unittest.TestCase):
             g2 = mother in ("ExactFull", "HighFull") and mask == 7
             self.assertEqual(flags[6:9], (g1, g2, g1 or mask == 0))
             weak = person in {"ExactLast", "Other"}
-            self.assertEqual(flags[9:], (weak and g1, weak and g2, (weak and g1) or mask == 0))
+            self.assertEqual(flags[9:12], (weak and g1, weak and g2, (weak and g1) or mask == 0))
+            self.assertEqual(flags[12], weak and mother == "Missing" and mask == 7)
             self.assertEqual(diag.exclusions(pair, None, 2)[9:], flags[9:])
             self.assertEqual(diag.exclusions(pair, 1, 1)[6:9], (False, False, mask == 0))
 

@@ -18,12 +18,12 @@ from incremental_p5_corpus import aggregate_digest
 
 
 CONTROLS = ('', *CHOICES)
-RULES = ('G1', 'G2', 'G3', 'G4', 'G5', 'G6')
+RULES = ('G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7')
 SCENARIOS = CONTROLS + RULES
 
 
 def exclusions(pair, a, b):
-    """Ordering follows the six archived scenarios, then the six static contrasts."""
+    """Ordering follows the six archived scenarios, then the seven static contrasts."""
     same_date = pair['Mask'] == 7
     veto_date = pair['Mask'] == 0
     exact = pair['Mother'] == 'ExactFull'
@@ -35,7 +35,7 @@ def exclusions(pair, a, b):
     g4 = weak and exact
     return (False, False, False, False, veto_date, False,
             g1, differs and similar, g1 or veto_date,
-            g4, weak and similar, g4 or veto_date)
+            g4, weak and similar, g4 or veto_date, weak and pair['Mother'] == 'Missing')
 
 
 def read(doc, archive, k):
@@ -149,7 +149,7 @@ def evaluate(row, j, c, group, route):
 
 
 def annotate(x, names):
-    """Scenarios 0..5 are archive controls. 6..11 reuse observed scores for G1..G6."""
+    """Scenarios 0..5 are archive controls. 6..12 reuse observed scores for G1..G7."""
     v = x['versions']
 
     def first(i):

@@ -16,6 +16,9 @@ internal sealed class Decision1931(V9FittedSnapshot model)
     internal static readonly bool G4 = typeof(V9FrozenSourceResolveReplay).Assembly
         .GetType("Jornada.Linkage.Runner.ExperimentalG4") != null;
 
+    internal static readonly bool G4C = typeof(V9ControlledDevCohortScorer).Assembly
+        .GetType("Jornada.Linkage.Runner.ExperimentalG4C") != null;
+
     private static bool Eligible(Pair p, int j) => (j != 4 || p.Mask != 0) &&
         !(G4 && p.Mask == 7 && p.Mother == "ExactFull" && p.Person is "ExactLast" or "Other");
 
@@ -147,7 +150,9 @@ internal sealed class Decision1931(V9FittedSnapshot model)
             var ranking = pairs.Where(x => Eligible(x,j)).GroupBy(x => x.Owner)
                 .Select(g => g.MaxBy(x => x.Scores[j].LogOdds)!.Scores[j])
                 .OrderByDescending(x => x.LogOdds).ThenBy(x => x.PessoaUuid).ToArray();
-            var decision = model.ResolveRankedPreview(modelId,ranking,people.Count==0 ?
+            var emptied = G4C && pairs.Length > 0 && pairs.All(x => !Eligible(x,0))
+                && pairs.Select(x=>x.Owner).Distinct().Count() == people.Count;
+            var decision = model.ResolveRankedPreview(modelId,ranking,people.Count==0 || emptied ?
                 "SEM_CANDIDATO_NO_RULESET_BLOCKING" : V9ControlledDevSecureEvidenceScore.NoSecureEvidence);
             if (pairs.Select(x=>x.Owner).Distinct().Count() < people.Count && decision.Status != ResolutionStatus.CONFLITO)
                 decision = decision with { Status=ResolutionStatus.NAO_RESOLVIDO, PessoaUuidResolvido=null,
@@ -257,7 +262,7 @@ internal sealed class Decision1931(V9FittedSnapshot model)
             var p = row.Records[0];
             var eligible = row.Records.Skip(G4 ? 1 : 0).Select(x=>x.Scores[0]).OrderByDescending(s=>s.LogOdds);
             var expected = child.ResolveRankedPreview(observer.modelId,eligible.Take(1).ToArray(),
-                V9ControlledDevSecureEvidenceScore.NoSecureEvidence);
+                G4C && !another ? "SEM_CANDIDATO_NO_RULESET_BLOCKING" : V9ControlledDevSecureEvidenceScore.NoSecureEvidence);
             if (p.Person!="ExactLast" || p.Mask!=7 || p.Mother!="ExactFull" || resolved.Decision!=expected ||
                 resolved.EvidenceReceipt.ScoreableRecords!=observations.Count ||
                 resolved.EvidenceReceipt.PeopleWithoutScoreableEvidence!=0 ||
@@ -265,13 +270,40 @@ internal sealed class Decision1931(V9FittedSnapshot model)
                 throw new InvalidDataException("G4_RANK_FIXTURE");
             var assessment = V9DevFirstCpf2099.Assess(child,source,frame);
             if (assessment.Raw!=expected) throw new InvalidDataException("G4_CPF_FIXTURE");
+            if (G4C && !another)
+            {
+                var groups = new Dictionary<long,Guid>{{17,person}};
+                var rawById = new Dictionary<long,ProbabilisticLinkageDecision>{{17,resolved.Decision}};
+                var effective = new Dictionary<long,IReadOnlyList<V9ControlledDevOperationalCandidateSource.GoldCandidate>>
+                    { [17]=[] };
+                string? R1(bool neighbor, bool noPass) => V9ControlledDevGroupGoldR1.Translate(
+                    groups,rawById,effective,new Dictionary<long,Guid>(),
+                    neighbor ? new HashSet<long>{17} : new HashSet<long>(),
+                    noPass ? new HashSet<long>{17} : new HashSet<long>())[17].Motivo;
+                if (R1(false,false)!="SEM_CANDIDATO_NO_RULESET_BLOCKING" ||
+                    R1(true,false)!="V9_R1_SILVER_CANDIDATO_NAO_RESOLVIDO" ||
+                    R1(false,true)!="EVIDENCIA_INSUFICIENTE_PARA_BLOCKING")
+                    throw new InvalidDataException("G4C_R1_FIXTURE");
+            }
         }
         panel[1] = new V9PhysicalCalibrationObservation(2,"b","DEV","B","BIA SILVA","MARIA LIMA",a);
         var silver = V9FrozenSourceResolveReplay.ReplayDev(child,panel[..2],[(1,2)]);
         cut.Silver([1,2],panel[..2],[(1,2)],silver);
         if (silver.Decisions.Any(x=>x.Decision.MelhorCandidatoUuid.HasValue==G4))
             throw new InvalidDataException("G4_SILVER_FIXTURE");
-        Console.WriteLine(G4 ? "G4_ON_PASS" : "G4_OFF_PASS");
+        if (G4C)
+            typeof(V9ControlledDevCohortScorer).Assembly.GetType("Jornada.Linkage.Runner.ExperimentalG4C",true)!
+                .GetMethod("CheckSilverFixture",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic)!
+                .Invoke(null,[panel]);
+        var second = Guid.NewGuid();
+        var partial = V9ControlledDevSecureEvidenceScore.Score(child,observer.modelId,source,
+            [person,second],[new Evidence(17,11,rival)]);
+        var limited = V9ControlledDevSecureEvidenceScore.Score(child,observer.modelId,source,
+            [person],[new Evidence(17,11,rival)],maximumComparisons:0);
+        if (partial.Decision.Motivo!=V9ControlledDevSecureEvidenceScore.NoSecureEvidence ||
+            limited.Decision.Motivo!=V9ControlledDevSecureEvidenceScore.EvidenceLimit)
+            throw new InvalidDataException("G4C_INCOMPLETE_FIXTURE");
+        Console.WriteLine(G4C ? "G4C_ON_PASS" : G4 ? "G4_ON_PASS" : "G4_OFF_PASS");
         Console.WriteLine("DECISION1931_PUBLIC_PASS");
     }
 
