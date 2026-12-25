@@ -62,7 +62,7 @@ on:
         type: boolean
         default: false
       g4c_1931:
-        description: 'G4C descartável #1931, somente décadas 89/1 ou controle 90/1, todas as guardas'
+        description: 'G4C descartável #1931, somente décadas 91/1 ou controle 92/1, todas as guardas'
         type: boolean
         default: false
       mitigation_c1931:
@@ -176,7 +176,7 @@ jobs:
               [[ "${JORNADA_G4_1931:-false}" == false && "$GITHUB_RUN_ATTEMPT" == 1 ]]
               [[ "$JORNADA_E2E_ACCEPTED_2099" == true && "$JORNADA_P3_TARGET_ORDER" == accepted-40k && "$JORNADA_MITIGATION_C" == false ]]
               case "$GITHUB_RUN_NUMBER:$JORNADA_DECISION_PROFILE" in
-                89:decades|90:control) ;;
+                91:decades|92:control) ;;
                 *) exit 1 ;;
               esac ;;
             *) exit 1 ;;

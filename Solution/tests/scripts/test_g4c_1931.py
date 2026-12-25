@@ -1,4 +1,5 @@
 """G4C admission, unchanged OFF/G4, full blocking census and synthetic attribution."""
+import ast
 import json
 from pathlib import Path
 import sys
@@ -27,12 +28,13 @@ class G4C(unittest.TestCase):
                        JORNADA_G4C_1931="true", GITHUB_REPOSITORY="lucianox777/Jornada",
                        GITHUB_EVENT_NAME="workflow_dispatch",
                        GITHUB_WORKFLOW_REF="lucianox777/Jornada/.github/workflows/jornada-e2e-integral-v9-dev.yml@refs/heads/master")
-            for number,profile in [("89","decades"),("90","control")]:
+            for number,profile in [("91","decades"),("92","control")]:
                 env.update(GITHUB_RUN_NUMBER=number, JORNADA_DECISION_PROFILE=profile)
                 self.assertTrue(g4c_enabled(env) and g4_enabled(env))
                 self.assertFalse(g4_enabled(env|dict(JORNADA_G4C_1931="false")))
                 for changes in [{},dict(GITHUB_RUN_ATTEMPT="2"),dict(GITHUB_RUN_NUMBER="87"),
-                                dict(GITHUB_RUN_NUMBER="91"),dict(JORNADA_G4_1931="true"),
+                                dict(GITHUB_RUN_NUMBER="89"),dict(GITHUB_RUN_NUMBER="90"),
+                                dict(GITHUB_RUN_NUMBER="93"),dict(JORNADA_G4_1931="true"),
                                 dict(JORNADA_DECISION_PROFILE="control" if profile=="decades" else "decades"),
                                 dict(JORNADA_MITIGATION_C="true"),dict(JORNADA_P3_TARGET_ORDER="none"),
                                 dict(JORNADA_E2E_ACCEPTED_2099="false"),dict(JORNADA_G4C_1931="yes")]:
@@ -43,6 +45,38 @@ class G4C(unittest.TestCase):
                     if changes:
                         with self.assertRaises(ValueError):
                             g4_enabled(trial)
+
+    def test_cut_one_g4c_receipt_does_not_replace_publication_counter(self):
+        # Exercise the actual trajectory statements in the same local scope across cuts.
+        source = ROOT / "tests/lower38/engineering_trajectory.py"
+        tree = ast.parse(source.read_text())
+        trajectory, = (f for f in tree.body if isinstance(f, ast.FunctionDef) and f.name == "trajectory")
+        init, = (n for n in ast.walk(trajectory) if isinstance(n, ast.Assign)
+                 and ast.unparse(n) == "creations = 0")
+        add, = (n for n in ast.walk(trajectory) if isinstance(n, ast.AugAssign)
+                and ast.unparse(n) == "creations += lower")
+        report, = (n for n in ast.walk(trajectory) if isinstance(n, ast.If)
+                   and ast.unparse(n.test) == "data.get('g4c')")
+        program = compile(ast.Module([init, add, report], []), str(source), "exec")
+        next_cut = compile(ast.Module([add], []), str(source), "exec")
+
+        # B1 aggregates from 51807072470/1 and 51807124279/1. B2 is a sentinel.
+        for profile, lower, count in [("decades", 197, 2), ("control", 157, 0)]:
+            with self.subTest(profile=profile):
+                data = dict(header=dict(decisionProfile=profile), g4=True, g4c=True,
+                            runner=[], silver=[], cpf=[], versions={})
+                for i in range(count):
+                    data["runner"].append(dict(Id=i, Records=[dict(Person="ExactLast",
+                        Mother="ExactFull", Mask=7)]))
+                    data["versions"][str(i)] = dict(base=i, estado="RESOLVIDO", currentUuid=str(i),
+                        publication=dict(resultado_publicacao="NOVA_IDENTIDADE", publishedUuid=str(i)))
+                scope = dict(data=data, lower=lower, quality={})
+                exec(program, scope)
+                self.assertEqual(scope["quality"]["g4c1931"], dict(created=count, splitAtCut=0,
+                    emptiedByRoute={"runner": count} if count else {}))
+                scope["lower"] = 1
+                exec(next_cut, scope)
+                self.assertEqual(scope["creations"], lower + 1)
 
     def test_only_diagnostic_overlay(self):
         self.assertEqual(overlays(ROOT,False),overlays(ROOT,False,False))

@@ -807,8 +807,8 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                                 data = project_decisions(header,fusion,cpf_rows,receipt,private_cpf,side,rows)
                                 quality["decisionArchive"] = archive(archive_dir,data,quality["decision1931"])
                                 if data.get("g4c"):
-                                    from g4c1931 import creations
-                                    quality["g4c1931"] = creations(data)
+                                    from g4c1931 import creations as g4c_creations
+                                    quality["g4c1931"] = g4c_creations(data)
                                 del data
                     if stock2099 and profile_input is not None:
                         quality['engineeringIndexPackageInvariant']=dict(before=engineering_index_before,after=engineering_index_after,
