@@ -131,7 +131,7 @@ public sealed class CandidateInfoTests
             .GroupBy(element => element.Name.LocalName)
             .ToDictionary(group => group.Key, group => group.Last().Value, StringComparer.Ordinal);
 
-        const string expectedInformationalVersion = "9.1.1-dev";
+        const string expectedInformationalVersion = "9.2.0";
         var expectedAssemblyVersion = technicalRc.GetProperty("assembly_version").GetString();
         var expectedFileVersion = technicalRc.GetProperty("file_version").GetString();
         var assembly = typeof(CandidateInfoTests).Assembly;

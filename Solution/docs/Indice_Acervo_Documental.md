@@ -1,3 +1,5 @@
+> **PO 26/12/2026 · #1931.** [Perfil DEV v9.2.0 com G4](Perfil_DEV_G4_1931_20261226.md). Decisão, fontes, reprodução de B2, evidência de escala, limitações e rito de aceite.
+
 > **23/12/2026 · #1931.** [GOV-V9-GUARDA-DECISOES-SINTETICAS-DEV-20261223](Decisao_GOV_V9_Custodia_Vencedor38_20261125.md#guarda-em-dev) complementa a custódia do #38. Define os dados de reprodução estática e distingue o artefato detalhado futuro dos [recibos agregados já previstos](Decisoes_Perfis_1931_409_20261223.md).
 
 > **15/12/2026 — resultadoD8#2097:** [emenda e relatório](Emenda_D8_Estoque_2097_20261215.md#resultado-medido--novo-experimento-d8-15122026), [recibo agregado autenticado](Evidencia_Recibo_D8_Estoque_2097_20261215.txt) e [reconciliação dos contadores](Evidencia_Reconciliacao_D8_Estoque_2097_20261215.txt). Run49612417292/1,A16/B16, sem merge/ativação; evidência favorável e desfavorável preservada.

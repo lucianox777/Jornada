@@ -95,6 +95,11 @@ def main():
         variant = env.get("JORNADA_MITIGATION_C", "false")
         require(variant in ("true", "false"), "SCALE_DISPATCH")
         receipt["experiment1931"] = build_receipt(SOLUTION, variant == "true")
+        if profile == "none" and variant == "false":
+            from e2e_accepted2099 import profile_build
+            receipt["profile"] = profile_build()
+            if receipt["profile"]["g4"]:
+                receipt["experiment1931"].update(arm="G4", baseline=51464629765, observationalPairFdr=False)
         if g4c:
             receipt["experiment1931"].update(arm="G4C", baseline=51688739647 if decades else 51688784565,
                                              withoutG4=51543525024 if decades else 51464629765,

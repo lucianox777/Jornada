@@ -93,7 +93,7 @@ class AcceptedProfileTests(unittest.TestCase):
     def test_V10_accepts_historical_differences_only_under_the_adopted_profile(self):
         env={**self.environment(),'JORNADA_E2E_ACCEPTED_PROFILE_MODE':'V10','GITHUB_SHA':'a'*40,'GITHUB_RUN_ID':'123','GITHUB_RUN_ATTEMPT':'1'}
         rows=lambda:[dict(ordinal=i,grantConsumedByRunner=True,d7CoverageVerified=True,d7Observations=0,parent=profile.PARENT,child=profile.CHILD,configuration=profile.CONFIGURATION) for i in range(1,9)]
-        profiles=[dict(cuts=rows()) for _ in range(3)]
+        profiles=[dict(cuts=rows(),profile=dict(version="9.2.0",g4=True)) for _ in range(3)]
         cut=lambda i:dict(ordinal=i,quality=dict(people=10000,versions=23204,tp=1000,fp=1,fn=10,truePairs=1010,predictedPairs=1001),
             individual=dict(source=dict(trueAccepted=1000,falseAccepted=1,accepted=1001),publicationProof=dict(confirmationDifferences=0,precedenceDifferences=0,publicationDifferences=0),historicalPairParity=False),
             p3Comparison=dict(differentComponents=['gold']))

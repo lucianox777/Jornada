@@ -32,12 +32,36 @@ def fixture(p="a", q="b", scores=("0.1234567890123456789012345678",) * 2):
     return rows, witness
 
 
-def prepare(rows, witness):
+def prepare(rows, witness, **kwargs):
     ids = [(i, rank.source(r)) for i, r in enumerate(rows["versions"], 1)]
-    return rank.normalize_cut(rows, witness, ids, 2, {})
+    return rank.normalize_cut(rows, witness, ids, 2, {}, **kwargs)
 
 
 class IncrementalRankTests(unittest.TestCase):
+    def test_g4_filters_ranking_only_and_requires_a_bit_per_raw_score(self):
+        rows, witness = fixture(scores=("9", "6"))
+        with self.assertRaisesRegex(ValueError, "G4_WITNESS"):
+            prepare(rows, witness, g4=True)
+        for e in witness["gold"]:
+            e["excludedByG4"] = e["person"] == "a"
+        with self.assertRaisesRegex(ValueError, "G4_WITNESS"):
+            prepare(rows, witness)
+        wrong = prepare(rows, witness, g4=True)
+        self.assertFalse(rank.compare_cut(wrong, wrong, 2)["equivalent"])
+        rows["decisions"][0].update(firstUuid="b", secondUuid=None)
+        ok = prepare(rows, witness, g4=True)
+        self.assertTrue(rank.compare_cut(ok, ok, 2)["equivalent"])
+        self.assertEqual(len(ok["goldRecordScores"]), 2)
+        self.assertEqual(len(next(iter(ok["candidates"].values()))["members"]), 2)
+        witness["gold"][1]["excludedByG4"] = True
+        rows["decisions"][0].update(firstUuid=None)
+        empty = prepare(rows, witness, g4=True)
+        self.assertEqual(next(iter(empty["rank"].values()))["groups"], [])
+        self.assertFalse(rank.compare_cut(ok, empty, 2)["equivalent"])
+        witness["gold"][1]["excludedByG4"] = 1
+        with self.assertRaisesRegex(ValueError, "G4_WITNESS"):
+            prepare(rows, witness, g4=True)
+
     def test_exact_tie_and_uuid_relabel_only_change_raw_order(self):
         a, b = prepare(*fixture()), prepare(*fixture("c", "b"))
         diff = rank.compare_cut(a, b, 2)

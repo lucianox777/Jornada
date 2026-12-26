@@ -1,0 +1,19 @@
+<Project>
+  <!-- Only the protected, opted-in DEV profile injects these compile inputs. -->
+  <Target Name="DevProfileG4" BeforeTargets="CoreCompile">
+    <ItemGroup Condition="'$(MSBuildProjectName)' == 'Jornada.Linkage.Runner'">
+      <Compile Remove="V9DevFirstCpf2099.cs;V9ControlledDevSecureEvidenceScore.cs;V9ControlledDevCohortScorer.cs" />
+      <Compile Include="$(MSBuildProjectDirectory)/obj/DevG4/V9DevFirstCpf2099.cs" />
+      <Compile Include="$(MSBuildProjectDirectory)/obj/DevG4/V9ControlledDevSecureEvidenceScore.cs" />
+      <Compile Include="$(MSBuildProjectDirectory)/obj/DevG4/V9ControlledDevCohortScorer.cs" />
+    </ItemGroup>
+    <ItemGroup Condition="'$(MSBuildProjectName)' == 'Jornada.Linkage.Core'">
+      <Compile Remove="V9FrozenSourceResolveReplay.cs" />
+      <Compile Include="$(MSBuildProjectDirectory)/obj/DevG4/V9FrozenSourceResolveReplay.cs" />
+      <Compile Include="$(MSBuildThisFileDirectory)ExperimentalG4.cs" />
+    </ItemGroup>
+  </Target>
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Jornada.Integration.Tests'">
+    <DefineConstants>$(DefineConstants);DEV_PROFILE_G4</DefineConstants>
+  </PropertyGroup>
+</Project>
