@@ -39,7 +39,7 @@ def labels(rows):
     return result
 
 
-def normalize_cut(rows, witness, observation_ids, ordinal, historical):
+def normalize_cut(rows, witness, observation_ids, ordinal, historical, *, g4=False):
     names = historical.setdefault("labels", {})
     names.update(labels(rows))
     pairs = historical.setdefault("persistedPairs", {})
@@ -120,10 +120,16 @@ def normalize_cut(rows, witness, observation_ids, ordinal, historical):
     for e in witness["gold"]:
         i, p = e["source"], e["person"].lower()
         check(p in candidates[i] and (e["odds"] is None) == (e["posterior"] is None), "GOLD_EVIDENCE")
-        put("goldRecordScores", key(by_id[i], name(p), by_id[e["record"]]), {"odds": e["odds"], "posterior": e["posterior"]})
+        raw = {"odds": e["odds"], "posterior": e["posterior"]}
+        check(("excludedByG4" in e) == g4 and type(e.get("excludedByG4", False)) is bool, "G4_WITNESS")
+        if g4:
+            raw["excludedByG4"] = e["excludedByG4"]
+        put("goldRecordScores", key(by_id[i], name(p), by_id[e["record"]]), raw)
         if e["odds"] is not None:
             odds = Decimal(e["odds"])
             check(odds.is_finite(), "EXACT_SCORE")
+            if g4 and e["excludedByG4"]:
+                continue
             if p not in best[i] or odds > best[i][p]:
                 best[i][p] = odds
     for i, candidates_at_source in candidates.items():

@@ -13,6 +13,7 @@ import shlex
 import subprocess
 import sys
 import uuid
+import dev_profile1931 as dev
 
 PARENT='6655a82cdda7f46f95896ce0a9abe26cc17ff290665a8347adb1a13683ec68ee'
 CHILD='9757ce36949211b087999b6a2ab7828cf53c78b72fdbfeb6a818cd7b3581f3de'
@@ -58,7 +59,16 @@ def verify_runtime():
     actual=subprocess.check_output(['git','rev-parse','HEAD:Solution/src'],text=True).strip()
     require(manifest['schema']=='E2E_DEV_ACCEPTED_2099_V1' and manifest['runtimeTree']==actual
             and manifest['parent']==PARENT and manifest['child']==CHILD and manifest['configuration']==CONFIGURATION
-            and manifest['defaultEnabled'] is False)
+            and manifest['defaultEnabled'] is False and manifest['profileVersion']==dev.CURRENT
+            and manifest['legacyProfileVersion']==dev.LEGACY and manifest['g4Default'] is True)
+
+def prepare_profile():
+    verify_runtime()
+    dev.stage(SOLUTION,dev.version(os.environ))
+
+def profile_build():
+    admission()
+    return dev.build_receipt(SOLUTION,dev.version(os.environ))
 
 def root():
     admission();p=Path(os.environ['JORNADA_V9_E2E_PRIVATE_ROOT'])
@@ -115,6 +125,7 @@ def schema_grant(schema,services,runner):
     return f"IF SCHEMA_ID(N'{schema}') IS NOT NULL GRANT SELECT,INSERT,UPDATE,DELETE ON SCHEMA::[{schema}] TO [{services}],[{runner}];"
 
 def install():
+    profile_build()
     p=root();attempt=uuid.UUID(os.environ['JORNADA_V9_DEV_ATTEMPT']);os.umask(0o077);require(not state_path().exists())
     phase('derive')
     derived=p/'stock2097'
@@ -217,7 +228,7 @@ def receipt(expected_count=None):
     rows=[json.loads(r) for r in path.read_text().splitlines()]
     verify_rows(rows,expected_count)
     return dict(schema='E2E_DEV_ACCEPTED_2099_V1',parent=PARENT,child=CHILD,configuration=CONFIGURATION,
-                attempt=str(attempt),grantsVerified=len(rows),cuts=rows,defaultEnabled=False)
+                profile=profile_build(),attempt=str(attempt),grantsVerified=len(rows),cuts=rows,defaultEnabled=False)
 
 def verify_rows(rows,expected_count=None):
     require(type(rows)is list and len(rows)>=8 and (expected_count is None or len(rows)==expected_count))
@@ -231,13 +242,14 @@ def read_reports(round_attempts):
     counts=(8,8,8) if os.environ['JORNADA_E2E_ACCEPTED_PROFILE_MODE']=='V10' else (8,11)
     require(len(round_attempts)==len(counts) and len(set(round_attempts))==len(counts))
     values=[]
+    build=profile_build()
     for n,expected in enumerate(counts,1):
         path=Path(os.environ['RUNNER_TEMP'])/f'accepted-profile-{n}.json'
         value=json.loads(path.read_bytes())
         require(value['schema']=='E2E_DEV_ACCEPTED_2099_V1' and value['sha']==os.environ['GITHUB_SHA']
                 and str(value['run'])==os.environ['GITHUB_RUN_ID'] and str(value['runAttempt'])==os.environ['GITHUB_RUN_ATTEMPT']
                 and value['attempt']==round_attempts[n-1] and value['grantsVerified']==expected
-                and value['defaultEnabled']is False
+                and value['defaultEnabled']is False and value['profile']==build
                 and (value['parent'],value['child'],value['configuration'])==(PARENT,CHILD,CONFIGURATION))
         verify_rows(value['cuts'],expected);values.append(value)
     return values
@@ -299,7 +311,8 @@ def verify_orders(value):
     from incremental_p3_baseline import load_reference
     reference = load_reference()
     for result,profile in zip(rounds,profiles,strict=True):
-        require(result['plan']['winner']==CHILD and result['acceptedDevProfile']['cuts']==profile['cuts'])
+        require(result['plan']['winner']==CHILD and result['acceptedDevProfile']['cuts']==profile['cuts']
+                and result['acceptedDevProfile']['profile']==profile['profile'])
         cuts=result['cuts'];require(len(cuts)==8 and [c['ordinal'] for c in cuts]==list(range(1,9)))
         require(cuts[-1]['quality']['people']==10000 and cuts[-1]['quality']['versions']==23204)
         for cut in cuts:

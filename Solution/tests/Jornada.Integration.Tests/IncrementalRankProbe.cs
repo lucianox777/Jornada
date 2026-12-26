@@ -181,6 +181,9 @@ internal static class IncrementalRankProbe
                 silver = directions.Select(s => new { source = ids[s.Source - 1], target = ids[s.Target - 1],
                     odds = Exact(s.LogOdds), posterior = Exact(s.Posterior) }),
                 gold = scores.Select(s => new { source = s.Source, record = s.Record, person = s.Person,
+#if DEV_PROFILE_G4
+                    excludedByG4 = s.ExcludedByG4,
+#endif
                     odds = Exact(s.LogOdds), posterior = Exact(s.Posterior) })
             });
         };

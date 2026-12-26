@@ -23,7 +23,7 @@ with open(os.environ['SCOPE_TEST_LOG'],'a') as output:
  output.write(json.dumps(dict(command=name,args=sys.argv[1:],selected=os.environ.get('JORNADA_E2E_ACCEPTED_2099'),active=os.environ.get('JORNADA_ACCEPTED_2099_CHAIN_ACTIVE')))+'\\n')
 if name=='git':print('cd15cda528ed329f150d79d92cc6aac750ebc265')
 if name=='python3' and sys.argv[1:2]==['-c']:
- assert 'verify_runtime' in sys.argv[2]
+ assert 'prepare_profile' in sys.argv[2]
  raise SystemExit(int(os.environ['SCOPE_TEST_GUARD_EXIT']))
 ''')
             executable.chmod(0o755)

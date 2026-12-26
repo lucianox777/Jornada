@@ -1,3 +1,5 @@
+> **PO 26/12/2026 · #1931.** [Perfil DEV v9.2.0 com G4](Perfil_DEV_G4_1931_20261226.md). Mesmos critérios e precedência do F1 sobre V10 para o novo perfil. Aceite condicionado aos dois no mesmo SHA. As evidências de 40k já medidas não serão repetidas.
+
 > **Aceite DEV de 20/12.** E2E_INTEGRAL_PASS_DEV em 4eb2e89c com F1 50671572911/1 e V10 50673764133/1. Escala 70k/100k suspensa na #1931. [Relatório e recibos](Aceite_E2E_DEV_2099_20261220.md).
 
 > **Precedência do PO para o perfil DEV #2099:** no novo V10, aceite pelo gabarito e regras adotadas; P1 permanece contraste histórico diagnóstico, com todos os demais gates preservados. [Decisão](Decisao_Adocao_DEV_Cpf_2099_E2E_20261216.md#esclarecimento-do-po--referência-histórica-no-v10-retomada-de-1612). Não reclassifica os aceites ou FAILs anteriores. F1 e V10 novos ainda pendentes.

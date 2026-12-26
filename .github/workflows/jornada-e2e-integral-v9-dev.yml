@@ -52,6 +52,11 @@ on:
         description: 'Perfil DEV aceito D1–D8 + leitura Gold + primeira âncora CPF; F1/V10 na master protegida; P1 diagnóstico no perfil aceito'
         type: boolean
         default: false
+      dev_profile:
+        description: 'Versão do perfil DEV opt-in (accepted2099). 9.1.0 desliga G4. Diagnósticos históricos independentes.'
+        type: choice
+        options: ['9.2.0', '9.1.0']
+        default: '9.2.0'
       decision_profile:
         description: 'Diagnóstico estático #1931 no 40k aceito. Controle ou décadas com gêmeos'
         type: choice
@@ -89,6 +94,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: ${{ (inputs.causal_order == 'accepted-40k' || inputs.stock2099 && inputs.causal_order == 'lower38-20k') && 330 || inputs.causal_order == 'lower38-20k' && 234 || inputs.causal_order == 'lower38-parity' && 75 || inputs.causal_order == 'lower38-proof' && 53 || inputs.causal_order == 'lower38-train' && 122 || inputs.causal_order == 'lower38-small' && 50 || inputs.causal_order == 'p5-grupos-ensaio' && 65 || inputs.causal_order == 'p5-grupos-20k' && 150 || inputs.causal_order == 'p5-b-contraste' && 110 || (inputs.p3_causal || inputs.incremental_10k_orders || inputs.causal_order == 'p5-b-40k') && 330 || 120 }}
     env:
+      JORNADA_DEV_PROFILE_VERSION: ${{ inputs.accepted2099 && inputs.decision_profile == 'none' && !inputs.mitigation_c1931 && inputs.dev_profile || '' }}
       JORNADA_G4C_1931: ${{ inputs.g4c_1931 && 'true' || 'false' }}
       JORNADA_G4_1931: ${{ inputs.g4_1931 && 'true' || 'false' }}
       JORNADA_DECISION_PROFILE: ${{ inputs.decision_profile || 'none' }}
@@ -724,6 +730,10 @@ jobs:
         run: |
           set -euo pipefail
           build_args=()
+          if [[ "$JORNADA_DEV_PROFILE_VERSION" == 9.2.0 ]]; then
+            PYTHONPATH=scripts python3 -c 'from e2e_accepted2099 import prepare_profile; prepare_profile()'
+            build_args+=("-p:CustomAfterMicrosoftCommonTargets=$PWD/tests/lower38/DevProfileG4.targets")
+          fi
           if [[ "$JORNADA_DECISION_PROFILE" != none ]]; then
             [[ "$GITHUB_RETENTION_DAYS" == 90 ]]
             python3 scripts/decision_profile1931.py

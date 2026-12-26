@@ -5,5 +5,9 @@
   "child": "9757ce36949211b087999b6a2ab7828cf53c78b72fdbfeb6a818cd7b3581f3de",
   "configuration": "9cca4e2ffd5a252e9b11b5577c651aa0c420ef79aba6c0ddfe244bba0907b033",
   "defaultEnabled": false,
+  "profileVersion": "9.2.0",
+  "legacyProfileVersion": "9.1.0",
+  "g4Default": true,
+  "profileDecision": "GOV-V9-DEV-G4-1931-20261226",
   "decision": "GOV-V9-ADOPCAO-DEV-CPF-2099-E2E-20261216"
 }

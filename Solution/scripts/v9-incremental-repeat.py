@@ -467,7 +467,8 @@ def compare(root):
             require(uuid.UUID(witness["run"]) == uuid.UUID(private["run"]) and
                     uuid.UUID(witness["delivery"]) == uuid.UUID(private["delivery"]), "DIAGNOSTIC_RECEIPT_BINDING")
             try:
-                normalized = rank.normalize_cut(private["rows"], witness, private["ids"], ordinal, history)
+                normalized = rank.normalize_cut(private["rows"], witness, private["ids"], ordinal, history,
+                                                g4=accepted2099.selected() and receipt["acceptedDevProfiles"][number-1]["profile"]["g4"])
                 if paired.enabled():
                     provenance = http.get_json(folder / f"provenance-{ordinal}.json")
                     paired.additional_tables(normalized, private["rows"], witness, private["ids"], history, provenance)
