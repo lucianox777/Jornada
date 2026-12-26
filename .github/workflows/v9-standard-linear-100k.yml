@@ -14,6 +14,14 @@ on:
         required: false
         default: ""
         type: string
+      population_profile:
+        description: Synthetic generator shared by PREPARE, VALIDATION and TEST
+        type: choice
+        required: true
+        default: demographic-primary
+        options:
+          - demographic-primary
+          - SP_DECADE_TWINS_V1
       security_preflight_approved:
         description: Authorize this scientific campaign and one-use TEST after checking disposable SQL and isolation
         required: true
@@ -31,6 +39,7 @@ on:
 
 
 env:
+  JORNADA_V9_POPULATION_PROFILE: ${{ inputs.population_profile }}
   V9_SYNTHETIC_POPULATION: ${{ inputs.synthetic_population }}
 
 permissions:
@@ -59,6 +68,7 @@ jobs:
           [[ "$EXACT_SHA" =~ ^[a-f0-9]{40}$ ]]
           test "$EXACT_SHA" = "$GITHUB_SHA"
           test "$APPROVED" = "true"
+          [[ "$JORNADA_V9_POPULATION_PROFILE" == demographic-primary || "$JORNADA_V9_POPULATION_PROFILE" == SP_DECADE_TWINS_V1 ]]
           if [[ -n "$V9_SYNTHETIC_POPULATION" ]]; then
             [[ "$V9_SYNTHETIC_POPULATION" =~ ^[1-9][0-9]*$ ]] || { echo "::error::Invalid synthetic_population"; exit 1; }
             test "${#V9_SYNTHETIC_POPULATION}" -le 9 || { echo "::error::synthetic_population too large"; exit 1; }
@@ -111,7 +121,7 @@ jobs:
             exit 1
           fi
           echo "V9_PREPARE_STATISTICAL_REFERENCE=IBGE_DEFAULT"
-      - name: Build unchanged synthetic corpus generator
+      - name: Build parametrized synthetic corpus generator
         run: dotnet build -c Release src/Jornada.Linkage.SyntheticCorpus.Parametrized/Jornada.Linkage.SyntheticCorpus.Parametrized.csproj
       - name: Generate known-seed 100k clean raw TRAIN corpus
         run: |
@@ -120,7 +130,7 @@ jobs:
           mkdir -p "$root"
           V9_PEOPLE_OVERRIDE=()
           if [[ -n "$V9_SYNTHETIC_POPULATION" ]]; then V9_PEOPLE_OVERRIDE=(--people "$V9_SYNTHETIC_POPULATION"); fi
-          dotnet run --no-build -c Release --project src/Jornada.Linkage.SyntheticCorpus.Parametrized -- generate             --reference-root "$PWD/data/reference/ibge-nomes-2022"             --population-profile demographic-primary             --birth-daily-source "$PWD/data/reference/synthetic-birth-sp/birth_daily_sp_projection2024_2026.json"             --error-profile clean --calibrator-config config/calibration/v9-synthetic-sampling.json "${V9_PEOPLE_OVERRIDE[@]}" --seed 42 --out "$root/people-100k"             > "$root/generation.log"
+          dotnet run --no-build -c Release --project src/Jornada.Linkage.SyntheticCorpus.Parametrized -- generate             --reference-root "$PWD/data/reference/ibge-nomes-2022"             --population-profile "$JORNADA_V9_POPULATION_PROFILE"             --birth-daily-source "$PWD/data/reference/synthetic-birth-sp/birth_daily_sp_projection2024_2026.json"             --error-profile clean --calibrator-config config/calibration/v9-synthetic-sampling.json "${V9_PEOPLE_OVERRIDE[@]}" --seed 42 --out "$root/people-100k"             > "$root/generation.log"
       - name: Package and checksum immutable PREPARE transfer
         run: |
           set -euo pipefail
@@ -248,7 +258,7 @@ jobs:
           effective_people="${V9_SYNTHETIC_POPULATION:-$configured_people}"
           python3 scripts/v9-scale-100k-technical-plan.py \
             --artifact-zip "$root/historical-official.zip" \
-            --corpus-root "$root/people-100k" \
+            --corpus-root "$root/people-100k" --population-profile "$JORNADA_V9_POPULATION_PROFILE" \
             --plan "$root/base-bound/plan.json" --receipt "$root/base-bound/binding-receipt.json" --parallelism auto \
               --expected-people "$effective_people"
           python3 scripts/v9-v3-four-name-100k-plan.py \
@@ -597,7 +607,7 @@ jobs:
           if [[ -n "$V9_SYNTHETIC_POPULATION" ]]; then V9_PEOPLE_OVERRIDE=(--people "$V9_SYNTHETIC_POPULATION"); fi
           dotnet run --no-build -c Release --project src/Jornada.Linkage.SyntheticCorpus.Parametrized -- generate \
             --reference-root "$PWD/data/reference/ibge-nomes-2022" \
-            --population-profile demographic-primary \
+            --population-profile "$JORNADA_V9_POPULATION_PROFILE" \
             --birth-daily-source "$PWD/data/reference/synthetic-birth-sp/birth_daily_sp_projection2024_2026.json" \
             --error-profile clean --calibrator-config config/calibration/v9-synthetic-sampling.json "${V9_PEOPLE_OVERRIDE[@]}" --seed 20261112001 \
             --out "$root/validation-people" > "$root/validation-generation.log"
@@ -809,7 +819,7 @@ jobs:
           if [[ -n "$V9_SYNTHETIC_POPULATION" ]]; then V9_PEOPLE_OVERRIDE=(--people "$V9_SYNTHETIC_POPULATION"); fi
           dotnet run --no-build -c Release --project src/Jornada.Linkage.SyntheticCorpus.Parametrized -- generate \
             --reference-root "$PWD/data/reference/ibge-nomes-2022" \
-            --population-profile demographic-primary \
+            --population-profile "$JORNADA_V9_POPULATION_PROFILE" \
             --birth-daily-source "$PWD/data/reference/synthetic-birth-sp/birth_daily_sp_projection2024_2026.json" \
             --error-profile clean --calibrator-config config/calibration/v9-synthetic-sampling.json "${V9_PEOPLE_OVERRIDE[@]}" --seed "${{ steps.test_seed.outputs.test_seed }}" \
             --out "$root/corpus" > "$root/test-generation.log"

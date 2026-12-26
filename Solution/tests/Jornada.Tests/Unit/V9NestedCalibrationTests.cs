@@ -393,6 +393,51 @@ public sealed class V9NestedCalibrationTests
         finally { File.Delete(file); }
     }
 
+    [Test, NonParallelizable]
+    public void Decade_cohort_requires_explicit_selection_and_both_source_pins()
+    {
+        const string variable = "JORNADA_V9_POPULATION_PROFILE";
+        const string profile = "SP_DECADE_TWINS_V1";
+        const string period = "a0778b91ca36c03b0dbb8a6fe366169b94cd5631aea1dee70bad12f3f2c96878";
+        const string sinasc = "669675dd59d054911bb88ac78ff4a2ee6ac35b4500c3194006b36ce2512a8551";
+        var previous = Environment.GetEnvironmentVariable(variable);
+        var csvSha = new string('b', 64);
+        void Check(string ibge = period, string birth = sinasc, int twins = 509, string actual = profile)
+        {
+            var manifest = JsonSerializer.SerializeToUtf8Bytes(new
+            {
+                seed = 41709, generator_version = SyntheticObservationMultiplicityContract.GeneratorVersion,
+                error_profile = "clean", population_profile = actual, input_fingerprint_sha256 = new string('a', 64),
+                base_inputs = new { mode = "DEMOGRAPHIC_PRIMARY_V1" }, synthetic_population = 40000,
+                period_sha256 = ibge, sinasc_sp_sha256 = birth, twin_deliveries = twins,
+                observation_multiplicity = new { contract_version = SyntheticObservationMultiplicityContract.Version,
+                    maximum_observations_per_base_identity = 4, scope = "BASE_CORPUS_ONLY_NOT_INGESTION_WAVES",
+                    support = SyntheticObservationMultiplicityContract.Counts, weights = SyntheticObservationMultiplicityContract.Weights },
+                outputs = new[] { new { path = "observacoes.csv", sha256 = csvSha } }
+            });
+            V9FreshHoldoutProtocol.Inspect(manifest, csvSha, new string('c', 64), 42, 4);
+        }
+
+        try
+        {
+            Environment.SetEnvironmentVariable(variable, profile);
+            Assert.DoesNotThrow((Action)(() => Check()));
+            Assert.Throws<InvalidDataException>((Action)(() => Check(ibge: sinasc)));
+            Assert.Throws<InvalidDataException>((Action)(() => Check(birth: period)));
+            Assert.Throws<InvalidDataException>((Action)(() => Check(twins: 20001)));
+            Assert.Throws<InvalidDataException>((Action)(() => Check(actual: "DEMOGRAPHIC_PRIMARY_V1")));
+            foreach (var value in new[] { null, "demographic-primary", "unknown" })
+            {
+                Environment.SetEnvironmentVariable(variable, value);
+                Assert.Throws<InvalidDataException>((Action)(() => Check()));
+            }
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(variable, previous);
+        }
+    }
+
     [Test]
     public void Fresh_manifest_binding_rejects_historical_same_seed_and_same_input_without_claiming_IID()
     {

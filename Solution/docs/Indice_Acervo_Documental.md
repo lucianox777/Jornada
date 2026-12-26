@@ -1,3 +1,5 @@
+> **PO 26/12/2026 · #1931.** [Recalibração enxuta](Recalibracao_Enxuta_1931_20261226.md) · GOV-V9-RECALIBRACAO-ENXUTA-1931-20261226. [Amplificação medida](Amplificacao_1931_20261226.md). Autorizada uma campanha Standard Linear com décadas e gêmeos e TEST sintético único do vencedor. Pendente comparação com #38 na retomada. Braço B encerrado e v9.2.0 preservado.
+
 > **PO 26/12/2026 · #1931.** [Prior por registros candidatos](Prior_B_Offline_1931_20261226.md). Decisão de integridade sintética, ajuste cruzado descritivo, curvas e parada antes da etapa dinâmica.
 
 > **PO 26/12/2026 · #1931.** [Plano de recalibração V9](Plano_Recalibracao_V9_1931_20261226.md). População familiar, três níveis de nascimento, G4, prior por cardinalidade, validação independente, curva 10k a 40k, custos e avaliação das PRs #1941 e #1942.

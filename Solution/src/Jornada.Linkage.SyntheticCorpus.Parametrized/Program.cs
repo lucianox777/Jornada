@@ -347,13 +347,18 @@ static async Task<(SyntheticCorpusGeneration Generation, SyntheticCorpusNominalS
         return (generation, nominal, inputFingerprint);
     }
 
-    if (!string.Equals(profile, "demographic-primary", StringComparison.Ordinal))
-        throw new ArgumentException("population-profile deve ser legacy ou demographic-primary.");
+    if (profile is not ("demographic-primary" or Decades.Version))
+        throw new ArgumentException("population-profile desconhecido.");
+    var decades = profile == Decades.Version ? await Decades.LoadAsync(referenceRoot) : null;
 
     var birthPath = GetRequired(values, "birth-daily-source");
     var birth = await SyntheticDailyBirthDistribution.LoadAsync(birthPath);
     var demographic = await SyntheticCorpusSourceLoader.LoadDemographicPrimaryAsync(referenceRoot, options);
-    var demographicFingerprint = SyntheticCorpusInputIdentity.ComputeFingerprint(
+    var demographicFingerprint = decades is not null
+        ? SyntheticCorpusInputIdentity.ComputeFingerprint(options.Seed, manifest.Files,
+            options.BrazilianNameErrors, options.StratifiedErrors,
+            [Decades.Version, Decades.Source, Decades.Period, birth.Provenance.Sha256])
+        : SyntheticCorpusInputIdentity.ComputeFingerprint(
         options.Seed,
         manifest.Files,
         options.BrazilianNameErrors,
@@ -377,7 +382,7 @@ static async Task<(SyntheticCorpusGeneration Generation, SyntheticCorpusNominalS
         demographic.PersonSurnames,
         demographic.MotherFirstNames,
         demographic.MotherSurnames,
-        birth).Generate(options);
+        birth).Generate(options, decades);
     return (demographicGeneration, materializationSource, demographicFingerprint);
 }
 
@@ -410,7 +415,7 @@ static void PrintUsage()
 
           Jornada.Linkage.SyntheticCorpus generate
             [--reference-root <dir>]
-            [--population-profile demographic-primary|legacy (default demographic-primary)]
+            [--population-profile demographic-primary|SP_DECADE_TWINS_V1|legacy (default demographic-primary)]
             [--birth-daily-source <arquivo.json> (obrigatório em demographic-primary; sem fallback uniforme)]
             [--out <dir>]
             [--people <N> (default 30000; corpus demografico primario)]

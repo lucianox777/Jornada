@@ -42,7 +42,7 @@ public static class V9IndependentTestCorpusReader
         var seed = m.GetProperty("seed").GetUInt64();
         if (seed != expectedSeed
             || m.GetProperty("schema_version").GetInt32() != 1
-            || m.GetProperty("population_profile").GetString() != "DEMOGRAPHIC_PRIMARY_V1"
+            || !V9StandardPopulation.Matches(m)
             || m.GetProperty("error_profile").GetString() != "clean"
             || m.GetProperty("reference_code").GetString() != "CENSO2022_NOMES_BRASIL_V1")
             throw new InvalidDataException("TEST não corresponde ao protocolo da própria camada TEST.");

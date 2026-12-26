@@ -1,3 +1,5 @@
+> **PO 26/12/2026 · #1931.** [Recalibração enxuta](Recalibracao_Enxuta_1931_20261226.md) · GOV-V9-RECALIBRACAO-ENXUTA-1931-20261226. [Amplificação medida](Amplificacao_1931_20261226.md). Autorizada uma campanha Standard Linear com décadas e gêmeos e TEST sintético único do vencedor. Pendente comparação com #38 na retomada. Braço B encerrado e v9.2.0 preservado.
+
 > **PO 26/12/2026 · #1931.** [Prior por registros candidatos](Prior_B_Offline_1931_20261226.md). GOV-V9-PRIOR-B-1931-20261226. Dados sintéticos e derivados identificados por digest, sem exigência de sigilo ou custódia especial nesse escopo. Pesos adiados. Saldo de falsos evitados −51 frente ao mínimo de +22 em décadas. Parte 2 não admitida. v9.2.0 mantida e TEST lacrado.
 
 > **PO 26/12/2026 · #1931.** [Plano de recalibração V9](Plano_Recalibracao_V9_1931_20261226.md). GOV-V9-PLANO-RECALIBRACAO-1931-20261226. Somente planejamento. Prevalece o [aceite integral DEV](https://github.com/lucianox777/Jornada/issues/1931#issuecomment-8090691329) da [v9.2.0](https://github.com/lucianox777/Jornada/releases/tag/v9.2.0) com G4 em `f01c92bce`. Propostas de desenho, custo e tolerâncias aguardam o PO. TEST lacrado.
