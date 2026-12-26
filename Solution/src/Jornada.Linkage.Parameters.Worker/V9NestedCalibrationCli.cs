@@ -262,7 +262,7 @@ public static class V9NestedCalibrationCli
         V9SyntheticObservationCapEvidence.ValidateManifest(manifestBytes, declaration, sourceSha, plan.Calibration.MaximumAcceptedPerBaseIdentity);
         using var producer = JsonDocument.Parse(manifestBytes);
         if (producer.RootElement.GetProperty("error_profile").GetString() != "clean"
-            || producer.RootElement.GetProperty("population_profile").GetString() != "DEMOGRAPHIC_PRIMARY_V1")
+            || !V9StandardPopulation.Matches(producer.RootElement))
             throw new InvalidDataException("Bootstrap padrão exige clean conservador provisório e produtor fixado.");
         updateSafeStage("TRAIN_CSV_LOAD");
         var train = V9PhysicalCalibrationEvidenceCli.ReadNoCpfTrainValidation(source, 4,

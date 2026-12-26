@@ -19,6 +19,18 @@ public static class SyntheticCorpusMaterializer
     private static readonly UTF8Encoding Utf8NoBom = new(false);
     private static readonly JsonSerializerOptions IndentedJsonOptions = new() { WriteIndented = true };
 
+    private static void AnnotateDecades(JsonObject node, SyntheticCorpusGeneration generation, bool truth)
+    {
+        if (generation.TwinSeconds is not { } second) return;
+        node["population_profile"] = Decades.Version;
+        node["sinasc_sp_sha256"] = Decades.Source;
+        node["period_sha256"] = Decades.Period;
+        node["twin_deliveries"] = second.Length;
+        node["base_inputs"] = node["demographic_primary"]!.DeepClone();
+        node.Remove("demographic_primary");
+        if (truth) node["twin_second_ids"] = JsonSerializer.SerializeToNode(second);
+    }
+
     public static async Task<SyntheticCorpusMaterializationResult> WriteAsync(
         string outputDirectory,
         SyntheticCorpusGeneration generation,
@@ -196,6 +208,7 @@ public static class SyntheticCorpusMaterializer
                 birth_sha256 = demographic.Birth.Sha256,
                 birth_row_count = demographic.Birth.RowCount
             });
+            AnnotateDecades(annotated, generation, false);
             manifestJson = JsonSerializer.Serialize(annotated, IndentedJsonOptions) + "\n";
         }
         if (generation.Options.BrazilianNameErrors is { } experimental)
@@ -380,6 +393,7 @@ public static class SyntheticCorpusMaterializer
                 birth_row_count = demographic.Birth.RowCount,
                 no_uniform_birth_fallback = true
             });
+            AnnotateDecades(annotated, generation, true);
             truthJson = JsonSerializer.Serialize(annotated, IndentedJsonOptions) + "\n";
         }
         if (generation.Options.BrazilianNameErrors is { } experimental)

@@ -25,7 +25,7 @@ public static class V9FreshHoldoutProtocol
         if (seed is 42 or 43 or 44 || seed == originalSeed || seed == 20261019001UL && !isPlumbingFixture
             || string.Equals(observationsSha256, originalObservationsSha256, StringComparison.OrdinalIgnoreCase)
             || m.GetProperty("error_profile").GetString() != "clean"
-            || m.GetProperty("population_profile").GetString() != "DEMOGRAPHIC_PRIMARY_V1")
+            || !V9StandardPopulation.Matches(m))
             throw new InvalidDataException("VALIDATION histórica/exposta ou perfil incompatível; não reiniciar multiplicidade em três.");
         var input = m.GetProperty("input_fingerprint_sha256").GetString()!;
         var exposureKey = V9InternalTrainingSplit.Hash(FormattableString.Invariant($"V9_FRESH_SYNTHETIC_HOLDOUT_V1|{seed}"));

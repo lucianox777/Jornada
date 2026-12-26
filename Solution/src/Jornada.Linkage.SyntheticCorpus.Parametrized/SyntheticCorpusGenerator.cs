@@ -42,7 +42,9 @@ public sealed class SyntheticCorpusGenerator
         demographicPrimary = true;
     }
 
-    public SyntheticCorpusGeneration Generate(SyntheticCorpusOptions options)
+    public SyntheticCorpusGeneration Generate(SyntheticCorpusOptions options) => Generate(options, null);
+
+    internal SyntheticCorpusGeneration Generate(SyntheticCorpusOptions options, Decades? overlay)
     {
         ArgumentNullException.ThrowIfNull(options);
         options.Validate();
@@ -64,6 +66,14 @@ public sealed class SyntheticCorpusGenerator
             person.Partition = split < options.TrainPercent / 100d ? "TRAIN"
                 : split < (options.TrainPercent + options.ValidationPercent) / 100d ? "VALIDATION" : "TEST";
             people.Add(person);
+        }
+
+        if (overlay is not null)
+        {
+            var panel = people.ToArray();
+            overlay.Second.Clear();
+            overlay.Assign(panel, new Xoshiro256StarStar(options.Seed ^ 0x4091931UL));
+            people = panel.ToList();
         }
 
         ApplyCnsScenarios(
@@ -109,7 +119,7 @@ public sealed class SyntheticCorpusGenerator
             people,
             observations,
             ComputeEmpiricalM(observations),
-            options);
+            options) { TwinSeconds = overlay?.Second.Order(StringComparer.Ordinal).ToArray() };
     }
 
     public SyntheticPerson MakePerson(

@@ -16,7 +16,7 @@ internal static class Synthetic
         var birth = await SyntheticDailyBirthDistribution.LoadAsync(file);
         var generator = new SyntheticCorpusGenerator(sources.PersonFirstNames, sources.PersonSurnames,
             sources.MotherFirstNames, sources.MotherSurnames, birth);
-        var profile = realistic ? await Decades.LoadAsync() : null;
+        var profile = realistic ? await Decades.LoadAsync(References.Root) : null;
         long pairs = 0;
         var population = new Population(true);
         for (ulong batch = 0; batch < (firstBatchOnly ? 1UL : 25UL); batch++)

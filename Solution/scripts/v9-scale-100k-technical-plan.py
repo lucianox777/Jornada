@@ -103,12 +103,16 @@ def verified_official_plan(zip_path):
     return plan, digest(raw)
 
 
-def corpus_provenance(root, expected_people=100000):
+PROFILES = {"demographic-primary": "DEMOGRAPHIC_PRIMARY_V1", "SP_DECADE_TWINS_V1": "SP_DECADE_TWINS_V1"}
+
+
+def corpus_provenance(root, expected_people=100000, population_profile="demographic-primary"):
     root = Path(root)
     manifest_raw = (root / "generation-manifest.json").read_bytes()
     m = json_unique(manifest_raw)
     require(m.get("seed") == 42 and m.get("error_profile") == "clean"
-            and m.get("population_profile") == "DEMOGRAPHIC_PRIMARY_V1"
+            and population_profile in PROFILES
+            and m.get("population_profile") == PROFILES[population_profile]
             and m.get("generator_version") == "JORNADA_SYNTH_CORPUS_CSHARP_V1",
             "100k technical corpus profile or known TRAIN seed drift")
     cap = m.get("observation_multiplicity", {})
@@ -138,17 +142,28 @@ def corpus_provenance(root, expected_people=100000):
             and truth.get("generator_version") == m["generator_version"]
             and truth.get("error_profile") == "clean",
             "100k population, known seed, or synthetic truth declaration drift")
+    if population_profile == "SP_DECADE_TWINS_V1":
+        for doc in (m, truth):
+            require(doc.get("population_profile") == population_profile
+                    and doc.get("sinasc_sp_sha256") == "669675dd59d054911bb88ac78ff4a2ee6ac35b4500c3194006b36ce2512a8551"
+                    and doc.get("period_sha256") == "a0778b91ca36c03b0dbb8a6fe366169b94cd5631aea1dee70bad12f3f2c96878"
+                    and doc.get("base_inputs", {}).get("mode") == "DEMOGRAPHIC_PRIMARY_V1"
+                    and type(doc.get("twin_deliveries")) is int
+                    and 0 <= doc["twin_deliveries"] <= expected_people // 2
+                    and doc["twin_deliveries"] == m["twin_deliveries"],
+                    "decade population provenance drift")
     return m, digest(manifest_raw), outputs["observacoes.csv"]
 
 
-def bind(zip_path, corpus_root, output, receipt_path, parallelism_mode="preserve", expected_people=100000):
+def bind(zip_path, corpus_root, output, receipt_path, parallelism_mode="preserve", expected_people=100000,
+         population_profile="demographic-primary"):
     output, receipt_path = Path(output), Path(receipt_path)
     require(output.name == "plan.json", "only official-format plan.json is executable")
     require(not output.exists() and not receipt_path.exists(),
             "refuse to overwrite existing plan or receipt")
     original, official_sha = verified_official_plan(zip_path)
     require(type(expected_people) is int and expected_people > 0, "expected population must be positive")
-    manifest, manifest_sha, obs_sha = corpus_provenance(corpus_root, expected_people)
+    manifest, manifest_sha, obs_sha = corpus_provenance(corpus_root, expected_people, population_profile)
     plan = copy.deepcopy(original)
     require(parallelism_mode in ("preserve", "auto"), "unsupported runtime parallelism option")
     historical_parallelism = original["Calibration"].get("MaximumParallelRuleSets")
@@ -243,6 +258,7 @@ if __name__ == "__main__":
                      help="Only change runtime MaximumParallelRuleSets to 0 for the 100k technical fit")
     cli.add_argument("--expected-people", type=int, default=100000,
                      help="Expected generated TRAIN identities; fail closed on mismatch")
+    cli.add_argument("--population-profile", choices=tuple(PROFILES), default="demographic-primary")
     args = cli.parse_args()
     print(json.dumps(bind(args.artifact_zip, args.corpus_root,
-                          args.plan, args.receipt, args.parallelism, args.expected_people), sort_keys=True))
+                          args.plan, args.receipt, args.parallelism, args.expected_people, args.population_profile), sort_keys=True))

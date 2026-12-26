@@ -95,4 +95,8 @@ public sealed record SyntheticCorpusGeneration(
     IReadOnlyList<SyntheticPerson> People,
     IReadOnlyList<SyntheticObservation> Observations,
     IReadOnlyDictionary<string, SyntheticEmpiricalM> EmpiricalMExact,
-    SyntheticCorpusOptions Options);
+    SyntheticCorpusOptions Options)
+{
+    // Only for the truth file. The preceding ordinal is the other twin.
+    internal string[]? TwinSeconds { get; init; }
+}

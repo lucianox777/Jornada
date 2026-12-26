@@ -54,6 +54,8 @@ gh workflow run v9-standard-linear-100k.yml \
   -f disable_python_sql_budget=true
 ```
 
+A entrada `population_profile` vale para as três coortes. O padrão `demographic-primary` reproduz o gerador do #38. Somente na [campanha autorizada de 26/12](Recalibracao_Enxuta_1931_20261226.md), acrescente `-f population_profile=SP_DECADE_TWINS_V1` ao comando.
+
 Mantenha `synthetic_population` vazio para a população oficial e `test_database` vazio para IBGE congelado. O adaptador estatístico externo está adiado na [#1626](https://github.com/lucianox777/Jornada/issues/1626). Qualquer nome de banco fornecido interrompe PREPARE antes da geração. O default `disable_python_sql_budget=true` usa o orçamento nativo do SQL e os guardas de capacidade, com escalonamento C#.
 
 O comando executado pelo job TRAIN, a partir de `Solution/`, recebe o plano vinculado à coorte, o CSV com `generation-manifest.json` adjacente e o diretório novo de resultados. O workflow carrega a referência IBGE e configura a conexão descartável antes de invocá-lo.

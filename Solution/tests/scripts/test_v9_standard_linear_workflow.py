@@ -3,6 +3,7 @@
 This test intentionally does not execute the 100k scientific campaign.
 """
 from pathlib import Path
+import re
 import unittest
 
 WORKFLOW = Path(__file__).resolve().parents[3] / ".github/workflows/v9-standard-linear-100k.yml"
@@ -12,6 +13,17 @@ class StandardLinearWorkflowTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.workflow = WORKFLOW.read_text(encoding="utf-8")
+
+    def test_one_population_profile_for_all_cohorts_and_train_binding(self):
+        text = self.workflow
+        self.assertIn("default: demographic-primary", text)
+        self.assertIn("JORNADA_V9_POPULATION_PROFILE: ${{ inputs.population_profile }}", text)
+        self.assertIn('[[ "$JORNADA_V9_POPULATION_PROFILE" == demographic-primary || '
+                      '"$JORNADA_V9_POPULATION_PROFILE" == SP_DECADE_TWINS_V1 ]]', text)
+        for job in ("prepare-100k", "physical-100k", "validation-100k", "test-100k"):
+            body = re.split(r"^  [a-z0-9-]+:$", text.split("  " + job + ":\n", 1)[1],
+                            maxsplit=1, flags=re.MULTILINE)[0]
+            self.assertEqual(body.count('--population-profile "$JORNADA_V9_POPULATION_PROFILE"'), 1, job)
 
     def test_optional_cli_population_overrides_config_in_all_three_cohorts(self):
         text = self.workflow
@@ -47,7 +59,7 @@ class StandardLinearWorkflowTests(unittest.TestCase):
         self.assertIn("TEST_DATABASE: ${{ inputs.test_database }}", prepare)
         self.assertIn("V9_PREPARE_EXTERNAL_REFERENCE_INVALID_DATABASE_NAME", prepare)
         self.assertLess(prepare.index("Admit statistical source selection"),
-                        prepare.index("Build unchanged synthetic corpus generator"))
+                        prepare.index("Build parametrized synthetic corpus generator"))
         self.assertLess(prepare.index("V9_PREPARE_EXTERNAL_STATISTICAL_ADAPTER_NOT_IMPLEMENTED"),
                         prepare.index("Generate known-seed 100k clean raw TRAIN corpus"))
 
