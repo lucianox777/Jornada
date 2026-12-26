@@ -1,3 +1,5 @@
+> **PO 26/12/2026 · #1931.** [Plano de recalibração V9](Plano_Recalibracao_V9_1931_20261226.md). População familiar, três níveis de nascimento, G4, prior por cardinalidade, validação independente, curva 10k a 40k, custos e avaliação das PRs #1941 e #1942.
+
 > **PO 26/12/2026 · #1931.** [Perfil DEV v9.2.0 com G4](Perfil_DEV_G4_1931_20261226.md). Decisão, fontes, reprodução de B2, evidência de escala, limitações e rito de aceite.
 
 > **23/12/2026 · #1931.** [GOV-V9-GUARDA-DECISOES-SINTETICAS-DEV-20261223](Decisao_GOV_V9_Custodia_Vencedor38_20261125.md#guarda-em-dev) complementa a custódia do #38. Define os dados de reprodução estática e distingue o artefato detalhado futuro dos [recibos agregados já previstos](Decisoes_Perfis_1931_409_20261223.md).
