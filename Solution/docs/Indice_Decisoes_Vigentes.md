@@ -1,3 +1,5 @@
+> **PO 26/12/2026 · #1931.** [Plano de recalibração V9](Plano_Recalibracao_V9_1931_20261226.md). GOV-V9-PLANO-RECALIBRACAO-1931-20261226. Somente planejamento. Prevalece o [aceite integral DEV](https://github.com/lucianox777/Jornada/issues/1931#issuecomment-8090691329) da [v9.2.0](https://github.com/lucianox777/Jornada/releases/tag/v9.2.0) com G4 em `f01c92bce`. Propostas de desenho, custo e tolerâncias aguardam o PO. TEST lacrado.
+
 > **PO 26/12/2026 · #1931.** [Perfil DEV v9.2.0 com G4](Perfil_DEV_G4_1931_20261226.md). G4 adotado no perfil candidato. A seleção continua explícita em DEV e 9.1.0 desliga G4. G4C e G5–G7 fora do perfil. Prevalece sobre o escopo diagnóstico de 24/12 só quanto ao G4.
 
 > **PO 25/12/2026 · #1931.** [G4C e G7 · aditivo de retomada](Diagnostico_G4C_1931_20261225.md#aditivo-de-retomada-após-o-corte-1). G4 medido, G7 somente estático. [Falha instrumental de 89/1 e 90/1](https://github.com/lucianox777/Jornada/issues/1931#issuecomment-8072887565). Uma única nova dupla G4C DEV 91/1 e 92/1 após gates, mesmo pré-registro, OFF por padrão, FDR eliminatório em ambos. Sem adoção ou outro retry. Relatório na retomada.
