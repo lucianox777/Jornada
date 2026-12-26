@@ -1,5 +1,7 @@
 # Renovação de custódia do vencedor científico #38
 
+> **PO 26/12/2026 · #1931.** [Prior por registros candidatos](Prior_B_Offline_1931_20261226.md). Precedência do mandato de 26/12. Para dados exclusivamente sintéticos, seus modelos e arquivos derivados, o PO dispensa sigilo e custódia especial e mantém identificação por digest para reprodutibilidade. Não se estende a dados reais ou mistos, HML, PROD ou credenciais. TEST continua lacrado. Preservam-se os registros históricos e os controles de execução e autorização.
+
 > **Vigência em 23/12/2026.** A [decisão sobre as novas execuções sintéticas instrumentadas em DEV](#guarda-em-dev) complementa a renovação de 25/11 e o plano de 30/11. Os estados e prazos abaixo pertencem aos respectivos marcos históricos.
 
 **ID:** GOV-V9-CUSTODIA-VENCEDOR38-20261125. **Estado:** DECIDIDO PELO PO; execução, recuperação, pinagem, validação e integração pendentes. **Autoridade:** “Aprovado com os seus ajustes. Execute a renovação. Na pinagem do Runner, a aceitação da cópia continua exigindo os dois SHA-256 científicos (ZIP original e JSON operacional), nunca só o ID do artefato. Depois siga a fase A.” GOV-DOC-01. Prevalece sobre a data fixa de expiração do plano v8 somente após prova de recuperação e compatibilidade dos consumidores; demais gates intactos.
