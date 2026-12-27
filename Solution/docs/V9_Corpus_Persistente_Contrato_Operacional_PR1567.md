@@ -1,5 +1,7 @@
 # V9 — Contrato operacional do corpus persistente (PR #1567)
 
+> **PO 27/12/2026.** [Triagem das 19 PRs e fonte permanente do #38](Triagem_PRs_1931_20261227.md). Estado histórico da branch. Encerrar a PR sem integrar o cache antigo e preservar a parte familiar na #2136.
+
 **Estado:** implementação parcial; PR #1567 em **DRAFT, aberta e sem merge**, sincronizada à master após #1571. Contratos Python e transporte físico de **apenas 2 registros sintéticos** aprovados; persistência durável, gerador familiar e PREPARE→TRAIN real continuam pendentes. Registro de engenharia vinculado à decisão GOV-DOC-01 já documentada nesta branch. A aprovação de arquitetura pelo PO não autoriza executar a campanha científica nem mesclar.
 
 ## Fluxo implementado nesta branch

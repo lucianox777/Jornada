@@ -50,7 +50,7 @@ class DevProfile(unittest.TestCase):
             self.assertEqual(evaluate(j=0, **args), ("p","p"))
 
 
-def verify_b2(path):
+def verify_b2(path, release=None):
     """Optional full archived cut, run this file with artifact 17833718373.zip."""
     with path.open("rb") as stream:
         assert hashlib.file_digest(stream,"sha256").hexdigest() == "9dad5ba7e4e64bce24474f7bd9318c04624819c94414fa8b76b7e491df4fa4e4"
@@ -59,6 +59,22 @@ def verify_b2(path):
     assert hashlib.sha256(cut).hexdigest() == "26253bc2865c923211f57351327b818c8915f2b1ff8082904db026b859006aa7"
     x = json.loads(gzip.decompress(cut))
     assert x["cut"] == 2 and x["g4"] and not x.get("g4c")
+    if release is not None:
+        # Compare the same archived scores using the actual bound policy inputs.
+        pins = json.loads((ROOT/"config/release/e2e-accepted2099-v1.json").read_bytes())
+        def read_asset(name, digest):
+            raw = (release/name).read_bytes()
+            assert hashlib.sha256(raw).hexdigest() == digest
+            return json.loads(raw)
+        child = read_asset(pins["child"]+".operational.json", pins["child"])
+        cfg = read_asset("stock2097-configuration.json", pins["configuration"])
+        assert (cfg["winnerSha256"], cfg["parentSha256"]) == (pins["child"], pins["parent"])
+        assert cfg["parameters"]["upper"] == child["Threshold"]
+        grouping = child["CandidateGrouping"]
+        criteria = dict(Threshold=cfg["parameters"]["upper"], ConflictMargin=child["ConflictMargin"],
+                        MinimumPair=grouping["MinimumPairPosterior"], MaximumGroup=grouping["MaximumObservationsPerIdentity"])
+        assert criteria == x["criteria"]
+        x["criteria"] = criteria
     routes = ("runner","cpf","silver")
     j = SCENARIOS.index("G4")
     for route in routes:
@@ -90,4 +106,4 @@ def verify_b2(path):
 if __name__ == "__main__":
     if not __debug__:
         raise SystemExit("Assertions required")
-    verify_b2(Path(sys.argv[1]))
+    verify_b2(Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) == 3 else None)
