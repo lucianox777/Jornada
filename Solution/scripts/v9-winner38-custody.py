@@ -10,6 +10,8 @@ import re
 import stat
 import sys
 import time
+import tempfile
+import urllib.request
 import zipfile
 
 def load(name, filename):
@@ -124,6 +126,56 @@ CUSTODY_BRANCH = "work/v9-winner38-custody-renewal-20261125"
 CUSTODY_ENVELOPE_SHA = "2293cfd88020516824079550c17b5d3a9b722413bd4202a9057d9a3975f6b920"
 CUSTODY_EXPIRES = "2027-02-24T00:46:20Z"
 
+# The release contains the original ZIP, not the temporary Actions envelope.
+# Old workflows and receipts keep their own provenance, never a silent fallback.
+RELEASE_TAG = "v9.2.0"
+RELEASE_SHA = "f01c92bce6a5dae50dfacb4e410aa5e38b1f52d2"
+RELEASE_URL = f"https://github.com/{p.REPO}/releases/download/{RELEASE_TAG}/"
+PROFILE = Path(__file__).resolve().parents[1] / "config/release/e2e-accepted2099-v1.json"
+
+
+def release_selected(env):
+    return (env.get("JORNADA_E2E_ACCEPTED_2099") == "true"
+            and env.get("JORNADA_DEV_PROFILE_VERSION") == RELEASE_TAG[1:])
+
+
+def release_bytes(name, size, digest):
+    # Public synthetic assets. Never forward the Actions token to the CDN.
+    with urllib.request.build_opener(p.SafeArtifactRedirectHandler()).open(
+            RELEASE_URL + name, timeout=60) as response:
+        require(response.status == 200)
+        data = response.read(size + 1)
+    require(len(data) == size and hashlib.sha256(data).hexdigest() == digest)
+    return data
+
+
+def fetch_release(root):
+    """Pin all three released inputs. The DEV probe still derives and checks D3 itself."""
+    require(root.is_dir() and not root.is_symlink() and not root.stat().st_mode & 0o077)
+    profile = json.loads(PROFILE.read_bytes())
+    require(profile["parent"] == pin.WINNER_SHA and profile["profileVersion"] == RELEASE_TAG[1:]
+            and profile["g4Default"] is True and profile["defaultEnabled"] is False)
+    child, config = profile["child"], profile["configuration"]
+    require(all(re.fullmatch("[0-9a-f]{64}", h) for h in (child, config)))
+    with tempfile.TemporaryDirectory(dir=root) as stage:
+        stage = Path(stage)
+        archive = stage / "winner.zip"
+        archive.write_bytes(release_bytes(ORIGINAL, pin.ZIP_BYTES, pin.ZIP_SHA))
+        receipt = pin.verify(archive, stage / "selection")
+        release_bytes(child + ".operational.json", pin.WINNER_BYTES, child)
+        binding = json.loads(release_bytes("stock2097-configuration.json", 2038, config))
+        require(binding["parentSha256"] == pin.WINNER_SHA and binding["winnerSha256"] == child)
+        receipt.update(releaseTag=RELEASE_TAG, releaseCommit=RELEASE_SHA,
+                       releaseSource=RELEASE_URL, childSha256=child, configurationSha256=config)
+        (stage / "selection" / "winner-pin-receipt.json").write_text(
+            json.dumps(receipt, sort_keys=True), encoding="utf-8")
+        require(not (root / "selection").is_symlink() and not (root / "selection").exists())
+        with (root / "winner.zip").open("xb") as f:
+            f.write(archive.read_bytes())
+        (stage / "selection").rename(root / "selection")
+    print("V9_WINNER38_RELEASE_920_VERIFIED")
+
+
 def fetch_for_runner(root, token):
     """Recover the exact original ZIP, then apply both immutable scientific pins."""
     require(root.is_dir() and not root.is_symlink() and not root.stat().st_mode & 0o077)
@@ -159,7 +211,13 @@ def fetch_for_runner(root, token):
 def main():
     require(os.environ["GITHUB_REPOSITORY"] == p.REPO and os.environ["GITHUB_ACTIONS"] == "true")
     if sys.argv[1:] == ["runner"]:
-        fetch_for_runner(Path(os.environ["JORNADA_V9_E2E_PRIVATE_ROOT"]), os.environ["GH_TOKEN"])
+        root = Path(os.environ["JORNADA_V9_E2E_PRIVATE_ROOT"])
+        if release_selected(os.environ):
+            require(os.environ["JORNADA_RUNTIME_MODE"] == "DEV"
+                    and os.environ["DOTNET_ENVIRONMENT"] == "Development")
+            fetch_release(root)
+        else:
+            fetch_for_runner(root, os.environ["GH_TOKEN"])
         return
     root = Path(os.environ["RUNNER_TEMP"]) / "v9-winner38-custody"
     require(root.is_dir() and not root.is_symlink() and not root.stat().st_mode & 0o077)

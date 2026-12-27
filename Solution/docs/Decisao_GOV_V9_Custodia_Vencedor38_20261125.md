@@ -1,5 +1,7 @@
 # Renovação de custódia do vencedor científico #38
 
+> **PO 27/12/2026.** [Triagem das 19 PRs e fonte permanente do #38](Triagem_PRs_1931_20261227.md). Para o DEV aceito v9.2.0, a fonte permanente prevalece sobre a renovação temporária prevista na §4.3. Manter a integridade por digest, as regras históricas dos outros modos e as obrigações institucionais fora deste escopo.
+
 > **PO 26/12/2026 · #1931.** [Prior por registros candidatos](Prior_B_Offline_1931_20261226.md). Precedência do mandato de 26/12. Para dados exclusivamente sintéticos, seus modelos e arquivos derivados, o PO dispensa sigilo e custódia especial e mantém identificação por digest para reprodutibilidade. Não se estende a dados reais ou mistos, HML, PROD ou credenciais. TEST continua lacrado. Preservam-se os registros históricos e os controles de execução e autorização.
 
 > **Vigência em 23/12/2026.** A [decisão sobre as novas execuções sintéticas instrumentadas em DEV](#guarda-em-dev) complementa a renovação de 25/11 e o plano de 30/11. Os estados e prazos abaixo pertencem aos respectivos marcos históricos.

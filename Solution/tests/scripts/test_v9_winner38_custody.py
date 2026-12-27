@@ -86,3 +86,77 @@ class CustodyTests(unittest.TestCase):
         self.assertNotEqual(C.CUSTODY_ENVELOPE_SHA,C.pin.ZIP_SHA)
         self.assertEqual(C.pin.ZIP_SHA,"24a890243dff4d988515ac17532ee3720bff0c0b01261aa36c9e0d74426d5de7")
         self.assertEqual(C.pin.WINNER_SHA,"6655a82cdda7f46f95896ce0a9abe26cc17ff290665a8347adb1a13683ec68ee")
+
+
+class ReleaseTests(unittest.TestCase):
+    def test_only_accepted_920_dev_uses_release_without_fallback(self):
+        import os
+        env = dict(GITHUB_ACTIONS="true", GITHUB_REPOSITORY=C.p.REPO,
+                   JORNADA_V9_E2E_PRIVATE_ROOT="/unused", GH_TOKEN="unused",
+                   JORNADA_E2E_ACCEPTED_2099="true", JORNADA_DEV_PROFILE_VERSION="9.2.0",
+                   JORNADA_RUNTIME_MODE="DEV", DOTNET_ENVIRONMENT="Development")
+        with patch.dict(os.environ, env, clear=True), patch.object(C.sys, "argv", ["script", "runner"]), \
+                patch.object(C, "fetch_release", side_effect=ValueError), patch.object(C, "fetch_for_runner"):
+            with self.assertRaises(ValueError):
+                C.main()
+            C.fetch_release.assert_called_once()
+            C.fetch_for_runner.assert_not_called()
+            for key, value in [("JORNADA_RUNTIME_MODE", "PROD"), ("DOTNET_ENVIRONMENT", "Production")]:
+                with patch.dict(os.environ, {key:value}), self.assertRaises(ValueError):
+                    C.main()
+            for key, value in [("JORNADA_E2E_ACCEPTED_2099","false"),
+                               ("JORNADA_DEV_PROFILE_VERSION","9.1.0"), ("JORNADA_DEV_PROFILE_VERSION","")]:
+                with patch.dict(os.environ, {key:value}):
+                    C.main()
+            self.assertEqual(C.fetch_for_runner.call_count, 3)
+            C.fetch_release.assert_called_once()
+
+    def test_release_preserves_selected_bytes_and_fails_closed_on_each_asset(self):
+        import json
+        import io
+        def digest(b):
+            return hashlib.sha256(b).hexdigest()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            model = b'{"fixture":"A"}'
+            child = b'{"fixture":"B"}'
+            parent = digest(model)
+            config = json.dumps(dict(parentSha256=parent, winnerSha256=digest(child))).encode().ljust(2038)
+            snapshot = io.BytesIO()
+            with zipfile.ZipFile(snapshot, "w") as z:
+                z.writestr(parent+".operational.json", model)
+            original = snapshot.getvalue()
+            items = {C.ORIGINAL: original, digest(child)+".operational.json": child, "stock2097-configuration.json": config}
+            profile = root/"pins.json"
+            profile.write_text(json.dumps(dict(parent=parent,child=digest(child),configuration=digest(config),
+                                                profileVersion="9.2.0",g4Default=True,defaultEnabled=False)))
+
+            def download(url,timeout):
+                self.assertTrue(url.startswith("https://github.com/lucianox777/Jornada/releases/download/v9.2.0/"))
+                stream = io.BytesIO(items[url.split("/")[-1]])
+                stream.status = 200
+                return stream
+
+            with patch.object(C, "PROFILE", profile), patch.object(C.urllib.request,"build_opener") as opener, \
+                    patch.multiple(C.pin, ZIP_SHA=digest(original), ZIP_BYTES=len(original),
+                                   WINNER_SHA=parent, WINNER_BYTES=len(model)):
+                opener.return_value.open.side_effect=download
+                for name, value in list(items.items()):
+                    for bad in (value+b"x",value[:-1],bytes([value[0]^1])+value[1:]):
+                        items[name]=bad
+                        with self.subTest(asset=name,size=len(bad)),self.assertRaises(ValueError):
+                            C.fetch_release(root)
+                        self.assertFalse((root/"selection").exists())
+                        self.assertFalse((root/"winner.zip").exists())
+                    items[name]=value
+                C.fetch_release(root)
+                C.pin.verify(root/"winner.zip",root/"expected")
+                for name in ["selection.json",parent+".operational.json"]:
+                    self.assertEqual((root/"selection"/name).read_bytes(),(root/"expected"/name).read_bytes())
+                receipt=json.loads((root/"selection"/"winner-pin-receipt.json").read_bytes())
+                self.assertNotIn("custodyArtifactId", receipt)
+                self.assertEqual(receipt["releaseTag"], "v9.2.0")
+                self.assertEqual((receipt["childSha256"],receipt["configurationSha256"]),(digest(child),digest(config)))
+                with self.assertRaises(ValueError):
+                    C.fetch_release(root)

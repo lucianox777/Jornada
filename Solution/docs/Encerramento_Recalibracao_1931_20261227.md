@@ -1,5 +1,7 @@
 # V9 · Encerramento da recalibração sintética · 23 a 27/12/2026
 
+> **PO 27/12/2026.** [Triagem das 19 PRs e fonte permanente do #38](Triagem_PRs_1931_20261227.md). Decisão posterior do PO. Encerrar #1941 e #1942 preservando as branches e o escopo residual na #2136. Mantida a decisão de modelo abaixo.
+
 **GOV-V9-ENCERRAMENTO-1931-20261227 · DECIDIDO pelo PO em 27/12.** O vencedor `ed31e7a9` não será adotado. Permanece em DEV a [v9.2.0](https://github.com/lucianox777/Jornada/releases/tag/v9.2.0) com #38 e G4. Encerra-se a recalibração sintética até haver evidência real. A próxima entrega é o [pedido de medição agregada da #409](Dossie_Medicao_409_20261227.md). O pedido não autoriza acesso nem reabre a calibração.
 
 **Precedência.** A [autorização específica de 26/12](Recalibracao_Enxuta_1931_20261226.md) esgotou-se na campanha 52016567351/1. O [plano anterior](Plano_Recalibracao_V9_1931_20261226.md) fica como registro das alternativas estudadas. O braço B continua encerrado. TEST lacrado, sem nova seleção ou execução. Preservados o #38, o filho D3, os corpora, a configuração e os parâmetros. Nenhuma ativação HML ou PROD.
