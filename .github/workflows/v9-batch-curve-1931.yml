@@ -1,0 +1,106 @@
+name: V9 DEV - Frozen batch scale 1931
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: SHA completo da master pré-registrada na issue 1931
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: v9-batch-curve-1931
+  cancel-in-progress: false
+jobs:
+  curve:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {size: 25000, seed: 2026122700}
+          - {size: 25000, seed: 2026122701}
+          - {size: 50000, seed: 2026122702}
+          - {size: 50000, seed: 2026122703}
+          - {size: 100000, seed: 2026122704}
+          - {size: 100000, seed: 2026122705}
+          - {size: 200000, seed: 2026122706}
+          - {size: 200000, seed: 2026122707}
+          - {size: 400000, seed: 2026122708}
+          - {size: 400000, seed: 2026122709}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Require the pre-registered protected commit and owner
+        env:
+          EXACT_SHA: ${{ inputs.expected_sha }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          test "$GITHUB_REPOSITORY" = lucianox777/Jornada
+          test "$GITHUB_ACTOR" = "$GITHUB_REPOSITORY_OWNER"
+          test "$GITHUB_REF" = refs/heads/master
+          test "$GITHUB_REF_PROTECTED" = true
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$EXACT_SHA" = "$GITHUB_SHA"
+          mkdir -m 700 "$RUNNER_TEMP/winner" "$RUNNER_TEMP/results"
+          echo "run=$GITHUB_RUN_ID attempt=$GITHUB_RUN_ATTEMPT sha=$GITHUB_SHA" > "$RUNNER_TEMP/results/identity.txt"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.113'
+      - name: Build isolated observer and verify permanent release
+        working-directory: Solution
+        timeout-minutes: 12
+        env:
+          JORNADA_V9_E2E_PRIVATE_ROOT: ${{ runner.temp }}/winner
+          JORNADA_RUNTIME_MODE: DEV
+          DOTNET_ENVIRONMENT: Development
+          JORNADA_E2E_ACCEPTED_2099: 'true'
+          JORNADA_DEV_PROFILE_VERSION: '9.2.0'
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 scripts/v9-winner38-custody.py runner
+          dotnet build src/Jornada.Linkage.Parameters.Worker -c Release -p:RestoreLockedMode=true
+          dotnet build src/Jornada.Linkage.SyntheticCorpus.Parametrized -c Release -p:RestoreLockedMode=true
+          bash tools/Scale1931/build.sh
+      - name: Frozen batch only
+        working-directory: Solution
+        timeout-minutes: 330
+        env:
+          SIZE: ${{ matrix.size }}
+          SEED: ${{ matrix.seed }}
+          JORNADA_V9_E2E_PRIVATE_ROOT: ${{ runner.temp }}/winner
+        run: |
+          set -euo pipefail
+          # Retain the latest resource sample even if the OS kills the process.
+          (
+            while true; do
+              echo "$(date +%s) $(cat /sys/fs/cgroup/memory.current) $(cat /sys/fs/cgroup/memory.peak)"
+              sleep 15
+            done
+          ) > "$RUNNER_TEMP/results/resources.txt" &
+          sampler=$!
+          trap 'kill "$sampler" 2>/dev/null || true' EXIT
+          bash tools/Scale1931/run.sh
+      - name: Seal complete receipts and preserve partial resource evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/results"
+          sha256sum -- * > ../SHA256SUMS
+          mv ../SHA256SUMS .
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: batch-${{ matrix.size }}-${{ matrix.seed }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/results/
+          retention-days: 90
+          compression-level: 0
+          if-no-files-found: error

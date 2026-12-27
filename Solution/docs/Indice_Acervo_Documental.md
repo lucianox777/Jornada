@@ -1,3 +1,5 @@
+> **PO 27/12/2026 · #1931.** [Curva de escala em lote](Curva_Lote_1931_20261227.md) · GOV-V9-CURVA-LOTE-1931-20261227. Diagnóstico com #38 congelado e G4 optativo em DEV. Cinco tamanhos, duas seeds, referência em três tamanhos. Medição após gates e pré-registro. Recalibração encerrada, TEST lacrado e v9.2.0 preservada.
+
 > **PO 27/12/2026 · #1931.** [Triagem das 19 PRs e fonte permanente do #38](Triagem_PRs_1931_20261227.md). Matriz, links de preservação na #2136, digests do ZIP, JSON, D3 e configuração. Prova offline de B2.
 
 > **PO 27/12/2026 · #1931 e #409.** [Encerramento da recalibração sintética](Encerramento_Recalibracao_1931_20261227.md) · experiências de 23 a 27/12, comparação pareada e revisão das PRs #1941 e #1942 diante da #2134. [Dossiê institucional da #409](Dossie_Medicao_409_20261227.md) · escopo, minimização, proteção contra recomposição, RIPD e devolução.

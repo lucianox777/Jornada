@@ -1,0 +1,10 @@
+<Project>
+  <Target Name="BatchOnly" BeforeTargets="CoreCompile" Condition="'$(MSBuildProjectName)' == 'Jornada.Linkage.Core'">
+    <ItemGroup>
+      <Compile Remove="V9FrozenSourceResolveReplay.cs;FellegiSunterScoring.cs;ProbabilisticLinkagePolicy.cs" />
+      <Compile Include="$(MSBuildThisFileDirectory)obj/batch/*.cs" />
+      <Compile Include="$(MSBuildThisFileDirectory)BatchCapture.cs" />
+      <Compile Include="$(MSBuildThisFileDirectory)../../tests/lower38/ExperimentalG4.cs" />
+    </ItemGroup>
+  </Target>
+</Project>

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+    <Worker>../../src/Jornada.Linkage.Parameters.Worker/bin/$(Configuration)/net10.0</Worker>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="BatchCapture.cs" />
+    <Reference Include="$(Worker)/Jornada.Linkage.Parameters.Worker.dll" />
+    <Reference Include="$(Worker)/Jornada.Contracts.dll" />
+    <Reference Include="obj/private/bin/Jornada.Linkage.Core/release/Jornada.Linkage.Core.dll" />
+    <Reference Include="$(Worker)/Microsoft.Data.SqlClient.dll" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+</Project>
