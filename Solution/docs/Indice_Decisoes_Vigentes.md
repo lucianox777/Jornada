@@ -1,3 +1,5 @@
+> **PO 27/12/2026 · #1931 e #409.** [Encerramento da recalibração sintética](Encerramento_Recalibracao_1931_20261227.md) · GOV-V9-ENCERRAMENTO-1931-20261227. Vencedor ed31e7a9 não adotado. Prevalece v9.2.0 com #38 e G4 em DEV. Autorização de 26/12 esgotada, TEST lacrado e recalibração encerrada até haver dados reais. [Dossiê institucional da #409](Dossie_Medicao_409_20261227.md) somente para instruir pedido, sem autorizar acesso.
+
 > **PO 26/12/2026 · #1931.** [Recalibração enxuta](Recalibracao_Enxuta_1931_20261226.md) · GOV-V9-RECALIBRACAO-ENXUTA-1931-20261226. [Amplificação medida](Amplificacao_1931_20261226.md). Autorizada uma campanha Standard Linear com décadas e gêmeos e TEST sintético único do vencedor. Pendente comparação com #38 na retomada. Braço B encerrado e v9.2.0 preservado.
 
 > **PO 26/12/2026 · #1931.** [Prior por registros candidatos](Prior_B_Offline_1931_20261226.md). GOV-V9-PRIOR-B-1931-20261226. Dados sintéticos e derivados identificados por digest, sem exigência de sigilo ou custódia especial nesse escopo. Pesos adiados. Saldo de falsos evitados −51 frente ao mínimo de +22 em décadas. Parte 2 não admitida. v9.2.0 mantida e TEST lacrado.

@@ -1,5 +1,7 @@
 # Plano de recalibração V9 · #1931 · 26/12/2026
 
+> **27/12/2026.** [Encerramento da recalibração sintética](Encerramento_Recalibracao_1931_20261227.md). Documento histórico. Campanha de uso único consumida, vencedor não adotado e TEST lacrado. Sem nova execução.
+
 **GOV-V9-PLANO-RECALIBRACAO-1931-20261226 · DECIDIDO pelo PO, somente planejamento.** A [v9.2.0](https://github.com/lucianox777/Jornada/releases/tag/v9.2.0) permanece o perfil aceito em DEV sintético. O [aceite integral](https://github.com/lucianox777/Jornada/issues/1931#issuecomment-8090691329) pertence a `f01c92bce6a5dae50dfacb4e410aa5e38b1f52d2`. O plano não supera [G4](Perfil_DEV_G4_1931_20261226.md), a custódia, os contratos científicos nem as restrições de execução. As hipóteses, seeds, tolerâncias e custos abaixo são **propostas para deliberação**. Nenhum candidato implementado, medido, validado ou ativado. Nenhuma reserva, geração de massa, abertura de partição ou execução científica autorizada aqui.
 
 **Recomendação.** Refazer o ajuste em população familiar sintética, separar as divergências de data e testar o prior por cardinalidade mantendo G4 como proteção inicial. Só propor retirar G4 se o modelo aprender a distinguir irmãos em famílias inéditas, preservar vínculos verdadeiros e sobreviver à propagação ao longo dos cortes. Congelar um único candidato antes de VALIDATION. Se a evidência for insuficiente, manter a v9.2.0.

@@ -22,6 +22,8 @@
 
 ## Operação do calibrador V9
 
+> **Vigência em 27/12/2026.** O [encerramento pelo PO](Encerramento_Recalibracao_1931_20261227.md) prevalece sobre as instruções de despacho desta seção. Comandos preservados para rastreabilidade. Sem autorização vigente para nova calibração ou abertura do TEST.
+
 O caminho canônico é [V9 Standard Linear](../../.github/workflows/v9-standard-linear-100k.yml), que chama o calibrador C# em [Jornada.Linkage.Parameters.Worker](../src/Jornada.Linkage.Parameters.Worker/Jornada.Linkage.Parameters.Worker.csproj). [Program.cs](../src/Jornada.Linkage.Parameters.Worker/Program.cs) encaminha `--v9-calibrate` e `--v9-validate-finalists` para [V9NestedCalibrationCli](../src/Jornada.Linkage.Parameters.Worker/V9NestedCalibrationCli.cs). O workflow legado TF4 é diagnóstico. O percurso padrão segue a [decisão de isolamento e TEST obrigatório com vencedor](Decisao_GOV_V9_TEST_Isolamento_Retrocompat_Liberacao_20261117.md) e o [protocolo de CI e pós-merge](Decisao_GOV_OPS_Correcao_Erros_Squash_CI_Master_20261111.md).
 
 ### Ambiente e insumos
@@ -54,7 +56,7 @@ gh workflow run v9-standard-linear-100k.yml \
   -f disable_python_sql_budget=true
 ```
 
-A entrada `population_profile` vale para as três coortes. O padrão `demographic-primary` reproduz o gerador do #38. Somente na [campanha autorizada de 26/12](Recalibracao_Enxuta_1931_20261226.md), acrescente `-f population_profile=SP_DECADE_TWINS_V1` ao comando.
+A entrada `population_profile` vale para as três coortes. O padrão `demographic-primary` reproduz o gerador do #38. A [campanha de 26/12](Recalibracao_Enxuta_1931_20261226.md) usou `-f population_profile=SP_DECADE_TWINS_V1`. [Autorização esgotada em 27/12](Encerramento_Recalibracao_1931_20261227.md). TEST lacrado e sem novo despacho autorizado.
 
 Mantenha `synthetic_population` vazio para a população oficial e `test_database` vazio para IBGE congelado. O adaptador estatístico externo está adiado na [#1626](https://github.com/lucianox777/Jornada/issues/1626). Qualquer nome de banco fornecido interrompe PREPARE antes da geração. O default `disable_python_sql_budget=true` usa o orçamento nativo do SQL e os guardas de capacidade, com escalonamento C#.
 

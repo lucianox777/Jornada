@@ -1,5 +1,7 @@
 # Recalibração enxuta V9 · #1931 · 26/12/2026
 
+> **27/12/2026.** [Encerramento da recalibração sintética](Encerramento_Recalibracao_1931_20261227.md). Documento histórico. Campanha de uso único consumida, vencedor não adotado e TEST lacrado. Sem nova execução.
+
 **GOV-V9-RECALIBRACAO-ENXUTA-1931-20261226 · DECIDIDO pelo PO.** A [amplificação observada](Amplificacao_1931_20261226.md) explica parte da diferença entre os expoentes de FDR. O [braço B](Prior_B_Offline_1931_20261226.md) está encerrado. Não há regra de anexação nova. O mandato substitui o adiamento dos pesos e o lacre do TEST sintético exclusivamente para uma campanha Standard Linear, dentro do escopo abaixo. As demais propostas do [plano](Plano_Recalibracao_V9_1931_20261226.md) continuam sem execução. A decisão de integridade por digest aplica-se aos dados e derivados sintéticos.
 
 ## Protocolo autorizado
