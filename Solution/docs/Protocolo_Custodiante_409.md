@@ -1,5 +1,7 @@
 # #409 · Protocolo local do custodiante · 23/12/2026
 
+> **27/12/2026.** [Dossiê institucional da #409](Dossie_Medicao_409_20261227.md). Minuta para análise, sem permissão de acesso ou envio.
+
 **Somente ensaio sintético autorizado.** A medição institucional depende do PO e do controlador. Antes de usar qualquer dado pessoal, revisar o [método e contrato de entrada](Medicao_Homonimos_409_20261223.md) e obter autorização específica. O kit não precisa de banco, rede, modelo, credencial ou gabarito do Jornada.
 
 **Checklist do PO e do controlador** · [LGPD](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm) e [orientação da ANPD sobre RIPD](https://www.gov.br/anpd/pt-br/canais_atendimento/agente-de-tratamento/relatorio-de-impacto-a-protecao-de-dados-pessoais-ripd)
