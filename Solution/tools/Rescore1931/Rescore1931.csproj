@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+    <Bin>../../src/Jornada.Linkage.Core/bin/$(Configuration)/net10.0</Bin>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(Bin)/Jornada.Contracts.dll" />
+    <Reference Include="$(Bin)/Jornada.Linkage.Core.dll" />
+    <Compile Include="../Scale1931/Population.cs" Link="Population.cs" />
+  </ItemGroup>
+</Project>

@@ -1,3 +1,5 @@
+> **PO 28/12/2026 · #1931.** [Repontuação em blocos grandes](Blocos_Grandes_1931_20261228.md) · GOV-V9-BLOCOS-1931-20261228. Diagnóstico em lote sobre os pares sintéticos congelados. Escolha em 400 mil na seed par e confirmação nas ímpares, sem alterar a v9.2.0 ou reabrir a recalibração.
+
 > **PO 27/12/2026 · #1931.** [Curva de escala em lote](Curva_Lote_1931_20261227.md) · GOV-V9-CURVA-LOTE-1931-20261227. Diagnóstico com #38 congelado e G4 optativo em DEV. Cinco tamanhos, duas seeds, referência em três tamanhos. Medição após gates e pré-registro. Recalibração encerrada, TEST lacrado e v9.2.0 preservada.
 
 > **PO 27/12/2026 · #1931.** [Triagem das 19 PRs e fonte permanente do #38](Triagem_PRs_1931_20261227.md). GOV-V9-TRIAGEM-FONTE-1931-20261227. A release v9.2.0 substitui a dependência do envelope temporário no perfil DEV 9.2.0. Decisão de encerrar as PRs sem apagar branches, inclusive #1941 e #1942, com escopos residuais na #2136. Mantidos o aceite e o encerramento da recalibração.
