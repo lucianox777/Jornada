@@ -7,6 +7,7 @@
   <ItemGroup>
     <Reference Include="$(Bin)/Jornada.Contracts.dll" />
     <Reference Include="$(Bin)/Jornada.Linkage.Core.dll" />
+    <Compile Include="../../tests/lower38/ExperimentalLargeBlock.cs" Link="ExperimentalLargeBlock.cs" />
     <Compile Include="../Scale1931/Population.cs" Link="Population.cs" />
   </ItemGroup>
 </Project>

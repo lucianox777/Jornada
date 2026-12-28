@@ -1,0 +1,109 @@
+name: Isolated DEV block
+description: Restore one sealed predecessor, run the assigned cuts and save the complete state.
+inputs:
+  lane:
+    description: Admitted arm
+    required: true
+  previous:
+    description: Last completed cut
+    required: true
+  last:
+    description: Last assigned cut
+    required: true
+  digest:
+    description: Predecessor SHA-256
+    required: true
+outputs:
+  seal:
+    description: SHA-256 of the unwrapped hand-off
+    value: ${{ steps.seal.outputs.digest }}
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        set -euo pipefail
+        test "$GITHUB_RETENTION_DAYS" = 90
+        echo "JORNADA_V9_E2E_PRIVATE_ROOT=$(mktemp -d "$RUNNER_TEMP/winner38.XXXXXXXX")" >> "$GITHUB_ENV"
+        echo "JORNADA_P5_JOB_STARTED_AT=$(date -u +%FT%TZ)" >> "$GITHUB_ENV"
+        python3 -c 'import time; print("JORNADA_P5_START=" + str(time.monotonic()-60))' >> "$GITHUB_ENV"
+    - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+      with:
+        dotnet-version: '10.0.113'
+    - if: inputs.previous != '0'
+      uses: actions/download-artifact@95815c38cf2ff2164869cbab79da8d1f422bc89e
+      with:
+        name: state-${{ inputs.lane }}-${{ inputs.previous }}
+        path: ${{ runner.temp }}/previous
+    - id: execute
+      shell: bash
+      working-directory: Solution
+      env:
+        SCALE_LANE: ${{ inputs.lane }}
+        SCALE_R1: ${{ (inputs.lane == 'hundred-b' || inputs.lane == 'control' || inputs.lane == 'decades') && 'true' || 'false' }}
+        SCALE_LAST: ${{ inputs.last }}
+        SCALE_PREVIOUS_DIGEST: ${{ inputs.digest }}
+        JORNADA_SCALE_CUTS: ${{ startsWith(inputs.lane, 'hundred-') && '80' || '32' }}
+        JORNADA_DECISION_PROFILE: ${{ inputs.lane == 'control' && 'control' || 'decades' }}
+        JORNADA_DEV_PROFILE_VERSION: '9.2.0'
+        JORNADA_RUNTIME_MODE: DEV
+        DOTNET_ENVIRONMENT: Development
+        ASPNETCORE_ENVIRONMENT: Development
+        JORNADA_E2E_ACCEPTED_2099: 'true'
+        JORNADA_E2E_ACCEPTED_PROFILE_MODE: SCALE40K
+        JORNADA_P3_TARGET_ORDER: accepted-40k
+        JORNADA_INCREMENTAL_RANK_WITNESS: 'true'
+        JORNADA_G4_1931: 'true'
+        JORNADA_G4C_1931: 'false'
+        JORNADA_MITIGATION_C: 'false'
+      run: |
+        set -euo pipefail
+        ./scripts/nuget-lock-bootstrap.sh
+        python3 scripts/v9-winner38-custody.py runner
+        python3 scripts/decision_profile1931.py
+        dotnet build Jornada.sln -c Release --no-restore -p:ExperimentG4=true -p:ScaleR1="$SCALE_R1" \
+          -p:CustomAfterMicrosoftCommonTargets="$PWD/tests/lower38/Anatomy1931.targets"
+        dotnet build tests/Jornada.Integration.Tests -c Release --no-restore --no-dependencies -p:IncrementalRankProbe=true
+        if [[ "$JORNADA_DECISION_PROFILE" == decades ]]; then dotnet build tools/Homonimos409 -c Release; fi
+        python3 -u scripts/accepted-scale-40k.py
+    - id: seal
+      if: success()
+      shell: bash
+      env:
+        LAST: ${{ inputs.last }}
+        TOTAL: ${{ startsWith(inputs.lane, 'hundred-') && '80' || '32' }}
+      run: |
+        set -euo pipefail
+        cd "$RUNNER_TEMP"
+        jq -e --argjson last "$LAST" --argjson total "$TOTAL" '
+          (.cuts|length)==$last and .complete==($last==$total) and
+          (.lane!="parity" or ((.parity|length)==$last and all(.parity[]; .differences==[])))' accepted-40k.json
+        if (( LAST < TOTAL )); then
+          test -s state.tar
+          echo "digest=$(sha256sum state.tar | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+          stat -c 'State bytes %s' state.tar >> "$GITHUB_STEP_SUMMARY"
+        fi
+    - if: success() && steps.seal.outputs.digest != ''
+      id: upload
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        name: state-${{ inputs.lane }}-${{ inputs.last }}
+        path: ${{ runner.temp }}/state.tar
+        retention-days: 1
+        if-no-files-found: error
+        compression-level: 1
+    - if: always() && steps.execute.outcome != 'skipped'
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        name: receipt-${{ inputs.lane }}-${{ inputs.last }}
+        path: ${{ runner.temp }}/accepted-40k.json
+        retention-days: 90
+        if-no-files-found: error
+    - if: always() && steps.execute.outcome != 'skipped'
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        name: decisions-${{ inputs.lane }}-${{ inputs.last }}
+        path: ${{ runner.temp }}/decisions-1931/*.json.gz
+        retention-days: 90
+        compression-level: 0
+        if-no-files-found: error

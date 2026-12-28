@@ -49,6 +49,19 @@ DECADE_DELIVERIES = (
     "e868e63d9e359c3499987d161926cc9b52b013f575b7b2074c7ef22e417581fb",
 )
 
+HUNDRED_DELIVERIES = (
+    "7accfdcd717e2deba13be26fdfb8fd9c9824b6d08687df0e609c84aa7de45f75",
+    "6c32a136020af9a4554ab07cc16317267cc2261a1ea99121ee843097c0ba7691",
+    "44c8c15c5166a2fd3481f82549a648423e4db6218be579daaa2b98c10aa1087b",
+    "4ef27635e368609aabca635d67fad6519db79badd0c1c2083dffb28563ecb783",
+    "ab2d4c4b42b15fe12ccfe3c9694dd3a303045a536b0eb72eaa5f8c180e30c732",
+    "25f0f4936185871f5c9e0080f0e3db512f718dcb34016567d2aba05a13d51b21",
+    "1ea8323be0ab21904174096e9c66b94d07484980d8a6d8b76817e148fcacebeb",
+    "e0a720b5c5d1e259abefb5691144ae97afee93d2fb75819a593df96bc4f8a5e6",
+    "f4e13b6a80b156b6c52c93afe79f1e7c1d9d2399f0aa2aa25b77f58ff2b96fb6",
+    "76b67b7dc107de6461a723e7346eaa97ba34c6d272d8fcb844c09cd73e54ed1a",
+)
+
 def reference_control(ordinal):
     import hashlib
     raw = (SOLUTION / "scripts/decision_control1931.json").read_bytes()
@@ -79,6 +92,9 @@ def main():
         seed=41709, order="B", expectedBases=40000, phase="prepare", cuts=[], diagnostics=[],
         jobStartedAt=env["JORNADA_P5_JOB_STARTED_AT"], jobLimitMinutes=330, closureMinutes=15,
         complete=False, statisticalCertification=False, stateDisposition="discard", prefixReferenceRun=49837930800)
+    from scale_chain1931 import Chain
+    chain = Chain(root,receipt) if env.get("SCALE_LANE") else None
+    blocks = chain.maximum//8 if chain else 4
     save(receipt,output)
     try:
         profile = env.get("JORNADA_DECISION_PROFILE", "none")
@@ -90,7 +106,7 @@ def main():
         decades = profile == "decades"
         if profile != "none":
             from decision_profile1931 import verify_build
-            receipt.update(decisionProfile=profile, observerSha256=verify_build(SOLUTION, g4, g4c),
+            receipt.update(decisionProfile=profile, observerSha256=verify_build(SOLUTION, g4, g4c, env.get("SCALE_R1")=="true"),
                            prefixReferenceRun=None if decades else 49837930800)
         variant = env.get("JORNADA_MITIGATION_C", "false")
         require(variant in ("true", "false"), "SCALE_DISPATCH")
@@ -107,20 +123,31 @@ def main():
         elif g4:
             receipt["experiment1931"].update(arm="G4", baseline=51543525024 if decades else 51464629765,
                                              observationalPairFdr=decades)
+        if chain:
+            receipt["experiment1931"].update(observationalPairFdr=blocks==10,
+                baseline=51688739647 if decades else 51688784565, rule=receipt["blockRule"])
         save(receipt, output)
         require(json.loads((root/"selection/winner-pin-receipt.json").read_bytes())["winnerSha256"] == PARENT,
                 "SCALE_PARENT")
         subprocess.run(["dotnet","tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll",
                         "stock2097-derive",str(root/"stock2097")],capture_output=True,check=True)
-        cuts,proof = runpy.run_path("scripts/incremental-p5-groups.py")["materialize"](root,False,blocks=4,decades=decades)
-        verify_population(cuts,proof)
+        if chain and chain.previous:
+            sealed=json.loads((root/"sealed.json").read_bytes())
+            cuts,proof=sealed["cuts"],sealed["proof"]
+            require(receipt["seal"]==aggregate_digest(proof),"CHAIN_SEAL")
+        else:
+            cuts,proof = runpy.run_path("scripts/incremental-p5-groups.py")["materialize"](root,False,blocks=blocks,decades=decades)
+        verify_population(cuts,proof,blocks)
         logical = tuple(aggregate_digest([d["content"] for d in block["deliveries"]]) for block in proof["proofs"])
-        require(logical == (DECADE_DELIVERIES if decades else LOGICAL_DELIVERIES), "SCALE_LOGICAL_CORPUS")
+        require(logical == (HUNDRED_DELIVERIES if blocks==10 else DECADE_DELIVERIES if decades else LOGICAL_DELIVERIES), "SCALE_LOGICAL_CORPUS")
         save(dict(cuts=cuts,proof=proof),root/"sealed.json")
         receipt.update(phase="trajectory", seal=aggregate_digest(proof), prefixLogicalProfile=proof["planProfile"],
                        expectedVersions=sum(c["versions"] for c in cuts), logicalDeliveries=logical,
                        prefixVersions=sum(c["versions"] for c in cuts[:16]))
-        require(receipt["prefixVersions"] == (46636 if decades else 46659) and receipt["expectedVersions"] == (93421 if decades else 93402), "SCALE_PREFIX_VERSIONS")
+        if blocks==10:
+            require(receipt["expectedVersions"]==233861,"SCALE_PREFIX_VERSIONS")
+        else:
+            require(receipt["prefixVersions"] == (46636 if decades else 46659) and receipt["expectedVersions"] == (93421 if decades else 93402), "SCALE_PREFIX_VERSIONS")
         save(receipt,output)
         folder = root/"stage-4"
         folder.mkdir(mode=0o700)
@@ -141,6 +168,13 @@ def main():
             receipt["cuts"].append(dict(cut=ordinal, group=(ordinal-1)//8+1,
                 versions=cut["versions"], admittedBases=cut["stock"], completeBases=cut["completePeople"],
                 quality=row, publication=state))
+            if chain and chain.lane=="parity":
+                from scale_parity1931 import compare
+                mismatch=compare(receipt["cuts"][-1],root.parent/"decisions-1931"/f"cut-{ordinal:02d}.json.gz")
+                receipt["parity"].append(dict(cut=ordinal,differences=mismatch))
+                if mismatch:
+                    print("CHAIN_PARITY_DIVERGENCE",ordinal,mismatch,flush=True)
+                require(not mismatch,"CHAIN_PARITY_DIVERGENCE")
             receipt.pop("inFlight",None)
             save(receipt,output)
 
@@ -158,13 +192,21 @@ def main():
             save(receipt,output)
 
         trajectory(None,folder,4,custody=root,stock2099=True,on_cut=record_cut,
-                   on_phase=record_phase,on_diagnostic=record_diagnostic)
-        require(len(receipt["cuts"]) == 32 and receipt["cuts"][-1]["completeBases"] == 40000,
+                   on_phase=record_phase,on_diagnostic=record_diagnostic,chain=chain)
+        if chain:
+            require(len(receipt["cuts"])==chain.last,"CHAIN_LENGTH")
+            chain.receipt["blocks"][-1]["secondsBeforeSeal"]=time.monotonic()-start
+            if chain.last < chain.maximum:
+                chain.seal()
+                return
+            if chain.lane=="parity":
+                require(receipt["parity"]==[dict(cut=i,differences=[]) for i in range(1,33)],"CHAIN_PARITY_DIVERGENCE")
+        require(len(receipt["cuts"]) == blocks*8 and receipt["cuts"][-1]["completeBases"] == blocks*10000,
                 "SCALE_COMPLETE")
         receipt.update(complete=True, phase="complete")
     except Exception as exc:
         code = str(exc).split(" ",1)[0]
-        receipt["failure"] = code if code in FAILURES else "INSTRUMENT_OR_COVERAGE"
+        receipt["failure"] = code if code in FAILURES or code.startswith("P5_CHAIN_") else "INSTRUMENT_OR_COVERAGE"
         raise SystemExit("ACCEPTED_SCALE_40K_INCOMPLETE") from None
     finally:
         receipt["elapsedSeconds"] = time.monotonic()-start

@@ -22,13 +22,14 @@ def require(value, code):
         raise RuntimeError(code)
 
 
-def trajectory(build, root, stage, prior=None, controls=False, positive_rollback=False, custody=None, combined_check=False, on_cut=None, on_phase=None, profile_input=None, profile_layout="none", budget_history=None, on_diagnostic=None, diagnostic_fault=None, publication_sql_failure=False, engineering_stop_after=None, policy_snapshot_fault=False, engineering_load_profile=False, stock2097=False, stock2099=False):
+def trajectory(build, root, stage, prior=None, controls=False, positive_rollback=False, custody=None, combined_check=False, on_cut=None, on_phase=None, profile_input=None, profile_layout="none", budget_history=None, on_diagnostic=None, diagnostic_fault=None, publication_sql_failure=False, engineering_stop_after=None, policy_snapshot_fault=False, engineering_load_profile=False, stock2097=False, stock2099=False, chain=None):
     require(stage in (3,4), "ENGINEERING_STAGE")
     hosted = custody is not None
     accepted_scale = hosted and os.environ.get("JORNADA_P3_TARGET_ORDER") == "accepted-40k"
     observe_fdr = False
     attribute_fusions = accepted_scale or (not hosted and stock2099 and stage == 4 and profile_input is not None)
-    maximum_cut = 32 if accepted_scale else 16
+    resume = chain and chain.previous
+    maximum_cut = chain.maximum if chain else 32 if accepted_scale else 16
     stock_policy = stock2097 or stock2099
     authorized = stage == 4 or stock2099
     run_stage = 4 if stock2099 else stage
@@ -103,7 +104,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
     cuts = sealed["cuts"]
     if accepted_scale:
         from accepted_scale_metrics import verify_population
-        verify_population(cuts, sealed["proof"])
+        verify_population(cuts, sealed["proof"],maximum_cut//8)
     elif scale:
         runpy.run_path("scripts/incremental-p5-groups.py")["verify_threshold_population"](cuts, sealed["proof"])
     elif profile_input is not None:
@@ -138,7 +139,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
         # The canonical schema is installed from the explicitly staged PUBLIC
         # fixture tree. Shipping files/constraints and #38 admission stay intact.
         local["disposable_sql"].__wrapped__.__globals__["SOLUTION"]=build/"Solution"
-    with local["disposable_sql"](root, hosted_pilot=hosted) as state:
+    with local["disposable_sql"](root, hosted_pilot=hosted, chain=chain) as state:
         stack,name,sid,password,db,attempt,sql = state
         cut_deadline = None
         if accepted_scale:
@@ -261,15 +262,17 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                           Linkage__V9Cpf2099__Enabled="true" if stage==4 else "false")
             if not accepted_scale:
                 config["JORNADA_STOCK2099" if hosted else "JORNADA_ENGINEERING_STOCK2099"]="true"
+        if chain:
+            config["JORNADA_SCALE_CUTS"]=str(chain.maximum)
         if attribute_fusions:
             from scale_fusions import FusionHistory
-            fusion = FusionHistory(cuts)
+            fusion = FusionHistory(cuts, maximum_cut//8 if accepted_scale else 4)
             config["JORNADA_FUSION_1931"]="1"
             if accepted_scale and os.environ.get("JORNADA_DECISION_PROFILE") in ("control","decades"):
                 config["JORNADA_ANATOMY"]="1"
                 from decision_archive1931 import observational, twins, project as project_decisions, archive
                 archive_dir = custody.parent/"decisions-1931"
-                archive_dir.mkdir(mode=0o700)
+                archive_dir.mkdir(mode=0o700, exist_ok=bool(resume))
                 if os.environ["JORNADA_DECISION_PROFILE"] == "decades":
                     fusion.twins = twins(custody/"fixture-v1/twins1931.txt", set(fusion.group))
                     observe_fdr = observational(os.environ)
@@ -322,8 +325,11 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             secret=secrets.token_hex(32)+"!2q"
             if hosted:
                 print("::add-mask::" + secret, flush=True)
-            sql("master",f"CREATE LOGIN [{user}] WITH PASSWORD='{secret}'")
-            sql(db,f"CREATE USER [{user}] FOR LOGIN [{user}]")
+            if resume:
+                chain.restore_login(db,sql,user,secret)
+            else:
+                sql("master",f"CREATE LOGIN [{user}] WITH PASSWORD='{secret}'")
+                sql(db,f"CREATE USER [{user}] FOR LOGIN [{user}]")
             principals[user]=(user,secret)
         publisher_sql=((SOLUTION/"database/dev/RunnerThresholdGrant.sql") if hosted else (build/"Solution/EngineeringGrant.sql")).read_text()
         injected_publisher_sha=None
@@ -335,10 +341,10 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             publisher_sql=publisher_sql.replace(marker,
                 "        UPDATE #runner_policy SET snapshot_bytes=snapshot_bytes+0x20;\n"+marker)
             injected_publisher_sha=hashlib.sha256(publisher_sql.encode()).hexdigest()
-        sql(db,publisher_sql)
+        if not resume: sql(db,publisher_sql)
         if stock_policy:
             if hosted:
-                invoke("dotnet",probe+"/Jornada.Integration.Tests.dll","stock2097-install",
+                if not resume: invoke("dotnet",probe+"/Jornada.Integration.Tests.dll","stock2097-install",
                        "/private/custody/stock2097",identity=("sa",password))
                 derived_root=custody/"stock2097"
             else:
@@ -363,13 +369,14 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             if report != selection/report.name:shutil.copyfile(report, selection/report.name)
             selected = dict(ArtifactPath="/private/selection/"+winner.name, WinnerSha256=winner_sha,
                             Stock2097=True, ParentArtifactPath="/private/selection/"+parent_name)
-        if stock2099:
-            sql(db,(SOLUTION/"database/dev/CpfFirst2099.sql").read_text())
-            if stage==4:sql(db,"ALTER ROLE cpf2099_reader ADD MEMBER eng_services;")
-        sql(db,"ALTER ROLE runner_threshold_operator ADD MEMBER eng_operator; ALTER ROLE runner_threshold_consumer ADD MEMBER eng_runner;")
-        for schema in ("ingestao","identidade","silver","gold","auditoria","serving","bronze","staging","catalogo","monitor"):
-            for user in ("eng_services","eng_runner"):
-                sql(db,f"IF SCHEMA_ID('{schema}') IS NOT NULL GRANT SELECT,INSERT,UPDATE,DELETE ON SCHEMA::[{schema}] TO [{user}]")
+        if not resume:
+            if stock2099:
+                sql(db,(SOLUTION/"database/dev/CpfFirst2099.sql").read_text())
+                if stage==4:sql(db,"ALTER ROLE cpf2099_reader ADD MEMBER eng_services;")
+            sql(db,"ALTER ROLE runner_threshold_operator ADD MEMBER eng_operator; ALTER ROLE runner_threshold_consumer ADD MEMBER eng_runner;")
+            for schema in ("ingestao","identidade","silver","gold","auditoria","serving","bronze","staging","catalogo","monitor"):
+                for user in ("eng_services","eng_runner"):
+                    sql(db,f"IF SCHEMA_ID('{schema}') IS NOT NULL GRANT SELECT,INSERT,UPDATE,DELETE ON SCHEMA::[{schema}] TO [{user}]")
         provisioned = ("auditoria.sp_calcular_fingerprint_modelo_linkage","identidade.sp_assegurar_origem_progressiva",
                      "identidade.sp_capturar_reavaliacao_cpf","identidade.sp_capturar_vigencia_cadastral_linkage",
                      "identidade.sp_incluir_referencias_anteriores_cpf","identidade.sp_publicar_reavaliacao_cpf",
@@ -377,11 +384,12 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                      "identidade.sp_recompor_gold_pessoa","identidade.sp_registrar_plano_composicao",
                      "identidade.sp_registrar_transicoes_linkage_run","identidade.sp_reservar_cpf_ancora",
                      "identidade.sp_reservar_uuid_composicao","identidade.sp_verificar_reancoragem_cpf","ingestao.sp_recalcular_entrega")
-        for proc in provisioned:
-            sql(db,f"GRANT EXECUTE ON OBJECT::{proc} TO eng_runner,eng_services")
-        sql(db,"GRANT SELECT ON OBJECT::controle.credencial_api TO eng_services; GRANT SELECT,INSERT ON OBJECT::controle.api_evento TO eng_services; GRANT VIEW DEFINITION TO eng_services; GRANT SELECT ON SCHEMA::ref TO eng_services,eng_runner; GRANT SELECT,INSERT,UPDATE ON SCHEMA::qualidade TO eng_services;")
+        if not resume:
+            for proc in provisioned:
+                sql(db,f"GRANT EXECUTE ON OBJECT::{proc} TO eng_runner,eng_services")
+            sql(db,"GRANT SELECT ON OBJECT::controle.credencial_api TO eng_services; GRANT SELECT,INSERT ON OBJECT::controle.api_evento TO eng_services; GRANT VIEW DEFINITION TO eng_services; GRANT SELECT ON SCHEMA::ref TO eng_services,eng_runner; GRANT SELECT,INSERT,UPDATE ON SCHEMA::qualidade TO eng_services;")
         conflict_queue = "qualidade.sp_registrar_conflitos_linkage_publicados"
-        sql(db, "GRANT EXECUTE ON OBJECT::qualidade.sp_registrar_conflitos_linkage_publicados TO eng_runner")
+        if not resume: sql(db, "GRANT EXECUTE ON OBJECT::qualidade.sp_registrar_conflitos_linkage_publicados TO eng_runner")
         # Audit the effective principal before any delivery. Procedures called
         # inside a module under ownership chaining need no direct consumer grant.
         procedures = (*provisioned, conflict_queue, "runner_dev.check_threshold_grant",
@@ -469,6 +477,8 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
         cut_durations = budget_history if scale and budget_history is not None else []
         clocks, names = {}, {}
         repeat = runpy.run_path("scripts/v9-incremental-repeat.py")
+        if resume:
+            creations, clocks, names, cut_durations = chain.reload(history, fusion, repeat, sql, db)
         def issue_grant():
             op,secret=principals["eng_operator"]
             issue=f"SET NOCOUNT ON; DECLARE @g uniqueidentifier,@e datetime2=DATEADD(minute,{30 if scale else 10},SYSUTCDATETIME()); EXEC runner_dev.issue_threshold_grant '{attempt}',0x{report_sha},@e,@g OUTPUT; SELECT @g;"
@@ -481,10 +491,12 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
             replacement.write_text(json.dumps(dict(selected,CalibratorThresholdsPath=report.name,RunnerThresholdGrant=grant)))
             replacement.replace(selection/"selection.json")
             return grant
-        for cut in cuts:
+        for cut in (cuts[chain.previous:chain.last] if chain else cuts):
             if hosted:
                 require(time.monotonic()-float(os.environ["JORNADA_P5_START"]) < (315 if scale and stock2099 else 219 if scale else 65)*60,"THRESHOLD_CLOSURE_WINDOW")
-            if scale:
+            if chain:
+                chain.admit(cut_durations)
+            elif scale:
                 from lower38_job_budget import admit_cut
                 require(admit_cut(float(os.environ["JORNADA_P5_START"]),time.monotonic(),cut_durations,330 if stock2099 else 234),
                         "CONTRAST_SAFE_CLOSURE")
@@ -901,6 +913,9 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
                     (root/"query-catalog.private.json").write_text(json.dumps(private))
                 return
 
+        if chain and chain.last < maximum_cut:
+            local["output"]("docker","stop","-t","5",app)
+            chain.checkpoint(sid, db, sql, history, fusion, creations, clocks, names, cut_durations)
         if profile_input is not None:
             if engineering_load_profile:
                 public,private=sql_profile.costly_statements(sql,db)
@@ -915,7 +930,7 @@ def trajectory(build, root, stage, prior=None, controls=False, positive_rollback
         if stage==4:
             if not stock_policy:
                 require(creations>0,"NO_POSITIVE_CREATION")
-            print(f"stage=4 creations={creations} consumed={len(cuts)}",flush=True)
+            print(f"stage=4 creations={creations} consumed={chain.last if chain else len(cuts)}",flush=True)
 
 
 if __name__ == "__main__":

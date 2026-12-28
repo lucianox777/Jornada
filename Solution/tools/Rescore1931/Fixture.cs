@@ -11,6 +11,23 @@ internal static class Fixture
         var rows = Grid.Singles();
         Check(rows.Length == 18 && rows.Distinct().Count() == 18);
         var floor = rows.Single(r => r.Id == "R1-1-10");
+        // Same directed candidates and full 8-place scores for both implementations.
+        foreach (var n in new[] { 1, 10, 11, 20, 50, 100, 401 })
+        foreach (var l in new[] { floor.Floor(n) - 1, floor.Floor(n), floor.Floor(n) + 1 })
+        foreach (var gap in new[] { 49999999, 50000000 })
+        {
+            var ranking = new Ranking();
+            ranking.Offer(new(1, l, 95000000));
+            if (n > 1) ranking.Offer(new(2, l - gap, 94000000));
+            var prior = ranking.Status(long.MinValue, 50000000);
+            var d = new ProbabilisticLinkageDecision((ResolutionStatus)prior,
+                prior == 0 ? Guid.NewGuid() : null, Guid.NewGuid(), .95m, null, null, null, Guid.Empty);
+            var actual = Jornada.Linkage.Runner.ExperimentalLargeBlock.Apply(d, n, l / (decimal)Graph.Scale);
+            Check((int)actual.Status == ranking.Status(floor.Floor(n), 50000000));
+            Check((actual.PessoaUuidResolvido != null) == (actual.Status == ResolutionStatus.RESOLVIDO));
+            Check(Replay.Admit(floor, n, ranking, 1, l) ==
+                Jornada.Linkage.Runner.ExperimentalLargeBlock.Accepts(n, l / (decimal)Graph.Scale));
+        }
         var margin = rows.Single(r => r.Id == "R2-2-20");
         var joint = Grid.Combine(rows, [floor.Id], [margin.Id]).Single();
         Check(floor.Floor(20) == (long)Math.Ceiling(Math.Log(38) * Graph.Scale));

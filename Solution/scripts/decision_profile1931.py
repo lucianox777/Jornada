@@ -113,15 +113,42 @@ def overlays(solution, enabled, g4c=False):
     return files
 
 
-def stage(solution, enabled, g4c=False):
-    for file, data in overlays(solution, enabled, g4c).items():
+
+def large_block(files):
+    """Diagnostic graph only. Every replacement is checked against the pinned G4 build."""
+    files = files.copy()
+    files[GOLD] = replace(files[GOLD], "// No incomplete competitive universe", """
+        decision = ExperimentalLargeBlock.Apply(decision, records.Length, ranking.FirstOrDefault()?.LogOdds);
+        // No incomplete competitive universe""")
+    files[FILE] = replace(files[FILE], "row.Posterior.Value < winner.Payload.Threshold",
+                          """row.Posterior.Value < winner.Payload.Threshold
+                || !ExperimentalLargeBlock.Accepts(records.Count, row.LogOdds!.Value)""")
+    silver = replace(files[SILVER], "if (Veto(edge.A, edge.B)) return null;", """
+            if (Veto(edge.A, edge.B)) return null;
+            if (partition == "DEV" && (!ExperimentalLargeBlock.Accepts(neighbors[edge.A].Count, forward.LogOdds)
+                || !ExperimentalLargeBlock.Accepts(neighbors[edge.B].Count, backward.LogOdds))) return null;""")
+    files[SILVER] = replace(silver, """return new V9FrozenSourceDecision(source.ObservationId,
+                snapshot.ResolveRankedPreview(ObservationGuid(source.ObservationId), collapsed));""",
+        """var decision = snapshot.ResolveRankedPreview(ObservationGuid(source.ObservationId), collapsed);
+            return new V9FrozenSourceDecision(source.ObservationId, partition != "DEV" ? decision :
+                ExperimentalLargeBlock.Apply(decision, neighbors[source.ObservationId].Count, collapsed.FirstOrDefault()?.LogOdds));""")
+    return files
+
+
+def stage(solution, enabled, g4c=False, large=False):
+    files = overlays(solution, enabled, g4c)
+    if large:
+        if not enabled or g4c:
+            raise ValueError("LARGE_BLOCK_REQUIRES_G4")
+        files = large_block(files)
+    for file, data in files.items():
         dest = solution/file.parent/"obj/Anatomy1931"/file.name
         dest.parent.mkdir(mode=0o700, exist_ok=True)
         with dest.open("xb") as output:
             output.write(data)
 
 
-def verify_build(solution, enabled=False, g4c=False):
+def verify_build(solution, enabled=False, g4c=False, large=False):
     projects = (FILE.parent, Path("src/Jornada.Processor.Worker"), Path("src/Jornada.Api"),
                 Path("tests/Jornada.Integration.Tests"))
     for assembly in ("Runner", "Core"):
@@ -133,10 +160,13 @@ def verify_build(solution, enabled=False, g4c=False):
                 raise ValueError("DECISION1931_BUILD")
             if assembly == "Runner" and (b"ExperimentalG4C" in binary) != g4c:
                 raise ValueError("G4C_BUILD")
+            if (b"ExperimentalLargeBlock" in binary) != large:
+                raise ValueError("LARGE_BLOCK_BUILD")
             hashes.add(hashlib.sha256(binary).digest())
         if len(hashes) != 1:
             raise ValueError("DECISION1931_COPY")
-    return hashlib.sha256(overlays(solution, enabled, g4c)[FILE]).hexdigest()
+    files = overlays(solution, enabled, g4c)
+    return hashlib.sha256((large_block(files) if large else files)[FILE]).hexdigest()
 
 
 if __name__ == "__main__":
@@ -144,4 +174,4 @@ if __name__ == "__main__":
     from decision_archive1931 import g4_enabled, g4c_enabled
     from e2e_accepted2099 import verify_runtime
     verify_runtime()
-    stage(Path.cwd(), g4_enabled(os.environ), g4c_enabled(os.environ))
+    stage(Path.cwd(), g4_enabled(os.environ), g4c_enabled(os.environ), os.environ.get("SCALE_R1") == "true")

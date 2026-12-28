@@ -85,10 +85,10 @@ def add_active_profile(histogram, flow, coverage, opened, is_new, incoming_group
 
 class FusionHistory:
     """Episode = destination × unordered pair of distinct true bases, continuous across cuts."""
-    def __init__(self, cuts):
+    def __init__(self, cuts, blocks=4):
         self.oracle = {(c["manager"], code): b for c in cuts for code,b in c["origins"].items()}
         self.group = {b: c.get("block", 1) for c in cuts for b in c["origins"].values()}
-        require(all(type(g) is int and 1 <= g <= 4 for g in self.group.values()), "FUSION1931_GROUP")
+        require(all(type(g) is int and 1 <= g <= blocks for g in self.group.values()), "FUSION1931_GROUP")
         self.cut = 0
         self.prior = {}
         self.active = {}

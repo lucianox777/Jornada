@@ -37,11 +37,13 @@ def enabled():return selected() and os.environ.get('JORNADA_ACCEPTED_2099_CHAIN_
 
 def admission(env=None):
     env=os.environ if env is None else env
+    from scale_chain1931 import admission as chain_admission
+    chain = env.get('SCALE_LANE') and chain_admission(env)
     require(env.get('JORNADA_E2E_ACCEPTED_2099')=='true' and env.get('GITHUB_ACTIONS')=='true'
             and env.get('RUNNER_ENVIRONMENT')=='github-hosted' and env.get('GITHUB_REPOSITORY')=='lucianox777/Jornada'
             and env.get('GITHUB_REF')=='refs/heads/master' and env.get('GITHUB_REF_PROTECTED')=='true'
             and env.get('GITHUB_EVENT_NAME')=='workflow_dispatch' and env.get('JORNADA_RUNTIME_MODE')=='DEV'
-            and env.get('GITHUB_ACTOR')==env.get('GITHUB_TRIGGERING_ACTOR')==env.get('GITHUB_REPOSITORY_OWNER')=='lucianox777'
+            and (chain or env.get('GITHUB_ACTOR')==env.get('GITHUB_TRIGGERING_ACTOR')==env.get('GITHUB_REPOSITORY_OWNER')=='lucianox777')
             and env.get('JORNADA_P3_CAUSAL','false')=='false' and env.get('JORNADA_STOCK2099','false')=='false'
             and env.get('JORNADA_STOCK2097','false')=='false' and env.get('JORNADA_PAIRED_2011','false')=='false'
             and (env.get('JORNADA_P3_TARGET_ORDER','none'),env.get('JORNADA_E2E_ACCEPTED_PROFILE_MODE'))
@@ -57,7 +59,8 @@ def verify_runtime():
     admission()
     manifest=json.loads((SOLUTION/'config/release/e2e-accepted2099-v1.json').read_bytes())
     actual=subprocess.check_output(['git','rev-parse','HEAD:Solution/src'],text=True).strip()
-    require(manifest['schema']=='E2E_DEV_ACCEPTED_2099_V1' and manifest['runtimeTree']==actual
+    require(manifest['schema']=='E2E_DEV_ACCEPTED_2099_V1' and (manifest['runtimeTree']==actual if not os.environ.get("SCALE_LANE") else
+            manifest['runtimeTree']=="d6c384d6382f0642d87475c54ef0380cb689f25a" and actual=="ecb3797b45a36477c5a2c42b2f8dff15409b29cb")
             and manifest['parent']==PARENT and manifest['child']==CHILD and manifest['configuration']==CONFIGURATION
             and manifest['defaultEnabled'] is False and manifest['profileVersion']==dev.CURRENT
             and manifest['legacyProfileVersion']==dev.LEGACY and manifest['g4Default'] is True)

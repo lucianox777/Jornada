@@ -19,6 +19,15 @@ internal sealed class Decision1931(V9FittedSnapshot model)
     internal static readonly bool G4C = typeof(V9ControlledDevCohortScorer).Assembly
         .GetType("Jornada.Linkage.Runner.ExperimentalG4C") != null;
 
+    // Independent reconstruction, without consulting the Runner's decision.
+    internal static readonly bool Large = typeof(V9FrozenSourceResolveReplay).Assembly
+        .GetType("Jornada.Linkage.Runner.ExperimentalLargeBlock") != null;
+    private static bool Pass(int n, decimal odds) => !Large ||
+        odds >= (decimal)Math.Ceiling((Math.Log(19d) + Math.Log(Math.Max(1, n / 10d))) * 1e8) / 100000000m;
+    internal static ProbabilisticLinkageDecision Floor(ProbabilisticLinkageDecision d, int n, decimal? best) =>
+        best == null || Pass(n, best.Value) ? d : d with {
+            Status = ResolutionStatus.NAO_RESOLVIDO, PessoaUuidResolvido = null, Motivo = "ABAIXO_T_LINKAGE" };
+
     private static bool Eligible(Pair p, int j) => (j != 4 || p.Mask != 0) &&
         !(G4 && p.Mask == 7 && p.Mother == "ExactFull" && p.Person is "ExactLast" or "Other");
 
@@ -154,6 +163,7 @@ internal sealed class Decision1931(V9FittedSnapshot model)
                 && pairs.Select(x=>x.Owner).Distinct().Count() == people.Count;
             var decision = model.ResolveRankedPreview(modelId,ranking,people.Count==0 || emptied ?
                 "SEM_CANDIDATO_NO_RULESET_BLOCKING" : V9ControlledDevSecureEvidenceScore.NoSecureEvidence);
+            decision = Floor(decision, records.Length, ranking.FirstOrDefault()?.LogOdds);
             if (pairs.Select(x=>x.Owner).Distinct().Count() < people.Count && decision.Status != ResolutionStatus.CONFLITO)
                 decision = decision with { Status=ResolutionStatus.NAO_RESOLVIDO, PessoaUuidResolvido=null,
                     Motivo=V9ControlledDevSecureEvidenceScore.NoSecureEvidence };
@@ -208,6 +218,7 @@ internal sealed class Decision1931(V9FittedSnapshot model)
             var e=f.Origins[person].Single(o => o.OriginId==active.Origin).Observations.Single(x=>x.ObservationId==oid);
             var pair=Calculate(source,e,f.Frame.Evidence.CandidateUuids.Count);
             if (pair.Scores[j].Score<model.Payload.Threshold || !Eligible(pair,j) ||
+                (Large && !Pass(f.Current.Count(x=>x.State=="VIGENTE" && x.Observation.HasValue),pair.Scores[j].LogOdds)) ||
                 CpfIdentityConsistency.Evaluate(new(e.Candidate.FullName,e.Candidate.BirthDate,e.Candidate.MotherName),core).IsConflict)
                 return false;
         }
@@ -357,7 +368,9 @@ internal sealed class Decision1931(V9FittedSnapshot model)
         var output = new Dictionary<long,Guid>[6];
         for (int j=0;j<6;j++)
         {
-            var links = edges.Where(e=>Eligible(map[e.A][e.B],j))
+            var links = edges.Where(e=>Eligible(map[e.A][e.B],j)
+                && Pass(map[e.A].Count,map[e.A][e.B].Scores[j].LogOdds)
+                && Pass(map[e.B].Count,map[e.B][e.A].Scores[j].LogOdds))
                 .Select(e=>new V9BlindFsSqlEdge(e.A,e.B,map[e.A][e.B].Scores[j].LogOdds,map[e.B][e.A].Scores[j].LogOdds)).ToArray();
             var groups = V9BlindIncrementalIdentityGrouping.BuildDev(panel,links,
                 grouping.MinimumPairPosterior,grouping.MaximumObservationsPerIdentity).IdentityByObservation;
@@ -371,6 +384,7 @@ internal sealed class Decision1931(V9FittedSnapshot model)
                     .OrderByDescending(x=>x.Best.LogOdds).ThenBy(x=>x.Group).ToArray();
                 var decision = model.ResolveRankedPreview(Key(i),
                     ranking.Select(x=>x.Best with { PessoaUuid=x.Group }).ToArray());
+                decision = Floor(decision, row.Records.Length, ranking.Length == 0 ? null : ranking[0].Best.LogOdds);
                 if (j==0 && (groups[i]!=baseline.IdentityByObservation[i] || expected[i]!=decision))
                     throw new InvalidDataException("DECISION1931_SILVER_REPLAY");
                 Guid? Owner(Guid? group) => group==null ? null : ranking.Single(x=>x.Group==group).Best.PessoaUuid;

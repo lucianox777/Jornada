@@ -29,7 +29,7 @@ VALIDATION_STAGES = {'PERSISTENCIA_ATRIBUTO', 'PERSISTENCIA_TERRITORIO', 'PERSIS
 
 
 def summarize(stderr, lines, arm, cut, *, elapsed_seconds, max_cut=16):
-    if (type(arm) is not int or arm not in (3, 4) or type(cut) is not int or max_cut not in (16,32) or not 1 <= cut <= max_cut
+    if (type(arm) is not int or arm not in (3, 4) or type(cut) is not int or max_cut not in (16,32,80) or not 1 <= cut <= max_cut
             or type(elapsed_seconds) not in (int, float) or not 0 <= elapsed_seconds < 24 * 3600
             or not isinstance(stderr, bytes)):
         raise ValueError('PROCESSOR_DIAGNOSTIC_SCOPE')

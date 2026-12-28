@@ -26,13 +26,14 @@ SELECT CONCAT(wait_type,'|',wait_time_ms,'|',waiting_tasks_count) FROM sys.dm_os
 WHERE waiting_tasks_count > 0;
 """
 
-def verify_population(cuts, proof):
+def verify_population(cuts, proof, blocks=4):
+    require(blocks in (4,10), "SCALE_POPULATION")
     proofs = proof["proofs"]
-    require([c["ordinal"] for c in cuts] == list(range(1, 33))
-            and [cut["completePeople"] for cut in cuts[7::8]] == [10000,20000,30000,40000]
-            and [block["bases"] for block in proofs] == [10000]*4, "SCALE_POPULATION")
+    require([c["ordinal"] for c in cuts] == list(range(1, blocks*8+1))
+            and [cut["completePeople"] for cut in cuts[7::8]] == list(range(10000,blocks*10000+1,10000))
+            and [block["bases"] for block in proofs] == [10000]*blocks, "SCALE_POPULATION")
     require([c["sha"] for c in cuts] == proof["orderedPackages"]
-            and [sum(c["versions"] for c in cuts[start:start+8]) for start in range(0,32,8)]
+            and [sum(c["versions"] for c in cuts[start:start+8]) for start in range(0,blocks*8,8)]
                 == [sum(d["versions"] for d in block["deliveries"]) for block in proofs], "SCALE_SEAL")
 
 
