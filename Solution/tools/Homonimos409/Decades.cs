@@ -6,7 +6,7 @@ internal sealed partial class Decades
 {
     internal SyntheticCorpusGeneration Generate(SyntheticCorpusGenerator generator, SyntheticCorpusOptions options)
     {
-        if (options != new SyntheticCorpusOptions(40000, options.Seed)) throw new InvalidDataException();
+        if (options.People is not (40000 or 100000) || options != new SyntheticCorpusOptions(options.People, options.Seed)) throw new InvalidDataException();
         Second.Clear();
         var random = new Xoshiro256StarStar(options.Seed);
         var overlay = new Xoshiro256StarStar(options.Seed ^ 0x4091931UL);

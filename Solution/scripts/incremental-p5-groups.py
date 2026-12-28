@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import time
 
-from incremental_p5_corpus import aggregate_digest, prepare, prepare_two_small_groups, RUNTIME, WINNER
+from incremental_p5_corpus import _packages, aggregate_digest, prepare, prepare_two_small_groups, RUNTIME, WINNER
 from incremental_p5_diagnostic import analyze, publication_digests
 from incremental_p5_group_diagnostic import GroupDiagnostic
 from incremental_p5_input_witness import witness
@@ -16,14 +16,14 @@ from incremental_p5_measure import require, save
 
 
 def materialize(root, small, *, engineering_key=None, blocks=2, decades=False):
-    require(not decades or blocks == 4 and not small, "GROUP_BLOCKS")
-    require(blocks == 2 or blocks == 4 and not small, "GROUP_BLOCKS")
-    population, size, seed = (160,80,31709) if small else (40000,10000,41709)
+    require(not decades or blocks in (4,10) and not small, "GROUP_BLOCKS")
+    require(blocks == 2 or (blocks == 4 or blocks == 10 and decades) and not small, "GROUP_BLOCKS")
+    population, size, seed = (160,80,31709) if small else (100000 if blocks == 10 else 40000,10000,41709)
     source=runpy.run_path("scripts/e2e-http-cohort-driver.py")["generate_waves"](root,seed,people=population,engineering_key=engineering_key,decades=decades)
     fixture=root/"fixture"
     runpy.run_path("scripts/v9_prepare_cadastral_corpus.py")["materialize"](source,fixture)
     all_packages=root/"all-packages"
-    plan=prepare_two_small_groups(fixture,all_packages) if small else prepare(fixture,all_packages,seed)
+    plan=prepare_two_small_groups(fixture,all_packages) if small else _packages(fixture,all_packages,seed,population,size) if blocks == 10 else prepare(fixture,all_packages,seed)
     cuts=plan[:8*blocks]
     proofs=[witness(fixture,size,offset=offset) for offset in range(0,size*blocks,size)]
     packages=root/"packages"
@@ -33,7 +33,11 @@ def materialize(root, small, *, engineering_key=None, blocks=2, decades=False):
         (all_packages/c["file"]).rename(packages/c["file"])
     fields=("ordinal","manager","wave","versions","profile","stock","completePeople")
     profile=aggregate_digest([{k:c[k] for k in fields} for c in cuts[:16]])
-    if decades:
+    if blocks == 10:
+        require(len(cuts)==80 and all(p["truth"]=="7de7dc688f6b4d4366621317bb0978fb7d55583e7f622584d0db4e758c5d0af3"
+            and p["sourceFiles"]=={"observacoes.csv":"63277e36c1f9ee918fe338cdcb497ccdb605767e083878af1663687ae73663f2",
+                "pessoas_verdade.csv":"bfb254a32362520b9dbaf80f5c8f5fa19a26d3922e4080330ba2ddd0d7960ab1"} for p in proofs),"DECADES_PROFILE")
+    elif decades:
         require(profile=="a19bd8cdaada6d1a580734758ce67aeb5b49a0243366c7eb8941b275f3f3628f"
                 and proofs[0]["truth"]=="c7d215c54dd96955ce876d35b5c8135a9c9023cf804adf95004f35c61b163aa6"
                 and proofs[0]["sourceFiles"]=={'observacoes.csv': '874b682464eb55d33da030ac97e7c1b09d52c32daf1a57925ada7f9e8304f9f9', 'pessoas_verdade.csv': '91a174ce1f1052d06b02a2b37c4185c2fc3fa1f6dd075fa273326c0e2321b4e3'}

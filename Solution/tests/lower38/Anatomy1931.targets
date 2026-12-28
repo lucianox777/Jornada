@@ -15,6 +15,7 @@
       <Compile Remove="V9FrozenSourceResolveReplay.cs" />
       <Compile Include="$(MSBuildProjectDirectory)/obj/Anatomy1931/V9FrozenSourceResolveReplay.cs" />
       <Compile Include="$(MSBuildThisFileDirectory)ExperimentalG4.cs" />
+      <Compile Include="$(MSBuildThisFileDirectory)ExperimentalLargeBlock.cs" Condition="'$(ScaleR1)' == 'true'" />
     </ItemGroup>
   </Target>
   <Target Name="ExperimentalG4C" BeforeTargets="CoreCompile" Condition="'$(ExperimentG4C)' == 'true' and '$(MSBuildProjectName)' == 'Jornada.Linkage.Runner'">

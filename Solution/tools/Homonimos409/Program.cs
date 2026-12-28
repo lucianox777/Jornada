@@ -13,6 +13,9 @@ try
         case ["decades"]:
             await Synthetic.GenerateAsync(await References.LoadAsync(), true);
             break;
+        case ["decades-waves-100k", var extended]:
+            await Synthetic.GenerateAsync(await References.LoadAsync(), true, extended, extendedWaves: true);
+            break;
         case ["decades-waves", var destination]:
             await Synthetic.GenerateAsync(await References.LoadAsync(), true, destination);
             break;

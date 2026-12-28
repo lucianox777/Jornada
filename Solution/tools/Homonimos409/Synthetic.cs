@@ -7,11 +7,12 @@ namespace Homonimos409;
 
 internal static class Synthetic
 {
-    internal static async Task GenerateAsync(References reference, bool realistic = false, string? destination = null, bool firstBatchOnly = false)
+    internal static async Task GenerateAsync(References reference, bool realistic = false, string? destination = null, bool firstBatchOnly = false, bool extendedWaves = false)
     {
         const string file = "data/reference/synthetic-birth-sp/birth_daily_sp_projection2024_2026.json";
         References.Check(file, "8b8498ec2abe7dcbfafed1d361d2a3afaff77cad5bce29a5927da517fc236a9b");
-        var options = new SyntheticCorpusOptions(40_000, 41709);
+        if (extendedWaves && (!realistic || destination is null)) throw new InvalidDataException();
+        var options = new SyntheticCorpusOptions(extendedWaves ? 100_000 : 40_000, 41709);
         var sources = await SyntheticCorpusSourceLoader.LoadDemographicPrimaryAsync(References.Root, options);
         var birth = await SyntheticDailyBirthDistribution.LoadAsync(file);
         var generator = new SyntheticCorpusGenerator(sources.PersonFirstNames, sources.PersonSurnames,

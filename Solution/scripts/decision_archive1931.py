@@ -31,6 +31,9 @@ def g4c_enabled(env):
 
 
 def g4_enabled(env):
+    if env.get("SCALE_LANE"):
+        from scale_chain1931 import admission
+        return admission(env)
     if g4c_enabled(env):
         return True
     flag = env.get("JORNADA_G4_1931", "false")
@@ -41,6 +44,9 @@ def g4_enabled(env):
 
 
 def observational(env):
+    if env.get("SCALE_LANE"):
+        from scale_chain1931 import admission
+        return admission(env) and env["SCALE_LANE"] in ("hundred-a","hundred-b")
     if env.get("JORNADA_G4C_1931", "false") != "false":
         return False
     flag = env.get("JORNADA_G4_1931", "false")
@@ -50,10 +56,12 @@ def observational(env):
 
 def twins(path, population):
     data = path.read_bytes()
-    check(hashlib.sha256(data).hexdigest() == TWIN_DIGEST)
+    large = len(population)==100000
+    check(hashlib.sha256(data).hexdigest() == (
+        "061b335d91c79f85495485901c2ada4d370fbe38942f54e4c8c28a20a4e6ccec" if large else TWIN_DIGEST))
     pairs = {(f"P{int(b[1:])-1:07d}", b) for b in data.decode("ascii").splitlines()}
     bases = {b for pair in pairs for b in pair}
-    check(len(pairs) == 509 and len(bases) == len(pairs)*2 and bases <= population)
+    check(len(pairs) == (1214 if large else 509) and len(bases) == len(pairs)*2 and bases <= population)
     return pairs
 
 
@@ -121,6 +129,11 @@ def project(header, fusion, presence, receipt, cpf, side, stock):
     if g4:
         used.update(versions)
         extra = dict(g4=True, twins=sorted(fusion.twins or ()))
+    if "blockRule" in header:
+        extra["blockRule"] = header["blockRule"]
+        for table in rows.values():
+            for row in table:
+                row["distinctRecords"] = len(unique(row["Records"],"Id"))
     if arm == "G4C":
         extra["g4c"] = True
     return dict(**extra, header=select(header,"run attempt sha seed order parent child configuration runtime decisionProfile seal"),

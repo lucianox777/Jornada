@@ -44,12 +44,12 @@ def generate_waves(root, seed, *, people=10000, engineering_key=None, decades=Fa
                "--wave-mother-correction-rate", "1", "--wave-birth-recovery-rate", "1",
                "--data-referencia", "2026-11-22T00:00:00+00:00"]
     if decades:
-        if (people,seed,engineering_key) != (40000,41709,None):
+        if people not in (40000,100000) or (seed,engineering_key) != (41709,None):
             raise ValueError("DECADES_409_SCOPE")
-        command = ["dotnet", "tools/Homonimos409/bin/Release/net10.0/Homonimos409.dll", "decades-waves", original]
+        command = ["dotnet", "tools/Homonimos409/bin/Release/net10.0/Homonimos409.dll", "decades-waves-100k" if people == 100000 else "decades-waves", original]
     with (root / "generator.log").open("x") as log:
         subprocess.run(command, check=True, stdout=log, stderr=log,
-                       env={**os.environ, "JORNADA_SYNTH_PSEUDONYMIZATION_KEY": engineering_key or secrets.token_hex(32)})
+                       env={**os.environ, "JORNADA_SYNTH_PSEUDONYMIZATION_KEY": engineering_key or ("1931417090"*6+"1931" if people==100000 and decades else secrets.token_hex(32))})
     return original
 
 

@@ -244,6 +244,7 @@ internal static class ThresholdEngineeringCut
                     }
                     var decision = model.ResolveRankedPreview(V9OperationalSqlModelConverter.ModelIdFromWinnerSha(fixture),
                         ranking, effective[id].Count == 0 ? "SEM_CANDIDATO_NO_RULESET_BLOCKING" : V9ControlledDevSecureEvidenceScore.NoSecureEvidence);
+                    decision = Decision1931.Floor(decision, records.Length, ranking.FirstOrDefault()?.LogOdds);
                     if (rankedRecords.Select(r=>owners[r.PessoaUuid]).Distinct().Count() < people.Count && decision.Status != ResolutionStatus.CONFLITO)
                         decision = decision with { Status = ResolutionStatus.NAO_RESOLVIDO, PessoaUuidResolvido = null,
                             Motivo = V9ControlledDevSecureEvidenceScore.NoSecureEvidence };

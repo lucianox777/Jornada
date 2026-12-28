@@ -85,7 +85,7 @@ def unavailable(arm, cut):
 
 def summarize(raw, arm, cut, parent_seconds, *, failed=False, timed_out=False, sequence=1, max_cut=16):
     if (not isinstance(raw, bytes) or len(raw)>64*1024**2 or type(arm) is not int or arm not in (3,4)
-            or type(cut) is not int or max_cut not in (16,32) or not 1<=cut<=max_cut or type(parent_seconds) not in (int,float)
+            or type(cut) is not int or max_cut not in (16,32,80) or not 1<=cut<=max_cut or type(parent_seconds) not in (int,float)
             or not math.isfinite(parent_seconds) or parent_seconds<0):
         raise ValueError("RUNNER_DIAGNOSTIC_INVALID")
     lines=raw.splitlines(keepends=True)

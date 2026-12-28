@@ -293,11 +293,11 @@ def rehearse(private, *, reference=False, trace=False, paired=False, queue=False
 
 
 @contextmanager
-def disposable_sql(private, *, reference=False, hosted_pilot=False):
+def disposable_sql(private, *, reference=False, hosted_pilot=False, chain=None):
     require(private.stat().st_uid == os.getuid() and private.stat().st_mode & 0o077 == 0, "PRIVATE_DIRECTORY")
     require(output("docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}") == "unix:///var/run/docker.sock"
             and not os.environ.get("DOCKER_HOST"), "LOCAL_ENGINE")
-    attempt = uuid.uuid4()
+    attempt = chain.attempt if chain else uuid.uuid4()
     database = "JornadaV9Dev_" + attempt.hex
     name = "jornada-rehearsal-" + attempt.hex
     credential = secrets.token_urlsafe(40) + "0!qQ"
@@ -344,6 +344,10 @@ def disposable_sql(private, *, reference=False, hosted_pilot=False):
                           "sql", db, *(("-t", str(timeout)) if timeout is not None else ()), *(("-y", "0", "-w", "65535") if json_rows else ("-h", "-1", "-W")), input="SET NOCOUNT ON;\n" + statement + "\n")
         wait(lambda: sql("master", "SELECT 1") == "1", 120)
         (private / ROUND / "sql-server.pem").write_text(output("docker", "exec", sid, "cat", "/tmp/jornada.pem") + "\n")
+        if chain and chain.previous:
+            chain.restore_sql(sid, database, sql)
+            yield stack, name, sid, credential, database, attempt, sql
+            return
         sql("master", f"CREATE DATABASE [{database}];")
         sql("master", f"ALTER DATABASE [{database}] SET ALLOW_SNAPSHOT_ISOLATION ON;")
         sql(database, ":r database/Jornada_Fase1_v3.70.sql\n:r database/migrations/20261113_V9_Operational_Frozen_Model_Conversion.sql\n:r database/migrations/20261124_V9_Blocking_Chave_Isolada.sql")

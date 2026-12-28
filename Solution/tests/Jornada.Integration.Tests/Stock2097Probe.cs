@@ -27,7 +27,8 @@ internal static class Stock2097Probe
     internal static bool Accepted40kCustody => Accepted2099Custody
         && Environment.GetEnvironmentVariable("JORNADA_P3_TARGET_ORDER") == "accepted-40k";
 
-    internal static int MaximumCut => Accepted40kCustody ? 32 : 16;
+    internal static int MaximumCut => !Accepted40kCustody ? 16 :
+        Environment.GetEnvironmentVariable("JORNADA_SCALE_CUTS") == "80" ? 80 : 32;
 
     internal static async Task DeriveEngineeringControl(string[] args)
     {
