@@ -1,0 +1,85 @@
+name: V9 DEV - Offline block rules 1931
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: SHA da master pré-registrada na issue 1931
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: v9-rescore-1931
+  cancel-in-progress: false
+jobs:
+  select:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    steps:
+      - name: Require protected SHA and single attempt
+        env:
+          EXACT_SHA: ${{ inputs.expected_sha }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          test "$GITHUB_REPOSITORY" = lucianox777/Jornada
+          test "$GITHUB_ACTOR" = "$GITHUB_REPOSITORY_OWNER"
+          test "$GITHUB_REF" = refs/heads/master
+          test "$GITHUB_REF_PROTECTED" = true
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$EXACT_SHA" = "$GITHUB_SHA"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.113'
+      - name: Select only on even 400k and freeze both frontiers
+        working-directory: Solution
+        run: |
+          set -euo pipefail
+          dotnet build src/Jornada.Linkage.SyntheticCorpus.Parametrized -c Release -p:RestoreLockedMode=true
+          dotnet build tools/Rescore1931 -c Release
+          dotnet tools/Rescore1931/bin/Release/net10.0/Rescore1931.dll fixture
+          bash tools/Rescore1931/run.sh 8
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: rescore-08-${{ github.run_id }}-1
+          path: ${{ runner.temp }}/results/
+          retention-days: 90
+          if-no-files-found: error
+  evaluate:
+    needs: select
+    strategy:
+      fail-fast: false
+      matrix:
+        suffix: [0, 1, 2, 3, 4, 5, 6, 7, 9]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.113'
+      - uses: actions/download-artifact@95815c38cf2ff2164869cbab79da8d1f422bc89e
+        with:
+          name: rescore-08-${{ github.run_id }}-1
+          path: ${{ runner.temp }}/selection
+      - name: Replay sealed grid without reselection
+        working-directory: Solution
+        env:
+          SUFFIX: ${{ matrix.suffix }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          dotnet build src/Jornada.Linkage.SyntheticCorpus.Parametrized -c Release -p:RestoreLockedMode=true
+          dotnet build tools/Rescore1931 -c Release
+          bash tools/Rescore1931/run.sh "$SUFFIX"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: rescore-0${{ matrix.suffix }}-${{ github.run_id }}-1
+          path: ${{ runner.temp }}/results/
+          retention-days: 90
+          if-no-files-found: error
