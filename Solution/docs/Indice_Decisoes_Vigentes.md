@@ -1,3 +1,5 @@
+> **PO 29/12/2026 · #1931.** [Paridade por decisão e destino](Pipeline_R1_1931_20261228.md#retomada-da-paridade-em-2912) · GOV-V9-PARIDADE-R1-1931-20261229. Correção instrumental e repetição única da paridade. Mantidas as condições dos 100k e a v9.2.0.
+
 > **PO 28/12/2026 · #1931.** [R1-1-10 no pipeline e 100k condicionais](Pipeline_R1_1931_20261228.md) · GOV-V9-PIPELINE-R1-1931-20261228. Experimento em DEV, três 40k encadeados e admissão automática por paridade. FDR observacional apenas nos dois 100k. Sem adoção.
 
 > **PO 28/12/2026 · #1931.** [Repontuação em blocos grandes](Blocos_Grandes_1931_20261228.md) · GOV-V9-BLOCOS-1931-20261228. Diagnóstico em lote sobre os pares sintéticos congelados. Escolha em 400 mil na seed par e confirmação nas ímpares, sem alterar a v9.2.0 ou reabrir a recalibração.
