@@ -1,10 +1,12 @@
 """Semantic receipt commitments. Source ZIPs from 51688739647, attempt 1."""
-from collections import defaultdict
+from collections import Counter, defaultdict
 import gzip
 import hashlib
 import json
 from pathlib import Path
 import zipfile
+
+from stock2099_receipts import OUTCOMES
 
 BASE = 'ba9ba44c97781e1f8d870425073823eb13b72eec960dea4e2afd043cd561ca72'
 DECISIONS = '4eb49543832e2dbfb4c91c1d454eca0143e0c23a38972f886214342b501d9ee5'
@@ -43,16 +45,11 @@ def commitments(cut, raw):
         return (v['estado'], v['metodo'], target(v['currentUuid']),
                 p and (p['resultado_publicacao'],p['motivo_publicacao'],target(p['publishedUuid'])))
 
-    def decision(d, resolve, *, cpf=False):
-        # PessoaUuidResolvido does NOT end in Uuid. Never commit it twice.
-        # CPF reads a moving intra-package snapshot. A different losing
-        # comparison or confidence is not a different identity decision.
-        out = dict(status=d['Status'], reason=d['Motivo'], destination=resolve(d['PessoaUuidResolvido']))
-        if not cpf:
-            out.update(best=d['MelhorScore'], second=d['SegundoScore'], margin=d['Margem'])
-        return out
+    def decision(d, resolve):
+        return dict(status=d['Status'], reason=d['Motivo'], destination=resolve(d['PessoaUuidResolvido']),
+                    best=d['MelhorScore'], second=d['SegundoScore'], margin=d['Margem'])
 
-    def observed(row, silver, cpf):
+    def observed(row, silver):
         def resolve(uid):
             if not silver or not uid:
                 return target(uid)
@@ -68,15 +65,39 @@ def commitments(cut, raw):
                 return None
             group, = (g for g in row['TieGroups'] if uid in g)
             return sorted(resolve(member) for member in group)
-        ranks = None if cpf else (tied(raw['MelhorCandidatoUuid']), tied(raw['SegundoCandidatoUuid']))
-        return (keys[str(row['Id'])], decision(raw, resolve, cpf=cpf),
+        ranks = (tied(raw['MelhorCandidatoUuid']), tied(raw['SegundoCandidatoUuid']))
+        return (keys[str(row['Id'])], decision(raw, resolve),
                 resolve(row['Links'][0]), ranks)
 
     def translated(row):
         return dict(row, Translated=decision(row['Translated'], target))
 
-    def assessment(row):
-        return dict(outcome=row['outcome'], anchor=target(row['anchor']), proposed=target(row['proposed']))
+    def cpf_results():
+        # Validate each archive internally, including refusal reasons. Only
+        # commit source coverage and outcome totals across package orders.
+        summary = quality['cpf2099']
+        outcomes = Counter()
+        for row in data['cpf']:
+            result = data['cpfResults'][str(row['Id'])]
+            proposal = target(result['proposed'])
+            anchor = target(result['anchor'])
+            raw = row['Decisions'][0]
+            approved = result['outcome'] == 'CPF_PRIMEIRA_ANCORA_GOLD_2099'
+            if (result['outcome'] not in OUTCOMES or anchor is None
+                    or target(row['Links'][0]) != proposal
+                    or approved != (proposal is not None)
+                    or approved and (proposal != anchor or raw['Status'] != 0
+                                     or target(raw['PessoaUuidResolvido']) != proposal)):
+                raise ValueError('PARITY_CPF_BINDING')
+            outcomes[result['outcome']] += 1
+        count = len(data['cpf'])
+        accepted = outcomes['CPF_PRIMEIRA_ANCORA_GOLD_2099']
+        if (summary['evaluations'] != count or summary['approved'] != accepted
+                or summary['rejected'] != count - accepted
+                or set(summary['outcomes']) != OUTCOMES
+                or any(summary['outcomes'][k] != outcomes[k] for k in OUTCOMES)):
+            raise ValueError('PARITY_CPF_TOTALS')
+        return sorted(keys[i] for i in data['cpfResults'])
 
     q = {k:v for k,v in quality.items() if k not in (
         'decisionArchive','timing','historicalTimingWindowSeconds','observerMilliseconds',
@@ -84,7 +105,7 @@ def commitments(cut, raw):
     q['stock'] = {k:quality['resources'][k] for k in ('stockBefore','stockAfter')}
     q['pairSafety'] = {k:v for k,v in q['pairSafety'].items() if k!='enforcement'}
     transient = {'cost','b1ComparedRecords','b1ScoreableRecords','currentComparedRecords',
-                 'currentScoreableRecords','bestTies'}
+                 'currentScoreableRecords','bestTies','outcomes'}
     q['cpf2099'] = {k:v for k,v in q['cpf2099'].items() if not k.endswith('Ms') and k not in transient}
     # Retain outcomes of observed variant 0. Strata of arbitrary tied winners
     # and static counterfactuals remain available in the unmodified receipt.
@@ -100,12 +121,14 @@ def commitments(cut, raw):
         source = 'runner' if route == 'silver' else route
         if len(ids) != len(rows) or ids != data[source+'Results'].keys() or len(ids) != totals.get('evaluations',0):
             raise ValueError('PARITY_SOURCES')
-        q[route+'Observed'] = sorted(observed(r,route=='silver',route=='cpf') for r in rows)
+        if route == 'cpf':
+            q['cpfSources'] = cpf_results()
+        else:
+            q[route+'Observed'] = sorted(observed(r,route=='silver') for r in rows)
     q['admission'] = {k:v for k,v in cut.items() if k not in ('quality','publication')}
     q['publication'] = {k:v for k,v in cut['publication'].items() if k!='stockDigests'}
     q['versions'] = sorted((keys[i],version(v)) for i,v in values.items())
-    for route,result in (('runnerResults',translated),('cpfResults',assessment)):
-        q[route] = sorted((keys[i],result(r)) for i,r in data[route].items())
+    q['runnerResults'] = sorted((keys[i],translated(r)) for i,r in data['runnerResults'].items())
     return {k:digest(v) for k,v in q.items()}
 
 

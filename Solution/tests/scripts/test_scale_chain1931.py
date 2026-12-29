@@ -14,6 +14,7 @@ import scale_chain1931 as chain
 from decision_archive1931 import observational
 from decision_profile1931 import overlays, large_block
 from scale_parity1931 import commitments, sha
+from stock2099_receipts import OUTCOMES
 
 
 def settings(lane):
@@ -87,6 +88,7 @@ class Handoff(unittest.TestCase):
             self.assertTrue((fresh/'decisions-1931/cut-16.json.gz').exists())
 
     def test_parity_decisions_by_source(self):
+        approved = 'CPF_PRIMEIRA_ANCORA_GOLD_2099'
         def sign(left, right, count, *, reverse=False, edit=lambda d,q: None):
             def version(b,t):
                 return dict(base=b,ordinal=1,versao=1,estado='RESOLVIDO',metodo='M',currentUuid=t,publication=None)
@@ -105,10 +107,12 @@ class Handoff(unittest.TestCase):
                       criteria={'Threshold':0.95},runner=rows,cpf=[row(1,left),row(2,right)],
                       silver=[dict(row(i,t),People=[t],Membership=[[i]]) for i,t in [(1,left),(2,right)]],
                       runnerResults={str(r['Id']):dict(Translated=r['Decisions'][0].copy()) for r in rows},
-                      cpfResults={str(i):dict(anchor=t,proposed=t,outcome='ok',Census=dict(ComparedRecords=count))
+                      cpfResults={str(i):dict(anchor=t,proposed=t,outcome=approved,Census=dict(ComparedRecords=count))
                                   for i,t in [(1,left),(2,right)]})
             q=dict(versionPairs=dict(versions=2,fp=1),decision1931=report,
-                   resources=dict(stockBefore={},stockAfter={}),cpf2099=dict(b1ComparedRecords=count),pairSafety={})
+                   resources=dict(stockBefore={},stockAfter={}),cpf2099=dict(
+                       b1ComparedRecords=count,evaluations=2,approved=2,rejected=0,
+                       outcomes={k:2 if k==approved else 0 for k in OUTCOMES}),pairSafety={})
             edit(data,q)
             raw=gzip.compress(json.dumps(data).encode())
             q['decisionArchive']=dict(sha256=sha(raw))
@@ -122,11 +126,43 @@ class Handoff(unittest.TestCase):
             lambda d,q:d['runnerResults']['1']['Translated'].update(PessoaUuidResolvido='b'),
             lambda d,q:d['runner'][0]['Decisions'][0].update(Motivo='other'),
             lambda d,q:d['silver'][0].update(Membership=[[2]]),
-            lambda d,q:d['cpf'][0].update(Links=['b']),
-            lambda d,q:d['cpfResults']['2'].update(anchor='a'),
+            lambda d,q:d['versions']['1'].update(metodo='other'),
+            lambda d,q:d['versions']['1'].update(publication=dict(
+                resultado_publicacao='X',motivo_publicacao='Y',publishedUuid='b')),
+            lambda d,q:q['cpf2099'].update(wrongAttachments=1),
+            lambda d,q:q['decision1931']['cpf']['totals'].update(true=1),
             lambda d,q:q['versionPairs'].update(fp=2),
         ):
             self.assertNotEqual(base,sign('a','b',357,edit=edit))
+        # Cut 28: the twin's newer record can arrive before or after this
+        # source. Both refusals leave the same final CPF identity.
+        def refuse(reason):
+            def edit(d,q):
+                d['cpfResults']['1'].update(proposed=None,outcome=reason)
+                d['cpf'][0]['Links'][0]=None
+                if reason=='REGRA_LINKAGE_NAO_APROVADA':
+                    d['cpf'][0]['Decisions'][0].update(Status=1,Motivo='ABAIXO_T_LINKAGE',
+                                                       PessoaUuidResolvido=None)
+                else:
+                    d['cpf'][0]['Decisions'][0].update(PessoaUuidResolvido='b')
+                q['cpf2099'].update(approved=1,rejected=1)
+                q['cpf2099']['outcomes'].update({reason:1,approved:1})
+                q['decision1931']['cpf']['totals'].update(true=1,withoutTrue=1)
+            return edit
+        refused=sign('a','b',1467,edit=refuse('CANDIDATA_COM_ANCORA'))
+        self.assertEqual(refused,sign('a','b',1466,edit=refuse('REGRA_LINKAGE_NAO_APROVADA')))
+        self.assertNotEqual(base,refused)
+        for edit in (
+            lambda d,q:d['cpf'][0].update(Links=['b']),
+            lambda d,q:d['cpfResults']['2'].update(anchor='a'),
+            lambda d,q:d['cpfResults']['2'].update(proposed=None),
+            lambda d,q:q['cpf2099'].update(approved=1,rejected=1),
+            lambda d,q:q['cpf2099']['outcomes'].update({approved:1}),
+        ):
+            with self.assertRaisesRegex(ValueError,'PARITY_CPF_'):
+                sign('a','b',357,edit=edit)
+        with self.assertRaisesRegex(ValueError,'PARITY_SOURCES'):
+            sign('a','b',357,edit=lambda d,q:d['cpf'][0].update(Id=2))
         with self.assertRaisesRegex(ValueError,'PARITY_SOURCES'):
             sign('a','b',357,edit=lambda d,q:d['runner'][0].update(Id=2))
         with self.assertRaises(KeyError):
@@ -134,7 +170,7 @@ class Handoff(unittest.TestCase):
 
         ref=json.loads((ROOT/'scripts/scale_parity1931.json').read_bytes())
         self.assertEqual(len(ref),32)
-        self.assertTrue(all({'versions','runnerResults','cpfResults','decision1931','fusion1931',
+        self.assertTrue(all({'versions','runnerResults','cpfSources','decision1931','fusion1931',
                              'pairSafety','versionPairs','stock'}<=r.keys() for r in ref))
 
     def test_dispatch_graph(self):
