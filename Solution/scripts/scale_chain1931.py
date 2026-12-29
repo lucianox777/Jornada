@@ -13,19 +13,19 @@ from incremental_p5_measure import next_cut_deadline, require
 from incremental_p5_corpus import aggregate_digest
 
 STEPS = (16,24,32,40,*range(44,81,4))
-LANES = ('parity','control','decades','hundred-a','hundred-b')
+LANES = ('reference','parity','hundred-a','hundred-b')
 
 
 def admission(env):
     lane = env['SCALE_LANE']
     hundred = lane in ('hundred-a','hundred-b')
-    actor = 'github-actions[bot]' if hundred else 'lucianox777'
+    actor = 'lucianox777'
     require(lane in LANES and all(env.get(k)==v for k,v in {
         'GITHUB_WORKFLOW_REF':'lucianox777/Jornada/.github/workflows/v9-pipeline-1931.yml@refs/heads/master',
         'GITHUB_RUN_ATTEMPT':'1','GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_REF_PROTECTED':'true',
         'GITHUB_ACTOR':actor,'GITHUB_TRIGGERING_ACTOR':actor,
-        'SCALE_R1':str(lane in ('decades','control','hundred-b')).lower(),
-        'JORNADA_DECISION_PROFILE':'control' if lane=='control' else 'decades',
+        'SCALE_R1':str(lane == 'hundred-b').lower(),
+        'JORNADA_DECISION_PROFILE':'decades',
         'JORNADA_SCALE_CUTS':'80' if hundred else '32',
         'JORNADA_G4_1931':'true','JORNADA_G4C_1931':'false','JORNADA_MITIGATION_C':'false',
         'JORNADA_DEV_PROFILE_VERSION':'9.2.0','JORNADA_E2E_ACCEPTED_PROFILE_MODE':'SCALE40K',
@@ -75,7 +75,11 @@ class Chain:
         self.lane = os.environ['SCALE_LANE']
         self.last = int(os.environ['SCALE_LAST'])
         self.maximum = int(os.environ['JORNADA_SCALE_CUTS'])
-        self.previous = (0,*STEPS)[STEPS.index(self.last)]
+        if self.lane == 'reference':
+            require(self.last == self.maximum == 32, 'CHAIN_REFERENCE')
+            self.previous = 0
+        else:
+            self.previous = (0,*STEPS)[STEPS.index(self.last)]
         require(self.last<=self.maximum,'CHAIN_RANGE')
         self.path = root/'handoff'
         self.attempt = uuid.uuid4()
@@ -99,7 +103,7 @@ class Chain:
                 info = c['quality']['decisionArchive']
                 require(digest(archive/f"cut-{c['cut']:02d}.json.gz")==info['sha256'],'CHAIN_DECISIONS')
         else:
-            receipt.update(sqlAttempt=str(self.attempt),lane=self.lane,blocks=[],parity=[],
+            receipt.update(sqlAttempt=str(self.attempt),lane=self.lane,blocks=[],
                            schema='DEV_SCALE_CHAIN_1931_V1',jobLimitMinutes=295,
                            stateDisposition='ephemeral-handoff',expectedBases=self.maximum//8*10000,
                            blockRule='R1-1-10' if os.environ['SCALE_R1']=='true' else 'v9.2.0')

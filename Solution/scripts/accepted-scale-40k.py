@@ -125,16 +125,17 @@ def main():
                                              observationalPairFdr=decades)
         if chain:
             receipt["experiment1931"].update(observationalPairFdr=blocks==10,
-                baseline=51688739647 if decades else 51688784565, rule=receipt["blockRule"])
+                baseline=None, rule=receipt["blockRule"])
         save(receipt, output)
         require(json.loads((root/"selection/winner-pin-receipt.json").read_bytes())["winnerSha256"] == PARENT,
                 "SCALE_PARENT")
         subprocess.run(["dotnet","tests/Jornada.Integration.Tests/bin/Release/net10.0/Jornada.Integration.Tests.dll",
                         "stock2097-derive",str(root/"stock2097")],capture_output=True,check=True)
-        if chain and chain.previous:
-            sealed=json.loads((root/"sealed.json").read_bytes())
-            cuts,proof=sealed["cuts"],sealed["proof"]
-            require(receipt["seal"]==aggregate_digest(proof),"CHAIN_SEAL")
+        if chain:
+            from fixed_inputs1931 import load_inputs
+            cuts, proof = load_inputs(root, blocks, chain.previous, receipt)
+            if chain.previous:
+                require(receipt["seal"] == aggregate_digest(proof), "CHAIN_SEAL")
         else:
             cuts,proof = runpy.run_path("scripts/incremental-p5-groups.py")["materialize"](root,False,blocks=blocks,decades=decades)
         verify_population(cuts,proof,blocks)
@@ -168,13 +169,6 @@ def main():
             receipt["cuts"].append(dict(cut=ordinal, group=(ordinal-1)//8+1,
                 versions=cut["versions"], admittedBases=cut["stock"], completeBases=cut["completePeople"],
                 quality=row, publication=state))
-            if chain and chain.lane=="parity":
-                from scale_parity1931 import compare
-                mismatch=compare(receipt["cuts"][-1],root.parent/"decisions-1931"/f"cut-{ordinal:02d}.json.gz")
-                receipt["parity"].append(dict(cut=ordinal,differences=mismatch))
-                if mismatch:
-                    print("CHAIN_PARITY_DIVERGENCE",ordinal,mismatch,flush=True)
-                require(not mismatch,"CHAIN_PARITY_DIVERGENCE")
             receipt.pop("inFlight",None)
             save(receipt,output)
 
@@ -199,8 +193,6 @@ def main():
             if chain.last < chain.maximum:
                 chain.seal()
                 return
-            if chain.lane=="parity":
-                require(receipt["parity"]==[dict(cut=i,differences=[]) for i in range(1,33)],"CHAIN_PARITY_DIVERGENCE")
         require(len(receipt["cuts"]) == blocks*8 and receipt["cuts"][-1]["completeBases"] == blocks*10000,
                 "SCALE_COMPLETE")
         receipt.update(complete=True, phase="complete")

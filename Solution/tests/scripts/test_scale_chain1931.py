@@ -19,13 +19,13 @@ from stock2099_receipts import OUTCOMES
 
 def settings(lane):
     big=lane.startswith("hundred")
-    actor="github-actions[bot]" if big else "lucianox777"
+    actor="lucianox777"
     return dict(SCALE_LANE=lane,SCALE_LAST="16",GITHUB_JOB="through-16",JORNADA_P5_JOB_STARTED_AT="start",
         GITHUB_WORKFLOW_REF="lucianox777/Jornada/.github/workflows/v9-pipeline-1931.yml@refs/heads/master",
         GITHUB_RUN_ATTEMPT="1",GITHUB_EVENT_NAME="workflow_dispatch",GITHUB_REF_PROTECTED="true",
         GITHUB_ACTOR=actor,GITHUB_TRIGGERING_ACTOR=actor,
-        SCALE_R1="true" if lane in ("hundred-b","control","decades") else "false",
-        JORNADA_DECISION_PROFILE="control" if lane=="control" else "decades",
+        SCALE_R1="true" if lane=="hundred-b" else "false",
+        JORNADA_DECISION_PROFILE="decades",
         JORNADA_SCALE_CUTS="80" if big else "32",
         JORNADA_G4_1931="true",JORNADA_G4C_1931="false",JORNADA_MITIGATION_C="false",
         JORNADA_DEV_PROFILE_VERSION="9.2.0",JORNADA_E2E_ACCEPTED_PROFILE_MODE="SCALE40K",
@@ -95,7 +95,9 @@ class Handoff(unittest.TestCase):
             def row(i,t):
                 decision=dict(Status=0, PessoaUuidResolvido=t, Motivo=None, MelhorScore=1,
                               SegundoScore=None, Margem=None, MelhorCandidatoUuid=t, SegundoCandidatoUuid=None)
-                return dict(Id=i, Decisions=[decision], Links=[t], TieGroups=[[t]])
+                return dict(Id=i, Decisions=[decision], Links=[t], TieGroups=[[t]], People=[t],
+                            Membership=[[i]], SecureOrigins=[i], Bands=[], n=1, Records=[],
+                            distinctRecords=0, CpfChecks=[])
             rows=[row(1,left),row(2,right)]
             if reverse:
                 rows.reverse()
@@ -104,7 +106,7 @@ class Handoff(unittest.TestCase):
                 report[name]=dict(totals=dict(evaluations=2,true=2,records=count if name=='cpf' else 2),
                                   strata=dict(mask=count))
             data=dict(cut=1,g4=True,versions={'1':version('a',left),'2':version('b',right)},
-                      criteria={'Threshold':0.95},runner=rows,cpf=[row(1,left),row(2,right)],
+                      origins={"1":"a","2":"b"},criteria={'Threshold':0.95},runner=rows,cpf=[row(1,left),row(2,right)],
                       silver=[dict(row(i,t),People=[t],Membership=[[i]]) for i,t in [(1,left),(2,right)]],
                       runnerResults={str(r['Id']):dict(Translated=r['Decisions'][0].copy()) for r in rows},
                       cpfResults={str(i):dict(anchor=t,proposed=t,outcome=approved,Census=dict(ComparedRecords=count))
@@ -119,7 +121,8 @@ class Handoff(unittest.TestCase):
             return commitments(dict(quality=q,publication={},cut=1),raw)
 
         base=sign('a','b',357)
-        self.assertEqual(base,sign('c','d',356,reverse=True))
+        self.assertEqual(base,sign('c','d',357,reverse=True))
+        self.assertNotEqual(base,sign('c','d',356,reverse=True))
         for edit in (
             lambda d,q:(d['versions']['1'].update(currentUuid='b'),d['versions']['2'].update(currentUuid='a')),
             lambda d,q:d['versions']['1'].update(estado='PENDENTE'),
@@ -129,6 +132,8 @@ class Handoff(unittest.TestCase):
             lambda d,q:d['versions']['1'].update(metodo='other'),
             lambda d,q:d['versions']['1'].update(publication=dict(
                 resultado_publicacao='X',motivo_publicacao='Y',publishedUuid='b')),
+            lambda d,q:d['cpfResults']['1']['Census'].update(ComparedRecords=356),
+            lambda d,q:d['cpf'][0]['Decisions'][0].update(Motivo='other'),
             lambda d,q:q['cpf2099'].update(wrongAttachments=1),
             lambda d,q:q['decision1931']['cpf']['totals'].update(true=1),
             lambda d,q:q['versionPairs'].update(fp=2),
@@ -150,7 +155,7 @@ class Handoff(unittest.TestCase):
                 q['decision1931']['cpf']['totals'].update(true=1,withoutTrue=1)
             return edit
         refused=sign('a','b',1467,edit=refuse('CANDIDATA_COM_ANCORA'))
-        self.assertEqual(refused,sign('a','b',1466,edit=refuse('REGRA_LINKAGE_NAO_APROVADA')))
+        self.assertNotEqual(refused,sign('a','b',1466,edit=refuse('REGRA_LINKAGE_NAO_APROVADA')))
         self.assertNotEqual(base,refused)
         for edit in (
             lambda d,q:d['cpf'][0].update(Links=['b']),
@@ -174,15 +179,51 @@ class Handoff(unittest.TestCase):
                              'pairSafety','versionPairs','stock'}<=r.keys() for r in ref))
 
     def test_dispatch_graph(self):
-        flow=(ROOT.parent/'.github/workflows/v9-pipeline-1931.yml').read_text()
-        self.assertEqual(flow.count('timeout-minutes: 295'),len(chain.STEPS))
+        workflows=ROOT.parent/'.github/workflows'
+        flow=(workflows/'v9-pipeline-1931.yml').read_text()
+        reusable=(workflows/'v9-pipeline-1931-chain.yml').read_text()
+        self.assertEqual(reusable.count('timeout-minutes: 295'),len(chain.STEPS))
         for last in chain.STEPS:
-            self.assertIn(f"last: '{last}'",flow)
-        self.assertIn('test "$PARENT" = 52389942333',flow)
-        self.assertIn('upstream_sha=56373882a875518b528705c87bf971d4cd42e784',flow)
-        self.assertIn('upstream_sha="$EXACT"',flow)
-        self.assertIn('dispatch-a:\n    needs: through-32',flow)
-        self.assertIn('dispatch-b:\n    needs: [through-32, verify-decades]',flow)
-        self.assertEqual(flow.count('actions: write'),3)
-        self.assertEqual(flow.count('v9-pipeline-1931.yml/dispatches'),2)
-        self.assertNotIn('secrets.',flow)
+            self.assertIn(f"last: '{last}'",reusable)
+        self.assertIn('workflow_call:',reusable)
+        self.assertIn("if: startsWith(inputs.lane, 'hundred-')",reusable)
+        for lane in chain.LANES:
+            self.assertIn(f'{lane}:\n    needs: admit',flow)
+        self.assertIn('needs: [reference, parity]',flow)
+        self.assertIn('needs: [compare, hundred-a, hundred-b]',flow)
+        self.assertIn('100k A and B INVALID',flow)
+        for token in ('actions: write','secrets.','/dispatches','workflow_dispatch:'):
+            self.assertNotIn(token,reusable)
+        self.assertNotIn('actions: write',flow)
+        action=(ROOT.parent/'.github/actions/pipeline-1931/action.yml').read_text()
+        self.assertNotIn('Homonimos409',action)
+        self.assertIn("inputs.lane == 'hundred-b'",action)
+
+    def test_one_job_and_resumption(self):
+        from fixed_inputs1931 import PINS, load_inputs, unpack_inputs
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ,settings('reference')):
+            root=Path(tmp)
+            os.environ['SCALE_LAST']='32'
+            self.assertEqual(chain.Chain(root,{}).previous,0)
+            (root/'sealed.json').write_text('{"cuts":[],"proof":{}}')
+            with self.assertRaisesRegex(ValueError,'CHAIN_INPUT_DIGEST'):
+                unpack_inputs(root/'sealed.json',root,4)
+            with self.assertRaisesRegex(ValueError,'CHAIN_INPUT_DIGEST'):
+                load_inputs(root,10,16,dict(inputSha256=PINS[4]))
+            self.assertEqual(load_inputs(root,4,16,dict(inputSha256=PINS[4])),([],{}))
+
+    def test_both_100k_invalidated_on_any_difference(self):
+        import scale_parity1931 as parity
+        def load(root,lane,env):
+            return dict.fromkeys('parent child configuration runtime observerSha256 seal experiment1931 logicalDeliveries prefixLogicalProfile prefixVersions'.split(),'ok') | dict(
+                lane=lane,cuts=[dict(cut=i) for i in range(1,33)])
+        def sign(root,receipt,cut):
+            return dict(versions='identical',cpfObserved=receipt['lane'] if cut['cut']==28 else 'same')
+        report=dict(cuts=[])
+        with patch.object(parity,'load',load),patch.object(parity,'sign',sign),patch('builtins.print'):
+            with self.assertRaisesRegex(ValueError,'CHAIN_PARITY_DIVERGENCE'):
+                parity.compare(None,report,dict(REFERENCE='success',PARITY='success'))
+            self.assertEqual(len(report['cuts']),32)
+            self.assertEqual(report['cuts'][27]['differences'],['cpfObserved'])
+            with self.assertRaisesRegex(ValueError,'PARITY_INCOMPLETE'):
+                parity.compare(None,report,dict(REFERENCE='failure',PARITY='success'))
