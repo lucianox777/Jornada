@@ -20,6 +20,10 @@ def materialize(root, small, *, engineering_key=None, blocks=2, decades=False):
     require(blocks == 2 or (blocks == 4 or blocks == 10 and decades) and not small, "GROUP_BLOCKS")
     population, size, seed = (160,80,31709) if small else (100000 if blocks == 10 else 40000,10000,41709)
     source=runpy.run_path("scripts/e2e-http-cohort-driver.py")["generate_waves"](root,seed,people=population,engineering_key=engineering_key,decades=decades)
+    return package_waves(root,source,small,blocks,decades,population,size,seed)
+
+
+def package_waves(root,source,small,blocks,decades,population,size,seed):
     fixture=root/"fixture"
     runpy.run_path("scripts/v9_prepare_cadastral_corpus.py")["materialize"](source,fixture)
     all_packages=root/"all-packages"

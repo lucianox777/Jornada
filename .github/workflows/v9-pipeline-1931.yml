@@ -1,54 +1,24 @@
 name: V9 DEV - Pipeline 1931
-run-name: Pipeline 1931 / ${{ inputs.lane || 'dispatch rehearsal' }} / ${{ inputs.parent || github.run_id }}
+run-name: Pipeline 1931 / fixed 41709 / ${{ github.run_id }}
 on:
-  pull_request:
-    paths:
-      - .github/workflows/v9-pipeline-1931.yml
   workflow_dispatch:
     inputs:
       expected_sha:
-        description: SHA de master pré-registrado
+        description: SHA de master pré-registrado para as quatro trajetórias sintéticas
         type: string
         required: true
-      lane:
-        description: Os dois 100k são exclusivos do dispatcher de paridade
-        type: choice
-        required: true
-        options: [decades, control, parity, hundred-a, hundred-b]
-      parent:
-        description: Run de décadas para a paridade ou run de paridade para o 100k
-        type: string
-        default: '0'
 
 permissions:
   contents: read
   actions: read
 
 jobs:
-  rehearsal:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'lucianox777/Jornada' && github.head_ref == 'feat/1931-escala-r1' && github.actor == 'lucianox777'
-    permissions:
-      actions: write
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - name: Exercise workflow dispatch with the existing manual no-op (no checkout)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh api --method POST repos/lucianox777/Jornada/actions/workflows/ci-diagnostics.yml/dispatches -f ref=feat/1931-escala-r1
-
   admit:
-    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - env:
-          GH_TOKEN: ${{ github.token }}
-          LANE: ${{ inputs.lane }}
           EXACT: ${{ inputs.expected_sha }}
-          PARENT: ${{ inputs.parent }}
         run: |
           set -euo pipefail
           test "$GITHUB_REPOSITORY" = lucianox777/Jornada
@@ -56,35 +26,12 @@ jobs:
           test "$GITHUB_REF_PROTECTED" = true
           test "$GITHUB_RUN_ATTEMPT" = 1
           test "$GITHUB_SHA" = "$EXACT"
-          test "$GITHUB_ACTOR" = "$GITHUB_TRIGGERING_ACTOR"
-          [[ "$PARENT" =~ ^[0-9]+$ ]]
-          upstream_sha="$EXACT"
-          case "$LANE" in
-            decades|control) test "$GITHUB_ACTOR" = lucianox777; test "$PARENT" = 0; exit 0 ;;
-            parity)
-              test "$GITHUB_ACTOR" = lucianox777
-              test "$PARENT" = 52389942333
-              upstream=decades
-              upstream_sha=56373882a875518b528705c87bf971d4cd42e784
-              ;;
-            hundred-a|hundred-b) test "$GITHUB_ACTOR" = 'github-actions[bot]'; upstream=parity ;;
-            *) exit 1 ;;
-          esac
-          url="repos/$GITHUB_REPOSITORY/actions/runs/$PARENT"
-          gh api "$url" | jq -e --arg sha "$upstream_sha" --arg lane "$upstream" '
-            .head_branch=="master" and .head_sha==$sha and .run_attempt==1 and
-            .event=="workflow_dispatch" and .actor.login=="lucianox777" and
-            .path==".github/workflows/v9-pipeline-1931.yml" and
-            (.display_title|startswith("Pipeline 1931 / "+$lane+" / "))'
-          if [[ $upstream == parity ]]; then
-            gh api "$url/attempts/1/jobs?per_page=100" | jq -e --arg lane "$LANE" '
-              any(.jobs[]; .name=="through-32" and .conclusion=="success") and
-              ($lane=="hundred-a" or any(.jobs[]; .name=="verify-decades" and .conclusion=="success"))'
-          fi
+          test "$GITHUB_ACTOR" = lucianox777
+          test "$GITHUB_TRIGGERING_ACTOR" = "$GITHUB_ACTOR"
 
-  through-16:
-    name: through-16
+  reference:
     needs: admit
+    name: reference
     runs-on: ubuntu-24.04
     timeout-minutes: 295
     outputs:
@@ -96,309 +43,82 @@ jobs:
       - id: block
         uses: ./.github/actions/pipeline-1931
         with:
-          lane: ${{ inputs.lane }}
+          lane: reference
           previous: '0'
-          last: '16'
+          last: '32'
           digest: ''
 
-  through-24:
-    name: through-24
-    needs: through-16
+  parity:
+    needs: admit
+    uses: ./.github/workflows/v9-pipeline-1931-chain.yml
+    with:
+      lane: parity
+
+  hundred-a:
+    needs: admit
+    uses: ./.github/workflows/v9-pipeline-1931-chain.yml
+    with:
+      lane: hundred-a
+
+  hundred-b:
+    needs: admit
+    uses: ./.github/workflows/v9-pipeline-1931-chain.yml
+    with:
+      lane: hundred-b
+
+  compare:
+    needs: [reference, parity]
+    if: always() && !cancelled()
     runs-on: ubuntu-24.04
-    timeout-minutes: 295
-    outputs:
-      seal: ${{ steps.block.outputs.seal }}
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - id: block
-        uses: ./.github/actions/pipeline-1931
+      - uses: actions/download-artifact@95815c38cf2ff2164869cbab79da8d1f422bc89e
         with:
-          lane: ${{ inputs.lane }}
-          previous: '16'
-          last: '24'
-          digest: ${{ needs.through-16.outputs.seal }}
+          name: receipt-parity-32
+          path: ${{ runner.temp }}/inputs/receipt-parity-32
+      - uses: actions/download-artifact@95815c38cf2ff2164869cbab79da8d1f422bc89e
+        with:
+          name: decisions-parity-32
+          path: ${{ runner.temp }}/inputs/decisions-parity-32
+      - uses: actions/download-artifact@95815c38cf2ff2164869cbab79da8d1f422bc89e
+        with:
+          name: receipt-reference-32
+          path: ${{ runner.temp }}/inputs/receipt-reference-32
+      - uses: actions/download-artifact@95815c38cf2ff2164869cbab79da8d1f422bc89e
+        with:
+          name: decisions-reference-32
+          path: ${{ runner.temp }}/inputs/decisions-reference-32
+      - name: Compare the full trajectories before admitting either 100k result
+        env:
+          REFERENCE: ${{ needs.reference.result }}
+          PARITY: ${{ needs.parity.result }}
+        run: python3 Solution/scripts/scale_parity1931.py "$RUNNER_TEMP/inputs" "$RUNNER_TEMP/parity.json"
+      - if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: strict-parity-1931
+          path: ${{ runner.temp }}/parity.json
+          retention-days: 90
+          if-no-files-found: error
 
-  through-32:
-    name: through-32
-    needs: through-24
+  validity:
+    needs: [compare, hundred-a, hundred-b]
+    if: always() && !cancelled()
     runs-on: ubuntu-24.04
-    timeout-minutes: 295
-    outputs:
-      seal: ${{ steps.block.outputs.seal }}
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - id: block
-        uses: ./.github/actions/pipeline-1931
-        with:
-          lane: ${{ inputs.lane }}
-          previous: '24'
-          last: '32'
-          digest: ${{ needs.through-24.outputs.seal }}
-
-  through-40:
-    name: through-40
-    needs: through-32
-    if: startsWith(inputs.lane, 'hundred-')
-    runs-on: ubuntu-24.04
-    timeout-minutes: 295
-    outputs:
-      seal: ${{ steps.block.outputs.seal }}
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - id: block
-        uses: ./.github/actions/pipeline-1931
-        with:
-          lane: ${{ inputs.lane }}
-          previous: '32'
-          last: '40'
-          digest: ${{ needs.through-32.outputs.seal }}
-
-  through-44:
-    name: through-44
-    needs: through-40
-    runs-on: ubuntu-24.04
-    timeout-minutes: 295
-    outputs:
-      seal: ${{ steps.block.outputs.seal }}
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - id: block
-        uses: ./.github/actions/pipeline-1931
-        with:
-          lane: ${{ inputs.lane }}
-          previous: '40'
-          last: '44'
-          digest: ${{ needs.through-40.outputs.seal }}
-
-  through-48:
-    name: through-48
-    needs: through-44
-    runs-on: ubuntu-24.04
-    timeout-minutes: 295
-    outputs:
-      seal: ${{ steps.block.outputs.seal }}
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - id: block
-        uses: ./.github/actions/pipeline-1931
-        with:
-          lane: ${{ inputs.lane }}
-          previous: '44'
-          last: '48'
-          digest: ${{ needs.through-44.outputs.seal }}
-
-  through-52:
-    name: through-52
-    needs: through-48
-    runs-on: ubuntu-24.04
-    timeout-minutes: 295
-    outputs:
-      seal: ${{ steps.block.outputs.seal }}
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - id: block
-        uses: ./.github/actions/pipeline-1931
-        with:
-          lane: ${{ inputs.lane }}
-          previous: '48'
-          last: '52'
-          digest: ${{ needs.through-48.outputs.seal }}
-
-  through-56:
-    name: through-56
-    needs: through-52
-    runs-on: ubuntu-24.04
-    timeout-minutes: 295
-    outputs:
-      seal: ${{ steps.block.outputs.seal }}
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - id: block
-        uses: ./.github/actions/pipeline-1931
-        with:
-          lane: ${{ inputs.lane }}
-          previous: '52'
-          last: '56'
-          digest: ${{ needs.through-52.outputs.seal }}
-
-  through-60:
-    name: through-60
-    needs: through-56
-    runs-on: ubuntu-24.04
-    timeout-minutes: 295
-    outputs:
-      seal: ${{ steps.block.outputs.seal }}
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - id: block
-        uses: ./.github/actions/pipeline-1931
-        with:
-          lane: ${{ inputs.lane }}
-          previous: '56'
-          last: '60'
-          digest: ${{ needs.through-56.outputs.seal }}
-
-  through-64:
-    name: through-64
-    needs: through-60
-    runs-on: ubuntu-24.04
-    timeout-minutes: 295
-    outputs:
-      seal: ${{ steps.block.outputs.seal }}
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - id: block
-        uses: ./.github/actions/pipeline-1931
-        with:
-          lane: ${{ inputs.lane }}
-          previous: '60'
-          last: '64'
-          digest: ${{ needs.through-60.outputs.seal }}
-
-  through-68:
-    name: through-68
-    needs: through-64
-    runs-on: ubuntu-24.04
-    timeout-minutes: 295
-    outputs:
-      seal: ${{ steps.block.outputs.seal }}
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - id: block
-        uses: ./.github/actions/pipeline-1931
-        with:
-          lane: ${{ inputs.lane }}
-          previous: '64'
-          last: '68'
-          digest: ${{ needs.through-64.outputs.seal }}
-
-  through-72:
-    name: through-72
-    needs: through-68
-    runs-on: ubuntu-24.04
-    timeout-minutes: 295
-    outputs:
-      seal: ${{ steps.block.outputs.seal }}
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - id: block
-        uses: ./.github/actions/pipeline-1931
-        with:
-          lane: ${{ inputs.lane }}
-          previous: '68'
-          last: '72'
-          digest: ${{ needs.through-68.outputs.seal }}
-
-  through-76:
-    name: through-76
-    needs: through-72
-    runs-on: ubuntu-24.04
-    timeout-minutes: 295
-    outputs:
-      seal: ${{ steps.block.outputs.seal }}
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - id: block
-        uses: ./.github/actions/pipeline-1931
-        with:
-          lane: ${{ inputs.lane }}
-          previous: '72'
-          last: '76'
-          digest: ${{ needs.through-72.outputs.seal }}
-
-  through-80:
-    name: through-80
-    needs: through-76
-    runs-on: ubuntu-24.04
-    timeout-minutes: 295
-    outputs:
-      seal: ${{ steps.block.outputs.seal }}
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - id: block
-        uses: ./.github/actions/pipeline-1931
-        with:
-          lane: ${{ inputs.lane }}
-          previous: '76'
-          last: '80'
-          digest: ${{ needs.through-76.outputs.seal }}
-
-  dispatch-a:
-    needs: through-32
-    if: inputs.lane == 'parity' && github.run_attempt == 1
-    permissions:
-      actions: write
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
       - env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/v9-pipeline-1931.yml/dispatches" -f ref=master \
-            -f "inputs[expected_sha]=$GITHUB_SHA" -f "inputs[parent]=$GITHUB_RUN_ID" -f 'inputs[lane]=hundred-a'
-
-  verify-decades:
-    needs: through-32
-    if: inputs.lane == 'parity' && github.run_attempt == 1
-    runs-on: ubuntu-24.04
-    timeout-minutes: 290
-    permissions:
-      actions: read
-    steps:
-      - env:
-          GH_TOKEN: ${{ github.token }}
-          DECADES: ${{ inputs.parent }}
+          CHECK: ${{ needs.compare.result }}
+          A: ${{ needs.hundred-a.result }}
+          B: ${{ needs.hundred-b.result }}
         run: |
           set -euo pipefail
-          url="repos/$GITHUB_REPOSITORY/actions/runs/$DECADES"
-          for _ in {1..140}; do
-            result=$(gh api "$url" --jq '[.run_attempt,.status,.conclusion]|@tsv')
-            [[ $result == 1$'\t'* ]]
-            if [[ $result == *completed* ]]; then
-              [[ $result == $'1\tcompleted\tsuccess' ]]
-              gh api "$url/attempts/1/jobs?per_page=100" | jq -e 'any(.jobs[]; .name=="through-32" and .conclusion=="success")'
-              exit 0
-            fi
-            sleep 120
-          done
-          exit 1
-
-  dispatch-b:
-    needs: [through-32, verify-decades]
-    if: inputs.lane == 'parity' && github.run_attempt == 1
-    permissions:
-      actions: write
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/v9-pipeline-1931.yml/dispatches" -f ref=master \
-            -f "inputs[expected_sha]=$GITHUB_SHA" -f "inputs[parent]=$GITHUB_RUN_ID" -f 'inputs[lane]=hundred-b'
+          if [[ "$CHECK" != success ]]; then
+            echo '100k A and B INVALID — strict parity not proven' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "Parity PASS. 100k A $A, B $B" >> "$GITHUB_STEP_SUMMARY"
+          test "$A" = success && test "$B" = success || exit 1

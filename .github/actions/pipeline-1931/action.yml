@@ -40,11 +40,11 @@ runs:
       working-directory: Solution
       env:
         SCALE_LANE: ${{ inputs.lane }}
-        SCALE_R1: ${{ (inputs.lane == 'hundred-b' || inputs.lane == 'control' || inputs.lane == 'decades') && 'true' || 'false' }}
+        SCALE_R1: ${{ inputs.lane == 'hundred-b' && 'true' || 'false' }}
         SCALE_LAST: ${{ inputs.last }}
         SCALE_PREVIOUS_DIGEST: ${{ inputs.digest }}
         JORNADA_SCALE_CUTS: ${{ startsWith(inputs.lane, 'hundred-') && '80' || '32' }}
-        JORNADA_DECISION_PROFILE: ${{ inputs.lane == 'control' && 'control' || 'decades' }}
+        JORNADA_DECISION_PROFILE: decades
         JORNADA_DEV_PROFILE_VERSION: '9.2.0'
         JORNADA_RUNTIME_MODE: DEV
         DOTNET_ENVIRONMENT: Development
@@ -64,7 +64,6 @@ runs:
         dotnet build Jornada.sln -c Release --no-restore -p:ExperimentG4=true -p:ScaleR1="$SCALE_R1" \
           -p:CustomAfterMicrosoftCommonTargets="$PWD/tests/lower38/Anatomy1931.targets"
         dotnet build tests/Jornada.Integration.Tests -c Release --no-restore --no-dependencies -p:IncrementalRankProbe=true
-        if [[ "$JORNADA_DECISION_PROFILE" == decades ]]; then dotnet build tools/Homonimos409 -c Release; fi
         python3 -u scripts/accepted-scale-40k.py
     - id: seal
       if: success()
@@ -77,7 +76,7 @@ runs:
         cd "$RUNNER_TEMP"
         jq -e --argjson last "$LAST" --argjson total "$TOTAL" '
           (.cuts|length)==$last and .complete==($last==$total) and
-          (.lane!="parity" or ((.parity|length)==$last and all(.parity[]; .differences==[])))' accepted-40k.json
+          (.inputSha256 | length)==64 and .failure==null' accepted-40k.json
         if (( LAST < TOTAL )); then
           test -s state.tar
           echo "digest=$(sha256sum state.tar | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
