@@ -1,3 +1,5 @@
+> **PO 29/12/2026 · #1931.** [Paridade por decisão e destino](Pipeline_R1_1931_20261228.md#retomada-da-paridade-em-2912) · GOV-V9-PARIDADE-R1-1931-20261229. Correção instrumental e repetição única da paridade. Mantidas as condições dos 100k e a v9.2.0.
+
 > **PO 28/12/2026 · #1931.** [R1-1-10 no pipeline e 100k condicionais](Pipeline_R1_1931_20261228.md) · GOV-V9-PIPELINE-R1-1931-20261228. Experimento em DEV, três 40k encadeados e admissão automática por paridade. FDR observacional apenas nos dois 100k. Sem adoção.
 
 > **PO 27/12/2026 · #1931.** [Curva de escala em lote](Curva_Lote_1931_20261227.md) · GOV-V9-CURVA-LOTE-1931-20261227. Diagnóstico com #38 congelado e G4 optativo em DEV. Cinco tamanhos, duas seeds, referência em três tamanhos. Medição após gates e pré-registro. Recalibração encerrada, TEST lacrado e v9.2.0 preservada.

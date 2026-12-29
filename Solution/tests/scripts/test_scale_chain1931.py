@@ -86,18 +86,52 @@ class Handoff(unittest.TestCase):
             self.assertFalse((second.path/'credential').exists())
             self.assertTrue((fresh/'decisions-1931/cut-16.json.gz').exists())
 
-    def test_parity_excludes_technical_ids_and_time_only(self):
-        def sign(target,other,clock):
+    def test_parity_decisions_by_source(self):
+        def sign(left, right, count, *, reverse=False, edit=lambda d,q: None):
             def version(b,t):
                 return dict(base=b,ordinal=1,versao=1,estado='RESOLVIDO',metodo='M',currentUuid=t,publication=None)
-            data=dict(cut=1,g4=True,versions={'1':version('a',target),'2':version('b',other)},
-                      runnerResults={},cpfResults={})
+            def row(i,t):
+                decision=dict(Status=0, PessoaUuidResolvido=t, Motivo=None, MelhorScore=1,
+                              SegundoScore=None, Margem=None, MelhorCandidatoUuid=t, SegundoCandidatoUuid=None)
+                return dict(Id=i, Decisions=[decision], Links=[t], TieGroups=[[t]])
+            rows=[row(1,left),row(2,right)]
+            if reverse:
+                rows.reverse()
+            report=dict(cut=1,schema=1)
+            for name in ('runner','cpf','silver'):
+                report[name]=dict(totals=dict(evaluations=2,true=2,records=count if name=='cpf' else 2),
+                                  strata=dict(mask=count))
+            data=dict(cut=1,g4=True,versions={'1':version('a',left),'2':version('b',right)},
+                      criteria={'Threshold':0.95},runner=rows,cpf=[row(1,left),row(2,right)],
+                      silver=[dict(row(i,t),People=[t],Membership=[[i]]) for i,t in [(1,left),(2,right)]],
+                      runnerResults={str(r['Id']):dict(Translated=r['Decisions'][0].copy()) for r in rows},
+                      cpfResults={str(i):dict(anchor=t,proposed=t,outcome='ok',Census=dict(ComparedRecords=count))
+                                  for i,t in [(1,left),(2,right)]})
+            q=dict(versionPairs=dict(versions=2,fp=1),decision1931=report,
+                   resources=dict(stockBefore={},stockAfter={}),cpf2099=dict(b1ComparedRecords=count),pairSafety={})
+            edit(data,q)
             raw=gzip.compress(json.dumps(data).encode())
-            q=dict(decisionArchive=dict(sha256=sha(raw)),versionPairs=dict(versions=2),
-                   resources=dict(stockBefore={},stockAfter={}),cpf2099=dict(elapsedMs=clock),pairSafety={})
+            q['decisionArchive']=dict(sha256=sha(raw))
             return commitments(dict(quality=q,publication={},cut=1),raw)
-        self.assertEqual(sign('a','b',1),sign('c','d',2))
-        self.assertNotEqual(sign('a','b',1),sign('a','a',1))
+
+        base=sign('a','b',357)
+        self.assertEqual(base,sign('c','d',356,reverse=True))
+        for edit in (
+            lambda d,q:(d['versions']['1'].update(currentUuid='b'),d['versions']['2'].update(currentUuid='a')),
+            lambda d,q:d['versions']['1'].update(estado='PENDENTE'),
+            lambda d,q:d['runnerResults']['1']['Translated'].update(PessoaUuidResolvido='b'),
+            lambda d,q:d['runner'][0]['Decisions'][0].update(Motivo='other'),
+            lambda d,q:d['silver'][0].update(Membership=[[2]]),
+            lambda d,q:d['cpf'][0].update(Links=['b']),
+            lambda d,q:d['cpfResults']['2'].update(anchor='a'),
+            lambda d,q:q['versionPairs'].update(fp=2),
+        ):
+            self.assertNotEqual(base,sign('a','b',357,edit=edit))
+        with self.assertRaisesRegex(ValueError,'PARITY_SOURCES'):
+            sign('a','b',357,edit=lambda d,q:d['runner'][0].update(Id=2))
+        with self.assertRaises(KeyError):
+            sign('a','b',357,edit=lambda d,q:d['cpfResults']['1'].update(anchor='unknown'))
+
         ref=json.loads((ROOT/'scripts/scale_parity1931.json').read_bytes())
         self.assertEqual(len(ref),32)
         self.assertTrue(all({'versions','runnerResults','cpfResults','decision1931','fusion1931',
@@ -108,6 +142,9 @@ class Handoff(unittest.TestCase):
         self.assertEqual(flow.count('timeout-minutes: 295'),len(chain.STEPS))
         for last in chain.STEPS:
             self.assertIn(f"last: '{last}'",flow)
+        self.assertIn('test "$PARENT" = 52389942333',flow)
+        self.assertIn('upstream_sha=56373882a875518b528705c87bf971d4cd42e784',flow)
+        self.assertIn('upstream_sha="$EXACT"',flow)
         self.assertIn('dispatch-a:\n    needs: through-32',flow)
         self.assertIn('dispatch-b:\n    needs: [through-32, verify-decades]',flow)
         self.assertEqual(flow.count('actions: write'),3)

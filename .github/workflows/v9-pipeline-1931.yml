@@ -58,14 +58,20 @@ jobs:
           test "$GITHUB_SHA" = "$EXACT"
           test "$GITHUB_ACTOR" = "$GITHUB_TRIGGERING_ACTOR"
           [[ "$PARENT" =~ ^[0-9]+$ ]]
+          upstream_sha="$EXACT"
           case "$LANE" in
             decades|control) test "$GITHUB_ACTOR" = lucianox777; test "$PARENT" = 0; exit 0 ;;
-            parity) test "$GITHUB_ACTOR" = lucianox777; upstream=decades ;;
+            parity)
+              test "$GITHUB_ACTOR" = lucianox777
+              test "$PARENT" = 52389942333
+              upstream=decades
+              upstream_sha=56373882a875518b528705c87bf971d4cd42e784
+              ;;
             hundred-a|hundred-b) test "$GITHUB_ACTOR" = 'github-actions[bot]'; upstream=parity ;;
             *) exit 1 ;;
           esac
           url="repos/$GITHUB_REPOSITORY/actions/runs/$PARENT"
-          gh api "$url" | jq -e --arg sha "$EXACT" --arg lane "$upstream" '
+          gh api "$url" | jq -e --arg sha "$upstream_sha" --arg lane "$upstream" '
             .head_branch=="master" and .head_sha==$sha and .run_attempt==1 and
             .event=="workflow_dispatch" and .actor.login=="lucianox777" and
             .path==".github/workflows/v9-pipeline-1931.yml" and
